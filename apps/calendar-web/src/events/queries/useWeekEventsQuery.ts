@@ -24,10 +24,10 @@ type WeekEventsQueryArgs = {
  * consumers derive render data through {@link useWeekEventViewModel}.
  * Load failures are shown contextually (e.g. EventGrid) — no global toast.
  */
-export function useWeekEventsQuery({
-  startOfView,
-  endOfView,
-}: WeekEventsQueryArgs) {
+export function useWeekEventsQuery(
+  { startOfView, endOfView }: WeekEventsQueryArgs,
+  read = true,
+) {
   const queryClient = useQueryClient();
   const source = useEventRepositorySource();
   const calendarIds = useEventListCalendarIds();
@@ -40,7 +40,7 @@ export function useWeekEventsQuery({
       source,
       calendarIds,
     }),
-    enabled,
+    enabled: enabled && read,
     placeholderData: () =>
       deriveOverlappingEventQueryData(queryClient, {
         source,

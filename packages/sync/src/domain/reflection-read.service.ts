@@ -8,6 +8,7 @@ import {
   type ReflectionReadRequest,
   type ReflectionReadResponse,
 } from "@core/types/sync/reflection.contracts";
+import { composeOccurrenceId } from "@core/util/occurrence-id";
 import { projectOccurrences } from "@sync/domain/occurrence-projection";
 import { SYNC_COLLECTIONS } from "@sync/storage/collections";
 import {
@@ -222,6 +223,20 @@ export async function readReflectionPage(
         events.push({
           id: occurrence.occurrenceKey,
           eventId: event._id,
+          browserId:
+            event.recurrence.kind === "single"
+              ? event._id
+              : composeOccurrenceId(
+                  event.recurrence.kind === "exception"
+                    ? {
+                        eventId: event.recurrence.seriesId,
+                        recurrenceId: event.recurrence.recurrenceId,
+                      }
+                    : {
+                        eventId: event._id,
+                        recurrenceId: occurrence.startAt.toISOString(),
+                      },
+                ),
           seriesId:
             event.recurrence.kind === "exception"
               ? event.recurrence.seriesId

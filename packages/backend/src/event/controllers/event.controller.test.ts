@@ -108,6 +108,87 @@ describe("EventController", () => {
     mock.restore();
   });
 
+  it("reads all pages of an archived life week from readable owned calendars", async () => {
+    const userId = objectId();
+    const calendarId = objectId();
+    const busyCalendarId = objectId();
+    const schedule = {
+      kind: "allDay",
+      start: "2020-03-12",
+      end: "2020-03-13",
+    };
+    const first = { id: objectId(), title: "Old appointment", schedule };
+    const second = { id: objectId(), title: "Old workshop", schedule };
+    const page = (
+      event: typeof first,
+      nextCursor: string | null,
+      historyComplete: boolean,
+    ) => ({
+      ok: true,
+      value: {
+        events: [
+          { browserId: event.id, title: event.title, schedule: event.schedule },
+        ],
+        nextCursor,
+        historyComplete,
+        truncated: false,
+      },
+    });
+    const readReflection = mock()
+      .mockResolvedValueOnce(page(first, "next-page", true))
+      .mockResolvedValueOnce(page(second, null, false));
+    spyOn(calendarService, "getLocalCalendar").mockResolvedValue(null);
+    spyOn(syncServiceFactory, "getSyncServiceClient").mockReturnValue({
+      listCalendars: mock().mockResolvedValue({
+        ok: true,
+        value: {
+          calendars: [
+            { id: calendarId, capabilities: { canReadEvents: true } },
+            { id: busyCalendarId, capabilities: { canReadEvents: false } },
+          ],
+        },
+      }),
+      readReflection,
+    } as never);
+
+    const { res, json } = jsonRes();
+    await eventController.readHistoryWeek(
+      sessionReq(userId, {
+        body: {
+          date: "2020-03-07",
+          timeZone: "America/Denver",
+          calendarIds: [calendarId, busyCalendarId, objectId()],
+        },
+      }),
+      res,
+    );
+
+    expect(res.status).toHaveBeenCalledWith(Status.OK);
+    expect(json).toHaveBeenCalledWith({
+      events: [first, second],
+      historyComplete: false,
+    });
+    expect(readReflection.mock.calls.map(([, query]) => query)).toEqual([
+      {
+        calendarIds: [calendarId],
+        selfEmails: [],
+        windows: [
+          {
+            key: "2020-03-07",
+            start: "2020-03-07T07:00:00.000Z",
+            end: "2020-03-14T06:00:00.000Z",
+            startDate: "2020-03-07",
+            endDate: "2020-03-14",
+          },
+        ],
+      },
+      expect.objectContaining({
+        calendarIds: [calendarId],
+        cursor: "next-page",
+      }),
+    ]);
+  });
+
   it("fails closed on a sync outage when listing events", async () => {
     spyOn(calendarService, "getLocalCalendar").mockResolvedValue(null);
     spyOn(syncServiceFactory, "getSyncServiceClient").mockReturnValue({

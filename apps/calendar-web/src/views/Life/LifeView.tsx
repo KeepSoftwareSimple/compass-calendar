@@ -1,6 +1,8 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { HORIZON_PAST_MONTHS } from "@core/constants/sync-horizon.constants";
 import {
+  formatDateInputValue,
   getAgeInYears,
   getCurrentWeekLabel,
   getRandomLifespan,
@@ -11,6 +13,7 @@ import {
   parseLifeDate,
 } from "@core/life/life-math";
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
+import dayjs from "@core/util/date/dayjs";
 import { useIsTrialing } from "@web/billing/useIsTrialing";
 import { ROOT_ROUTES, ROUTE_IDS } from "@web/common/constants/routes";
 import { ID_MAIN } from "@web/common/constants/web.constants";
@@ -22,9 +25,11 @@ import { COMMAND_PALETTE_PLACEHOLDER } from "@web/components/CommandPalette/more
 import { ResizableSidebarPanel } from "@web/components/Sidebar/ResizableSidebarPanel";
 import { SidebarShell } from "@web/components/Sidebar/SidebarShell";
 import { useSidebarShortcuts } from "@web/components/Sidebar/useSidebarShortcuts";
+import { useEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
 import {
   selectIsSidebarOpen,
   useViewStore,
+  viewActions,
 } from "@web/events/stores/view.store";
 import { PageJumpHints } from "@web/shortcuts/page-jump/PageJumpHints";
 import { LIFE_PAGE_JUMP_TARGETS } from "@web/shortcuts/page-jump/page-jump.targets";
@@ -32,6 +37,8 @@ import { getShortcutMenuSections } from "@web/shortcuts/shortcuts.registry";
 import { shortcutHintProgressActions } from "@web/shortcuts/tips/shortcut-tips.progress.store";
 import { useLifeUiFocusShortcuts } from "@web/shortcuts/ui-focus/useUiFocusShortcuts";
 import { useAppShortcutUp } from "@web/shortcuts/useAppShortcut";
+import { useEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
+import { LifeWeekPreview } from "@web/views/Life/LifeWeekPreview";
 import { useLifePreferences } from "@web/views/Life/useLifePreferences";
 import { LifeGrid } from "./LifeGrid";
 import { LifeSidebarContent } from "./LifeSidebarContent";
@@ -85,7 +92,58 @@ export function LifeView({ today }: LifeViewProps) {
     () => getWeekLivedCount(preferences.birthDate, totalDots, currentDate),
     [preferences.birthDate, totalDots, currentDate],
   );
-  const hasBirthDate = parseLifeDate(preferences.birthDate) !== null;
+  const [grid, setGrid] = useState(() => ({
+    birthDate: preferences.birthDate,
+    selected: search.week ?? null,
+    zoom: search.zoom ?? 0,
+  }));
+  if (grid.birthDate !== preferences.birthDate) {
+    setGrid({
+      birthDate: preferences.birthDate,
+      selected: search.week ?? null,
+      zoom: search.zoom ?? 0,
+    });
+  }
+  const birthDate = parseLifeDate(preferences.birthDate);
+  const hasBirthDate = birthDate !== null;
+  const activeWeek =
+    birthDate && grid.selected !== null && grid.selected < totalDots
+      ? grid.selected
+      : null;
+  const selectedDate =
+    activeWeek !== null && birthDate ? new Date(birthDate) : null;
+  selectedDate?.setDate(selectedDate.getDate() + (activeWeek ?? 0) * 7);
+  const dateString = selectedDate && formatDateInputValue(selectedDate);
+  const source = useEventRepositorySource();
+  const zone = useEffectiveTimeZone();
+  const historical =
+    source === "remote" &&
+    dateString !== null &&
+    dayjs
+      .tz(dateString, zone)
+      .isBefore(dayjs().subtract(HORIZON_PAST_MONTHS, "month"));
+  const openWeek =
+    activeWeek === null || !dateString || historical
+      ? undefined
+      : async () => {
+          await navigate({
+            to: ROOT_ROUTES.LIFE,
+            replace: true,
+            search: (current) => ({
+              ...current,
+              week: activeWeek,
+              zoom: grid.zoom,
+            }),
+          });
+          await navigate({
+            to: ROOT_ROUTES.WEEK_DATE,
+            params: { dateString },
+          });
+        };
+  const selectWeek = (selected: number) =>
+    setGrid((current) =>
+      current.selected === selected ? current : { ...current, selected },
+    );
   const yearsLived = hasBirthDate
     ? getAgeInYears(preferences.birthDate, currentDate)
     : null;
@@ -211,24 +269,21 @@ export function LifeView({ today }: LifeViewProps) {
         />
         <LifeGrid
           key={preferences.birthDate}
-          birthDate={preferences.birthDate}
+          hasBirthDate={hasBirthDate}
           summary={summary}
           initialWeek={search.week}
-          initialZoom={search.zoom}
           currentWeekLabel={currentWeekLabel}
           currentWeekRef={currentWeekRef}
           totalDots={totalDots}
           weeksLived={weeksLived}
-          onOpenWeek={async (dateString, week, zoom) => {
-            await navigate({
-              to: ROOT_ROUTES.LIFE,
-              replace: true,
-              search: (current) => ({ ...current, week, zoom }),
-            });
-            await navigate({
-              to: ROOT_ROUTES.WEEK_DATE,
-              params: { dateString },
-            });
+          active={activeWeek}
+          zoom={grid.zoom}
+          onZoomChange={(zoom) => setGrid((current) => ({ ...current, zoom }))}
+          onSelectWeek={selectWeek}
+          onOpenWeek={openWeek}
+          onActivateWeek={(index) => {
+            selectWeek(index);
+            if (!isSidebarOpen) viewActions.syncSidebarOpen(true);
           }}
         />
       </main>
@@ -246,6 +301,15 @@ export function LifeView({ today }: LifeViewProps) {
             summary={summary}
             today={currentDate}
             onPreferencesChange={onPreferencesChange}
+            weekPreview={
+              hasBirthDate && isSidebarOpen ? (
+                <LifeWeekPreview
+                  week={activeWeek}
+                  start={selectedDate}
+                  historical={historical}
+                />
+              ) : null
+            }
           />
         </SidebarShell>
       </ResizableSidebarPanel>

@@ -31,20 +31,25 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
   ]);
   await page.goto("/life", { waitUntil: "domcontentloaded" });
   const dot = page.getByRole("button", { name: "Year 1, Week 2", exact: true });
-  const preview = page.getByRole("region", { name: "Week preview" });
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  const preview = sidebar.getByRole("region", { name: "Week preview" });
   await dot.hover();
-  await expect(preview.getByText("Dinner with Jo")).toBeVisible();
+  await expect(preview.getByText("Dinner with Jo")).toHaveCount(0);
   await dot.click();
+  await expect(preview.getByText("Dinner with Jo")).toBeVisible();
   await page.getByRole("button", { name: "Zoom in" }).click();
   await expect(page.getByText("200%", { exact: true })).toBeVisible();
   await dot.focus();
   await dot.press("ArrowRight");
-  await expect(
-    preview.getByText("No calendar events this week."),
-  ).toBeVisible();
+  await expect(preview.getByText("No events this week.")).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(preview.getByText("Dinner with Jo")).toBeVisible();
-  await preview.getByRole("button", { name: "Open week" }).click();
+  await expect(preview.getByText("Open week", { exact: true })).toBeVisible();
+  await expect(preview.getByRole("button", { name: "Open week" })).toHaveCount(
+    0,
+  );
+  await expect(dot).toHaveAttribute("aria-keyshortcuts", "Enter");
+  await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/week\/2020-01-08/);
   await expect(
     page.getByRole("button", { name: "Dinner with Jo" }).first(),
@@ -59,7 +64,9 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
 
 test.describe("touch exploration", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  test("tap a week and keep it in view while zooming", async ({ page }) => {
+  test("tap a week, close the sidebar, and keep the dot in view while zooming", async ({
+    page,
+  }) => {
     await page.addInitScript(() => {
       localStorage.setItem(
         "compass.onboarding.has-seen-life-view-intro",
@@ -80,8 +87,11 @@ test.describe("touch exploration", () => {
       exact: true,
     });
     await dot.tap();
-    const preview = page.getByRole("region", { name: "Week preview" });
+    const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+    const preview = sidebar.getByRole("region", { name: "Week preview" });
     await expect(preview.getByText("Year 30, Week 27")).toBeVisible();
+    await sidebar.getByRole("button", { name: "Dismiss sidebar" }).tap();
+    await expect(sidebar).toHaveCount(0);
     const before = await dot.boundingBox();
     await page.getByRole("button", { name: "Zoom in" }).tap();
     await expect(page.getByText("200%", { exact: true })).toBeVisible();
@@ -128,8 +138,9 @@ test.describe("touch exploration", () => {
         ),
       ).toBe(markerX);
     }
-    await expect(
-      preview.getByRole("button", { name: "Open week" }),
-    ).toBeInViewport();
+    await page.getByRole("button", { name: "Open sidebar" }).tap();
+    await expect(preview.getByText("Year 30, Week 27")).toBeVisible();
+    await expect(preview.getByText("Open week", { exact: true })).toBeHidden();
+    await expect(dot).toHaveAttribute("aria-keyshortcuts", "Enter");
   });
 });
