@@ -3,6 +3,11 @@ import { emailListIncludes } from "@core/util/email.util";
 import { logMongoNetworkError } from "@core/util/mongo-network-error.util";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import mongoService from "@backend/common/services/mongo.service";
+import {
+  billingConfirmationContent,
+  billingConfirmationStillTrue,
+  isBillingConfirmationKind,
+} from "@backend/email/billing-confirmation";
 import { renderBookingHostEmail } from "@backend/email/booking-host-email.content";
 import { loadBookingHostEmailDispatchContext } from "@backend/email/booking-host-email.context";
 import { type BookingHostEmailKind } from "@backend/email/booking-host-email.id";
@@ -193,6 +198,9 @@ export class EmailDispatchService {
           break;
         case "welcome":
           await this.#dispatchWelcomeRow(row);
+          break;
+        case "billing":
+          await this.#dispatchBillingConfirmation(row);
           break;
         default: {
           const sequence: never = row.sequence;
@@ -438,6 +446,51 @@ export class EmailDispatchService {
         return !!fresh && reflectionEligible(fresh);
       },
       send: { idempotencyKey: row._id, to: user.email, ...rendered, headers },
+    });
+  }
+
+  async #dispatchBillingConfirmation(row: EmailSendRecord): Promise<void> {
+    const userIdHex = row.userId.toHexString();
+    const kind = row.stepKey;
+    const context: DispatchRowContext = {
+      row,
+      userIdHex,
+      label: "Billing confirmation email",
+      analyticsBase: { sequence: "billing" },
+    };
+    if (!isBillingConfirmationKind(kind)) {
+      await this.#skipRow(context, "Unknown billing confirmation");
+      return;
+    }
+    const user = await mongoService.user.findOne({ _id: row.userId });
+    if (!user || !billingConfirmationStillTrue(user, kind)) {
+      await emailSendRepository.markCanceled(row._id);
+      return;
+    }
+    if (isSyntheticAccount(user.email, user.isSynthetic)) {
+      await this.#skipRow(context, "Synthetic account");
+      return;
+    }
+    if (!isAllowlistedRecipient(user.email)) {
+      await this.#skipRow(context, "Recipient not allowlisted");
+      return;
+    }
+    // Transactional: confirms an action the user took, so no unsubscribe link.
+    const rendered = renderWelcomeEmail(
+      kind,
+      billingConfirmationContent(kind, user.billing),
+    );
+    await this.#deliverRow(context, {
+      stillSendable: async () => {
+        const fresh = await mongoService.user.findOne({ _id: row.userId });
+        return !!fresh && billingConfirmationStillTrue(fresh, kind);
+      },
+      send: {
+        idempotencyKey: row._id,
+        to: user.email,
+        ...rendered,
+        headers: {},
+      },
     });
   }
 
