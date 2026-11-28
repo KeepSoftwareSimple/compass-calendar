@@ -307,6 +307,7 @@ export function LifeView({ today }: LifeViewProps) {
                   week={activeWeek}
                   start={selectedDate}
                   historical={historical}
+                  onOpenWeek={openWeek}
                 />
               ) : null
             }

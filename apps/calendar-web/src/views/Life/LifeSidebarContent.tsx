@@ -102,7 +102,7 @@ export function LifeSidebarContent({
     <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-5 pb-5 text-sm">
       <section
         aria-label="Life variation"
-        className="flex flex-col gap-2 text-text-muted"
+        className="flex shrink-0 flex-col gap-2 text-text-muted"
         {...pageJumpAttrs("life-variation")}
       >
         <div className="flex w-full items-center gap-1">
@@ -156,16 +156,15 @@ export function LifeSidebarContent({
         </p>
       </section>
 
-      <section className="flex flex-col gap-2 text-center">
+      <section className="flex shrink-0 flex-col gap-2 text-center">
         <p aria-live="polite" className="font-medium text-text" role="status">
           {summary}
         </p>
       </section>
 
-      {weekPreview}
       <section
         aria-label="Life details"
-        className="flex flex-col items-center gap-4 text-center"
+        className="flex shrink-0 flex-col items-center gap-4 text-center"
         {...pageJumpAttrs("life-details")}
       >
         <div className="flex w-full flex-col items-center gap-1 text-text-muted">
@@ -228,6 +227,7 @@ export function LifeSidebarContent({
       </section>
 
       <LifeQuote />
+      {weekPreview}
     </div>
   );
 }

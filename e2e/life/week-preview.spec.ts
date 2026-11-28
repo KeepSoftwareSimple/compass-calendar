@@ -28,15 +28,44 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
       },
       createdAt: "2020-01-01T00:00:00.000Z",
     },
+    ...Array.from({ length: 40 }, (_, index) => ({
+      id: (index + 1).toString(16).padStart(24, "0"),
+      content: {
+        kind: "details",
+        title: `Calendar event ${index + 1}`,
+        description: "",
+      },
+      schedule: {
+        kind: "timed",
+        start: "2020-01-11T17:00:00.000Z",
+        end: "2020-01-11T18:00:00.000Z",
+        timeZone: "UTC",
+      },
+      createdAt: "2020-01-01T00:00:00.000Z",
+    })),
   ]);
   await page.goto("/life", { waitUntil: "domcontentloaded" });
   const dot = page.getByRole("button", { name: "Year 1, Week 2", exact: true });
   const sidebar = page.getByRole("complementary", { name: "Sidebar" });
   const preview = sidebar.getByRole("region", { name: "Week preview" });
+  const events = preview.getByRole("region", { name: "Week events" });
+  const quote = sidebar.getByRole("blockquote");
+  const quoteBefore = await quote.boundingBox();
+  const quoteText = await quote.textContent();
   await dot.hover();
   await expect(preview.getByText("Dinner with Jo")).toHaveCount(0);
   await dot.click();
-  await expect(preview.getByText("Dinner with Jo")).toBeVisible();
+  await expect(events.getByText("Dinner with Jo")).toBeInViewport();
+  expect(await quote.boundingBox()).toEqual(quoteBefore);
+  await expect(quote).toHaveText(quoteText ?? "");
+  const lastEvent = events.getByRole("listitem").last();
+  await expect(lastEvent).not.toBeInViewport();
+  await preview.getByRole("button", { name: "Open week in calendar" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(events).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(lastEvent).toBeInViewport();
+  expect(await quote.boundingBox()).toEqual(quoteBefore);
   await page.getByRole("button", { name: "Zoom in" }).click();
   await expect(page.getByText("200%", { exact: true })).toBeVisible();
   await dot.focus();
@@ -44,10 +73,6 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
   await expect(preview.getByText("No events this week.")).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(preview.getByText("Dinner with Jo")).toBeVisible();
-  await expect(preview.getByText("Open week", { exact: true })).toBeVisible();
-  await expect(preview.getByRole("button", { name: "Open week" })).toHaveCount(
-    0,
-  );
   await expect(dot).toHaveAttribute("aria-keyshortcuts", "Enter");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/week\/2020-01-08/);
@@ -140,7 +165,8 @@ test.describe("touch exploration", () => {
     }
     await page.getByRole("button", { name: "Open sidebar" }).tap();
     await expect(preview.getByText("Year 30, Week 27")).toBeVisible();
-    await expect(preview.getByText("Open week", { exact: true })).toBeHidden();
     await expect(dot).toHaveAttribute("aria-keyshortcuts", "Enter");
+    await preview.getByRole("button", { name: "Open week in calendar" }).tap();
+    await expect(page).toHaveURL(/\/week\/\d{4}-\d{2}-\d{2}/);
   });
 });
