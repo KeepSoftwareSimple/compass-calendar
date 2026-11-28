@@ -13,6 +13,10 @@ import {
 } from "@backend/billing/services/stripe.client";
 import { stripeExpandableId } from "@backend/billing/stripe-expandable-id.util";
 import mongoService from "@backend/common/services/mongo.service";
+import {
+  billingConfirmationFor,
+  enqueueBillingConfirmation,
+} from "@backend/email/billing-confirmation";
 
 const logger = Logger("app:billing.webhook");
 
@@ -108,9 +112,10 @@ export async function applySubscription(
   const trialEnd = toDate(subscription.trial_end ?? undefined);
   const trialStart = toDate(subscription.trial_start ?? undefined);
 
-  await mongoService.user.updateOne(
+  const _id = mongoService.objectId(userId);
+  const before = await mongoService.user.findOneAndUpdate(
     {
-      _id: mongoService.objectId(userId),
+      _id,
       $or: [
         { "billing.lastStripeEventAt": { $lte: eventCreatedAt } },
         { "billing.lastStripeEventAt": { $exists: false } },
@@ -131,7 +136,21 @@ export async function applySubscription(
         ...(trialEnd ? { "billing.trialEndsAt": trialEnd } : {}),
       },
     },
+    { returnDocument: "before" },
   );
+  if (!before) return;
+
+  const confirmation = billingConfirmationFor(before.billing, {
+    status,
+    cancelAtPeriodEnd: subscription.cancel_at_period_end,
+  });
+  if (confirmation) {
+    await enqueueBillingConfirmation(_id, confirmation).catch(
+      (error: unknown) => {
+        logger.error("Failed to enqueue billing confirmation email", error);
+      },
+    );
+  }
 }
 
 async function findUserIdByStripeCustomerId(

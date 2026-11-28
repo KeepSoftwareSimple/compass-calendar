@@ -1,0 +1,62 @@
+import {
+  billingConfirmationContent,
+  billingConfirmationFor,
+} from "@backend/email/billing-confirmation";
+import { describe, expect, it } from "bun:test";
+
+describe("billing confirmation email", () => {
+  it("fires only on a real subscribe or cancel transition", () => {
+    const paying = { status: "trialing", cancelAtPeriodEnd: false };
+    const canceling = { status: "active", cancelAtPeriodEnd: true };
+    expect(
+      billingConfirmationFor(
+        { subscriptionStatus: "awaiting_checkout" },
+        paying,
+      ),
+    ).toBe("subscribed");
+    expect(
+      billingConfirmationFor({ subscriptionStatus: "canceled" }, paying),
+    ).toBe("subscribed");
+    expect(
+      billingConfirmationFor(
+        { subscriptionStatus: "trialing" },
+        {
+          status: "active",
+          cancelAtPeriodEnd: false,
+        },
+      ),
+    ).toBeNull();
+    expect(
+      billingConfirmationFor(
+        { subscriptionStatus: "active", cancelAtPeriodEnd: false },
+        canceling,
+      ),
+    ).toBe("canceled");
+    expect(
+      billingConfirmationFor(
+        { subscriptionStatus: "active", cancelAtPeriodEnd: true },
+        canceling,
+      ),
+    ).toBeNull();
+  });
+
+  it("tells the user what happens next and invites a reply", () => {
+    const subscribed = billingConfirmationContent("subscribed", {
+      subscriptionStatus: "trialing",
+      trialEndsAt: new Date("2026-12-12T00:00:00Z"),
+    });
+    expect(subscribed.paragraphs.join(" ")).toContain(
+      "until December 12, 2026",
+    );
+
+    const canceled = billingConfirmationContent("canceled", {
+      subscriptionStatus: "active",
+      cancelAtPeriodEnd: true,
+      currentPeriodEnd: new Date("2027-01-05T00:00:00Z"),
+    });
+    const body = canceled.paragraphs.join(" ");
+    expect(body).toContain("access until January 5, 2027");
+    expect(body).toContain("reply to this email");
+    expect(body).not.toContain("—");
+  });
+});
