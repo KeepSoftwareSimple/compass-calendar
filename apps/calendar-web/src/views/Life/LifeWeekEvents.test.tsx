@@ -1,7 +1,10 @@
 import { EventIdSchema } from "@core/types/domain-primitives";
 import { type Event, EventScheduleSchema } from "@core/types/event.contracts";
 import { cleanup, render, screen } from "@web/__tests__/__mocks__/mock.render";
-import { seedEventQueries } from "@web/__tests__/utils/event-query-test-data";
+import {
+  seedEventQueries,
+  toNormalizedEventQueryData,
+} from "@web/__tests__/utils/event-query-test-data";
 import { createMockEvent } from "@web/__tests__/utils/factories/event.factory";
 import { seedHiddenEventIds } from "@web/__tests__/utils/hidden-events-test-data";
 import { createCompassQueryClient } from "@web/api/query-client";
@@ -35,6 +38,33 @@ afterEach(() => {
 });
 
 describe("LifeWeekEvents", () => {
+  it("shows a loading status while waiting for the first events", () => {
+    render(<LifeWeekEvents date={WEEK_START} />);
+
+    expect(
+      screen.getByRole("status", { name: "Loading events" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows events from an overlapping cached week while fetching", () => {
+    const queryClient = createCompassQueryClient();
+    queryClient.setQueryData(
+      eventQueryKeys.week({
+        source: "local",
+        start: "2026-05-18T00:00:00Z",
+        end: "2026-05-25T00:00:00Z",
+      }),
+      toNormalizedEventQueryData([
+        timedEvent(VISIBLE_ID, "Dinner with Jo", "2026-05-19"),
+        timedEvent(HIDDEN_ID, "Outside the selected week", "2026-05-24"),
+      ]),
+    );
+    render(<LifeWeekEvents date={WEEK_START} />, { queryClient });
+
+    expect(screen.getByText("Dinner with Jo")).toBeInTheDocument();
+    expect(screen.queryByText("Outside the selected week")).toBeNull();
+  });
+
   it("lists the week's events", () => {
     render(<LifeWeekEvents date={WEEK_START} />, {
       events: [timedEvent(VISIBLE_ID, "Dinner with Jo", "2026-05-19")],

@@ -52,6 +52,7 @@ export type PageJumpTargetId =
   | "life-grid"
   | "life-variation"
   | "life-details"
+  | "life-week-divider"
   | `${typeof DAY_COLUMN_JUMP_ID_PREFIX}${string}`
   | `${typeof CALENDAR_ACCOUNT_JUMP_ID_PREFIX}${string}`;
 
@@ -138,6 +139,7 @@ export const LIFE_PAGE_JUMP_TARGETS: PageJumpTargets = withPickDigits([
   { id: "life-grid", label: "Current week" },
   { id: "life-variation", label: "Life variation" },
   { id: "life-details", label: "Life details" },
+  { id: "life-week-divider", label: "Resize week preview" },
 ]);
 
 export type DayColumnJumpCalendar = {

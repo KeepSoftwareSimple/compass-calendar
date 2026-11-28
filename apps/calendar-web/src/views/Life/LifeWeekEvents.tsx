@@ -59,9 +59,6 @@ export function LifeWeekEvents({
         </button>
       </p>
     );
-  if (query.isPending || query.isPlaceholderData)
-    return <p role="status">Loading events…</p>;
-
   const events = historical
     ? (history.data?.events ?? [])
     : view.events
@@ -115,6 +112,26 @@ export function LifeWeekEvents({
 
   const incomplete = historical && history.data?.historyComplete === false;
   if (days.size === 0) {
+    if (query.isPending || query.isPlaceholderData) {
+      return (
+        <div role="status" aria-label="Loading events">
+          <span className="sr-only">Loading events</span>
+          <div aria-hidden="true" className="space-y-2 py-1">
+            <div className="h-2.5 w-20 rounded bg-text/10" />
+            {["w-2/3", "w-1/2", "w-3/4"].map((width) => (
+              <div
+                key={width}
+                className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-2"
+              >
+                <div className="h-2.5 w-8 rounded bg-text/10" />
+                <div className={`h-2.5 rounded bg-text/10 ${width}`} />
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
     return (
       <p className="text-text-muted">
         {incomplete

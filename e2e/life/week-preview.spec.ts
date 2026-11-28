@@ -60,6 +60,33 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
   await expect(quote).toHaveText(quoteText ?? "");
   const lastEvent = events.getByRole("listitem").last();
   await expect(lastEvent).not.toBeInViewport();
+  const divider = sidebar.getByRole("separator", {
+    name: "Resize week preview",
+  });
+  const eventsHeight = () => events.evaluate((element) => element.clientHeight);
+  const originalHeight = await eventsHeight();
+  await page.keyboard.press("ControlOrMeta+5");
+  await expect(divider).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(eventsHeight).toBeGreaterThan(originalHeight);
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(eventsHeight).toBe(originalHeight);
+  await page.keyboard.press("Home");
+  await expect(divider).toHaveAttribute("aria-valuenow", "20");
+  await page.keyboard.press("End");
+  await expect(divider).toHaveAttribute("aria-valuenow", "75");
+  const dividerBox = await divider.boundingBox();
+  if (!dividerBox)
+    throw new Error("Week preview divider is outside the sidebar");
+  const x = dividerBox.x + dividerBox.width / 2;
+  const y = dividerBox.y + dividerBox.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 40);
+  await page.mouse.up();
+  await expect(divider).not.toHaveAttribute("aria-valuenow", "75");
+  await page.keyboard.press("Enter");
+  await expect.poll(eventsHeight).toBe(originalHeight);
   await preview.getByRole("button", { name: "Open week in calendar" }).focus();
   await page.keyboard.press("Tab");
   await expect(events).toBeFocused();
