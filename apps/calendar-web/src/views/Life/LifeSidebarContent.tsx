@@ -23,6 +23,7 @@ import {
   pageJumpChipAttrs,
 } from "@web/shortcuts/page-jump/page-jump.targets";
 import { LifeBirthDateField } from "@web/views/Life/LifeBirthDateField";
+import { LifeSidebarSplit } from "@web/views/Life/LifeSidebarSplit";
 import { LifeQuote } from "./LifeQuote";
 import { type LifePreferences } from "./life-preferences.storage";
 
@@ -99,7 +100,7 @@ export function LifeSidebarContent({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-5 pb-5 text-sm">
+    <LifeSidebarSplit weekPreview={weekPreview}>
       <section
         aria-label="Life variation"
         className="flex shrink-0 flex-col gap-2 text-text-muted"
@@ -227,7 +228,6 @@ export function LifeSidebarContent({
       </section>
 
       <LifeQuote />
-      {weekPreview}
-    </div>
+    </LifeSidebarSplit>
   );
 }

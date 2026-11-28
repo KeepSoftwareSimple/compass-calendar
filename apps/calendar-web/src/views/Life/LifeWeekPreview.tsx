@@ -28,7 +28,7 @@ export function LifeWeekPreview({
   return (
     <section
       aria-label="Week preview"
-      className="flex min-h-32 flex-1 flex-col gap-2 border-border border-t pt-3 text-xs"
+      className="flex min-h-0 flex-col gap-2 text-xs"
     >
       <div className="flex min-h-7 shrink-0 items-center justify-between gap-2">
         <h2 className="font-medium text-text">Selected week</h2>

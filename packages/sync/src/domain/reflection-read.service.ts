@@ -33,10 +33,16 @@ export async function readReflectionPage(
   input: ReflectionReadRequest,
 ): Promise<ReflectionReadResponse> {
   const seriesWork = Math.max(1, input.windows.length);
-  const calendars = await new ProviderCalendarRepository(db).listByPrincipal(
-    scope.tenantId,
-    scope.principalId,
-  );
+  const [calendars, resources] = await Promise.all([
+    new ProviderCalendarRepository(db).listByPrincipal(
+      scope.tenantId,
+      scope.principalId,
+    ),
+    new SyncResourceRepository(db).listEventsByPrincipal(
+      scope.tenantId,
+      scope.principalId,
+    ),
+  ]);
   const active = new Set(
     calendars
       .filter((calendar) => calendar.active)
@@ -44,10 +50,6 @@ export async function readReflectionPage(
   );
   const knownProvider = new Set(
     calendars.map((calendar) => String(calendar._id)),
-  );
-  const resources = await new SyncResourceRepository(db).listEventsByPrincipal(
-    scope.tenantId,
-    scope.principalId,
   );
   const calendarIds = input.calendarIds.filter(
     (id) => !knownProvider.has(id) || active.has(id),
@@ -72,11 +74,11 @@ export async function readReflectionPage(
     calendarId: { $in: calendarIds },
     lifecycleState: "active" as const,
   };
-  const oldest = await collection
+  const oldestQuery = collection
     .find(filter)
     .sort({ "schedule.start": 1 })
     .limit(1)
-    .next();
+    .project<Pick<EventRecord, "schedule">>({ _id: 0, "schedule.start": 1 });
   // Canonical history can contain decades of unrelated single events. Keep
   // masters for historical recurrence expansion, but only read single/exception
   // schedules that could overlap a requested window. Two days of padding keep
@@ -100,75 +102,76 @@ export async function readReflectionPage(
     .map((bound) => bound.end)
     .sort()
     .at(-1);
-  const rows: EventRecord[] = [];
-  let hasMore = false;
-  if (latestEnd) {
-    // Separate masters from scheduled facts so each query can bound the
-    // kind/start index. One union with a page-index hint scans the whole
-    // archive for sparse years; unhinted unions spend the deadline planning.
-    const candidates: Filter<EventRecord>[] = [
-      {
-        "recurrence.kind": "seriesMaster",
-        "schedule.start": { $lt: latestEnd },
-      },
-      {
-        "recurrence.kind": { $in: ["single", "exception"] },
-        $or: bounds.map((bound) => ({
-          "schedule.start": { $gte: bound.start, $lt: bound.end },
-        })),
-      },
-    ];
-    const pages = await Promise.all(
-      candidates.map((candidate, index) =>
-        collection
-          .find({
-            ...filter,
-            ...candidate,
-            ...(input.cursor
-              ? { _id: { $gt: input.cursor as EventRecord["_id"] } }
-              : {}),
-          })
-          .hint("reflection_principal_kind_start")
-          .sort({ _id: 1 })
-          .limit(
-            (index === 0 ? Math.floor(PAGE_SIZE / seriesWork) : PAGE_SIZE) + 1,
-          )
-          .toArray(),
-      ),
-    );
-    // The extra candidate in each stream bounds the union's weighted prefix,
-    // preserving the existing exclusive ID cursor without skipping either stream.
-    const merged = pages
-      .flat()
-      .sort((a, b) => Buffer.compare(Buffer.from(a._id), Buffer.from(b._id)));
-    let remaining = PAGE_SIZE;
-    for (const row of merged) {
-      const work = row.recurrence.kind === "seriesMaster" ? seriesWork : 1;
-      if (work > remaining) break;
-      rows.push(row);
-      remaining -= work;
-    }
-    hasMore = rows.length < merged.length;
-  }
-  const records = rows.map((row) => EventReadSchema.parse(row));
-  const exceptions = await new EventRepository(
-    db,
-  ).findSeriesExceptionsBySeriesIds(
-    scope.tenantId,
-    scope.principalId,
-    records
-      .filter((record) => record.recurrence.kind === "seriesMaster")
-      .map((record) => record._id),
-  );
-  const masters = await new EventRepository(db).findByIds(
-    scope.tenantId,
-    scope.principalId,
-    records.flatMap((record) =>
-      record.recurrence.kind === "exception"
-        ? [record.recurrence.seriesId]
-        : [],
+  // Separate masters from scheduled facts so each query can bound the
+  // kind/start index. One union with a page-index hint scans the whole
+  // archive for sparse years; unhinted unions spend the deadline planning.
+  const candidates: Filter<EventRecord>[] = latestEnd
+    ? [
+        {
+          "recurrence.kind": "seriesMaster",
+          "schedule.start": { $lt: latestEnd },
+        },
+        {
+          "recurrence.kind": { $in: ["single", "exception"] },
+          $or: bounds.map((bound) => ({
+            "schedule.start": { $gte: bound.start, $lt: bound.end },
+          })),
+        },
+      ]
+    : [];
+  const [oldest, ...pages] = await Promise.all([
+    oldestQuery.next(),
+    ...candidates.map((candidate, index) =>
+      collection
+        .find({
+          ...filter,
+          ...candidate,
+          ...(input.cursor
+            ? { _id: { $gt: input.cursor as EventRecord["_id"] } }
+            : {}),
+        })
+        .hint("reflection_principal_kind_start")
+        .sort({ _id: 1 })
+        .limit(
+          (index === 0 ? Math.floor(PAGE_SIZE / seriesWork) : PAGE_SIZE) + 1,
+        )
+        .toArray(),
     ),
-  );
+  ]);
+  // The extra candidate in each stream bounds the union's weighted prefix,
+  // preserving the existing exclusive ID cursor without skipping either stream.
+  const merged = pages
+    .flat()
+    .sort((a, b) => Buffer.compare(Buffer.from(a._id), Buffer.from(b._id)));
+  const rows: EventRecord[] = [];
+  let remaining = PAGE_SIZE;
+  for (const row of merged) {
+    const work = row.recurrence.kind === "seriesMaster" ? seriesWork : 1;
+    if (work > remaining) break;
+    rows.push(row);
+    remaining -= work;
+  }
+  const hasMore = rows.length < merged.length;
+  const records = rows.map((row) => EventReadSchema.parse(row));
+  const repository = new EventRepository(db);
+  const [exceptions, masters] = await Promise.all([
+    repository.findSeriesExceptionsBySeriesIds(
+      scope.tenantId,
+      scope.principalId,
+      records
+        .filter((record) => record.recurrence.kind === "seriesMaster")
+        .map((record) => record._id),
+    ),
+    repository.findByIds(
+      scope.tenantId,
+      scope.principalId,
+      records.flatMap((record) =>
+        record.recurrence.kind === "exception"
+          ? [record.recurrence.seriesId]
+          : [],
+      ),
+    ),
+  ]);
   const recurrenceById = new Map(
     masters.map((master) => [master._id, master.recurrence]),
   );
