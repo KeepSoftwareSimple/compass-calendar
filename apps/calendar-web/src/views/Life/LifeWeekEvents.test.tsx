@@ -5,7 +5,9 @@ import { seedEventQueries } from "@web/__tests__/utils/event-query-test-data";
 import { createMockEvent } from "@web/__tests__/utils/factories/event.factory";
 import { seedHiddenEventIds } from "@web/__tests__/utils/hidden-events-test-data";
 import { createCompassQueryClient } from "@web/api/query-client";
+import { eventQueryKeys } from "@web/events/queries/event.query.keys";
 import { refreshEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
+import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { LifeWeekEvents } from "./LifeWeekEvents";
 import { afterEach, describe, expect, it } from "bun:test";
 import "@testing-library/jest-dom";
@@ -60,16 +62,55 @@ describe("LifeWeekEvents", () => {
     expect(screen.queryByText("Flight to Chicago")).toBeNull();
   });
 
-  it("says an empty synced week is older than Compass keeps", () => {
+  it("lists all recorded events from an older synced week", () => {
     refreshEventRepositorySource(true);
     const queryClient = createCompassQueryClient();
-    seedEventQueries(queryClient, []);
+    const date = "2020-01-05";
+    const events = Array.from({ length: 5 }, (_, index) => {
+      const event = timedEvent(
+        String(index).repeat(24),
+        `Archived event ${index}`,
+        date,
+      );
+      return {
+        id: event.id,
+        title: `Archived event ${index}`,
+        schedule: event.schedule,
+      };
+    });
+    queryClient.setQueryData(
+      eventQueryKeys.historyWeek({
+        date,
+        zone: getEffectiveTimeZone(),
+        calendarIds: [],
+      }),
+      { events, historyComplete: false },
+    );
     seedHiddenEventIds(queryClient, [], "remote");
+    render(<LifeWeekEvents date={date} historical />, { queryClient });
 
-    render(<LifeWeekEvents date="2020-01-05" />, { queryClient });
+    expect(screen.getByText("Archived event 4")).toBeInTheDocument();
+    expect(
+      screen.getByText("Some calendar history may be missing."),
+    ).toBeInTheDocument();
+  });
+
+  it("distinguishes missing history from an empty week", () => {
+    refreshEventRepositorySource(true);
+    const queryClient = createCompassQueryClient();
+    const date = "2020-01-05";
+    queryClient.setQueryData(
+      eventQueryKeys.historyWeek({
+        date,
+        zone: getEffectiveTimeZone(),
+        calendarIds: [],
+      }),
+      { events: [], historyComplete: false },
+    );
+    render(<LifeWeekEvents date={date} historical />, { queryClient });
 
     expect(
-      screen.getByText("Compass only keeps the last 12 months of events."),
+      screen.getByText("Calendar history is unavailable for this week."),
     ).toBeInTheDocument();
   });
 
@@ -79,8 +120,6 @@ describe("LifeWeekEvents", () => {
 
     render(<LifeWeekEvents date="2020-01-05" />, { queryClient });
 
-    expect(
-      screen.getByText("No calendar events this week."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("No events this week.")).toBeInTheDocument();
   });
 });

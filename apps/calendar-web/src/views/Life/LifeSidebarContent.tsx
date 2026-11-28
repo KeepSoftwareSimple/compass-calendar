@@ -34,6 +34,7 @@ interface LifeSidebarContentProps {
   preferences: LifePreferences;
   onShuffleAge: () => void;
   summary: string;
+  weekPreview?: ReactNode;
   today: Date;
   onPreferencesChange: (
     update: (current: LifePreferences) => LifePreferences,
@@ -47,6 +48,7 @@ export function LifeSidebarContent({
   preferences,
   onShuffleAge,
   summary,
+  weekPreview,
   today,
   onPreferencesChange,
 }: LifeSidebarContentProps) {
@@ -160,6 +162,7 @@ export function LifeSidebarContent({
         </p>
       </section>
 
+      {weekPreview}
       <section
         aria-label="Life details"
         className="flex flex-col items-center gap-4 text-center"

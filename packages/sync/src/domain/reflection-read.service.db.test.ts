@@ -501,10 +501,11 @@ describe("reflection historical reads", () => {
     expect(
       read.events.find((event) => event.title === "A memorable trip"),
     ).toBeDefined();
-    expect(
-      read.events.find((event) => event.title === "Walk with a friend")
-        ?.schedule.start,
-    ).toBe("2018-11-09T17:00:00Z");
+    const moved = read.events.find(
+      (event) => event.title === "Walk with a friend",
+    );
+    expect(moved?.schedule.start).toBe("2018-11-09T17:00:00Z");
+    expect(moved?.browserId).toBe(`${moved?.seriesId}::2018-11-08T17:00:00Z`);
     expect(
       read.events
         .filter((event) => event.title === "Weekly walk")

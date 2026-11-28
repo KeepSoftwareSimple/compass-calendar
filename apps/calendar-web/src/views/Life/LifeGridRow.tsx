@@ -12,6 +12,7 @@ interface Props {
   hasBirthDate: boolean;
   weeksLived: number;
   selected: number | null;
+  canOpenSelectedWeek: boolean;
   tabStop: number;
   zoom: number;
   currentWeekLabel?: string;
@@ -23,6 +24,7 @@ export const LifeGridRow = memo(function LifeGridRow({
   hasBirthDate,
   weeksLived,
   selected,
+  canOpenSelectedWeek,
   tabStop,
   zoom,
   currentWeekLabel,
@@ -79,6 +81,9 @@ export const LifeGridRow = memo(function LifeGridRow({
                 current ? currentWeekLabel : getLifeDotLabel(index + 1)
               }
               aria-current={current ? "date" : undefined}
+              aria-keyshortcuts={
+                selected === index && canOpenSelectedWeek ? "Enter" : undefined
+              }
               tabIndex={index === tabStop ? 0 : -1}
               ref={current ? currentWeekRef : undefined}
               {...(current

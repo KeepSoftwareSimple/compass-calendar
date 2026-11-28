@@ -1,5 +1,6 @@
 import { type Request, type Response } from "express";
 import { type SessionRequest } from "supertokens-node/framework/express";
+import { type z } from "zod/v4";
 import { Status } from "@core/errors/status.codes";
 import {
   eventTitleSearchWindow,
@@ -21,10 +22,17 @@ import {
   RsvpEventInputSchema,
 } from "@core/types/event-command.contracts";
 import {
+  EventHistoryQuerySchema,
+  type EventHistoryResponseSchema,
+} from "@core/types/event-history.contracts";
+import {
   type EventInstanceListQuery,
   type SyncEventCalendarId,
   SyncEventCalendarIdSchema,
 } from "@core/types/sync/event.contracts";
+import { type ReflectionWindow } from "@core/types/sync/reflection.contracts";
+import dayjs from "@core/util/date/dayjs";
+import { composeOccurrenceIdFromSchedule } from "@core/util/occurrence-id";
 import { assertBillingAllowsWrites } from "@backend/billing/billing.guard";
 import publicBookingService from "@backend/booking/services/public-booking.service";
 import calendarService from "@backend/calendar/services/calendar.service";
@@ -164,6 +172,7 @@ const resolveSyncCalendarIds = async (
   client: SyncServiceClient,
   userId: string,
   requestedIds?: readonly string[],
+  readableOnly = false,
 ): Promise<SyncEventCalendarId[]> => {
   const principal = toSyncPrincipal(userId);
   const [calendarsResult, localCalendar] = await Promise.all([
@@ -180,7 +189,11 @@ const resolveSyncCalendarIds = async (
   }
 
   const ids: SyncEventCalendarId[] = [
-    ...calendarsResult.value.calendars.map((c) => c.id),
+    ...calendarsResult.value.calendars
+      .filter(
+        (calendar) => !readableOnly || calendar.capabilities.canReadEvents,
+      )
+      .map((calendar) => calendar.id),
   ];
   if (localCalendar) {
     ids.push(SyncEventCalendarIdSchema.parse(localCalendar._id.toHexString()));
@@ -469,6 +482,85 @@ class EventController {
       res.status(Status.OK).json({ events });
     } catch (e) {
       send(res, e);
+    }
+  };
+
+  readHistoryWeek = async (req: SessionRequest, res: Response) => {
+    try {
+      const userId = req.session?.getUserId() as string;
+      const query = EventHistoryQuerySchema.parse(req.body);
+      const client = getSyncServiceClient();
+      const calendarIds = await resolveSyncCalendarIds(
+        client,
+        userId,
+        [...new Set(query.calendarIds)],
+        true,
+      );
+      const principal = toSyncPrincipal(userId);
+      const start = dayjs.tz(query.date, query.timeZone).startOf("day");
+      const end = start.add(7, "day").startOf("day");
+      const window: ReflectionWindow = {
+        key: query.date,
+        start: start.toISOString(),
+        end: end.toISOString(),
+        startDate: query.date,
+        endDate: end.format("YYYY-MM-DD"),
+      };
+      const response: z.output<typeof EventHistoryResponseSchema> = {
+        events: [],
+        historyComplete: true,
+      };
+      const seen = new Set<string>();
+      // The archive calculates recurrence instances on demand for this week.
+      // Limit concurrent reads alongside the normal windowed event queries.
+      for (let offset = 0; offset < calendarIds.length; offset += 200) {
+        let cursor: string | undefined;
+        do {
+          const result = await runWithListEventsLimit(async () => {
+            if (res.destroyed) return;
+            return client.readReflection(principal, {
+              calendarIds: calendarIds.slice(offset, offset + 200),
+              selfEmails: [],
+              windows: [window],
+              ...(cursor ? { cursor } : {}),
+            });
+          });
+          if (!result || res.destroyed) return;
+          if (!result.ok) {
+            throw eventMutationError(
+              "PROVIDER_FAILURE",
+              providerFailureMessage("read event history", result.error),
+              result.error,
+            );
+          }
+          const page = result.value;
+          response.historyComplete &&= page.historyComplete && !page.truncated;
+          for (const event of page.events) {
+            const id =
+              event.browserId ??
+              (event.recurring && !event.seriesId
+                ? composeOccurrenceIdFromSchedule(event.eventId, event.schedule)
+                : event.eventId);
+            if (seen.has(id)) continue;
+            seen.add(id);
+            response.events.push({
+              id,
+              title: event.title,
+              schedule: event.schedule,
+            });
+          }
+          if (page.nextCursor !== null && page.nextCursor <= (cursor ?? "")) {
+            throw eventMutationError(
+              "PROVIDER_FAILURE",
+              "Event history cursor did not advance",
+            );
+          }
+          cursor = page.nextCursor ?? undefined;
+        } while (cursor);
+      }
+      res.status(Status.OK).json(response);
+    } catch (e) {
+      if (!res.destroyed) send(res, e);
     }
   };
 

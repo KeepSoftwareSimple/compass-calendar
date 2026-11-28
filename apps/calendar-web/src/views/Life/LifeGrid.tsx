@@ -3,37 +3,28 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
-  useState,
 } from "react";
-import {
-  formatDateInputValue,
-  getLifeDotLabel,
-  parseLifeDate,
-  WEEKS_PER_ROW,
-} from "@core/life/life-math";
+import { WEEKS_PER_ROW } from "@core/life/life-math";
 import { moveLifeUiFocusRight } from "@web/shortcuts/ui-focus/ui-focus-region.util";
 import { LifeGridRow } from "@web/views/Life/LifeGridRow";
-import { LifeWeekEvents } from "@web/views/Life/LifeWeekEvents";
 
 interface LifeGridProps {
-  birthDate: string;
+  hasBirthDate: boolean;
   totalDots: number;
   weeksLived: number;
   summary: string;
   currentWeekLabel?: string;
   currentWeekRef?: Ref<HTMLButtonElement>;
   initialWeek?: number;
-  initialZoom?: number;
-  onOpenWeek: (date: string, index: number, zoom: number) => void;
+  active: number | null;
+  zoom: number;
+  onZoomChange: (zoom: number) => void;
+  onSelectWeek: (index: number) => void;
+  onOpenWeek?: () => void;
+  onActivateWeek: (index: number) => void;
 }
 
-const weekDates = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
 const directions: Record<string, number> = {
   ArrowLeft: -1,
   ArrowRight: 1,
@@ -52,19 +43,21 @@ function dotAt(index: number) {
 }
 
 export function LifeGrid({
-  birthDate,
+  hasBirthDate,
   totalDots,
   weeksLived,
   summary,
   currentWeekLabel,
   currentWeekRef,
   initialWeek,
-  initialZoom,
+  active,
+  zoom,
+  onZoomChange,
+  onSelectWeek,
   onOpenWeek,
+  onActivateWeek,
 }: LifeGridProps) {
-  const birth = useMemo(() => parseLifeDate(birthDate), [birthDate]);
   const viewport = useRef<HTMLElement>(null);
-  const [zoom, setZoom] = useState(initialZoom ?? 0);
   const columnWidth = zoom === 2 ? 28 : zoom === 1 ? 20 : 0;
   const alignColumnEdge = useCallback(() => {
     const area = viewport.current;
@@ -77,17 +70,7 @@ export function LifeGrid({
     );
   }, [columnWidth]);
   useLayoutEffect(alignColumnEdge, [alignColumnEdge]);
-  const [selected, setSelected] = useState<number | null>(initialWeek ?? null);
-  const [pinned, setPinned] = useState(initialWeek !== undefined);
-  const active =
-    birth && selected !== null && selected < totalDots ? selected : null;
   const tabStop = active ?? Math.min(weeksLived, totalDots - 1);
-  const start = birth && active !== null ? new Date(birth) : null;
-  start?.setDate(start.getDate() + (active ?? 0) * 7);
-  const end = start && new Date(start);
-  end?.setDate(end.getDate() + 6);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
   const lastWheelZoom = useRef(-Infinity);
   const restoreWeek = useRef(initialWeek);
   useLayoutEffect(() => {
@@ -127,9 +110,9 @@ export function LifeGrid({
           y: box.top + box.height / 2,
         };
       }
-      setZoom(next);
+      onZoomChange(next);
     },
-    [zoom, active],
+    [zoom, active, onZoomChange],
   );
   useLayoutEffect(() => {
     const saved = anchor.current;
@@ -156,7 +139,7 @@ export function LifeGrid({
   return (
     <>
       <div className="flex shrink-0 items-center justify-end gap-2 py-2 pr-5">
-        {!birth && (
+        {!hasBirthDate && (
           <button
             type="button"
             className="mr-auto text-sm underline"
@@ -192,40 +175,33 @@ export function LifeGrid({
         ref={viewport}
         className="min-h-0 flex-1 scroll-ps-16 overflow-auto pr-5 pb-6"
         onScroll={alignColumnEdge}
-        onPointerOver={(event) => {
-          if ((pinned && active !== null) || event.pointerType === "touch")
-            return;
-          const button = weekButton(event.target);
-          if (
-            !button ||
-            button.contains(
-              event.relatedTarget instanceof Node ? event.relatedTarget : null,
-            )
-          )
-            return;
-          clearTimeout(timer.current);
-          const index = Number(button.value);
-          timer.current = setTimeout(() => setSelected(index), 120);
-        }}
-        onPointerLeave={() => clearTimeout(timer.current)}
         onFocus={(event) => {
           const button = weekButton(event.target);
-          if (button) {
-            clearTimeout(timer.current);
-            setSelected(Number(button.value));
-          }
+          if (button) onSelectWeek(Number(button.value));
         }}
         onClick={(event) => {
           const button = weekButton(event.target);
-          if (!button) return;
-          clearTimeout(timer.current);
-          setSelected(Number(button.value));
-          setPinned(true);
+          if (button) onActivateWeek(Number(button.value));
         }}
         onKeyDown={(event) => {
           const button = weekButton(event.target);
+          if (!button) return;
+          if (
+            event.key === "Enter" &&
+            !event.altKey &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.shiftKey &&
+            Number(button.value) === active &&
+            onOpenWeek
+          ) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) onOpenWeek();
+            return;
+          }
           const step = directions[event.key];
-          if (!button || step === undefined) return;
+          if (step === undefined) return;
           event.preventDefault();
           event.stopPropagation();
           dotAt(
@@ -246,7 +222,7 @@ export function LifeGrid({
               // biome-ignore lint/suspicious/noArrayIndexKey: A row is identified by its fixed position in the lifespan.
               key={row}
               row={row}
-              hasBirthDate={birth !== null}
+              hasBirthDate={hasBirthDate}
               weeksLived={weeksLived}
               selected={
                 active !== null && Math.floor(active / WEEKS_PER_ROW) === row
@@ -257,58 +233,17 @@ export function LifeGrid({
                 Math.floor(tabStop / WEEKS_PER_ROW) === row ? tabStop : -1
               }
               zoom={zoom}
+              canOpenSelectedWeek={
+                Boolean(onOpenWeek) &&
+                active !== null &&
+                Math.floor(active / WEEKS_PER_ROW) === row
+              }
               currentWeekLabel={currentWeekLabel}
               currentWeekRef={currentWeekRef}
             />
           ))}
         </div>
       </section>
-      {birth && (
-        <section
-          aria-label="Week preview"
-          className="mx-2 flex h-28 shrink-0 flex-wrap content-start items-start justify-between gap-x-3 border-border border-t py-2 text-sm"
-        >
-          {start && end && active !== null ? (
-            <>
-              <div className="min-w-0 flex-1">
-                <p className="text-text-muted text-xs">
-                  {getLifeDotLabel(active + 1)}
-                </p>
-                <h2 aria-live="polite" className="font-semibold">
-                  {weekDates.formatRange(start, end)}
-                </h2>
-                <div className="text-text-muted text-xs">
-                  <LifeWeekEvents date={formatDateInputValue(start)} />
-                </div>
-              </div>
-              <div className="flex flex-col items-end gap-1">
-                <button
-                  type="button"
-                  className={control}
-                  onClick={() =>
-                    onOpenWeek(formatDateInputValue(start), active, zoom)
-                  }
-                >
-                  Open week
-                </button>
-                {pinned && (
-                  <button
-                    type="button"
-                    className="text-text-muted text-xs underline"
-                    onClick={() => setPinned(false)}
-                  >
-                    Unpin preview
-                  </button>
-                )}
-              </div>
-            </>
-          ) : (
-            <p className="text-text-muted">
-              Select a week to see its dates and calendar events.
-            </p>
-          )}
-        </section>
-      )}
     </>
   );
 }

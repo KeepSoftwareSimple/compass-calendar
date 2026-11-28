@@ -20,6 +20,11 @@ export class EventRoutes extends CommonRoutesConfig {
       .get(eventController.readAll)
       .post(eventController.create);
 
+    this.app
+      .route("/api/event/history/week")
+      .all(verifySession())
+      .post(eventController.readHistoryWeek);
+
     // Development only: bulk-delete a user's events.
     this.app
       .route(`/api/event/delete-all/:userId`)
