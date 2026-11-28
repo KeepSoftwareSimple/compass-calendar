@@ -1,10 +1,11 @@
+import { useState } from "react";
 import { getRandomLifeQuote } from "@core/life/life-quotes";
 
 export function LifeQuote() {
-  const quote = getRandomLifeQuote();
+  const [quote] = useState(() => getRandomLifeQuote());
 
   return (
-    <section className="text-text-muted">
+    <section className="shrink-0 text-text-muted">
       <blockquote className="italic">{quote}</blockquote>
     </section>
   );
