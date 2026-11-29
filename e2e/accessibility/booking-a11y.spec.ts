@@ -75,15 +75,28 @@ test("notification settings support pausing reviews with optional feedback", asy
   });
   await expect(feedback).toBeFocused();
 
-  await settings
-    .getByRole("button", { name: "Preview a sample email" })
-    .click();
-  const attachment = settings.getByRole("link", {
-    name: /Open sample Life in Weeks PDF/,
+  const previewTrigger = settings.getByRole("button", {
+    name: "Preview a sample email",
   });
-  const pdf = await page.request.get((await attachment.getAttribute("href"))!);
-  expect(pdf.headers()["content-type"]).toContain("application/pdf");
-  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  await previewTrigger.click();
+  const preview = page.getByRole("dialog", {
+    name: "Sample weekly review email",
+  });
+  await expect(preview.getByRole("button", { name: "Close" })).toBeFocused();
+  await expect(settings).toHaveCount(0);
+  const lifeInWeeks = preview.getByRole("img", { name: /Life in Weeks grid/ });
+  await expect
+    .poll(() =>
+      lifeInWeeks.evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expectNoAxeViolations(page, {
+    checkpoint: "weekly review email preview",
+    include: "[role='dialog']:not([inert] *)",
+  });
+  await page.keyboard.press("Escape");
+  await expect(preview).toHaveCount(0);
+  await expect(previewTrigger).toBeFocused();
   await expect(reviews).not.toBeChecked();
   // This checkpoint owns the settings dialog; the calendar sidebar behind it
   // is covered by the app checkpoints.

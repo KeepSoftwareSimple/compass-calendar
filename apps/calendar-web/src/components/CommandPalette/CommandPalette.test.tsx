@@ -199,6 +199,32 @@ describe("CommandPalette", () => {
     expect(screen.queryByText("Manage Billing")).toBeNull();
   });
 
+  it("finds the weekly reflection setting by notification, review, and week", async () => {
+    authenticated = true;
+    const user = userEvent.setup();
+    renderPalette();
+
+    const input = getInput();
+    for (const keyword of ["notification", "review", "week"]) {
+      await user.clear(input);
+      await user.type(input, keyword);
+      expect(
+        screen.getByRole("option", { name: "Weekly reflection emails" }),
+      ).toBeVisible();
+    }
+
+    await user.click(
+      screen.getByRole("option", { name: "Weekly reflection emails" }),
+    );
+    expect(useSettingsStore.getState()).toMatchObject({
+      isCmdPaletteOpen: false,
+      isSettingsOpen: true,
+      settingsPage: "notifications",
+      settingsFocus: "weekly-reflection",
+      overlayOpenedFromPalette: true,
+    });
+  });
+
   it("shows Meeting settings when signed in", () => {
     authenticated = true;
     renderPalette();

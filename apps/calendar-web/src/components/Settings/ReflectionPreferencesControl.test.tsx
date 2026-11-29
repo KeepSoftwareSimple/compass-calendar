@@ -15,12 +15,16 @@ const preferences: ReflectionPreferences = {
   excludedCalendarIds: [],
 };
 const response = { available: true, paused: false, preferences };
-const control = (userId: string, authenticated = true) => (
+const control = (
+  userId: string,
+  authenticated = true,
+  onPreview = () => {},
+) => (
   <SessionContext.Provider
     value={{ authenticated, setAuthenticated: () => {} }}
   >
     <UserContext.Provider value={{ userId }}>
-      <ReflectionPreferencesControl />
+      <ReflectionPreferencesControl onPreview={onPreview} />
     </UserContext.Provider>
   </SessionContext.Provider>
 );
@@ -127,26 +131,19 @@ describe("reflection preference control", () => {
       async (input) => ({ ...response, preferences: input }),
     );
     const user = userEvent.setup();
-    render(control("account-a"));
+    const onPreview = mock();
+    render(control("account-a", true, onPreview));
     const checkbox = await screen.findByRole("checkbox", {
       name: "Weekly reflection emails",
     });
     expect(checkbox).toHaveAccessibleDescription(
-      "Highlights from previous years and your updated Life in Weeks as a PDF Sundays at 10:30 a.m. (Pacific/Auckland)",
+      "A look back at your week, memories from past years, and a look ahead. Sundays at 10:30 a.m. (Pacific/Auckland)",
     );
     const preview = screen.getByRole("button", {
       name: "Preview a sample email",
     });
     await user.click(preview);
-    expect(preview).toHaveAttribute("aria-expanded", "true");
-    expect(
-      screen.getByRole("article", { name: "Sample weekly reflection" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: /Open sample Life in Weeks PDF/ }),
-    ).toHaveAttribute("href", "/sample-life-in-weeks.pdf");
-    await user.click(preview);
-    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(onPreview).toHaveBeenCalledWith(preview);
     expect(save).not.toHaveBeenCalled();
     await user.click(checkbox);
     expect(save).toHaveBeenCalledWith({

@@ -8,7 +8,6 @@ import { UserContext } from "@web/auth/compass/user/context/UserContext";
 import { usePostHog } from "@web/auth/posthog/posthog-react";
 import { readHiddenCalendarIds } from "@web/calendars/calendar-visibility.storage";
 import { feedbackActions } from "@web/components/Feedback/feedback.store";
-import { ReflectionEmailPreview } from "@web/components/Settings/ReflectionEmailPreview";
 import {
   selectSettingsFocus,
   settingsActions,
@@ -16,7 +15,11 @@ import {
 } from "@web/settings/settings.store";
 import { useEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 
-export function ReflectionPreferencesControl() {
+export function ReflectionPreferencesControl({
+  onPreview,
+}: {
+  onPreview: (trigger: HTMLButtonElement) => void;
+}) {
   const account = useContext(UserContext);
   const { authenticated } = useSession();
   const userId = authenticated ? account?.userId : undefined;
@@ -121,7 +124,7 @@ export function ReflectionPreferencesControl() {
         Weekly reflection emails
       </label>
       <p id={descriptionId}>
-        Highlights from previous years and your updated Life in Weeks as a PDF
+        A look back at your week, memories from past years, and a look ahead.
       </p>
       <p id={scheduleId}>Sundays at 10:30 a.m. ({deliveryTimeZone})</p>
       {preferences && preferences.timeZone !== timeZone && (
@@ -134,7 +137,14 @@ export function ReflectionPreferencesControl() {
           Use app timezone ({timeZone})
         </button>
       )}
-      <ReflectionEmailPreview />
+      <button
+        type="button"
+        className="c-focus-ring self-start text-accent underline"
+        aria-haspopup="dialog"
+        onClick={(event) => onPreview(event.currentTarget)}
+      >
+        Preview a sample email
+      </button>
       {saving ? (
         <p role="status">Saving…</p>
       ) : state.data.paused && !preferences?.enabled ? (

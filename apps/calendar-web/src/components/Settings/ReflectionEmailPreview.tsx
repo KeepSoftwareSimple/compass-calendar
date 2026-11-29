@@ -1,62 +1,71 @@
-import { useId, useState } from "react";
+import lifeInWeeksSample from "@web/assets/png/sample-life-in-weeks.png";
+import {
+  OverlayPanel,
+  OverlayPanelActionButton,
+} from "@web/components/OverlayPanel/OverlayPanel";
 
-export function ReflectionEmailPreview() {
-  const [expanded, setExpanded] = useState(false);
-  const previewId = useId();
-
+export function ReflectionEmailPreview({
+  onDismiss,
+}: {
+  onDismiss: () => void;
+}) {
   return (
-    <div>
-      <button
-        type="button"
-        className="c-focus-ring text-accent underline"
-        aria-expanded={expanded}
-        aria-controls={expanded ? previewId : undefined}
-        onClick={() => setExpanded(!expanded)}
-      >
-        {expanded ? "Hide sample email" : "Preview a sample email"}
-      </button>
-      {expanded && (
-        <article
-          id={previewId}
-          className="mt-2 space-y-3 rounded border border-border p-4 text-text"
-          aria-label="Sample weekly reflection"
+    <OverlayPanel
+      title="Sample weekly review email"
+      titleAction={
+        <OverlayPanelActionButton
+          className="shrink-0"
+          onClick={onDismiss}
+          shortcut="Esc"
+          variant="ghost"
         >
-          <h3 className="font-semibold">Your weekly review (25)</h3>
-          <p>
-            <strong>Your past week, Jun 15-21</strong>
+          Close
+        </OverlayPanelActionButton>
+      }
+      onDismiss={onDismiss}
+      align="start"
+      widthClassName="w-xl"
+      bodyPaddingClassName="p-4 sm:p-8"
+    >
+      <article className="w-full rounded-lg border border-border bg-surface text-sm text-text">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 border-border border-b p-4 sm:px-6">
+          <dt className="text-text-muted">Subject</dt>
+          <dd className="font-semibold">Your weekly review (25)</dd>
+          <dt className="text-text-muted">From</dt>
+          <dd>
+            <span className="font-medium">Tyler from Compass</span>
             <br />
-            Thu, Jun 18 at 6:00 pm: Pottery class
-          </p>
-          <p>
-            <strong>Next week, Jun 22-28</strong>
-            <br />
-            Tue, Jun 23 at 9:00 am: Coffee with Sam
-          </p>
-          <p>
-            <strong>This time in your life</strong>
-            <br />
-            2024: First camping trip with Maya
-          </p>
-          <p>
-            <strong>Your life in weeks</strong>
-            <br />
-            39% done (79-year average)
-          </p>
-          <a
-            className="c-focus-ring text-accent underline"
-            href="/sample-life-in-weeks.pdf"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open sample Life in Weeks PDF
-            <span className="sr-only"> in a new tab</span>
-          </a>
-          <p className="text-text-muted">
-            Your email includes the PDF when you’ve added your birthday to Life
-            view.
-          </p>
-        </article>
-      )}
-    </div>
+            <span className="wrap-anywhere text-text-muted">
+              hello@mail.compasscalendar.com
+            </span>
+          </dd>
+        </dl>
+        <div className="space-y-4 p-4 sm:px-6">
+          <div>
+            <h3 className="font-semibold">Your past week, Jun 15-21</h3>
+            <p>Thu, Jun 18 at 6:00 pm: Pottery class</p>
+          </div>
+          <div>
+            <h3 className="font-semibold">Next week, Jun 22-28</h3>
+            <p>Tue, Jun 23 at 9:00 am: Coffee with Sam</p>
+          </div>
+          <div>
+            <h3 className="font-semibold">This time in your life</h3>
+            <p>2024: First camping trip with Maya</p>
+          </div>
+          <div>
+            <h3 className="font-semibold">Your life in weeks</h3>
+            <p>39% done (79-year average)</p>
+          </div>
+          <img
+            alt="Example Life in Weeks grid showing elapsed and remaining weeks"
+            className="block h-auto w-full rounded border border-border"
+            height={1200}
+            src={lifeInWeeksSample}
+            width={902}
+          />
+        </div>
+      </article>
+    </OverlayPanel>
   );
 }

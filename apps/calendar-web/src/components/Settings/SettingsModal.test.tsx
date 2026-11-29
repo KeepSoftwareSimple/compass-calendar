@@ -23,6 +23,8 @@ import { createStoreWrapper } from "@web/__tests__/render-with-store";
 import { createMockCalendar } from "@web/__tests__/utils/factories/calendar.factory";
 import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
 import { AuthApi } from "@web/api/auth.api";
+import { UserApi } from "@web/api/user.api";
+import { UserContext } from "@web/auth/compass/user/context/UserContext";
 import {
   registerUseStartProviderAuthorizationForTests,
   resetUseStartProviderAuthorizationForTests,
@@ -185,12 +187,14 @@ const renderSettings = ({
   open = true,
   page = "accounts",
   fromPalette = false,
+  userId,
 }: {
   authenticated?: boolean;
   connections?: SyncConnectionSummary[];
   calendars?: Calendar[];
   open?: boolean;
-  page?: "accounts" | "billing" | "booking";
+  page?: "accounts" | "billing" | "booking" | "notifications";
+  userId?: string;
   fromPalette?: boolean;
 } = {}) => {
   authenticated = isAuthenticated;
@@ -204,7 +208,9 @@ const renderSettings = ({
     ...render(
       <HotkeysProvider>
         <UpgradeConfirmationProvider>
-          <SettingsModal />
+          <UserContext.Provider value={userId ? { userId } : undefined}>
+            <SettingsModal />
+          </UserContext.Provider>
         </UpgradeConfirmationProvider>
       </HotkeysProvider>,
       { wrapper },
@@ -1391,6 +1397,49 @@ describe("SettingsModal", () => {
     expect(
       screen.getByText("Sign in to manage calendar reflection emails."),
     ).toBeInTheDocument();
+  });
+
+  it("opens an email preview above Notifications and restores the trigger on Escape", async () => {
+    using _load = spyOn(UserApi, "getReflectionPreferences").mockResolvedValue({
+      available: true,
+      paused: false,
+      preferences: null,
+    });
+    const user = userEvent.setup();
+    renderSettings({
+      authenticated: true,
+      page: "notifications",
+      userId: "reader",
+    });
+    const trigger = await screen.findByRole("button", {
+      name: "Preview a sample email",
+    });
+    await user.click(trigger);
+
+    const preview = screen.getByRole("dialog", {
+      name: "Sample weekly review email",
+    });
+    const close = within(preview).getByRole("button", { name: "Close" });
+    expect(close).toHaveFocus();
+    expect(within(preview).getByText("Your weekly review (25)")).toBeVisible();
+    expect(
+      within(preview).getByText("hello@mail.compasscalendar.com"),
+    ).toBeVisible();
+    expect(within(preview).getByText(/Pottery class/)).toBeVisible();
+    expect(
+      within(preview).getByRole("img", { name: /Life in Weeks grid/ }),
+    ).toBeVisible();
+
+    await user.tab();
+    expect(close).toHaveFocus();
+    await user.keyboard("1");
+    expect(selectSettingsPage(useSettingsStore.getState())).toBe(
+      "notifications",
+    );
+    await user.keyboard("{Escape}");
+    expect(preview).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(screen.getByRole("dialog", { name: "Settings" })).toBeVisible();
   });
 
   it("does not jump or toggle anything with Mod+5", async () => {
