@@ -96,13 +96,10 @@ export function LifeSidebarContent({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col text-sm">
-      {weekPreview}
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain text-sm [scrollbar-color:var(--color-border-strong)_transparent] [scrollbar-width:thin]">
       <section
         aria-label="Life settings"
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: The settings can scroll independently of the agenda.
-        tabIndex={0}
-        className={`flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-5 pb-3 [scrollbar-color:var(--color-border-strong)_transparent] [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2 ${weekPreview ? "min-h-[min(40%,12rem)] border-border border-t pt-3" : "min-h-0"}`}
+        className="flex shrink-0 flex-col gap-3 px-5 pb-3"
       >
         <section
           aria-label="Life variation"
@@ -226,8 +223,15 @@ export function LifeSidebarContent({
             one year.
           </p>
         </div>
-        <LifeQuote />
       </section>
+      <div className="flex min-h-48 flex-1 flex-col border-border border-t pt-3">
+        {weekPreview ?? (
+          <div className="space-y-3 px-5 pb-3 text-text-muted">
+            <p>Select a week to see its events.</p>
+            <LifeQuote />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

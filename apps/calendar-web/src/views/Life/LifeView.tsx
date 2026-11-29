@@ -133,33 +133,26 @@ export function LifeView({ today }: LifeViewProps) {
     dayjs
       .tz(dateString, zone)
       .isBefore(dayjs(currentDate).subtract(HORIZON_PAST_MONTHS, "month"));
+  // Weeks older than synced history have no calendar week to open, so their
+  // events stay in the sidebar preview.
   const openWeek =
-    activeWeek === null || !dateString
+    activeWeek === null || !dateString || historical
       ? undefined
       : async () => {
-          const returnSearch = {
-            age: preferences.lifespan,
-            variation: preferences.variation,
-            week: activeWeek,
-            zoom: grid.zoom,
-          };
           await navigate({
             to: ROOT_ROUTES.LIFE,
             replace: true,
-            search: returnSearch,
+            search: {
+              age: preferences.lifespan,
+              variation: preferences.variation,
+              week: activeWeek,
+              zoom: grid.zoom,
+            },
           });
-          if (historical) {
-            await navigate({
-              to: ROOT_ROUTES.LIFE_ARCHIVE_WEEK,
-              params: { dateString },
-              search: returnSearch,
-            });
-          } else {
-            await navigate({
-              to: ROOT_ROUTES.WEEK_DATE,
-              params: { dateString },
-            });
-          }
+          await navigate({
+            to: ROOT_ROUTES.WEEK_DATE,
+            params: { dateString },
+          });
         };
   const selectWeek = (selected: number) =>
     setGrid((current) =>
@@ -289,7 +282,7 @@ export function LifeView({ today }: LifeViewProps) {
         today={currentDate}
         onPreferencesChange={onPreferencesChange}
         weekPreview={
-          activeWeek !== null && dateString && isSidebarOpen && openWeek ? (
+          activeWeek !== null && dateString && isSidebarOpen ? (
             <LifeWeekPreview
               week={activeWeek}
               date={dateString}

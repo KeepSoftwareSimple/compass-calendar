@@ -8,12 +8,12 @@ interface Props {
   week: number;
   date: string;
   historical: boolean;
-  onOpenWeek: () => void;
+  onOpenWeek?: () => void;
 }
 
 export function LifeWeekPreview({ week, date, historical, onOpenWeek }: Props) {
   return (
-    <section aria-label="Week preview" className="flex min-h-0 flex-col">
+    <section aria-label="Week preview" className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-border border-b px-5 pb-3">
         <div aria-live="polite">
           <p className="text-text-muted text-xs">{getLifeDotLabel(week + 1)}</p>
@@ -21,17 +21,17 @@ export function LifeWeekPreview({ week, date, historical, onOpenWeek }: Props) {
             {formatLifeWeekRange(date)}
           </h2>
         </div>
-        <button
-          type="button"
-          aria-label={
-            historical ? "Open archived week" : "Open week in calendar"
-          }
-          className="c-button c-button-secondary gap-1.5 rounded-md px-2.5 py-1.5 text-xs"
-          onClick={onOpenWeek}
-        >
-          {historical ? "Open archive" : "Open week"}
-          <ArrowUpRightIcon aria-hidden="true" size={14} />
-        </button>
+        {onOpenWeek && (
+          <button
+            type="button"
+            aria-label="Open week in calendar"
+            className="c-button c-button-secondary gap-1.5 rounded-md px-2.5 py-1.5 text-xs"
+            onClick={onOpenWeek}
+          >
+            Open week
+            <ArrowUpRightIcon aria-hidden="true" size={14} />
+          </button>
+        )}
       </div>
       <section
         key={date}

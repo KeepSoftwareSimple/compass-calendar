@@ -194,7 +194,7 @@ afterEach(() => {
 });
 
 describe("LifeView", () => {
-  it("opens an older synced week from the grid with Enter", async () => {
+  it("keeps an older synced week in the sidebar instead of opening another view", async () => {
     refreshEventRepositorySource(true);
     mockedLifeSearch = { age: 79, variation: "average", zoom: 1 };
     localStorage.setItem(
@@ -214,15 +214,17 @@ describe("LifeView", () => {
     });
     await user.click(dot);
     expect(
-      screen.getByRole("button", { name: "Open archived week" }),
-    ).toBeVisible();
-    expect(dot).toHaveAttribute("aria-keyshortcuts", "Enter");
+      screen.getByRole("region", { name: "Week events" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Open week in calendar" }),
+    ).not.toBeInTheDocument();
+    expect(dot).not.toHaveAttribute("aria-keyshortcuts");
+    mockNavigate.mockClear();
     await user.keyboard("{Enter}");
-    expect(mockNavigate).toHaveBeenLastCalledWith({
-      to: "/life/week/$dateString",
-      params: { dateString: "1993-09-21" },
-      search: { age: 79, variation: "average", week: 1, zoom: 1 },
-    });
+    expect(mockNavigate).not.toHaveBeenCalledWith(
+      expect.objectContaining({ params: { dateString: "1993-09-21" } }),
+    );
   });
 
   it("renders the shared header, sidebar controls, grid, and zoom controls", async () => {

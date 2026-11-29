@@ -56,9 +56,16 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
   const sidebar = page.getByRole("complementary", { name: "Sidebar" });
   const preview = sidebar.getByRole("region", { name: "Week preview" });
   const events = preview.getByRole("region", { name: "Week events" });
+  const birthDate = sidebar.getByRole("textbox", { name: "Date of birth" });
+  await expect(
+    sidebar.getByText("Select a week to see its events."),
+  ).toBeVisible();
+  const birthDateBefore = await birthDate.boundingBox();
   await dot.hover();
   await expect(preview.getByText("Dinner with Jo")).toHaveCount(0);
   await dot.click();
+  // Selecting a week fills the space under the settings without moving them.
+  expect(await birthDate.boundingBox()).toEqual(birthDateBefore);
   await expect(events.getByText("Dinner with Jo")).toBeInViewport();
   await expect(events.getByText("Family birthday")).toHaveCount(1);
   const lastEvent = events.getByRole("listitem").last();
@@ -73,10 +80,6 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
   await page.keyboard.press("End");
   await expect(lastEvent).toBeInViewport();
   await expect(openWeek).toBeInViewport();
-  const settings = sidebar.getByRole("region", { name: "Life settings" });
-  await settings.focus();
-  await page.keyboard.press("End");
-  await expect(settings.getByRole("blockquote")).toBeInViewport();
   await page.keyboard.press("ControlOrMeta+5");
   await expect(events).toBeFocused();
   await page.getByRole("button", { name: "Zoom in" }).click();
@@ -98,13 +101,6 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
   await expect(page.getByText("200%", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Zoom out" }).click();
   await expect(page.getByRole("button", { name: "Zoom out" })).toBeDisabled();
-
-  await page.goto("/life/week/2020-01-08?week=1&zoom=1");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText("Dinner with Jo")).toBeVisible();
-  await page.getByRole("link", { name: "Back to Life" }).click();
-  await expect(dot).toBeFocused();
-  await expect(page.getByText("200%", { exact: true })).toBeVisible();
 });
 
 test.describe("touch exploration", () => {
