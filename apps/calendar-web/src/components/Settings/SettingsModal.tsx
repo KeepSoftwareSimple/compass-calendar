@@ -40,6 +40,7 @@ import {
 import { AccountsSection } from "@web/components/Settings/AccountsSection";
 import { DefaultCalendarPicker } from "@web/components/Settings/DefaultCalendarPicker";
 import { NotificationsSection } from "@web/components/Settings/NotificationsSection";
+import { ReflectionEmailPreview } from "@web/components/Settings/ReflectionEmailPreview";
 import { SettingsNavButton } from "@web/components/Settings/SettingsNavButton";
 import {
   selectGuestMeetingSetupActive,
@@ -86,6 +87,8 @@ export const SettingsModal: FC = () => {
   const initialFocusRef = useRef<HTMLButtonElement>(null);
   const reseatFocusOnAccountsRef = useRef(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [previewTrigger, setPreviewTrigger] =
+    useState<HTMLButtonElement | null>(null);
   const bookingDismissGuardRef = useRef<(() => boolean) | null>(null);
   const { skipFocusRestoreRef, handleDismiss: dismissToPalette } =
     usePaletteAwareOverlayDismiss(isOpen, settingsActions.closeSettings);
@@ -114,7 +117,7 @@ export const SettingsModal: FC = () => {
   const isAccessPending = useIsAppAccessPending();
   const feedbackOpen = useFeedbackStore((state) => Boolean(state.request));
   const { areHintsVisible } = useSettingsShortcuts({
-    enabled: isOpen && !isUpgradeOpen && !feedbackOpen,
+    enabled: isOpen && !isUpgradeOpen && !feedbackOpen && !previewTrigger,
     hasBilling,
     hasBooking: authenticated && IS_BOOKING_ENABLED,
     page,
@@ -125,7 +128,8 @@ export const SettingsModal: FC = () => {
   // path that skips handleDismiss) in case the host stays mounted.
   useEffect(() => {
     if (!isOpen) setConfirmingId(null);
-  }, [isOpen]);
+    if (!isOpen || page !== "notifications") setPreviewTrigger(null);
+  }, [isOpen, page]);
 
   // Fail-open and in-flight status both look like `kind: "open"` (no badge).
   // Bounce only once the server says there is no plan; otherwise a slow
@@ -206,7 +210,7 @@ export const SettingsModal: FC = () => {
     openLogoutConfirmation();
   };
 
-  return (
+  const settingsPanel = (
     <OverlayPanel
       align="start"
       anchor="top"
@@ -293,7 +297,7 @@ export const SettingsModal: FC = () => {
             </p>
           ) : null}
           {page === "notifications" ? (
-            <NotificationsSection />
+            <NotificationsSection onPreview={setPreviewTrigger} />
           ) : page === "billing" ? (
             <PlanSection showShortcuts={areHintsVisible} />
           ) : page === "booking" && showBookingNav ? (
@@ -355,5 +359,19 @@ export const SettingsModal: FC = () => {
         </div>
       </div>
     </OverlayPanel>
+  );
+
+  return (
+    <>
+      <div inert={previewTrigger !== null}>{settingsPanel}</div>
+      {previewTrigger && (
+        <ReflectionEmailPreview
+          onDismiss={() => {
+            setPreviewTrigger(null);
+            queueMicrotask(() => previewTrigger.focus());
+          }}
+        />
+      )}
+    </>
   );
 };

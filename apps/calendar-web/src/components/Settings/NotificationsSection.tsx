@@ -7,7 +7,11 @@ import {
   useNotificationsEffectivelyOn,
 } from "@web/notifications/notification.state";
 
-export function NotificationsSection() {
+export function NotificationsSection({
+  onPreview,
+}: {
+  onPreview: (trigger: HTMLButtonElement) => void;
+}) {
   const enabled = useNotificationsEffectivelyOn();
   const [saving, setSaving] = useState(false);
   const port = getNotificationPort();
@@ -43,7 +47,7 @@ export function NotificationsSection() {
             : "Event reminders are not supported on this device."}
         </p>
       </section>
-      <ReflectionPreferencesControl />
+      <ReflectionPreferencesControl onPreview={onPreview} />
     </section>
   );
 }
