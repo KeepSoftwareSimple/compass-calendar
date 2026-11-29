@@ -32,10 +32,6 @@ export const LIFE_VARIATION_ORDER: LifeVariation[] = [
   "random",
 ];
 
-export function getLifeVariationDescription(lifespan: number) {
-  return `This is your life if you live to ${lifespan}`;
-}
-
 const MS_PER_WEEK = 1000 * 60 * 60 * 24 * 7;
 
 export function clampLifespan(value: number) {
@@ -134,6 +130,25 @@ export function getRandomLifespan(
   );
   const range = RANDOM_LIFESPAN_MAX - minimumAge + 1;
   return minimumAge + Math.floor(random() * range);
+}
+
+const RANDOM_BIRTH_MIN_AGE = 20;
+const RANDOM_BIRTH_MAX_AGE = 60;
+
+/** A plausible birth date for people who would rather not share theirs. */
+export function getRandomBirthDate(
+  today = new Date(),
+  random = getSecureRandomNumber,
+) {
+  const latest = new Date(
+    today.getFullYear() - RANDOM_BIRTH_MIN_AGE,
+    today.getMonth(),
+    today.getDate(),
+  );
+  const spanDays = (RANDOM_BIRTH_MAX_AGE - RANDOM_BIRTH_MIN_AGE) * 365;
+  const date = new Date(latest);
+  date.setDate(latest.getDate() - Math.floor(random() * spanDays));
+  return date;
 }
 
 export function getLifeDotLabel(weekNumber: number) {

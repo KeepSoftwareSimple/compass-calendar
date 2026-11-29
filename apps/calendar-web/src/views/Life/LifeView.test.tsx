@@ -194,7 +194,7 @@ afterEach(() => {
 });
 
 describe("LifeView", () => {
-  it("keeps an older synced week in the sidebar instead of opening another view", async () => {
+  it("opens an older synced week in the calendar like any other week", async () => {
     refreshEventRepositorySource(true);
     mockedLifeSearch = { age: 79, variation: "average", zoom: 1 };
     localStorage.setItem(
@@ -217,47 +217,38 @@ describe("LifeView", () => {
       screen.getByRole("region", { name: "Week events" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Open week in calendar" }),
-    ).not.toBeInTheDocument();
-    expect(dot).not.toHaveAttribute("aria-keyshortcuts");
+      screen.getByRole("button", { name: "Open week in calendar" }),
+    ).toBeInTheDocument();
+    expect(dot).toHaveAttribute("aria-keyshortcuts", "Enter");
     mockNavigate.mockClear();
     await user.keyboard("{Enter}");
-    expect(mockNavigate).not.toHaveBeenCalledWith(
-      expect.objectContaining({ params: { dateString: "1993-09-21" } }),
-    );
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith(
+        expect.objectContaining({ params: { dateString: "1993-09-21" } }),
+      );
+    });
   });
 
   it("renders the shared header, sidebar controls, grid, and zoom controls", async () => {
     await renderLifeViewWithSidebar();
 
     expect(screen.getByRole("heading", { name: "Life" })).toBeInTheDocument();
+    // Without a birth date the intro dialog asks for one before the grid.
+    expect(
+      screen.getByRole("textbox", { name: "When were you born?" }),
+    ).toHaveFocus();
     expect(screen.getByRole("textbox", { name: "Date of birth" })).toHaveValue(
       "",
     );
-    expect(
-      screen.getByRole("textbox", { name: "Date of birth" }),
-    ).toHaveFocus();
-    // New users get the birth-date field focused, but the calendar stays closed
-    // so the first impression stays on the life grid.
-    expect(
-      screen.queryByRole("button", { name: "Previous month" }),
-    ).not.toBeInTheDocument();
     expect(getLifespanInput().value).toBe("79");
     expect(screen.getByText("Average")).toBeInTheDocument();
     expect(
-      screen.getByText("This is your life if you live to 79"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Each dot represents one week of your life, and each row represents one year.",
-      ),
-    ).toBeInTheDocument();
+      screen.queryByText(/This is your life if you live to/),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Share" }),
     ).not.toBeInTheDocument();
-    // The sidebar's saving-status live region also has role="status", so
-    // target the weeks-lived readout by its full text.
-    expect(screen.getByText("Birth date not set")).toBeInTheDocument();
+    expect(screen.queryByText("Birth date not set")).not.toBeInTheDocument();
     const region = screen.getByRole("region", {
       name: /life visualization/i,
     });
@@ -325,9 +316,7 @@ describe("LifeView", () => {
 
     setBirthDateInput("1990-06-15");
 
-    expect(
-      screen.getByText("1,854 weeks lived - 35 years - 45%"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("1,854 weeks lived - 45%")).toBeInTheDocument();
     expect(
       screen
         .getByRole("region", { name: /life visualization/i })
@@ -335,7 +324,7 @@ describe("LifeView", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows calendar age before the birthday rather than weeks divided by 52", async () => {
+  it("counts weeks lived from the birth date", async () => {
     renderWithStore(<LifeView today={new Date(2026, 7, 12)} />);
     await waitFor(() => {
       expect(
@@ -345,9 +334,7 @@ describe("LifeView", () => {
 
     setBirthDateInput("1993-09-14");
 
-    expect(
-      screen.getByText("1,717 weeks lived - 32 years - 42%"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("1,717 weeks lived - 42%")).toBeInTheDocument();
   });
 
   it("updates the grid size when the lifespan changes", async () => {
@@ -454,27 +441,24 @@ describe("LifeView", () => {
   });
 
   it("cycles life variations with J and K", async () => {
+    localStorage.setItem(
+      STORAGE_KEYS.LIFE_PREFERENCES,
+      JSON.stringify({ birthDate: "2000-01-01", lifespan: 79 }),
+    );
     await renderLifeViewWithSidebar();
-    (
-      screen.getByRole("textbox", { name: "Date of birth" }) as HTMLElement
-    ).blur();
     document.body.focus();
 
     act(() => {
       pressKey("k");
     });
     expect(screen.getByText("Long")).toBeInTheDocument();
-    expect(
-      screen.getByText("This is your life if you live to 100"),
-    ).toBeInTheDocument();
+    expect(getLifespanInput().value).toBe("100");
 
     act(() => {
       pressKey("j");
     });
     expect(screen.getByText("Average")).toBeInTheDocument();
-    expect(
-      screen.getByText("This is your life if you live to 79"),
-    ).toBeInTheDocument();
+    expect(getLifespanInput().value).toBe("79");
   });
 
   it("restores a bookmarkable Life variation", async () => {
@@ -482,9 +466,6 @@ describe("LifeView", () => {
     await renderLifeViewWithSidebar();
 
     expect(screen.getByText("Long")).toBeInTheDocument();
-    expect(
-      screen.getByText("This is your life if you live to 100"),
-    ).toBeInTheDocument();
     expect(getLifespanInput().value).toBe("100");
   });
 

@@ -34,6 +34,14 @@ export const APP_SHORTCUT_BINDINGS = {
   navLifePrevious: { hotkey: "J", keycaps: [letterKeycap("J")] },
   navLifeNext: { hotkey: "K", keycaps: [letterKeycap("K")] },
   navLifeCurrent: { hotkey: "T", keycaps: [letterKeycap("T")] },
+  navLifeEventsUp: {
+    hotkey: "Alt+ArrowUp",
+    keycaps: hotkeyKeycaps("Alt+ArrowUp"),
+  },
+  navLifeEventsDown: {
+    hotkey: "Alt+ArrowDown",
+    keycaps: hotkeyKeycaps("Alt+ArrowDown"),
+  },
   navPrevious: { hotkey: "J", keycaps: [letterKeycap("J")] },
   navNext: { hotkey: "K", keycaps: [letterKeycap("K")] },
   navShiftLeft: { hotkey: "Shift+J", keycaps: ["Shift", letterKeycap("J")] },
@@ -136,6 +144,8 @@ export const REGISTRY_RUNTIME_KEY_SOURCES: Record<string, readonly string[]> = {
   "nav-life-prev": APP_SHORTCUT_BINDINGS.navLifePrevious.keycaps,
   "nav-life-next": APP_SHORTCUT_BINDINGS.navLifeNext.keycaps,
   "nav-life-current": APP_SHORTCUT_BINDINGS.navLifeCurrent.keycaps,
+  "nav-life-events-up": APP_SHORTCUT_BINDINGS.navLifeEventsUp.keycaps,
+  "nav-life-events-down": APP_SHORTCUT_BINDINGS.navLifeEventsDown.keycaps,
   "nav-previous": APP_SHORTCUT_BINDINGS.navPrevious.keycaps,
   "nav-next": APP_SHORTCUT_BINDINGS.navNext.keycaps,
   "nav-shift-left": APP_SHORTCUT_BINDINGS.navShiftLeft.keycaps,

@@ -87,6 +87,8 @@ describe("shortcut menu sections", () => {
         { keys: ["j"], label: "Previous life variation" },
         { keys: ["k"], label: "Next life variation" },
         { keys: ["t"], label: "Focus current week" },
+        { keys: ["Alt", "ArrowUp"], label: "Scroll week events up" },
+        { keys: ["Alt", "ArrowDown"], label: "Scroll week events down" },
         { keys: ["d"], label: "Go to Day view" },
         { keys: ["w"], label: "Go to Week view" },
       ]);

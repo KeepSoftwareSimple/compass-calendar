@@ -660,6 +660,24 @@
         "when": {
           "lifeView": true
         }
+      },
+      {
+        "id": "nav-life-events-up",
+        "keys": ["Alt", "ArrowUp"],
+        "label": "Scroll week events up",
+        "section": "navigate",
+        "when": {
+          "lifeView": true
+        }
+      },
+      {
+        "id": "nav-life-events-down",
+        "keys": ["Alt", "ArrowDown"],
+        "label": "Scroll week events down",
+        "section": "navigate",
+        "when": {
+          "lifeView": true
+        }
       }
     ]
   }

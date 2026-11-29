@@ -15,6 +15,7 @@ export type ShortcutHintId =
   | "save-draft"
   | "form-actions"
   | "life-this-week"
+  | "life-events-scroll"
   | "edit-sequence"
   | "nudge"
   | "nudge-hour"
@@ -42,7 +43,8 @@ export type ShortcutActionId =
   | "event.move_hour"
   | "event_form.actions"
   | "event_form.progress"
-  | "life.focus_current_week";
+  | "life.focus_current_week"
+  | "life.scroll_week_events";
 
 export type ShortcutFeatureArea =
   | "calendar_navigation"
@@ -154,6 +156,13 @@ export const SHORTCUT_HINTS: Record<ShortcutHintId, ShortcutHint> = {
     actionId: "life.focus_current_week",
     featureArea: "life_navigation",
     parts: [{ key: "T" }, " jumps to this week"],
+    suggestionReason: "life_view",
+  },
+  "life-events-scroll": {
+    id: "life-events-scroll",
+    actionId: "life.scroll_week_events",
+    featureArea: "life_navigation",
+    parts: [{ keys: ["Alt", "ArrowDown"] }, " scrolls week events"],
     suggestionReason: "life_view",
   },
   "edit-sequence": {

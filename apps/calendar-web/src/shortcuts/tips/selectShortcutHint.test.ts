@@ -288,11 +288,20 @@ describe("selectShortcutHint", () => {
     ).toBe("command-palette");
   });
 
-  it("falls through to the command palette after Life T is demonstrated", () => {
+  it("teaches week event scrolling after Life T is demonstrated", () => {
     expect(
       hintFor(
         { ...calendarIdle, isLifeView: true, lifeThisWeekEligible: true },
         ["life-this-week"],
+      ).id,
+    ).toBe("life-events-scroll");
+  });
+
+  it("falls through to the command palette after Life shortcuts are demonstrated", () => {
+    expect(
+      hintFor(
+        { ...calendarIdle, isLifeView: true, lifeThisWeekEligible: true },
+        ["life-this-week", "life-events-scroll"],
       ).id,
     ).toBe("command-palette");
   });
