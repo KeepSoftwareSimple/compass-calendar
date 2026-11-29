@@ -11,6 +11,91 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-11-29
+
+One finding, shipped as the hardcoded average lifespan in the life variation
+table. This is the finding the 2026-11-28 ledger deferred by budget and handed
+to this sweep explicitly. Swept the seven merges that landed after that ledger:
+#5382, #5383, #5384, #5385, #5386, #5387 and #5388. #5381 was that sweep's own
+output and is excluded, and everything through #5380 is closed by the
+2026-11-23 through 2026-11-28 entries and was not re-opened. Gate step 1 was
+clean on the three named detectors: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule
+including the semantic-color, barrel and locator checks, and `bun type-check`
+passes. Deepened to 381 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note.
+
+- **The finding: `LIFE_VARIATIONS.average` hardcoded `79`.**
+  `life-math.ts:2` defines `DEFAULT_LIFESPAN = 79` and `life-math.ts:17` then
+  wrote `average: { defaultLifespan: 79 }` as a literal, while the sibling
+  `random` entry correctly referenced `RANDOM_LIFESPAN_MAX`. The divergence is
+  observable inside one file: `life-preferences.storage.ts:22` defaults the Zod
+  schema from `DEFAULT_LIFESPAN` and `:34` defaults
+  `DEFAULT_LIFE_PREFERENCES.lifespan` from
+  `LIFE_VARIATIONS.average.defaultLifespan`, so raising the shared constant
+  would have moved one and left the other on 79. The visible symptom is a
+  three-way disagreement: a user with no stored preferences would get the old
+  79, a stored row missing the `lifespan` key would parse to the new value, the
+  reflection email caption built by `reflection-life-progress.ts:14` would read
+  "N-year average" off the new constant, and the sidebar's "Average" button
+  (`LifeView.tsx:236`, `life-search.ts:60`) would keep setting the old one. The
+  grid rows in `reflection-life-image.ts:46` would move with the constant while
+  the button did not, which is the `WEEKS_PER_ROW` shape: a grid desynced from
+  its own caption, silently. No test guarded the pair. Replaced the literal with
+  the constant and pinned the invariant in `life.utils.test.ts`, including
+  `clampLifespan`'s own `DEFAULT_LIFESPAN` fallback, so re-hardcoding either
+  side now fails. Behavior identical: the constant is 79 today. Churn guard
+  clean: `life-math.ts` and `life-preferences.storage.ts` have one commit each
+  in the last 30 days, #5083, a feat rather than a prior sweep refactor.
+
+- **`long: { defaultLifespan: 100 }` stays a literal**, equal to
+  `RANDOM_LIFESPAN_MAX` today. Deliberately not folded: the longest lifespan a
+  user may pick and the ceiling the random roll draws from are two product
+  decisions that happen to share a number. Binding them would be the
+  "collapsing two things that change for different reasons" mistake, and the
+  `random` entry already references the constant it genuinely owns.
+
+- **`PAYING` in `billing-confirmation.ts`** (#5383). Looked hardest here, since
+  a new 113-line email module defining `new Set(["trialing", "active",
+  "past_due"])` is where a drifted copy would be, and
+  `billing.constants.ts:41` does hold `WRITE_ACCESS_BY_STATUS` whose `true`
+  entries are exactly those three statuses. Left alone: these are two concepts
+  that coincide today, not one definition copied. `WRITE_ACCESS_BY_STATUS`
+  answers an authorization question and has one consumer,
+  `billing.service.ts:48` computing `isReadOnly`; `PAYING` answers which
+  billing transition earns a confirmation email. A grace period that grants
+  write access without payment is a plausible next requirement and would need
+  them to diverge, so folding them would couple an email decision to an access
+  decision. Noted as a residual rather than a finding: `PAYING` is a
+  `Set<string>` with no type relationship to `BillingSubscriptionStatus`, so
+  unlike the exhaustive `Record` next door it would not raise a type error if a
+  status were added or renamed, and the failure would be a silently unsent
+  confirmation. Typing it as `ReadonlySet<BillingSubscriptionStatus>` would
+  close that mechanically without merging the concepts; too small to spend this
+  sweep's budget on, and worth folding into the next change that touches the
+  module.
+
+- **The life week sidebar cluster** (#5382, #5384, #5385, #5386, #5388). Five
+  PRs reworking `LifeSidebarContent.tsx`, `LifeWeekPreview.tsx` and
+  `LifeWeekEvents.tsx` in roughly two days, with `LifeSidebarSplit.tsx` added
+  by #5385 and deleted by #5386, and `LifeArchiveWeek.tsx` plus its route added
+  by #5386 and deleted by #5388. Off limits by the churn guard regardless:
+  `LifeWeekEvents.tsx` carries #5369 and `LifeSidebarContent.tsx` carries
+  #5041, both prior sweep refactors inside 30 days, and the finding here would
+  not be mechanical. Examined anyway and found nothing admissible. The one new
+  file, `formatLifeWeekRange.ts`, is not a copy of the `Intl.DateTimeFormat` in
+  `LifeWeekEvents.tsx:81`: that one is a timezone-aware per-day heading
+  (`weekday`, `day`, `month`) and this one is a `formatRange` over a week's
+  endpoints. Shared shape, different intent. This is product iteration on a
+  surface still being designed, not structural debt, and the add-then-delete
+  churn is the feature's own, not the sweep's.
+
+- **#5387 and #5383 otherwise.** #5387 narrows which PostHog event a declined
+  Google scope emits; a behavior fix with tests. #5383's billing confirmation
+  module is new, documented, routes both the webhook and the direct API write
+  through one transition check so neither double-sends, and already pins its own
+  no-em-dash copy rule in `billing-confirmation.test.ts:60`. Nothing to do.
+
 ## 2026-11-28
 
 One finding, shipped as the duplicated HTML encoder in the description

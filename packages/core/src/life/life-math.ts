@@ -14,7 +14,7 @@ export interface LifeVariationDetails {
 export const LIFE_VARIATIONS: Record<LifeVariation, LifeVariationDetails> = {
   average: {
     label: "Average",
-    defaultLifespan: 79,
+    defaultLifespan: DEFAULT_LIFESPAN,
   },
   long: {
     label: "Long",
