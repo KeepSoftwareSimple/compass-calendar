@@ -1,8 +1,4 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
-import { type PropsWithChildren } from "react";
-import { UserApi } from "@web/api/user.api";
-import { UserContext } from "@web/auth/compass/user/context/UserContext";
-import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
+import { act, renderHook } from "@testing-library/react";
 import {
   initialFirstEventPromptState,
   useFirstEventPromptStore,
@@ -25,16 +21,7 @@ import {
   SHORTCUT_HINT_ROTATION_MS,
   useShortcutHintContext,
 } from "@web/shortcuts/tips/useShortcutHintContext";
-import { writeLifePreferences } from "@web/views/Life/life-preferences.storage";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-  spyOn,
-} from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test";
 
 const focusCalendarEvent = () => {
   const card = document.createElement("div");
@@ -98,38 +85,12 @@ describe("useShortcutHintContext", () => {
   });
 
   it("returns life-this-week on the Life path", () => {
-    writeLifePreferences({
-      birthDate: "1990-01-01",
-      lifespan: 80,
-      variation: "average",
-    });
     window.history.replaceState({}, "", "/life");
-    const { result } = renderHook(() => useShortcutHintContext());
+    const { result } = renderHook(() => useShortcutHintContext(true));
     expect(result.current!.id).toBe("life-this-week");
   });
 
-  it("uses account life preferences for the Life T tip when signed in", async () => {
-    spyOn(UserApi, "getLifePreferences").mockResolvedValue({
-      preferences: {
-        birthDate: "1990-06-15",
-        lifespan: 80,
-        variation: "average",
-      },
-      revision: 1,
-    });
-    window.history.replaceState({}, "", "/life");
-    const { result } = renderHook(() => useShortcutHintContext(), {
-      wrapper: ({ children }: PropsWithChildren) => (
-        <UserContext.Provider value={{ userId: "signed-in-user" }}>
-          {children}
-        </UserContext.Provider>
-      ),
-    });
-    await waitFor(() => expect(result.current?.id).toBe("life-this-week"));
-  });
-
   it("shows command-palette on Life when no birth date is set", () => {
-    localStorage.removeItem(STORAGE_KEYS.LIFE_PREFERENCES);
     useFirstEventPromptStore.setState({ isDone: true }, false);
     window.history.replaceState({}, "", "/life");
     const { result } = renderHook(() => useShortcutHintContext());
@@ -137,11 +98,6 @@ describe("useShortcutHintContext", () => {
   });
 
   it("does not show form tips on Life while a sidebar-hidden draft form is open", () => {
-    writeLifePreferences({
-      birthDate: "1990-01-01",
-      lifespan: 80,
-      variation: "average",
-    });
     useFirstEventPromptStore.setState({ isDone: true }, false);
     window.history.replaceState({}, "", "/life");
     act(() => {
@@ -156,7 +112,7 @@ describe("useShortcutHintContext", () => {
       });
       draftActions.setFormOpen(true);
     });
-    const { result } = renderHook(() => useShortcutHintContext());
+    const { result } = renderHook(() => useShortcutHintContext(true));
     expect(result.current?.id).toBe("life-this-week");
   });
 

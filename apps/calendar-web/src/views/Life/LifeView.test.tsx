@@ -16,11 +16,17 @@ import {
 import { seedHiddenEventIds } from "@web/__tests__/utils/hidden-events-test-data";
 import { pressKey } from "@web/__tests__/utils/keyboard.test.util";
 import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
+import { UserApi } from "@web/api/user.api";
+import { UserContext } from "@web/auth/compass/user/context/UserContext";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { ID_ROOT } from "@web/common/constants/web.constants";
 import { refreshEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
 import { viewActions } from "@web/events/stores/view.store";
 import { pageJumpHintActions } from "@web/shortcuts/page-jump/page-jump.store";
+import {
+  clearAccountLifePreferences,
+  writeAccountLifePreferences,
+} from "@web/views/Life/life-preferences.storage";
 import { LifeView } from "./LifeView";
 import {
   afterAll,
@@ -30,6 +36,7 @@ import {
   expect,
   it,
   mock,
+  spyOn,
 } from "bun:test";
 
 const fixedToday = new Date(2026, 0, 1);
@@ -179,6 +186,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  mock.restore();
+  clearAccountLifePreferences();
+  localStorage.removeItem("compass.life.migrated-account");
   refreshEventRepositorySource(false);
   localStorage.removeItem(STORAGE_KEYS.LIFE_PREFERENCES);
   localStorage.removeItem(STORAGE_KEYS.HAS_SEEN_LIFE_VIEW_INTRO);
@@ -194,6 +204,116 @@ afterEach(() => {
 });
 
 describe("LifeView", () => {
+  it("renders the grid immediately and preserves zoom when account settings arrive", async () => {
+    const { promise, resolve } =
+      Promise.withResolvers<
+        Awaited<ReturnType<typeof UserApi.getLifePreferences>>
+      >();
+    const getSettings = spyOn(UserApi, "getLifePreferences").mockReturnValue(
+      promise,
+    );
+    const user = userEvent.setup({ skipHover: true });
+    const { rerender } = renderWithStore(
+      <UserContext.Provider value={{ isLoadingProfile: true }}>
+        <LifeView today={fixedToday} />
+      </UserContext.Provider>,
+    );
+
+    const grid = screen.getByRole("region", { name: /life visualization/i });
+    const zoomIn = screen.getByRole("button", { name: "Zoom in" });
+    expect(screen.getByRole("heading", { name: "Life" })).toBeVisible();
+    expect(
+      screen.getByRole("status", { name: "Loading life summary" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "Life view" })).toBeNull();
+    expect(
+      screen.getByRole("textbox", { name: "Date of birth" }),
+    ).toBeDisabled();
+    await user.click(zoomIn);
+    expect(screen.getByText("200%")).toBeVisible();
+    expect(zoomIn).toHaveFocus();
+    expect(getSettings).not.toHaveBeenCalled();
+
+    rerender(
+      <UserContext.Provider value={{ userId: "life-view-user" }}>
+        <LifeView today={fixedToday} />
+      </UserContext.Provider>,
+    );
+    expect(
+      screen.getByRole("status", { name: "Loading life summary" }),
+    ).toBeVisible();
+
+    await act(async () => {
+      resolve({
+        preferences: {
+          birthDate: "1990-06-15",
+          lifespan: 79,
+          variation: "average",
+        },
+        revision: 1,
+      });
+    });
+
+    expect(screen.getByRole("region", { name: /life visualization/i })).toBe(
+      grid,
+    );
+    expect(screen.getByText("200%")).toBeVisible();
+    expect(zoomIn).toHaveFocus();
+    expect(screen.getByText("1,854 weeks lived - 45%")).toBeVisible();
+    expect(
+      screen.getByRole("textbox", { name: "Date of birth" }),
+    ).toBeEnabled();
+    expect(screen.getByRole("textbox", { name: "Date of birth" })).toHaveValue(
+      "Jun 15, 1990",
+    );
+    expect(getSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps cached weeks available when settings fail and lets the user retry", async () => {
+    const userId = "life-view-user";
+    const saved = {
+      preferences: {
+        birthDate: "1990-06-15",
+        lifespan: 79,
+        variation: "average" as const,
+      },
+      revision: 1,
+    };
+    writeAccountLifePreferences(userId, saved);
+    const { promise, reject } = Promise.withResolvers<typeof saved>();
+    const getSettings = spyOn(UserApi, "getLifePreferences")
+      .mockReturnValueOnce(promise)
+      .mockResolvedValue(saved);
+    const user = userEvent.setup({ skipHover: true });
+    renderWithStore(
+      <UserContext.Provider value={{ userId }}>
+        <LifeView today={fixedToday} />
+      </UserContext.Provider>,
+    );
+
+    const dot = screen.getByRole("button", { name: "Year 1, Week 2" });
+    await user.click(dot);
+    expect(screen.getByRole("region", { name: "Week preview" })).toBeVisible();
+
+    await act(async () => {
+      reject(new Error("offline"));
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Life settings could not be loaded.",
+    );
+    expect(dot).toBeVisible();
+    expect(screen.getByRole("region", { name: "Week preview" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Date of birth" }),
+      ).toBeEnabled(),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("region", { name: "Week preview" })).toBeVisible();
+    expect(getSettings).toHaveBeenCalledTimes(2);
+  });
+
   it("opens an older synced week in the calendar like any other week", async () => {
     refreshEventRepositorySource(true);
     mockedLifeSearch = { age: 79, variation: "average", zoom: 1 };

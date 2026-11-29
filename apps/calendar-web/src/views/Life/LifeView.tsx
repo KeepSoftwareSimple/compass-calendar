@@ -53,6 +53,7 @@ import {
 } from "@web/shortcuts/useAppShortcut";
 import { useEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { LifeWeekPreview } from "@web/views/Life/LifeWeekPreview";
+import { isLifeThisWeekFocusEligible } from "@web/views/Life/life-this-week-focus";
 import { useLifePreferences } from "@web/views/Life/useLifePreferences";
 import { LifeGrid } from "./LifeGrid";
 import { LifeSidebarContent } from "./LifeSidebarContent";
@@ -100,6 +101,7 @@ export function LifeView({ today }: LifeViewProps) {
   );
   const setPreferences = useCallback(
     (update: (current: LifePreferences) => LifePreferences) => {
+      if (!settings.canEdit) return;
       const next = update(preferences);
       settings.setPreferences(() => next);
       void navigate({
@@ -108,7 +110,7 @@ export function LifeView({ today }: LifeViewProps) {
         search: { age: next.lifespan, variation: next.variation },
       });
     },
-    [settings.setPreferences, preferences, navigate],
+    [settings.canEdit, settings.setPreferences, preferences, navigate],
   );
   const totalDots = useMemo(
     () => getTotalLifeDots(preferences.lifespan),
@@ -127,7 +129,7 @@ export function LifeView({ today }: LifeViewProps) {
     setGrid({
       birthDate: preferences.birthDate,
       selected: search.week ?? null,
-      zoom: search.zoom ?? 0,
+      zoom: grid.zoom,
     });
   }
   const birthDate = parseLifeDate(preferences.birthDate);
@@ -181,7 +183,7 @@ export function LifeView({ today }: LifeViewProps) {
   useResponsiveLayout();
 
   useEffect(() => {
-    if (settings.isLoading) return;
+    if (!settings.canEdit) return;
     navigate({
       to: ROOT_ROUTES.LIFE,
       replace: true,
@@ -191,12 +193,7 @@ export function LifeView({ today }: LifeViewProps) {
         variation: preferences.variation,
       }),
     });
-  }, [
-    navigate,
-    preferences.lifespan,
-    preferences.variation,
-    settings.isLoading,
-  ]);
+  }, [navigate, preferences.lifespan, preferences.variation, settings.canEdit]);
 
   useSidebarShortcuts();
   useLifeUiFocusShortcuts();
@@ -278,9 +275,11 @@ export function LifeView({ today }: LifeViewProps) {
   });
   useAppShortcutUp(lifeNav.navLifePrevious.hotkey, () => cycleVariation(-1), {
     shortcutId: "nav-life-prev",
+    enabled: settings.canEdit,
   });
   useAppShortcutUp(lifeNav.navLifeNext.hotkey, () => cycleVariation(1), {
     shortcutId: "nav-life-next",
+    enabled: settings.canEdit,
   });
   useAppShortcut(
     lifeNav.navLifeEventsUp.hotkey,
@@ -293,21 +292,32 @@ export function LifeView({ today }: LifeViewProps) {
     { shortcutId: "nav-life-events-down" },
   );
 
-  if (settings.isLoading)
-    return (
-      <main>
-        <p role="status">{settings.error || "Loading life settings..."}</p>
-        {settings.error && (
-          <button type="button" onClick={() => void settings.retry()}>
-            Retry
-          </button>
-        )}
-      </main>
-    );
-
+  const settingsNotice = settings.error && (
+    <div className="mr-5 flex shrink-0 flex-wrap items-center gap-x-2 py-2 text-sm">
+      <p role="alert">{settings.error}</p>
+      {!settings.canEdit && (
+        <button
+          type="button"
+          className="rounded-sm underline focus-visible:outline-2 focus-visible:outline-accent"
+          onClick={() => void settings.retry()}
+        >
+          Retry
+        </button>
+      )}
+    </div>
+  );
   const sidebar = (
-    <SidebarShell shortcutSections={shortcutSections} shortcutsViewLabel="Life">
+    <SidebarShell
+      lifeThisWeekEligible={isLifeThisWeekFocusEligible(preferences)}
+      shortcutSections={shortcutSections}
+      shortcutsViewLabel="Life"
+    >
+      {sidebarCoversGrid && settingsNotice && (
+        <div className="px-5">{settingsNotice}</div>
+      )}
       <LifeSidebarContent
+        canEdit={settings.canEdit}
+        loadingSummary={settings.isLoading && !hasBirthDate}
         onCycleVariation={cycleVariation}
         preferences={preferences}
         onShuffleAge={shuffleAge}
@@ -331,10 +341,9 @@ export function LifeView({ today }: LifeViewProps) {
 
   return (
     <div className="relative flex h-dvh w-full overflow-hidden">
-      {settings.error && <p role="alert">{settings.error}</p>}
       <LifeViewIntroModal
         {...lifeViewIntro}
-        mounted={lifeViewIntro.mounted || !hasBirthDate}
+        mounted={settings.canEdit && (lifeViewIntro.mounted || !hasBirthDate)}
         birthDatePrompt={
           hasBirthDate
             ? undefined
@@ -359,13 +368,14 @@ export function LifeView({ today }: LifeViewProps) {
       >
         <CalendarHeader
           label="Life"
+          navigationDisabled={!settings.canEdit}
           nextLabel="Next life variation"
           onNext={() => cycleVariation(1)}
           onPrev={() => cycleVariation(-1)}
           prevLabel="Previous life variation"
         />
+        {!sidebarCoversGrid && settingsNotice}
         <LifeGrid
-          key={preferences.birthDate}
           hasBirthDate={hasBirthDate}
           summary={summary}
           initialWeek={search.week}

@@ -24,6 +24,8 @@ import { LifeQuote } from "./LifeQuote";
 import { type LifePreferences } from "./life-preferences.storage";
 
 interface LifeSidebarContentProps {
+  canEdit: boolean;
+  loadingSummary: boolean;
   onBirthDateChange: (date: Date) => void;
   onCycleVariation: (direction: -1 | 1) => void;
   preferences: LifePreferences;
@@ -37,6 +39,8 @@ interface LifeSidebarContentProps {
 }
 
 export function LifeSidebarContent({
+  canEdit,
+  loadingSummary,
   onBirthDateChange,
   onCycleVariation,
   preferences,
@@ -98,6 +102,7 @@ export function LifeSidebarContent({
                   shortcut="J"
                 >
                   <ArrowButton
+                    disabled={!canEdit}
                     direction="left"
                     label="Previous life variation in sidebar"
                     onClick={() => onCycleVariation(-1)}
@@ -105,6 +110,7 @@ export function LifeSidebarContent({
                 </TooltipWrapper>
                 <TooltipWrapper description="Next life variation" shortcut="K">
                   <ArrowButton
+                    disabled={!canEdit}
                     direction="right"
                     label="Next life variation in sidebar"
                     onClick={() => onCycleVariation(1)}
@@ -126,15 +132,30 @@ export function LifeSidebarContent({
           </div>
         </section>
 
-        <section className="shrink-0">
-          <p aria-live="polite" className="text-text" role="status">
-            {summary}
-          </p>
+        <section className="min-h-5 shrink-0">
+          {loadingSummary ? (
+            <div
+              role="status"
+              aria-label="Loading life summary"
+              className="flex h-5 items-center"
+            >
+              <span className="sr-only">Loading life summary</span>
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-36 rounded bg-text/10"
+              />
+            </div>
+          ) : (
+            <p aria-live="polite" className="text-text" role="status">
+              {summary}
+            </p>
+          )}
         </section>
 
-        <section
+        <fieldset
           aria-label="Life details"
-          className="flex shrink-0 flex-wrap items-start gap-x-4 gap-y-3"
+          disabled={!canEdit}
+          className="flex min-w-0 shrink-0 flex-wrap items-start gap-x-4 gap-y-3 disabled:opacity-60"
           {...pageJumpAttrs("life-details")}
         >
           <div className="flex min-w-36 max-w-44 flex-1 flex-col gap-1 text-text-muted">
@@ -146,7 +167,7 @@ export function LifeSidebarContent({
             <div className="w-full" {...pageJumpChipAttrs("life-details")}>
               <LifeBirthDateField
                 id={ID_LIFE_BIRTH_DATE}
-                isOpen={isBirthDatePickerOpen}
+                isOpen={canEdit && isBirthDatePickerOpen}
                 maxDate={maximumBirthDate}
                 minDate={minimumBirthDate}
                 onCalendarClose={() => setIsBirthDatePickerOpen(false)}
@@ -193,7 +214,7 @@ export function LifeSidebarContent({
               value={lifespanInput}
             />
           </div>
-        </section>
+        </fieldset>
       </section>
       <div className="flex min-h-48 flex-1 flex-col border-border border-t pt-3">
         {weekPreview ?? (

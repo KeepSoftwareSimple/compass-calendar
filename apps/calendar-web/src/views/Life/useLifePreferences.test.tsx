@@ -62,10 +62,13 @@ describe("account life preferences", () => {
       ),
     });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(save).toHaveBeenCalledWith({
-      preferences: { ...settings, birthDate: "" },
-      expectedRevision: null,
-    });
+    expect(save).toHaveBeenCalledWith(
+      {
+        preferences: { ...settings, birthDate: "" },
+        expectedRevision: null,
+      },
+      expect.any(AbortSignal),
+    );
     userId = "b";
     rerender();
     await waitFor(() => expect(result.current.isLoading).toBe(false));

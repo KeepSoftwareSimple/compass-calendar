@@ -73,12 +73,16 @@ export function LifeGrid({
   const lastWheelZoom = useRef(-Infinity);
   const restoreWeek = useRef(initialWeek);
   useLayoutEffect(() => {
-    if (restoreWeek.current === undefined) return;
-    const dot = dotAt(restoreWeek.current);
-    dot?.scrollIntoView({ block: "center", inline: "center" });
-    dot?.focus({ preventScroll: true });
+    const week = restoreWeek.current;
+    if (!hasBirthDate || week === undefined || week >= totalDots) return;
+    const dot = dotAt(week);
+    if (!dot) return;
+    dot.scrollIntoView({ block: "center", inline: "center" });
+    if (document.activeElement === document.body) {
+      dot.focus({ preventScroll: true });
+    }
     restoreWeek.current = undefined;
-  }, []);
+  }, [hasBirthDate, totalDots]);
   const anchor = useRef<{ element: Element; x: number; y: number } | null>(
     null,
   );

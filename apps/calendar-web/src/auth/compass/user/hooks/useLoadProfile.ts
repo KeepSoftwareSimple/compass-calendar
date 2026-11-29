@@ -15,6 +15,7 @@ export type UseLoadProfileResult = {
   profile: UserProfile | null;
   profileEmail: string | null;
   userId: string | null;
+  isLoadingProfile: boolean;
 };
 
 /**
@@ -95,5 +96,6 @@ export function useLoadProfile(
     profile,
     profileEmail,
     userId,
+    isLoadingProfile: isLoadingUser,
   };
 }

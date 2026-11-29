@@ -16,9 +16,8 @@ import { UserContext } from "./UserContext";
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const { authenticated } = useSession();
   const hasAuthenticatedBefore = authenticated || hasUserEverAuthenticated();
-  const { email, profile, profileEmail, userId } = useLoadProfile(
-    hasAuthenticatedBefore,
-  );
+  const { email, profile, profileEmail, userId, isLoadingProfile } =
+    useLoadProfile(hasAuthenticatedBefore);
   useIdentifyUser(profileEmail, userId, profile?.isSynthetic);
   const timeZone = useEffectiveTimeZone();
   const enrolling = useRef(false);
@@ -49,6 +48,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         ...(profile ?? {}),
         email: email ?? undefined,
         userId: userId ?? undefined,
+        isLoadingProfile,
       }}
     >
       {children}
