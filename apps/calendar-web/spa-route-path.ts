@@ -20,6 +20,7 @@ const EXACT_PATHS = new Set<string>([
 const PARAM_PATHS = [
   /^\/week\/[^/]+$/,
   /^\/day\/[^/]+$/,
+  /^\/life\/week\/[^/]+$/,
   /^\/auth\/[^/]+\/callback$/,
 ];
 

@@ -287,6 +287,7 @@ describe("serve-web unknown paths", () => {
       ROOT_ROUTES.DAY,
       "/day/2026-11-03",
       ROOT_ROUTES.LIFE,
+      "/life/week/2021-04-13?week=1439&zoom=1",
       ROOT_ROUTES.SHORTCUTS,
       "/auth/google/callback",
     ]) {
