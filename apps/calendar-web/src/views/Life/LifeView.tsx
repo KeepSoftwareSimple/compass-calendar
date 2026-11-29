@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HORIZON_PAST_MONTHS } from "@core/constants/sync-horizon.constants";
 import {
   formatDateInputValue,
-  getAgeInYears,
   getCurrentWeekLabel,
   getRandomLifespan,
   getTotalLifeDots,
@@ -15,8 +14,15 @@ import {
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import dayjs from "@core/util/date/dayjs";
 import { useIsTrialing } from "@web/billing/useIsTrialing";
-import { ROOT_ROUTES, ROUTE_IDS } from "@web/common/constants/routes";
-import { ID_MAIN } from "@web/common/constants/web.constants";
+import {
+  DEFAULT_CALENDAR_ROUTE,
+  ROOT_ROUTES,
+  ROUTE_IDS,
+} from "@web/common/constants/routes";
+import {
+  ID_LIFE_WEEK_EVENTS,
+  ID_MAIN,
+} from "@web/common/constants/web.constants";
 import { useCanonicalPath } from "@web/common/hooks/useCanonicalPath";
 import { useMediaQuery } from "@web/common/hooks/useMediaQuery";
 import { useResponsiveLayout } from "@web/components/AuthenticatedLayout/useResponsiveLayout";
@@ -41,17 +47,17 @@ import { LIFE_PAGE_JUMP_TARGETS } from "@web/shortcuts/page-jump/page-jump.targe
 import { getShortcutMenuSections } from "@web/shortcuts/shortcuts.registry";
 import { shortcutHintProgressActions } from "@web/shortcuts/tips/shortcut-tips.progress.store";
 import { useLifeUiFocusShortcuts } from "@web/shortcuts/ui-focus/useUiFocusShortcuts";
-import { useAppShortcutUp } from "@web/shortcuts/useAppShortcut";
+import {
+  useAppShortcut,
+  useAppShortcutUp,
+} from "@web/shortcuts/useAppShortcut";
 import { useEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { LifeWeekPreview } from "@web/views/Life/LifeWeekPreview";
 import { useLifePreferences } from "@web/views/Life/useLifePreferences";
 import { LifeGrid } from "./LifeGrid";
 import { LifeSidebarContent } from "./LifeSidebarContent";
 import { LifeViewIntroModal } from "./LifeViewIntroModal";
-import {
-  hasLifePreferences,
-  type LifePreferences,
-} from "./life-preferences.storage";
+import { type LifePreferences } from "./life-preferences.storage";
 import { applyLifeSearch } from "./life-search";
 import { useLifeViewIntro } from "./useLifeViewIntro";
 
@@ -63,8 +69,18 @@ const sidebarJumpTargets = LIFE_PAGE_JUMP_TARGETS.filter(
   ({ id }) => id !== "view-select" && id !== "life-grid",
 );
 
+const WEEK_EVENTS_SCROLL_STEP = 120;
+
 function formatWeeks(value: number) {
   return new Intl.NumberFormat().format(value);
+}
+
+function scrollWeekEvents(direction: -1 | 1, event: KeyboardEvent) {
+  const list = document.getElementById(ID_LIFE_WEEK_EVENTS);
+  if (!list) return;
+  event.preventDefault();
+  list.scrollBy({ top: direction * WEEK_EVENTS_SCROLL_STEP });
+  shortcutHintProgressActions.demonstrate("life-events-scroll");
 }
 
 export function LifeView({ today }: LifeViewProps) {
@@ -77,7 +93,6 @@ export function LifeView({ today }: LifeViewProps) {
   const usesFullWidthSidebar = useMediaQuery("(max-width: 639px)");
   const sidebarCoversGrid = usesFullWidthSidebar && isSidebarOpen;
   const currentWeekRef = useRef<HTMLButtonElement>(null);
-  const isNewLifeUser = useRef(!hasLifePreferences()).current;
   const settings = useLifePreferences();
   const preferences = useMemo(
     () => applyLifeSearch(settings.preferences, search, currentDate),
@@ -133,10 +148,8 @@ export function LifeView({ today }: LifeViewProps) {
     dayjs
       .tz(dateString, zone)
       .isBefore(dayjs(currentDate).subtract(HORIZON_PAST_MONTHS, "month"));
-  // Weeks older than synced history have no calendar week to open, so their
-  // events stay in the sidebar preview.
   const openWeek =
-    activeWeek === null || !dateString || historical
+    activeWeek === null || !dateString
       ? undefined
       : async () => {
           await navigate({
@@ -158,12 +171,9 @@ export function LifeView({ today }: LifeViewProps) {
     setGrid((current) =>
       current.selected === selected ? current : { ...current, selected },
     );
-  const yearsLived = hasBirthDate
-    ? getAgeInYears(preferences.birthDate, currentDate)
-    : null;
   const summary = hasBirthDate
-    ? `${formatWeeks(weeksLived)} weeks lived - ${yearsLived} years - ${Math.round((weeksLived / totalDots) * 100)}%`
-    : "Birth date not set";
+    ? `${formatWeeks(weeksLived)} weeks lived - ${Math.round((weeksLived / totalDots) * 100)}%`
+    : "";
   const currentWeekLabel = hasBirthDate
     ? getCurrentWeekLabel(currentDate, weeksLived, totalDots)
     : undefined;
@@ -240,6 +250,20 @@ export function LifeView({ today }: LifeViewProps) {
     },
     [currentDate, setPreferences],
   );
+  const saveBirthDate = useCallback(
+    (date: Date) => {
+      const birthDate = formatDateInputValue(date);
+      setPreferences((current) => ({
+        ...current,
+        birthDate,
+        lifespan:
+          current.variation === "random"
+            ? getRandomLifespan(birthDate, currentDate)
+            : current.lifespan,
+      }));
+    },
+    [currentDate, setPreferences],
+  );
   const shuffleAge = useCallback(() => {
     setPreferences((current) => ({
       ...current,
@@ -258,6 +282,16 @@ export function LifeView({ today }: LifeViewProps) {
   useAppShortcutUp(lifeNav.navLifeNext.hotkey, () => cycleVariation(1), {
     shortcutId: "nav-life-next",
   });
+  useAppShortcut(
+    lifeNav.navLifeEventsUp.hotkey,
+    (event) => scrollWeekEvents(-1, event),
+    { shortcutId: "nav-life-events-up" },
+  );
+  useAppShortcut(
+    lifeNav.navLifeEventsDown.hotkey,
+    (event) => scrollWeekEvents(1, event),
+    { shortcutId: "nav-life-events-down" },
+  );
 
   if (settings.isLoading)
     return (
@@ -274,12 +308,12 @@ export function LifeView({ today }: LifeViewProps) {
   const sidebar = (
     <SidebarShell shortcutSections={shortcutSections} shortcutsViewLabel="Life">
       <LifeSidebarContent
-        autoFocusBirthDate={isNewLifeUser && !lifeViewIntro.mounted}
         onCycleVariation={cycleVariation}
         preferences={preferences}
         onShuffleAge={shuffleAge}
         summary={summary}
         today={currentDate}
+        onBirthDateChange={saveBirthDate}
         onPreferencesChange={onPreferencesChange}
         weekPreview={
           activeWeek !== null && dateString && isSidebarOpen ? (
@@ -298,7 +332,19 @@ export function LifeView({ today }: LifeViewProps) {
   return (
     <div className="relative flex h-dvh w-full overflow-hidden">
       {settings.error && <p role="alert">{settings.error}</p>}
-      <LifeViewIntroModal {...lifeViewIntro} />
+      <LifeViewIntroModal
+        {...lifeViewIntro}
+        mounted={lifeViewIntro.mounted || !hasBirthDate}
+        birthDatePrompt={
+          hasBirthDate
+            ? undefined
+            : {
+                today: currentDate,
+                onSubmit: saveBirthDate,
+                onLeave: () => void navigate({ to: DEFAULT_CALENDAR_ROUTE }),
+              }
+        }
+      />
       <LifeCommandPalette placeholder={COMMAND_PALETTE_PLACEHOLDER} />
       <PageJumpHints
         targets={

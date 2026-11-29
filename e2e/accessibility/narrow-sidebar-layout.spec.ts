@@ -35,6 +35,10 @@ test("life sidebar fits a 360px viewport without horizontal overflow", async ({
   await page.setViewportSize({ width: 360, height: 800 });
   await page.addInitScript(() => {
     localStorage.setItem("compass.onboarding.has-seen-life-view-intro", "true");
+    localStorage.setItem(
+      "compass.life.preferences",
+      JSON.stringify({ birthDate: "1995-04-15", lifespan: 79 }),
+    );
   });
   await page.goto("/life", { waitUntil: "domcontentloaded" });
   const open = page.getByRole("button", { name: "Open sidebar" });

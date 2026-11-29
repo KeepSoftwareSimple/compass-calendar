@@ -1,5 +1,7 @@
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { getLifeDotLabel } from "@core/life/life-math";
+import { ID_LIFE_WEEK_EVENTS } from "@web/common/constants/web.constants";
+import { TooltipWrapper } from "@web/components/Tooltip/TooltipWrapper";
 import { pageJumpAttrs } from "@web/shortcuts/page-jump/page-jump.targets";
 import { formatLifeWeekRange } from "@web/views/Life/formatLifeWeekRange";
 import { LifeWeekEvents } from "@web/views/Life/LifeWeekEvents";
@@ -22,20 +24,23 @@ export function LifeWeekPreview({ week, date, historical, onOpenWeek }: Props) {
           </h2>
         </div>
         {onOpenWeek && (
-          <button
-            type="button"
-            aria-label="Open week in calendar"
-            className="c-button c-button-secondary gap-1.5 rounded-md px-2.5 py-1.5 text-xs"
-            onClick={onOpenWeek}
-          >
-            Open week
-            <ArrowUpRightIcon aria-hidden="true" size={14} />
-          </button>
+          <TooltipWrapper description="Open week in calendar" shortcut="Enter">
+            <button
+              type="button"
+              aria-label="Open week in calendar"
+              className="c-button c-button-secondary gap-1.5 rounded-md px-2.5 py-1.5 text-xs"
+              onClick={onOpenWeek}
+            >
+              Open week
+              <ArrowUpRightIcon aria-hidden="true" size={14} />
+            </button>
+          </TooltipWrapper>
         )}
       </div>
       <section
         key={date}
         aria-label="Week events"
+        id={ID_LIFE_WEEK_EVENTS}
         {...pageJumpAttrs("life-week-events")}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to scroll the event list.
         tabIndex={0}

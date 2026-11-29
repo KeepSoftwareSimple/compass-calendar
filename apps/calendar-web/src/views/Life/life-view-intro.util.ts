@@ -5,7 +5,7 @@ import { persistentBrowserStore } from "@web/common/storage/browser-key-value.st
 export const LIFE_VIEW_INTRO_TITLE = "Life view";
 
 export const LIFE_VIEW_INTRO_BODY =
-  "Your life as a grid of weeks. Seeing how few you have left may make you pause before scheduling more busy work.";
+  "Your life as a grid of weeks. Each dot represents one week of your life, and each row represents one year. Seeing your time in one place may help you decide what to spend it on.";
 
 export const LIFE_VIEW_INTRO_QUOTE =
   "The real measure of any time management technique is whether it helps you neglect the right things.";

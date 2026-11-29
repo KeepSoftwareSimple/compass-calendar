@@ -55,6 +55,20 @@ export const SHORTCUTS_REGISTRY = [
     section: "navigate",
     when: { lifeView: true },
   },
+  {
+    id: "nav-life-events-up",
+    keys: [...B.navLifeEventsUp.keycaps],
+    label: "Scroll week events up",
+    section: "navigate",
+    when: { lifeView: true },
+  },
+  {
+    id: "nav-life-events-down",
+    keys: [...B.navLifeEventsDown.keycaps],
+    label: "Scroll week events down",
+    section: "navigate",
+    when: { lifeView: true },
+  },
 
   // Navigate - Day/Week views
   {

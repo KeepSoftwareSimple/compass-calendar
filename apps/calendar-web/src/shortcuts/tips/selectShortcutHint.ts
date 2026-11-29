@@ -86,6 +86,7 @@ const FORM_POOL = [
 
 const LIFE_POOL = [
   "life-this-week",
+  "life-events-scroll",
   "command-palette",
 ] as const satisfies readonly ShortcutHintId[];
 

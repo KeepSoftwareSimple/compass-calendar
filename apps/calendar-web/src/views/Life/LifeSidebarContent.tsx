@@ -3,9 +3,6 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   clampLifespan,
-  formatDateInputValue,
-  getLifeVariationDescription,
-  getRandomLifespan,
   LIFE_VARIATIONS,
   MAX_LIFESPAN,
   MIN_LIFESPAN,
@@ -27,7 +24,7 @@ import { LifeQuote } from "./LifeQuote";
 import { type LifePreferences } from "./life-preferences.storage";
 
 interface LifeSidebarContentProps {
-  autoFocusBirthDate: boolean;
+  onBirthDateChange: (date: Date) => void;
   onCycleVariation: (direction: -1 | 1) => void;
   preferences: LifePreferences;
   onShuffleAge: () => void;
@@ -40,7 +37,7 @@ interface LifeSidebarContentProps {
 }
 
 export function LifeSidebarContent({
-  autoFocusBirthDate,
+  onBirthDateChange,
   onCycleVariation,
   preferences,
   onShuffleAge,
@@ -57,11 +54,6 @@ export function LifeSidebarContent({
   const previousLifespanRef = useRef(preferences.lifespan);
 
   useEffect(() => {
-    if (!autoFocusBirthDate) return;
-    document.getElementById(ID_LIFE_BIRTH_DATE)?.focus();
-  }, [autoFocusBirthDate]);
-
-  useEffect(() => {
     if (previousLifespanRef.current !== preferences.lifespan) {
       setLifespanInput(String(preferences.lifespan));
       previousLifespanRef.current = preferences.lifespan;
@@ -76,22 +68,9 @@ export function LifeSidebarContent({
   );
 
   const commitBirthDate = (date: Date | null) => {
-    if (!date) {
-      onPreferencesChange((current) => ({ ...current, birthDate: "" }));
-      setIsBirthDatePickerOpen(false);
-      return;
-    }
-    if (date < minimumBirthDate || date > maximumBirthDate) return;
-
-    const birthDateValue = formatDateInputValue(date);
-    onPreferencesChange((current) => ({
-      ...current,
-      birthDate: birthDateValue,
-      lifespan:
-        current.variation === "random"
-          ? getRandomLifespan(birthDateValue, today)
-          : current.lifespan,
-    }));
+    // Life always keeps a birth date, so an empty field keeps the saved one.
+    if (date && (date < minimumBirthDate || date > maximumBirthDate)) return;
+    if (date) onBirthDateChange(date);
     setIsBirthDatePickerOpen(false);
   };
 
@@ -99,7 +78,7 @@ export function LifeSidebarContent({
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain text-sm [scrollbar-color:var(--color-border-strong)_transparent] [scrollbar-width:thin]">
       <section
         aria-label="Life settings"
-        className="flex shrink-0 flex-col gap-3 px-5 pb-3"
+        className="flex shrink-0 flex-col gap-3 px-5 pt-1 pb-3"
       >
         <section
           aria-label="Life variation"
@@ -148,7 +127,7 @@ export function LifeSidebarContent({
         </section>
 
         <section className="shrink-0">
-          <p aria-live="polite" className="font-medium text-text" role="status">
+          <p aria-live="polite" className="text-text" role="status">
             {summary}
           </p>
         </section>
@@ -215,14 +194,6 @@ export function LifeSidebarContent({
             />
           </div>
         </section>
-
-        <div className="shrink-0 space-y-1 text-text-muted">
-          <p>{getLifeVariationDescription(preferences.lifespan)}</p>
-          <p>
-            Each dot represents one week of your life, and each row represents
-            one year.
-          </p>
-        </div>
       </section>
       <div className="flex min-h-48 flex-1 flex-col border-border border-t pt-3">
         {weekPreview ?? (

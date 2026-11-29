@@ -6,7 +6,6 @@ import {
   useRef,
 } from "react";
 import { WEEKS_PER_ROW } from "@core/life/life-math";
-import { moveLifeUiFocusRight } from "@web/shortcuts/ui-focus/ui-focus-region.util";
 import { LifeGridRow } from "@web/views/Life/LifeGridRow";
 
 interface LifeGridProps {
@@ -139,15 +138,6 @@ export function LifeGrid({
   return (
     <>
       <div className="flex shrink-0 items-center justify-end gap-2 py-2 pr-5">
-        {!hasBirthDate && (
-          <button
-            type="button"
-            className="mr-auto text-sm underline"
-            onClick={moveLifeUiFocusRight}
-          >
-            Set birth date to explore weeks
-          </button>
-        )}
         <button
           type="button"
           aria-label="Zoom out"
@@ -171,7 +161,9 @@ export function LifeGrid({
         </button>
       </div>
       <section
-        aria-label={`Life visualization: ${summary}`}
+        aria-label={
+          summary ? `Life visualization: ${summary}` : "Life visualization"
+        }
         ref={viewport}
         className="min-h-0 flex-1 scroll-ps-16 overflow-auto pr-5 pb-6"
         onScroll={alignColumnEdge}
@@ -200,7 +192,8 @@ export function LifeGrid({
             if (!event.repeat) onOpenWeek();
             return;
           }
-          const step = directions[event.key];
+          // Alt+Arrow belongs to the week events scroll shortcut.
+          const step = event.altKey ? undefined : directions[event.key];
           if (step === undefined) return;
           event.preventDefault();
           event.stopPropagation();

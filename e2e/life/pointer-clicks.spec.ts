@@ -7,6 +7,10 @@ test("life page allows pointer clicks without the keyboard-only hint", async ({
 }) => {
   await page.addInitScript(() => {
     localStorage.setItem("compass.onboarding.has-seen-life-view-intro", "true");
+    localStorage.setItem(
+      "compass.life.preferences",
+      JSON.stringify({ birthDate: "1995-04-15", lifespan: 79 }),
+    );
   });
   await page.goto("/life", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Life" })).toBeVisible();

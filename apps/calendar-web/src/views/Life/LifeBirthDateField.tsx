@@ -545,7 +545,6 @@ export function LifeBirthDateField({
           onPickerInputBlur={onPickerInputBlur}
           id={id}
           inputClassName={LIFE_BIRTH_INPUT_CLASSNAME}
-          isClearable
           isOpen={isOpen}
           maxDate={maxDate}
           minDate={minDate}

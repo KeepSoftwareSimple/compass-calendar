@@ -6,6 +6,7 @@ import {
   getAgeInYears,
   getCurrentWeekLabel,
   getLifeDotLabel,
+  getRandomBirthDate,
   getRandomLifespan,
   getTotalLifeDots,
   getWeekLivedCount,
@@ -72,6 +73,23 @@ describe("life utils", () => {
     expect(getRandomLifespan("1993-09-14", today, () => 0.999)).toBe(100);
     expect(getRandomLifespan("", today, () => 0)).toBe(1);
     expect(getRandomLifespan("2026-07-21", today, () => 0)).toBe(1);
+  });
+
+  it("picks a random birth date between 20 and 60 years ago", () => {
+    const today = new Date(2026, 6, 21);
+
+    expect(
+      getAgeInYears(
+        formatDateInputValue(getRandomBirthDate(today, () => 0)),
+        today,
+      ),
+    ).toBe(20);
+    expect(
+      getAgeInYears(
+        formatDateInputValue(getRandomBirthDate(today, () => 0.999)),
+        today,
+      ),
+    ).toBe(59);
   });
 
   // The stored preferences default reads LIFE_VARIATIONS.average while the

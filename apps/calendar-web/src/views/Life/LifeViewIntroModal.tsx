@@ -7,6 +7,7 @@ import {
   TooltipTrigger,
 } from "@web/components/Tooltip/Tooltip";
 import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
+import { LifeBirthDatePrompt } from "@web/views/Life/LifeBirthDatePrompt";
 import {
   LIFE_VIEW_INTRO_BODY,
   LIFE_VIEW_INTRO_PRIMARY_LABEL,
@@ -18,19 +19,34 @@ import { type LifeViewIntroState } from "@web/views/Life/useLifeViewIntro";
 type LifeViewIntroModalProps = Pick<
   LifeViewIntroState,
   "mounted" | "closing" | "dismiss"
->;
+> & {
+  /** Set when there is no birth date yet: the dialog asks for one. */
+  birthDatePrompt?: {
+    today: Date;
+    onSubmit: (date: Date) => void;
+    /** Escape without a birth date leaves Life instead of showing an empty grid. */
+    onLeave: () => void;
+  };
+};
 
 export function LifeViewIntroModal({
   mounted,
   closing,
   dismiss,
+  birthDatePrompt: currentPrompt,
 }: LifeViewIntroModalProps) {
+  // Saving the birth date clears the prompt; keep it on screen while closing.
+  const promptRef = useRef(currentPrompt);
+  if (!closing) promptRef.current = currentPrompt;
+  const birthDatePrompt = promptRef.current;
   const primaryRef = useRef<HTMLButtonElement>(null);
+  const birthDateRef = useRef<HTMLInputElement>(null);
+  const initialFocusRef = birthDatePrompt ? birthDateRef : primaryRef;
 
   useEffect(() => {
     if (!mounted) return;
-    primaryRef.current?.focus();
-  }, [mounted]);
+    initialFocusRef.current?.focus();
+  }, [mounted, initialFocusRef]);
 
   if (!mounted) return null;
 
@@ -38,10 +54,11 @@ export function LifeViewIntroModal({
     <OverlayPanel
       align="start"
       ariaLabel={LIFE_VIEW_INTRO_TITLE}
-      backdropClassName="overflow-y-auto py-8"
+      // Keep the grid readable behind the dialog so newcomers see what waits.
+      backdropClassName="overflow-y-auto py-8 bg-background/40! backdrop-blur-none!"
       closing={closing}
-      initialFocusRef={primaryRef}
-      onDismiss={() => dismiss("escape")}
+      initialFocusRef={initialFocusRef}
+      onDismiss={birthDatePrompt?.onLeave ?? (() => dismiss("escape"))}
       panelClassName="max-w-full gap-4 border border-border bg-surface text-text shadow-xl"
       widthClassName="w-120"
     >
@@ -56,7 +73,7 @@ export function LifeViewIntroModal({
               <PixelPirate className="size-14" />
             </button>
           </TooltipTrigger>
-          <TooltipContent className="max-w-60">
+          <TooltipContent className="max-w-60 font-normal">
             <blockquote>“{LIFE_VIEW_INTRO_QUOTE}”</blockquote>
             <p className="mt-1 text-text-muted">Oliver Burkeman</p>
           </TooltipContent>
@@ -67,15 +84,26 @@ export function LifeViewIntroModal({
           </h1>
           <p className="text-text-muted">{LIFE_VIEW_INTRO_BODY}</p>
         </div>
-        <button
-          className="c-button c-button-primary c-button-elevated inline-flex h-10 w-full items-center justify-center rounded-full"
-          onClick={() => dismiss("primary")}
-          ref={primaryRef}
-          type="button"
-        >
-          {LIFE_VIEW_INTRO_PRIMARY_LABEL}
-          <ShortcutKeys className="ml-2" keys="Enter" />
-        </button>
+        {birthDatePrompt ? (
+          <LifeBirthDatePrompt
+            inputRef={birthDateRef}
+            today={birthDatePrompt.today}
+            onSubmit={(date) => {
+              birthDatePrompt.onSubmit(date);
+              dismiss("primary");
+            }}
+          />
+        ) : (
+          <button
+            className="c-button c-button-primary c-button-elevated inline-flex h-10 w-full items-center justify-center rounded-full"
+            onClick={() => dismiss("primary")}
+            ref={primaryRef}
+            type="button"
+          >
+            {LIFE_VIEW_INTRO_PRIMARY_LABEL}
+            <ShortcutKeys className="ml-2" keys="Enter" />
+          </button>
+        )}
       </div>
     </OverlayPanel>
   );
