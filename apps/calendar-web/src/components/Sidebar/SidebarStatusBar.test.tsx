@@ -44,7 +44,6 @@ import {
   resetTimeTravelStoreForTests,
   setTimeTravelZone,
 } from "@web/timezone/time-travel.store";
-import { writeLifePreferences } from "@web/views/Life/life-preferences.storage";
 import {
   afterAll,
   afterEach,
@@ -437,17 +436,12 @@ describe("SidebarStatusBar", () => {
   });
 
   it("hides keyboardPlace draft hints on Life view and shows the life shortcut tip", () => {
-    writeLifePreferences({
-      birthDate: "1990-01-01",
-      lifespan: 80,
-      variation: "average",
-    });
     useFirstEventPromptStore.setState({ isDone: true }, false);
     window.history.replaceState({}, "", "/life");
     seedKeyboardPlaceDraft();
     const { wrapper } = createStoreWrapper();
 
-    render(<SidebarStatusBar />, { wrapper });
+    render(<SidebarStatusBar lifeThisWeekEligible />, { wrapper });
 
     expect(screen.queryByText(KEYBOARD_PLACE_HINT)).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
@@ -467,18 +461,13 @@ describe("SidebarStatusBar", () => {
   });
 
   it("shows Life tips instead of hidden form tips when an open draft survives on Life", () => {
-    writeLifePreferences({
-      birthDate: "1990-01-01",
-      lifespan: 80,
-      variation: "average",
-    });
     useFirstEventPromptStore.setState({ isDone: true }, false);
     window.history.replaceState({}, "", "/life");
     seedKeyboardPlaceDraft();
     draftActions.setFormOpen(true);
     const { wrapper } = createStoreWrapper();
 
-    render(<SidebarStatusBar />, { wrapper });
+    render(<SidebarStatusBar lifeThisWeekEligible />, { wrapper });
 
     expect(screen.queryByText(KEYBOARD_PLACE_HINT)).not.toBeInTheDocument();
     expect(screen.getByRole("status")).not.toHaveTextContent(

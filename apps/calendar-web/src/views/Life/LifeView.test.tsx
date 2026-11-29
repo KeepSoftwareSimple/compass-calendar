@@ -213,8 +213,8 @@ describe("LifeView", () => {
       promise,
     );
     const user = userEvent.setup({ skipHover: true });
-    renderWithStore(
-      <UserContext.Provider value={{ userId: "life-view-user" }}>
+    const { rerender } = renderWithStore(
+      <UserContext.Provider value={{ isLoadingProfile: true }}>
         <LifeView today={fixedToday} />
       </UserContext.Provider>,
     );
@@ -232,6 +232,16 @@ describe("LifeView", () => {
     await user.click(zoomIn);
     expect(screen.getByText("200%")).toBeVisible();
     expect(zoomIn).toHaveFocus();
+    expect(getSettings).not.toHaveBeenCalled();
+
+    rerender(
+      <UserContext.Provider value={{ userId: "life-view-user" }}>
+        <LifeView today={fixedToday} />
+      </UserContext.Provider>,
+    );
+    expect(
+      screen.getByRole("status", { name: "Loading life summary" }),
+    ).toBeVisible();
 
     await act(async () => {
       resolve({

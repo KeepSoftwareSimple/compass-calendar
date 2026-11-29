@@ -16,7 +16,7 @@ import {
 const MIGRATED_ACCOUNT = "compass.life.migrated-account";
 
 export function useLifePreferences() {
-  const userId = useContext(UserContext)?.userId;
+  const { userId, isLoadingProfile } = useContext(UserContext) ?? {};
   const [state, setState] = useState(() => ({
     userId,
     preferences: userId
@@ -122,7 +122,8 @@ export function useLifePreferences() {
   const update = useCallback(
     (transform: (value: LifePreferences) => LifePreferences) => {
       const previous = current.current;
-      if (previous.userId !== userId || !previous.ready) return;
+      if (isLoadingProfile || previous.userId !== userId || !previous.ready)
+        return;
       const preferences = transform(previous.preferences);
       const next = { ...previous, preferences, error: "" };
       current.current = next;
@@ -150,14 +151,17 @@ export function useLifePreferences() {
         }
       });
     },
-    [userId, load],
+    [userId, isLoadingProfile, load],
   );
 
   const matches = state.userId === userId;
-  const canEdit = matches && state.ready;
+  const canEdit = matches && !isLoadingProfile && state.ready;
   const error = matches ? state.error : "";
   return {
-    preferences: matches ? state.preferences : DEFAULT_LIFE_PREFERENCES,
+    preferences:
+      matches && !isLoadingProfile
+        ? state.preferences
+        : DEFAULT_LIFE_PREFERENCES,
     setPreferences: update,
     canEdit,
     isLoading: !canEdit && !error,
