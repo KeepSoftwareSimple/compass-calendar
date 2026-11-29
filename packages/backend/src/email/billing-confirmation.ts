@@ -86,7 +86,6 @@ export function billingConfirmationContent(
         : null;
     return {
       subject: "You're subscribed to Compass",
-      heading: "Thanks for subscribing",
       paragraphs: [
         trialEnds
           ? `Your subscription is set up. Your free trial runs until ${trialEnds}, and you won't be charged before then.`
@@ -100,7 +99,6 @@ export function billingConfirmationContent(
   const accessUntil = formatDate(billing?.currentPeriodEnd);
   return {
     subject: "Your Compass subscription is canceled",
-    heading: "Your cancellation is confirmed",
     paragraphs: [
       accessUntil
         ? `You won't be charged again. You'll keep full access until ${accessUntil}, and your calendar data stays yours.`

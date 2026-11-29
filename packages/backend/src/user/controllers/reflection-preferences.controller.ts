@@ -52,11 +52,16 @@ export async function putReflectionPreferences(req: Request, res: Response) {
       return;
     }
   }
-  await setReflectionEnabled(user, input.data, "settings");
+  const { confirmationSent } = await setReflectionEnabled(
+    user,
+    input.data,
+    "settings",
+  );
   res.json({
     preferences: input.data,
     available: reflectionAvailable(),
     paused: !input.data.enabled,
+    confirmationSent,
   });
 }
 

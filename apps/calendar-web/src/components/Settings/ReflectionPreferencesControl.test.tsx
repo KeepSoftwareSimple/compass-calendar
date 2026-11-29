@@ -62,6 +62,36 @@ describe("reflection preference control", () => {
     expect(save).toHaveBeenLastCalledWith({ ...preferences, enabled: true });
   });
 
+  it("asks the user to check their inbox only when turning on sent the confirmation email", async () => {
+    spyOn(UserApi, "getReflectionPreferences").mockResolvedValue(response);
+    spyOn(UserApi, "saveReflectionPreferences")
+      .mockResolvedValueOnce({
+        ...response,
+        preferences: { ...preferences, enabled: true },
+        confirmationSent: true,
+      })
+      .mockResolvedValue({
+        ...response,
+        paused: true,
+        confirmationSent: false,
+      });
+    const user = userEvent.setup();
+    render(control("account-a"));
+    const checkbox = await screen.findByRole("checkbox", {
+      name: "Weekly reflection emails",
+    });
+    await user.click(checkbox);
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /^We just sent you a confirmation email\. Check your inbox to make sure it arrived\.$/,
+    );
+    await user.click(checkbox);
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        /^Emails are paused\.$/,
+      ),
+    );
+  });
+
   it("pauses and resumes emails when the feedback service is unavailable", async () => {
     spyOn(UserApi, "getReflectionPreferences").mockResolvedValue({
       ...response,

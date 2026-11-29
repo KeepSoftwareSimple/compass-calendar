@@ -48,6 +48,8 @@ export const ReflectionPreferencesResponseSchema = z.object({
   available: z.boolean(),
   /** True once the user has turned reflections off, until they turn them on. */
   paused: z.boolean(),
+  /** True when this save queued the one-time confirmation email. */
+  confirmationSent: z.boolean().optional(),
 });
 export const ReflectionCalendarVisibilitySchema = z.strictObject({
   calendarId: z.string().min(1).max(256),
