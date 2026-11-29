@@ -18,6 +18,7 @@ import { useIsTrialing } from "@web/billing/useIsTrialing";
 import { ROOT_ROUTES, ROUTE_IDS } from "@web/common/constants/routes";
 import { ID_MAIN } from "@web/common/constants/web.constants";
 import { useCanonicalPath } from "@web/common/hooks/useCanonicalPath";
+import { useMediaQuery } from "@web/common/hooks/useMediaQuery";
 import { useResponsiveLayout } from "@web/components/AuthenticatedLayout/useResponsiveLayout";
 import { CalendarHeader } from "@web/components/CalendarHeader/CalendarHeader";
 import { LifeCommandPalette } from "@web/components/CommandPalette/CommandPalette";
@@ -25,6 +26,10 @@ import { COMMAND_PALETTE_PLACEHOLDER } from "@web/components/CommandPalette/more
 import { ResizableSidebarPanel } from "@web/components/Sidebar/ResizableSidebarPanel";
 import { SidebarShell } from "@web/components/Sidebar/SidebarShell";
 import { useSidebarShortcuts } from "@web/components/Sidebar/useSidebarShortcuts";
+import {
+  focusSidebarControl,
+  SIDEBAR_DISMISS_CONTROL,
+} from "@web/components/Sidebar/util/sidebarControlFocus.util";
 import { useEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
 import {
   selectIsSidebarOpen,
@@ -54,6 +59,10 @@ interface LifeViewProps {
   today?: Date;
 }
 
+const sidebarJumpTargets = LIFE_PAGE_JUMP_TARGETS.filter(
+  ({ id }) => id !== "view-select" && id !== "life-grid",
+);
+
 function formatWeeks(value: number) {
   return new Intl.NumberFormat().format(value);
 }
@@ -65,6 +74,8 @@ export function LifeView({ today }: LifeViewProps) {
   const navigate = useNavigate();
   const search = useSearch({ from: ROUTE_IDS.LIFE });
   const isSidebarOpen = useViewStore(selectIsSidebarOpen);
+  const usesFullWidthSidebar = useMediaQuery("(max-width: 639px)");
+  const sidebarCoversGrid = usesFullWidthSidebar && isSidebarOpen;
   const currentWeekRef = useRef<HTMLButtonElement>(null);
   const isNewLifeUser = useRef(!hasLifePreferences()).current;
   const settings = useLifePreferences();
@@ -121,24 +132,34 @@ export function LifeView({ today }: LifeViewProps) {
     dateString !== null &&
     dayjs
       .tz(dateString, zone)
-      .isBefore(dayjs().subtract(HORIZON_PAST_MONTHS, "month"));
+      .isBefore(dayjs(currentDate).subtract(HORIZON_PAST_MONTHS, "month"));
   const openWeek =
-    activeWeek === null || !dateString || historical
+    activeWeek === null || !dateString
       ? undefined
       : async () => {
+          const returnSearch = {
+            age: preferences.lifespan,
+            variation: preferences.variation,
+            week: activeWeek,
+            zoom: grid.zoom,
+          };
           await navigate({
             to: ROOT_ROUTES.LIFE,
             replace: true,
-            search: (current) => ({
-              ...current,
-              week: activeWeek,
-              zoom: grid.zoom,
-            }),
+            search: returnSearch,
           });
-          await navigate({
-            to: ROOT_ROUTES.WEEK_DATE,
-            params: { dateString },
-          });
+          if (historical) {
+            await navigate({
+              to: ROOT_ROUTES.LIFE_ARCHIVE_WEEK,
+              params: { dateString },
+              search: returnSearch,
+            });
+          } else {
+            await navigate({
+              to: ROOT_ROUTES.WEEK_DATE,
+              params: { dateString },
+            });
+          }
         };
   const selectWeek = (selected: number) =>
     setGrid((current) =>
@@ -196,8 +217,16 @@ export function LifeView({ today }: LifeViewProps) {
     const currentWeek = currentWeekRef.current;
     if (!currentWeek) return;
 
-    currentWeek.scrollIntoView({ behavior: "smooth", block: "center" });
-    currentWeek.focus();
+    const focus = () => {
+      currentWeek.scrollIntoView({ block: "center" });
+      currentWeek.focus({ preventScroll: true });
+    };
+    if (currentWeek.closest("[inert]")) {
+      viewActions.syncSidebarOpen(false);
+      requestAnimationFrame(focus);
+    } else {
+      focus();
+    }
     shortcutHintProgressActions.demonstrate("life-this-week");
   }, []);
   const cycleVariation = useCallback(
@@ -249,16 +278,45 @@ export function LifeView({ today }: LifeViewProps) {
       </main>
     );
 
+  const sidebar = (
+    <SidebarShell shortcutSections={shortcutSections} shortcutsViewLabel="Life">
+      <LifeSidebarContent
+        autoFocusBirthDate={isNewLifeUser && !lifeViewIntro.mounted}
+        onCycleVariation={cycleVariation}
+        preferences={preferences}
+        onShuffleAge={shuffleAge}
+        summary={summary}
+        today={currentDate}
+        onPreferencesChange={onPreferencesChange}
+        weekPreview={
+          activeWeek !== null && dateString && isSidebarOpen && openWeek ? (
+            <LifeWeekPreview
+              week={activeWeek}
+              date={dateString}
+              historical={historical}
+              onOpenWeek={openWeek}
+            />
+          ) : null
+        }
+      />
+    </SidebarShell>
+  );
+
   return (
-    <div className="flex h-screen w-screen overflow-hidden">
+    <div className="relative flex h-dvh w-full overflow-hidden">
       {settings.error && <p role="alert">{settings.error}</p>}
       <LifeViewIntroModal {...lifeViewIntro} />
       <LifeCommandPalette placeholder={COMMAND_PALETTE_PLACEHOLDER} />
-      <PageJumpHints targets={LIFE_PAGE_JUMP_TARGETS} />
+      <PageJumpHints
+        targets={
+          sidebarCoversGrid ? sidebarJumpTargets : LIFE_PAGE_JUMP_TARGETS
+        }
+      />
 
       <main
-        className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background pt-5 pl-4 transition-[width] duration-200 ease-out motion-reduce:transition-none xl:pl-8"
+        className="isolate flex min-w-0 flex-1 flex-col overflow-hidden bg-background pt-5 pl-4 xl:pl-8"
         id={ID_MAIN}
+        inert={sidebarCoversGrid}
       >
         <CalendarHeader
           label="Life"
@@ -283,37 +341,23 @@ export function LifeView({ today }: LifeViewProps) {
           onOpenWeek={openWeek}
           onActivateWeek={(index) => {
             selectWeek(index);
-            if (!isSidebarOpen) viewActions.syncSidebarOpen(true);
+            if (!isSidebarOpen) {
+              viewActions.syncSidebarOpen(true);
+              if (usesFullWidthSidebar) {
+                focusSidebarControl(SIDEBAR_DISMISS_CONTROL);
+              }
+            }
           }}
         />
       </main>
 
-      <ResizableSidebarPanel isOpen={isSidebarOpen}>
-        <SidebarShell
-          shortcutSections={shortcutSections}
-          shortcutsViewLabel="Life"
-        >
-          <LifeSidebarContent
-            autoFocusBirthDate={isNewLifeUser && !lifeViewIntro.mounted}
-            onCycleVariation={cycleVariation}
-            preferences={preferences}
-            onShuffleAge={shuffleAge}
-            summary={summary}
-            today={currentDate}
-            onPreferencesChange={onPreferencesChange}
-            weekPreview={
-              hasBirthDate && isSidebarOpen ? (
-                <LifeWeekPreview
-                  week={activeWeek}
-                  start={selectedDate}
-                  historical={historical}
-                  onOpenWeek={openWeek}
-                />
-              ) : null
-            }
-          />
-        </SidebarShell>
-      </ResizableSidebarPanel>
+      {usesFullWidthSidebar ? (
+        isSidebarOpen && <div className="absolute inset-0 z-10">{sidebar}</div>
+      ) : (
+        <ResizableSidebarPanel isOpen={isSidebarOpen}>
+          {sidebar}
+        </ResizableSidebarPanel>
+      )}
     </div>
   );
 }

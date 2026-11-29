@@ -144,6 +144,43 @@ describe("LifeWeekEvents", () => {
     ).toBeInTheDocument();
   });
 
+  it("collapses identical archived copies and keeps the same title at other times", () => {
+    refreshEventRepositorySource(true);
+    const queryClient = createCompassQueryClient();
+    seedHiddenEventIds(queryClient, [], "remote");
+    const date = "2020-01-05";
+    const { schedule } = timedEvent(VISIBLE_ID, "Dinner", date);
+    queryClient.setQueryData(
+      eventQueryKeys.historyWeek({
+        date,
+        zone: getEffectiveTimeZone(),
+        calendarIds: [],
+      }),
+      {
+        historyComplete: true,
+        events: [
+          { id: VISIBLE_ID, title: "Dinner", schedule },
+          {
+            id: HIDDEN_ID,
+            title: "Dinner",
+            schedule: {
+              ...schedule,
+              start: "2020-01-05T10:00:00-07:00",
+              end: "2020-01-05T11:00:00-07:00",
+            },
+          },
+          {
+            id: "cccccccccccccccccccccccc",
+            title: "Dinner",
+            schedule: timedEvent(VISIBLE_ID, "Dinner", "2020-01-06").schedule,
+          },
+        ],
+      },
+    );
+    render(<LifeWeekEvents date={date} historical />, { queryClient });
+    expect(screen.getAllByText("Dinner")).toHaveLength(2);
+  });
+
   it("says an empty local week has no events", () => {
     const queryClient = createCompassQueryClient();
     seedEventQueries(queryClient, []);

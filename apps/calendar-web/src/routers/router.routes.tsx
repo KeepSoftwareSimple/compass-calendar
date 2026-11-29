@@ -4,6 +4,7 @@ import {
   lazyRouteComponent,
   redirect,
 } from "@tanstack/react-router";
+import { zYearMonthDayString } from "@core/types/type.utils";
 import { APPLE_AUTH_CALLBACK_PATH } from "@web/auth/apple/authorization/apple-authorization.constants";
 import { IS_DEV } from "@web/common/constants/env.constants";
 import {
@@ -69,6 +70,21 @@ export const lifeRoute = createRoute({
   component: lazyRouteComponent(
     () => import("@web/views/Life/LifeView"),
     "LifeView",
+  ),
+});
+
+const lifeArchiveWeekRoute = createRoute({
+  getParentRoute: () => calendarShellRoute,
+  path: ROOT_ROUTES.LIFE_ARCHIVE_WEEK,
+  validateSearch: validateLifeSearch,
+  beforeLoad: ({ params, search }) => {
+    if (!zYearMonthDayString.safeParse(params.dateString).success) {
+      throw redirect({ to: ROOT_ROUTES.LIFE, search });
+    }
+  },
+  component: lazyRouteComponent(
+    () => import("@web/views/Life/LifeArchiveWeek"),
+    "LifeArchiveWeek",
   ),
 });
 
@@ -168,6 +184,7 @@ const authenticatedRoute = authenticatedLayoutRoute.addChildren([
 
 const calendarShellChildren = calendarShellRoute.addChildren([
   lifeRoute,
+  lifeArchiveWeekRoute,
   authenticatedRoute,
   ...(IS_DEV ? [cleanupRoute] : []),
 ]);

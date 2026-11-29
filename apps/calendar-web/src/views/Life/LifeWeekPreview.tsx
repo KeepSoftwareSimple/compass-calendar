@@ -1,73 +1,48 @@
-import { CalendarBlankIcon } from "@phosphor-icons/react/dist/csr/CalendarBlank";
-import { formatDateInputValue, getLifeDotLabel } from "@core/life/life-math";
-import { TooltipWrapper } from "@web/components/Tooltip/TooltipWrapper";
+import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
+import { getLifeDotLabel } from "@core/life/life-math";
+import { pageJumpAttrs } from "@web/shortcuts/page-jump/page-jump.targets";
+import { formatLifeWeekRange } from "@web/views/Life/formatLifeWeekRange";
 import { LifeWeekEvents } from "@web/views/Life/LifeWeekEvents";
 
-const weekDates = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
-
 interface Props {
-  week: number | null;
-  start: Date | null;
+  week: number;
+  date: string;
   historical: boolean;
-  onOpenWeek?: () => void;
+  onOpenWeek: () => void;
 }
 
-export function LifeWeekPreview({
-  week,
-  start,
-  historical,
-  onOpenWeek,
-}: Props) {
-  const end = start && new Date(start);
-  end?.setDate(end.getDate() + 6);
-  const date = start ? formatDateInputValue(start) : null;
+export function LifeWeekPreview({ week, date, historical, onOpenWeek }: Props) {
   return (
-    <section
-      aria-label="Week preview"
-      className="flex min-h-0 flex-col gap-2 text-xs"
-    >
-      <div className="flex min-h-7 shrink-0 items-center justify-between gap-2">
-        <h2 className="font-medium text-text">Selected week</h2>
-        {onOpenWeek && (
-          <TooltipWrapper description="Open week in calendar" shortcut="Enter">
-            <button
-              type="button"
-              aria-label="Open week in calendar"
-              className="flex size-7 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-text/10 hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
-              onClick={onOpenWeek}
-            >
-              <CalendarBlankIcon aria-hidden="true" size={16} />
-            </button>
-          </TooltipWrapper>
-        )}
-      </div>
-      <p aria-live="polite" className="shrink-0 text-text-muted">
-        {start && end && week !== null ? (
-          <>
-            {getLifeDotLabel(week + 1)}
-            <span className="block text-text">
-              {weekDates.formatRange(start, end)}
-            </span>
-          </>
-        ) : (
-          "Select a week to see its events."
-        )}
-      </p>
-      {date && (
-        <section
-          key={date}
-          aria-label="Week events"
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to be able to scroll the event list.
-          tabIndex={0}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2 [scrollbar-gutter:stable] focus-visible:outline-2 focus-visible:outline-accent"
+    <section aria-label="Week preview" className="flex min-h-0 flex-col">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-border border-b px-5 pb-3">
+        <div aria-live="polite">
+          <p className="text-text-muted text-xs">{getLifeDotLabel(week + 1)}</p>
+          <h2 className="font-semibold text-text">
+            {formatLifeWeekRange(date)}
+          </h2>
+        </div>
+        <button
+          type="button"
+          aria-label={
+            historical ? "Open archived week" : "Open week in calendar"
+          }
+          className="c-button c-button-secondary gap-1.5 rounded-md px-2.5 py-1.5 text-xs"
+          onClick={onOpenWeek}
         >
-          <LifeWeekEvents date={date} historical={historical} />
-        </section>
-      )}
+          {historical ? "Open archive" : "Open week"}
+          <ArrowUpRightIcon aria-hidden="true" size={14} />
+        </button>
+      </div>
+      <section
+        key={date}
+        aria-label="Week events"
+        {...pageJumpAttrs("life-week-events")}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to scroll the event list.
+        tabIndex={0}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-3 [scrollbar-color:var(--color-border-strong)_transparent] [scrollbar-gutter:stable] [scrollbar-width:thin] focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2"
+      >
+        <LifeWeekEvents date={date} historical={historical} />
+      </section>
     </section>
   );
 }

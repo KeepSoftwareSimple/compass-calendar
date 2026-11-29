@@ -4,6 +4,7 @@ import { seedLocalEvents } from "../utils/local-event-seed.util";
 test("skim a life week, zoom, open its events, and return to the same dot", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1440, height: 480 });
   await page.addInitScript(() => {
     localStorage.setItem("compass.onboarding.has-seen-life-view-intro", "true");
     localStorage.setItem(
@@ -17,6 +18,12 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
   });
   await page.goto("/week/2020-01-08", { waitUntil: "domcontentloaded" });
   await seedLocalEvents(page, [
+    ...["aabbaa112233445566778800", "aabbaa112233445566778801"].map((id) => ({
+      id,
+      content: { kind: "details", title: "Family birthday", description: "" },
+      schedule: { kind: "allDay", start: "2020-01-10", end: "2020-01-11" },
+      createdAt: "2020-01-01T00:00:00.000Z",
+    })),
     {
       id: "aabbaa112233445566778899",
       content: { kind: "details", title: "Dinner with Jo", description: "" },
@@ -49,50 +56,29 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
   const sidebar = page.getByRole("complementary", { name: "Sidebar" });
   const preview = sidebar.getByRole("region", { name: "Week preview" });
   const events = preview.getByRole("region", { name: "Week events" });
-  const quote = sidebar.getByRole("blockquote");
-  const quoteBefore = await quote.boundingBox();
-  const quoteText = await quote.textContent();
   await dot.hover();
   await expect(preview.getByText("Dinner with Jo")).toHaveCount(0);
   await dot.click();
   await expect(events.getByText("Dinner with Jo")).toBeInViewport();
-  expect(await quote.boundingBox()).toEqual(quoteBefore);
-  await expect(quote).toHaveText(quoteText ?? "");
+  await expect(events.getByText("Family birthday")).toHaveCount(1);
   const lastEvent = events.getByRole("listitem").last();
-  await expect(lastEvent).not.toBeInViewport();
-  const divider = sidebar.getByRole("separator", {
-    name: "Resize week preview",
+  const openWeek = preview.getByRole("button", {
+    name: "Open week in calendar",
   });
-  const eventsHeight = () => events.evaluate((element) => element.clientHeight);
-  const originalHeight = await eventsHeight();
-  await page.keyboard.press("ControlOrMeta+5");
-  await expect(divider).toBeFocused();
-  await page.keyboard.press("ArrowUp");
-  await expect.poll(eventsHeight).toBeGreaterThan(originalHeight);
-  await page.keyboard.press("ArrowDown");
-  await expect.poll(eventsHeight).toBe(originalHeight);
-  await page.keyboard.press("Home");
-  await expect(divider).toHaveAttribute("aria-valuenow", "20");
-  await page.keyboard.press("End");
-  await expect(divider).toHaveAttribute("aria-valuenow", "75");
-  const dividerBox = await divider.boundingBox();
-  if (!dividerBox)
-    throw new Error("Week preview divider is outside the sidebar");
-  const x = dividerBox.x + dividerBox.width / 2;
-  const y = dividerBox.y + dividerBox.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x, y - 40);
-  await page.mouse.up();
-  await expect(divider).not.toHaveAttribute("aria-valuenow", "75");
-  await page.keyboard.press("Enter");
-  await expect.poll(eventsHeight).toBe(originalHeight);
-  await preview.getByRole("button", { name: "Open week in calendar" }).focus();
+  await expect(lastEvent).not.toBeInViewport();
+  await expect(openWeek).toBeInViewport();
+  await openWeek.focus();
   await page.keyboard.press("Tab");
   await expect(events).toBeFocused();
   await page.keyboard.press("End");
   await expect(lastEvent).toBeInViewport();
-  expect(await quote.boundingBox()).toEqual(quoteBefore);
+  await expect(openWeek).toBeInViewport();
+  const settings = sidebar.getByRole("region", { name: "Life settings" });
+  await settings.focus();
+  await page.keyboard.press("End");
+  await expect(settings.getByRole("blockquote")).toBeInViewport();
+  await page.keyboard.press("ControlOrMeta+5");
+  await expect(events).toBeFocused();
   await page.getByRole("button", { name: "Zoom in" }).click();
   await expect(page.getByText("200%", { exact: true })).toBeVisible();
   await dot.focus();
@@ -112,6 +98,13 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
   await expect(page.getByText("200%", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Zoom out" }).click();
   await expect(page.getByRole("button", { name: "Zoom out" })).toBeDisabled();
+
+  await page.goto("/life/week/2020-01-08?week=1&zoom=1");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("Dinner with Jo")).toBeVisible();
+  await page.getByRole("link", { name: "Back to Life" }).click();
+  await expect(dot).toBeFocused();
+  await expect(page.getByText("200%", { exact: true })).toBeVisible();
 });
 
 test.describe("touch exploration", () => {
@@ -142,6 +135,13 @@ test.describe("touch exploration", () => {
     const sidebar = page.getByRole("complementary", { name: "Sidebar" });
     const preview = sidebar.getByRole("region", { name: "Week preview" });
     await expect(preview.getByText("Year 30, Week 27")).toBeVisible();
+    await expect(
+      sidebar.getByRole("button", { name: "Open week in calendar" }),
+    ).toBeInViewport();
+    await expect(
+      sidebar.getByRole("button", { name: "Dismiss sidebar" }),
+    ).toBeFocused();
+    await preview.getByText("No events this week.").tap();
     await sidebar.getByRole("button", { name: "Dismiss sidebar" }).tap();
     await expect(sidebar).toHaveCount(0);
     const before = await dot.boundingBox();

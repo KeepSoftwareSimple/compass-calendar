@@ -68,8 +68,9 @@ Playwright. Docs index: `docs/README.md`.
   present tense: `fix(web): handle disconnected google state`.
 - Stage explicit paths. Never force-push, rewrite published history, weaken
   tests, or widen timeouts to go green.
-- Agents own in-scope merges and releases without manual approval. Follow
-  `.agents/skills/ship/SKILL.md` for strict verification and the merge queue.
+- For in-scope code changes, agents open the PR and take it through the merge
+  queue without waiting for manual approval. Follow
+  `.agents/skills/ship/SKILL.md` for strict verification and release decisions.
   Scheduled Cursor work hands queueing to its workflow with `agent-automerge`.
 - Promote staging-verified releases at your discretion. Batch routine changes,
   deploy urgent fixes promptly, and stage customer-visible rollouts where
