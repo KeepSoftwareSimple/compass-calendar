@@ -23,11 +23,23 @@ export function ReflectionEmailPreview({
         </OverlayPanelActionButton>
       }
       onDismiss={onDismiss}
+      onKeyDown={(event) => {
+        // Leave paging to the browser while the preview owns focus.
+        if (event.key === "PageUp" || event.key === "PageDown") {
+          event.stopPropagation();
+        }
+      }}
       align="start"
       widthClassName="w-xl"
       bodyPaddingClassName="p-4 sm:p-8"
+      scrollChildrenOnly
     >
-      <article className="w-full rounded-lg border border-border bg-surface text-sm text-text">
+      <article
+        aria-label="Email message"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to focus the message to scroll it.
+        tabIndex={0}
+        className="mt-4 min-h-0 w-full overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface text-sm text-text focus-visible:outline-2 focus-visible:outline-accent focus-visible:-outline-offset-2"
+      >
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 border-border border-b p-4 sm:px-6">
           <dt className="text-text-muted">Subject</dt>
           <dd className="font-semibold">Your weekly review (25)</dd>

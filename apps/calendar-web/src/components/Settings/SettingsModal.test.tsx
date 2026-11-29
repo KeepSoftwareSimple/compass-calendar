@@ -1431,6 +1431,10 @@ describe("SettingsModal", () => {
     ).toBeVisible();
 
     await user.tab();
+    expect(
+      within(preview).getByRole("article", { name: "Email message" }),
+    ).toHaveFocus();
+    await user.tab();
     expect(close).toHaveFocus();
     await user.keyboard("1");
     expect(selectSettingsPage(useSettingsStore.getState())).toBe(

@@ -82,8 +82,17 @@ test("notification settings support pausing reviews with optional feedback", asy
   const preview = page.getByRole("dialog", {
     name: "Sample weekly review email",
   });
-  await expect(preview.getByRole("button", { name: "Close" })).toBeFocused();
-  await expect(settings).toHaveCount(0);
+  const closePreview = preview.getByRole("button", { name: "Close" });
+  await expect(closePreview).toBeFocused();
+  await previewTrigger.evaluate((button) => button.focus());
+  await expect(closePreview).toBeFocused();
+  await page.keyboard.press("Tab");
+  const message = preview.getByRole("article", { name: "Email message" });
+  await expect(message).toBeFocused();
+  await page.keyboard.press("PageDown");
+  await expect
+    .poll(() => message.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0);
   const lifeInWeeks = preview.getByRole("img", { name: /Life in Weeks grid/ });
   await expect
     .poll(() =>
