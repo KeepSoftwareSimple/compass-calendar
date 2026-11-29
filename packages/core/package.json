@@ -18,7 +18,7 @@
     "google-auth-library": "^11.3.3",
     "lodash": "^4.18.1",
     "logform": "^2.7.0",
-    "posthog-node": "^5.56.2",
+    "posthog-node": "^5.74.0",
     "rrule": "^2.7.2",
     "snappy": "^7.4.4",
     "tslib": "^2.9.1",
