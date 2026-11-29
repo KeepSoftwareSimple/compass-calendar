@@ -15,15 +15,16 @@ import { weekEventsQueryWindow } from "@web/views/Week/util/week-window.util";
 
 export function LifeWeekEvents({
   date,
-  historical = false,
+  historical: archive = false,
 }: {
   date: string;
   historical?: boolean;
 }) {
   const zone = useEffectiveTimeZone();
   const range = weekEventsQueryWindow(dayjs.tz(date, zone));
-  const week = useWeekEventsQuery(range, !historical);
   const source = useEventRepositorySource();
+  const historical = archive && source === "remote";
+  const week = useWeekEventsQuery(range, !historical);
   const enabled = useRemoteEventsEnabled(source);
   const calendars = useCalendarsQuery();
   const calendarIds = (calendars.data ?? [])
@@ -53,7 +54,9 @@ export function LifeWeekEvents({
         <button
           type="button"
           className="rounded-sm underline focus-visible:outline-2 focus-visible:outline-accent"
-          onClick={() => void (calendars.isError ? calendars : query).refetch()}
+          onClick={() =>
+            void (historical && calendars.isError ? calendars : query).refetch()
+          }
         >
           Retry
         </button>
@@ -68,7 +71,7 @@ export function LifeWeekEvents({
         )
         .map(({ id, content, schedule }) => ({
           id,
-          title: content.kind === "details" ? content.title : BUSY_EVENT_TITLE,
+          title: content.kind === "details" ? content.title : null,
           schedule,
         }));
   const days = new Map<
@@ -86,18 +89,36 @@ export function LifeWeekEvents({
     minute: "2-digit",
     timeZone: zone,
   });
+  const seenIds = new Set<string>();
+  const seenEvents = new Set<string>();
   for (const event of events) {
-    if (isEventIdHidden(event.id, hidden)) continue;
-    const { kind, start: startValue } = event.schedule;
+    if (seenIds.has(event.id) || isEventIdHidden(event.id, hidden)) continue;
+    seenIds.add(event.id);
+    const { kind, start: startValue, end } = event.schedule;
     const allDay = kind === "allDay";
     const start = allDay
       ? dayjs.tz(startValue, zone)
       : dayjs(startValue).tz(zone);
+    const title = event.title?.trim().replace(/\s+/g, " ");
+    if (title) {
+      // Old imports can have different IDs for the same visible event.
+      const signature = JSON.stringify([
+        title,
+        kind,
+        allDay ? startValue : start.valueOf(),
+        allDay ? end : Date.parse(end),
+      ]);
+      if (seenEvents.has(signature)) continue;
+      seenEvents.add(signature);
+    }
     const day = start.format("YYYY-MM-DD");
     const key = day < date ? date : day;
     const row = {
       id: event.id,
-      title: event.title || "Untitled event",
+      title:
+        event.title === null
+          ? BUSY_EVENT_TITLE
+          : event.title || "Untitled event",
       time: allDay
         ? "All day"
         : day < date
@@ -148,21 +169,21 @@ export function LifeWeekEvents({
           Some calendar history may be missing.
         </p>
       )}
-      <ul aria-label="Events this week" className="space-y-2">
+      <ul aria-label="Events this week" className="divide-y divide-border">
         {[...days]
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([day, rows]) => (
-            <li key={day}>
-              <h3 className="mb-1 font-medium text-text-muted">
+            <li key={day} className="py-2.5 first:pt-0 last:pb-0">
+              <p className="mb-1.5 font-semibold text-text-muted text-xs">
                 {dayLabel.format(dayjs.tz(day, zone).toDate())}
-              </h3>
-              <ul className="space-y-1">
+              </p>
+              <ul className="space-y-1.5">
                 {rows
                   .sort((a, b) => a.order - b.order)
                   .map((event) => (
                     <li
                       key={event.id}
-                      className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-2"
+                      className="grid grid-cols-[4.25rem_minmax(0,1fr)] gap-2 text-sm"
                     >
                       <span className="text-text-muted tabular-nums">
                         {event.time}

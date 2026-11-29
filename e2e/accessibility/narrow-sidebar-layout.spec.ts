@@ -32,13 +32,16 @@ test("week sidebar fits a 360px viewport without horizontal overflow", async ({
 test("life sidebar fits a 360px viewport without horizontal overflow", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
   await page.addInitScript(() => {
     localStorage.setItem("compass.onboarding.has-seen-life-view-intro", "true");
-    localStorage.setItem("compass.view.sidebar-open", "true");
   });
   await page.goto("/life", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "Life" })).toBeVisible();
-  await page.setViewportSize({ width: 360, height: 800 });
-  await expect(page.locator("#sidebar")).toBeVisible();
+  const open = page.getByRole("button", { name: "Open sidebar" });
+  await open.click();
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
+  await expect(sidebar).toBeVisible();
   await expectNoHorizontalOverflow(page);
+  await sidebar.getByRole("button", { name: "Dismiss sidebar" }).click();
+  await expect(open).toBeFocused();
 });

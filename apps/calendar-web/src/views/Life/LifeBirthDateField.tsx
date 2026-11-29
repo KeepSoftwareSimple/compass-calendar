@@ -32,7 +32,7 @@ import {
 } from "@web/views/Life/parseLifeBirthDateInput.util";
 
 const LIFE_BIRTH_INPUT_CLASSNAME =
-  "c-life-input c-life-birth-date-field__input w-full max-w-44";
+  "c-life-input c-life-birth-date-field__input h-12 w-full max-w-44 rounded-lg border border-border";
 
 /** `calendarClassName` for this field's popover; the only picker that uses it. */
 const LIFE_BIRTH_PICKER_CLASSNAME = "lifeBirthDatePicker";
@@ -526,7 +526,7 @@ export function LifeBirthDateField({
     >
       <p
         aria-live="polite"
-        className={`h-4 w-full shrink-0 truncate text-xs leading-4 ${
+        className={`order-last h-4 w-full shrink-0 truncate text-xs leading-4 ${
           previewIsError ? "text-danger" : "text-text-muted"
         }`}
         data-testid="life-birth-date-preview"

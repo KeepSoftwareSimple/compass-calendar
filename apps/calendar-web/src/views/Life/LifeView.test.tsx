@@ -2,17 +2,23 @@ import { resolveModifier } from "@tanstack/react-hotkeys";
 import {
   act,
   fireEvent,
+  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type PropsWithChildren, type ReactNode } from "react";
-import { renderWithStore } from "@web/__tests__/render-with-store";
+import {
+  createStoreWrapper,
+  renderWithStore,
+} from "@web/__tests__/render-with-store";
+import { seedHiddenEventIds } from "@web/__tests__/utils/hidden-events-test-data";
 import { pressKey } from "@web/__tests__/utils/keyboard.test.util";
 import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { ID_ROOT } from "@web/common/constants/web.constants";
+import { refreshEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
 import { viewActions } from "@web/events/stores/view.store";
 import { pageJumpHintActions } from "@web/shortcuts/page-jump/page-jump.store";
 import { LifeView } from "./LifeView";
@@ -173,6 +179,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  refreshEventRepositorySource(false);
   localStorage.removeItem(STORAGE_KEYS.LIFE_PREFERENCES);
   localStorage.removeItem(STORAGE_KEYS.HAS_SEEN_LIFE_VIEW_INTRO);
   localStorage.removeItem(STORAGE_KEYS.SIDEBAR_OPEN);
@@ -187,6 +194,37 @@ afterEach(() => {
 });
 
 describe("LifeView", () => {
+  it("opens an older synced week from the grid with Enter", async () => {
+    refreshEventRepositorySource(true);
+    mockedLifeSearch = { age: 79, variation: "average", zoom: 1 };
+    localStorage.setItem(
+      STORAGE_KEYS.LIFE_PREFERENCES,
+      JSON.stringify({
+        birthDate: "1993-09-14",
+        lifespan: 79,
+        variation: "average",
+      }),
+    );
+    const user = userEvent.setup({ skipHover: true });
+    const { queryClient, wrapper } = createStoreWrapper();
+    seedHiddenEventIds(queryClient, [], "remote");
+    render(<LifeView today={fixedToday} />, { wrapper });
+    const dot = screen.getByRole("button", {
+      name: "Year 1, Week 2",
+    });
+    await user.click(dot);
+    expect(
+      screen.getByRole("button", { name: "Open archived week" }),
+    ).toBeVisible();
+    expect(dot).toHaveAttribute("aria-keyshortcuts", "Enter");
+    await user.keyboard("{Enter}");
+    expect(mockNavigate).toHaveBeenLastCalledWith({
+      to: "/life/week/$dateString",
+      params: { dateString: "1993-09-21" },
+      search: { age: 79, variation: "average", week: 1, zoom: 1 },
+    });
+  });
+
   it("renders the shared header, sidebar controls, grid, and zoom controls", async () => {
     await renderLifeViewWithSidebar();
 

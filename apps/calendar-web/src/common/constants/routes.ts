@@ -6,6 +6,7 @@ export const ROOT_ROUTES = {
   PROVIDER_AUTH_CALLBACK: "/auth/$provider/callback",
   APPLE_AUTH_CALLBACK: "/auth/apple/callback",
   LIFE: "/life",
+  LIFE_ARCHIVE_WEEK: "/life/week/$dateString",
   ROOT: "/",
   SHORTCUTS: "/shortcuts",
   WEEK: "/week",
@@ -24,5 +25,6 @@ export const DEFAULT_CALENDAR_ROUTE = ROOT_ROUTES.WEEK;
 export const ROUTE_IDS = {
   DAY_DATE: "/calendar-shell/authenticated/day/$dateString",
   LIFE: "/calendar-shell/life",
+  LIFE_ARCHIVE_WEEK: "/calendar-shell/life/week/$dateString",
   WEEK_DATE: "/calendar-shell/authenticated/week/$dateString",
 } as const;
