@@ -30,8 +30,6 @@ import {
   useIsAllDayEventFocused,
   useIsAnyCalendarEventFocused,
 } from "@web/shortcuts/tips/useIsAnyCalendarEventFocused";
-import { isLifeThisWeekFocusEligible } from "@web/views/Life/life-this-week-focus";
-import { useLifePreferences } from "@web/views/Life/useLifePreferences";
 
 /** Re-rank this often so a tip that nothing else disturbs still gives way.
  * Impressions are only recorded when the rendered tip changes, so without a
@@ -44,7 +42,7 @@ export const SHORTCUT_HINT_NEWCOMER_ROTATION_MS = 60 * 1000;
  * shortcut. Life vs calendar is taken from the page URL: Day/Week and Life
  * each mount their own status bar, so a pathname read is current on mount.
  */
-export function useShortcutHintContext() {
+export function useShortcutHintContext(lifeThisWeekEligible = false) {
   const firstEventDone = useFirstEventPromptStore(selectFirstEventDone);
   const isCelebrating = useFirstEventPromptStore(selectFirstEventCelebrating);
   const isFormOpen = useDraftStore(selectIsEventFormOpen);
@@ -53,10 +51,6 @@ export function useShortcutHintContext() {
   const allDayEventFocused = useIsAllDayEventFocused();
   const pathname = window.location.pathname;
   const isLifeView = isLifePathname(pathname);
-  const lifeSettings = useLifePreferences();
-  const lifeThisWeekEligible =
-    !lifeSettings.isLoading &&
-    isLifeThisWeekFocusEligible(lifeSettings.preferences);
   const isWeekView =
     pathname === ROOT_ROUTES.WEEK ||
     pathname.startsWith(`${ROOT_ROUTES.WEEK}/`);

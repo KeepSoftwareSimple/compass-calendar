@@ -19,7 +19,10 @@ export function useLifePreferences() {
   const userId = useContext(UserContext)?.userId;
   const [state, setState] = useState(() => ({
     userId,
-    preferences: userId ? DEFAULT_LIFE_PREFERENCES : readLifePreferences(),
+    preferences: userId
+      ? (readAccountLifePreferences(userId)?.preferences ??
+        DEFAULT_LIFE_PREFERENCES)
+      : readLifePreferences(),
     ready: !userId,
     error: "",
   }));
@@ -31,70 +34,88 @@ export function useLifePreferences() {
     revision: 0,
   });
   const pending = useRef(Promise.resolve());
+  const request = useRef<AbortController | null>(null);
 
-  const load = useCallback(async () => {
-    const generation = ++session.current;
-    setState({
-      userId,
-      preferences: DEFAULT_LIFE_PREFERENCES,
-      ready: !userId,
-      error: "",
-    });
-    if (!userId) {
-      setState({
-        userId,
-        preferences: readLifePreferences(),
-        ready: true,
-        error: "",
-      });
-      return;
-    }
-    const cached = readAccountLifePreferences(userId);
-    saved.current = cached ?? { preferences: null, revision: 0 };
-    try {
-      let result = await UserApi.getLifePreferences();
-      if (session.current !== generation) return;
-      const legacy = readLifePreferences();
-      if (
-        !result.preferences &&
-        hasLifePreferences() &&
-        !persistentBrowserStore.get(MIGRATED_ACCOUNT)
-      ) {
-        // The old default birthday is ambiguous and needs explicit confirmation.
-        const preferences = {
-          ...legacy,
-          birthDate: legacy.birthDate === "2000-01-01" ? "" : legacy.birthDate,
-        };
-        result = await UserApi.saveLifePreferences({
-          preferences,
-          expectedRevision: null,
-        });
-      }
-      if (session.current !== generation) return;
-      persistentBrowserStore.set(MIGRATED_ACCOUNT, userId);
-      saved.current = result;
-      writeAccountLifePreferences(userId, result);
-      setState({
-        userId,
-        preferences: result.preferences ?? DEFAULT_LIFE_PREFERENCES,
-        ready: true,
-        error: "",
-      });
-    } catch {
-      if (session.current === generation)
+  const load = useCallback(
+    async (saveFailed = false) => {
+      const generation = ++session.current;
+      request.current?.abort();
+      if (!userId) {
         setState({
           userId,
-          preferences: cached?.preferences ?? DEFAULT_LIFE_PREFERENCES,
-          ready: !!cached,
-          error: "Life settings could not be loaded. Please retry.",
+          preferences: readLifePreferences(),
+          ready: true,
+          error: "",
         });
-    }
-  }, [userId]);
+        return;
+      }
+      const cached = readAccountLifePreferences(userId);
+      const cachedPreferences = cached?.preferences ?? DEFAULT_LIFE_PREFERENCES;
+      const controller = new AbortController();
+      request.current = controller;
+      const loading = {
+        userId,
+        preferences: cachedPreferences,
+        ready: false,
+        error: "",
+      };
+      current.current = loading;
+      setState(loading);
+      try {
+        let result = await UserApi.getLifePreferences(controller.signal);
+        if (session.current !== generation) return;
+        const legacy = readLifePreferences();
+        if (
+          !result.preferences &&
+          hasLifePreferences() &&
+          !persistentBrowserStore.get(MIGRATED_ACCOUNT)
+        ) {
+          // The old default birthday is ambiguous and needs explicit confirmation.
+          const preferences = {
+            ...legacy,
+            birthDate:
+              legacy.birthDate === "2000-01-01" ? "" : legacy.birthDate,
+          };
+          result = await UserApi.saveLifePreferences(
+            {
+              preferences,
+              expectedRevision: null,
+            },
+            controller.signal,
+          );
+        }
+        if (session.current !== generation) return;
+        persistentBrowserStore.set(MIGRATED_ACCOUNT, userId);
+        saved.current = result;
+        writeAccountLifePreferences(userId, result);
+        setState({
+          userId,
+          preferences: result.preferences ?? DEFAULT_LIFE_PREFERENCES,
+          ready: true,
+          error: saveFailed
+            ? "Life settings were not saved. Check the current values and try again."
+            : "",
+        });
+      } catch {
+        if (session.current === generation)
+          setState({
+            userId,
+            preferences: cachedPreferences,
+            ready: false,
+            error: saveFailed
+              ? "Life settings were not saved and could not be reloaded."
+              : "Life settings could not be loaded.",
+          });
+      }
+    },
+    [userId],
+  );
 
   useEffect(() => {
     void load();
     return () => {
       session.current++;
+      request.current?.abort();
     };
   }, [load]);
 
@@ -125,16 +146,7 @@ export function useLifePreferences() {
         } catch {
           // Stop queued writes on conflict/failure; reload the authoritative value.
           if (session.current !== generation) return;
-          await load();
-          setState((value) =>
-            value.userId === userId
-              ? {
-                  ...value,
-                  error:
-                    "Life settings were not saved. Check the current values and try again.",
-                }
-              : value,
-          );
+          await load(true);
         }
       });
     },
@@ -142,11 +154,14 @@ export function useLifePreferences() {
   );
 
   const matches = state.userId === userId;
+  const canEdit = matches && state.ready;
+  const error = matches ? state.error : "";
   return {
     preferences: matches ? state.preferences : DEFAULT_LIFE_PREFERENCES,
     setPreferences: update,
-    isLoading: !matches || !state.ready,
-    error: matches ? state.error : "",
-    retry: load,
+    canEdit,
+    isLoading: !canEdit && !error,
+    error,
+    retry: () => load(),
   };
 }

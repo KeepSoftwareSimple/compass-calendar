@@ -13,6 +13,7 @@ interface Props {
   /** Day view: allow the title to pulse with the now-cue teach animation. */
   emphasizeDayLabel?: boolean;
   showNavigation?: boolean;
+  navigationDisabled?: boolean;
   /** Accessible + tooltip label for the previous arrow, e.g. "Previous week". */
   prevLabel?: string;
   /** Accessible + tooltip label for the next arrow, e.g. "Next week". */
@@ -36,6 +37,7 @@ export const CalendarHeader: FC<Props> = ({
   prevLabel = "Previous",
   nextLabel = "Next",
   showNavigation = true,
+  navigationDisabled = false,
 }) => {
   return (
     <header className="flex h-12 w-full shrink-0 items-center gap-3 text-text-muted">
@@ -51,6 +53,7 @@ export const CalendarHeader: FC<Props> = ({
               shortcutId="nav-previous"
             >
               <ArrowButton
+                disabled={navigationDisabled}
                 direction="left"
                 label={prevLabel}
                 onClick={onPrev}
@@ -62,6 +65,7 @@ export const CalendarHeader: FC<Props> = ({
               shortcutId="nav-next"
             >
               <ArrowButton
+                disabled={navigationDisabled}
                 direction="right"
                 label={nextLabel}
                 onClick={onNext}

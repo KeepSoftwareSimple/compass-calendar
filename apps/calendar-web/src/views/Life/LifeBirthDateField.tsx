@@ -166,7 +166,7 @@ export function LifeBirthDateField({
     if (isOpen) return;
     const input = containerRef.current?.querySelector("input");
     if (!input) return;
-    const committed = committedRef.current;
+    const committed = parseLifeDate(storedBirthDate);
     const isDraft =
       input === document.activeElement &&
       committed &&
@@ -175,7 +175,7 @@ export function LifeBirthDateField({
     shownDateRef.current = committed?.getTime() ?? null;
     input.value = committed ? formatLifeBirthDatePreview(committed) : "";
     setDraftText(undefined);
-  }, [isOpen]);
+  }, [isOpen, storedBirthDate]);
 
   const parseOptions = {
     today: todayDayjs,

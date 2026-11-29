@@ -19,12 +19,14 @@ import { SidebarStatusBar } from "./SidebarStatusBar";
 
 interface SidebarShellProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
+  lifeThisWeekEligible?: boolean;
   shortcutSections: ShortcutOverlaySection[];
   shortcutsViewLabel?: string;
 }
 
 export function SidebarShell({
   children,
+  lifeThisWeekEligible,
   shortcutSections,
   shortcutsViewLabel,
   ...props
@@ -55,7 +57,7 @@ export function SidebarShell({
         </div>
       ) : null}
       {children}
-      <SidebarStatusBar />
+      <SidebarStatusBar lifeThisWeekEligible={lifeThisWeekEligible} />
       <SidebarActions sections={sections} />
       <ShortcutsOverlay sections={sections} viewLabel={shortcutsViewLabel} />
     </aside>

@@ -10,6 +10,8 @@ import { BaseApi } from "@web/api/base/base.api";
 /** Hung GET /user/metadata must not hold refreshUserMetadata single-flight forever. */
 export const USER_METADATA_REQUEST_TIMEOUT_MS = 30_000;
 
+const LIFE_PREFERENCES_REQUEST_TIMEOUT_MS = 30_000;
+
 const UserApi = {
   async getReflectionPreferences() {
     return ReflectionPreferencesResponseSchema.parse(
@@ -30,14 +32,26 @@ const UserApi = {
       isVisible,
     });
   },
-  async getLifePreferences() {
+  async getLifePreferences(signal: AbortSignal) {
     return LifePreferencesResponseSchema.parse(
-      (await BaseApi.get("/user/life-preferences")).data,
+      (
+        await BaseApi.get("/user/life-preferences", {
+          signal: AbortSignal.any([
+            signal,
+            AbortSignal.timeout(LIFE_PREFERENCES_REQUEST_TIMEOUT_MS),
+          ]),
+        })
+      ).data,
     );
   },
-  async saveLifePreferences(input: SaveLifePreferences) {
+  async saveLifePreferences(input: SaveLifePreferences, signal?: AbortSignal) {
+    const timeout = AbortSignal.timeout(LIFE_PREFERENCES_REQUEST_TIMEOUT_MS);
     return LifePreferencesResponseSchema.parse(
-      (await BaseApi.put("/user/life-preferences", input)).data,
+      (
+        await BaseApi.put("/user/life-preferences", input, {
+          signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+        })
+      ).data,
     );
   },
   async deleteAccount(): Promise<void> {
