@@ -439,6 +439,7 @@ export class EmailDispatchService {
       row.stepKey,
       reflectionConfirmationContent(user.reflectionPreferences!.timeZone),
       unsubscribe,
+      user.firstName,
     );
     await this.#deliverRow(context, {
       stillSendable: async () => {
@@ -479,6 +480,8 @@ export class EmailDispatchService {
     const rendered = renderWelcomeEmail(
       kind,
       billingConfirmationContent(kind, user.billing),
+      undefined,
+      user.firstName,
     );
     await this.#deliverRow(context, {
       stillSendable: async () => {
@@ -583,7 +586,12 @@ export class EmailDispatchService {
             }),
           },
         }
-      : renderWelcomeEmail(row.stepKey, pitchContent, unsubscribe);
+      : renderWelcomeEmail(
+          row.stepKey,
+          pitchContent,
+          unsubscribe,
+          user.firstName,
+        );
 
     await this.#deliverRow(context, {
       stillSendable: async () => {

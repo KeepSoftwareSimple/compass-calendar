@@ -7,6 +7,7 @@ import { useSession } from "@web/auth/compass/session/useSession";
 import { UserContext } from "@web/auth/compass/user/context/UserContext";
 import { usePostHog } from "@web/auth/posthog/posthog-react";
 import { readHiddenCalendarIds } from "@web/calendars/calendar-visibility.storage";
+import { REFLECTION_CONFIRMATION_SENT } from "@web/common/utils/toast/reflection-confirmation.toast";
 import { feedbackActions } from "@web/components/Feedback/feedback.store";
 import {
   selectSettingsFocus,
@@ -147,6 +148,8 @@ export function ReflectionPreferencesControl({
       </button>
       {saving ? (
         <p role="status">Saving…</p>
+      ) : state.data.confirmationSent ? (
+        <p role="status">{REFLECTION_CONFIRMATION_SENT}</p>
       ) : state.data.paused && !preferences?.enabled ? (
         <div className="flex flex-wrap items-baseline gap-x-2">
           <p role="status">Emails are paused.</p>

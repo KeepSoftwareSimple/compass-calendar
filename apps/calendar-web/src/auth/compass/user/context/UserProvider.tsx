@@ -6,6 +6,7 @@ import { useLoadProfile } from "@web/auth/compass/user/hooks/useLoadProfile";
 import { useIdentifyUser } from "@web/auth/posthog/useIdentifyUser";
 import { readHiddenCalendarIds } from "@web/calendars/calendar-visibility.storage";
 import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
+import { showReflectionConfirmationSentToast } from "@web/common/utils/toast/reflection-confirmation.toast";
 import {
   clearPendingReflectionOptIn,
   peekPendingReflectionOptIn,
@@ -32,7 +33,10 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       timeZone,
       excludedCalendarIds: [...readHiddenCalendarIds()],
     })
-      .then(clearPendingReflectionOptIn)
+      .then(({ confirmationSent }) => {
+        clearPendingReflectionOptIn();
+        if (confirmationSent) showReflectionConfirmationSentToast();
+      })
       .catch(() => {
         showErrorToast(
           "Weekly reflections could not be turned on. Try again in Settings.",

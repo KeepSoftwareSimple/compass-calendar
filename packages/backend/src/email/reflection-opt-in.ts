@@ -28,7 +28,7 @@ export async function setReflectionEnabled(
   user: WithId<Schema_User>,
   preferences: ReflectionPreferences,
   source: "settings" | "email" | "cli",
-) {
+): Promise<{ confirmationSent: boolean }> {
   const id = user._id;
   await mongoService.user.updateOne(
     { _id: id },
@@ -51,11 +51,12 @@ export async function setReflectionEnabled(
     },
   );
   await emailSendRepository.cancelQueuedReflection(id, !preferences.enabled);
+  let confirmationSent = false;
   if (preferences.enabled) {
     // Confirm the channel once, before the first one, and start the history
     // import a first send depends on.
     if (source !== "cli" && !hasReflectionOptIn(user))
-      await enqueueReflectionConfirmation(user);
+      confirmationSent = await enqueueReflectionConfirmation(user);
     const history = requestReflectionHistory(user);
     if (source === "cli") await history;
   } else if (hasReflectionOptIn(user)) {
@@ -65,4 +66,5 @@ export async function setReflectionEnabled(
       properties: { sequence: "reflection", source },
     });
   }
+  return { confirmationSent };
 }

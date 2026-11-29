@@ -1,9 +1,15 @@
 import { render, waitFor } from "@testing-library/react";
 import { type UserProfile } from "@core/types/user.types";
+import { createTestToastPort } from "@web/__tests__/helpers/web-test-seams";
 import { UserApi } from "@web/api/user.api";
 import { SessionContext } from "@web/auth/compass/session/session.context";
 import { UserProvider } from "@web/auth/compass/user/context/UserProvider";
 import * as errorToast from "@web/common/utils/toast/error-toast.util";
+import { REFLECTION_CONFIRMATION_SENT } from "@web/common/utils/toast/reflection-confirmation.toast";
+import {
+  registerToastPort,
+  resetToastPort,
+} from "@web/common/utils/toast/toast.port";
 import { setPendingReflectionOptIn } from "@web/components/WelcomeModal/pending-reflection-opt-in";
 import {
   afterEach,
@@ -45,6 +51,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   mock.restore();
+  resetToastPort();
   localStorage.clear();
 });
 
@@ -61,6 +68,23 @@ describe("sign-up reflection opt-in", () => {
       expect(
         localStorage.getItem("compass.onboarding.pending-reflection-opt-in"),
       ).toBeNull(),
+    );
+  });
+
+  it("tells the user to check their inbox when sign-up sent the confirmation email", async () => {
+    setPendingReflectionOptIn(true);
+    const { port, mocks } = createTestToastPort();
+    registerToastPort(port);
+    spyOn(UserApi, "saveReflectionPreferences").mockResolvedValue({
+      ...saved,
+      confirmationSent: true,
+    });
+    renderProvider();
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        REFLECTION_CONFIRMATION_SENT,
+        expect.anything(),
+      ),
     );
   });
 
