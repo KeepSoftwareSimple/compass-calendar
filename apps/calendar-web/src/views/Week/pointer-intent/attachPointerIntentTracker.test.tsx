@@ -18,11 +18,11 @@ import {
   initialDraftState,
   useDraftStore,
 } from "@web/events/stores/draft.store";
-import { POINTER_EVENT_JUMP_REQUEST } from "@web/shortcuts/keyboard-only/pointer-grid-bridge";
 import {
   DAY_INTERACTION_EVENT_ID_ATTRIBUTE,
   WEEK_INTERACTION_EVENT_ID_ATTRIBUTE,
 } from "@web/grid/interaction/view-event-registry";
+import { POINTER_EVENT_JUMP_REQUEST } from "@web/shortcuts/keyboard-only/pointer-grid-bridge";
 import {
   initialPointerHintState,
   usePointerHintStore,
