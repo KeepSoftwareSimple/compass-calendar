@@ -511,9 +511,11 @@ describe("reflection historical reads", () => {
         .filter((event) => event.title === "Weekly walk")
         .map((event) => event.schedule.start),
     ).not.toContain("2018-11-08T17:00:00.000Z");
+    // Series stay inside the horizon; only the one-off trip gets its single
+    // occurrence row, so it can render if the user browses back to 2018.
     expect(
       await db.collection(SYNC_COLLECTIONS.eventOccurrences).countDocuments(),
-    ).toBe(0);
+    ).toBe(1);
     const other = await readReflectionPage(
       db,
       {
