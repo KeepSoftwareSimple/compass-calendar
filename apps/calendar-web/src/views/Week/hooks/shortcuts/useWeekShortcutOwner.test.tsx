@@ -1146,6 +1146,40 @@ describe("useWeekShortcutOwner calendar event targeting", () => {
     ).toBe(true);
   });
 
+  // Hidden strips stay out of the registry (no drag/resize) but stamp the
+  // same unregistered-card marker as read-only cards. Delete must still reach
+  // a hidden event on a writable calendar.
+  it("deletes a focused hidden (unregistered) event with Delete", () => {
+    const button = addReadOnlyCalendarTarget(editableEvent.id);
+    button.focus();
+
+    const { queryClient } = renderShortcuts();
+    pressKey("Delete");
+
+    expect(
+      queryClient
+        .getMutationCache()
+        .getAll()
+        .some(
+          (mutation) =>
+            (mutation.state.variables as { id?: string }).id === EVENT_1_ID,
+        ),
+    ).toBe(true);
+  });
+
+  it("does not delete an unregistered read-only calendar event with Delete", () => {
+    const button = addReadOnlyCalendarTarget(readOnlyEvent.id);
+    button.focus();
+
+    const { queryClient } = renderShortcuts({
+      extraEvents: [readOnlyEvent],
+      calendars: [writableCalendar, readOnlyCalendar],
+    });
+    pressKey("Delete");
+
+    expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
+  });
+
   it("does not delete calendar events when Delete is pressed inside an editable field", () => {
     addCalendarTarget();
     const input = document.createElement("input");
