@@ -4,6 +4,7 @@ import dayjs from "@core/util/date/dayjs";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import {
   formatLifeBirthDatePreview,
+  LIFE_BIRTH_DATE_MIN,
   parseLifeBirthDateInput,
 } from "@web/views/Life/parseLifeBirthDateInput.util";
 
@@ -17,7 +18,7 @@ interface Props {
 function readBirthDate(text: string, today: Date): Date | string {
   const parsed = parseLifeBirthDateInput(text, {
     today: dayjs(today),
-    minDate: new Date(1900, 0, 1),
+    minDate: LIFE_BIRTH_DATE_MIN,
     maxDate: today,
   });
   if (parsed.kind === "date") return parsed.date;

@@ -20,6 +20,7 @@ import {
   pageJumpChipAttrs,
 } from "@web/shortcuts/page-jump/page-jump.targets";
 import { LifeBirthDateField } from "@web/views/Life/LifeBirthDateField";
+import { LIFE_BIRTH_DATE_MIN } from "@web/views/Life/parseLifeBirthDateInput.util";
 import { LifeQuote } from "./LifeQuote";
 import { type LifePreferences } from "./life-preferences.storage";
 
@@ -64,7 +65,7 @@ export function LifeSidebarContent({
     }
   }, [preferences.lifespan]);
 
-  const minimumBirthDate = new Date(1900, 0, 1);
+  const minimumBirthDate = LIFE_BIRTH_DATE_MIN;
   const maximumBirthDate = new Date(
     today.getFullYear(),
     today.getMonth(),

@@ -17,6 +17,14 @@ export type LifeBirthDateParseResult =
 
 export const LIFE_BIRTH_DATE_DISPLAY_FORMAT = "MMM D, YYYY";
 
+/**
+ * The earliest birth date Life accepts. Every entry point passes this as
+ * `minDate`, and the parse messages name its year, so the bound and the copy
+ * that explains it cannot disagree.
+ */
+export const LIFE_BIRTH_DATE_MIN_YEAR = 1900;
+export const LIFE_BIRTH_DATE_MIN = new Date(LIFE_BIRTH_DATE_MIN_YEAR, 0, 1);
+
 export function formatLifeBirthDatePreview(date: Date): string {
   return dayjs(date).format(LIFE_BIRTH_DATE_DISPLAY_FORMAT);
 }
@@ -59,14 +67,15 @@ export function parseLifeBirthDateInput(
   const trimmed = text.trim();
   if (!trimmed) return { kind: "empty" };
 
+  const minYear = options.minDate.getFullYear();
   const yearOnly = trimmed.match(YEAR_ONLY_PATTERN);
   if (yearOnly) {
     const year = Number(yearOnly[1]);
     const maxYear = options.maxDate.getFullYear();
-    if (year < 1900 || year > maxYear) {
+    if (year < minYear || year > maxYear) {
       return {
         kind: "invalid",
-        message: `Enter a year between 1900 and ${maxYear}`,
+        message: `Enter a year between ${minYear} and ${maxYear}`,
       };
     }
     return {
@@ -87,7 +96,10 @@ export function parseLifeBirthDateInput(
   const asDayjs = dayjs(date);
 
   if (asDayjs.isBefore(min)) {
-    return { kind: "invalid", message: "Enter a date in 1900 or later" };
+    return {
+      kind: "invalid",
+      message: `Enter a date in ${minYear} or later`,
+    };
   }
   if (asDayjs.isAfter(max)) {
     return { kind: "invalid", message: "Birth date cannot be in the future" };
