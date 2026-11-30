@@ -68,6 +68,13 @@ export const publicBookingQueryKeys = {
     ["public-booking", "owner-upcoming", slug] as const,
 };
 
+// An unavailable month is unknown during a scan. Null means every month in
+// range was checked and none had an open day.
+export type NextAvailableDate =
+  | { monthKey: string; dateKey: string }
+  | null
+  | undefined;
+
 /** A page or reservation that is gone stays gone; retry once for anything else. */
 const retryUnlessNotFound = (failureCount: number, error: Error): boolean =>
   !(error instanceof PublicBookingNotFoundError) && failureCount < 1;
@@ -316,9 +323,7 @@ export function usePrefetchAdjacentReservationMonths(
 
 /**
  * Walk forward from `monthKey` looking for the next day with open times,
- * reading cached months and prefetching uncached ones as it goes. Null means
- * the whole horizon is empty - the caller owes the guest a message, not
- * silence.
+ * reading fresh cached months and fetching the others as it goes.
  */
 export async function resolveNextAvailableBookingDate(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -329,7 +334,7 @@ export async function resolveNextAvailableBookingDate(
   todayKey: string,
   maxHorizonDays: number,
   meetingTypeId?: string,
-): Promise<{ monthKey: string; dateKey: string } | null> {
+): Promise<NextAvailableDate> {
   return resolveNextAvailableMonth({
     queryClient,
     monthKey,
@@ -360,7 +365,7 @@ export async function resolveNextAvailableReservationDate(
   timeZone: string,
   todayKey: string,
   maxHorizonDays: number,
-): Promise<{ monthKey: string; dateKey: string } | null> {
+): Promise<NextAvailableDate> {
   return resolveNextAvailableMonth({
     queryClient,
     monthKey,
@@ -528,7 +533,8 @@ function publicBookingMonthSlotsQueryOptions(
       }
       return fetchSlots(window, signal);
     },
-    staleTime: PUBLIC_BOOKING_SLOTS_STALE_TIME_MS,
+    staleTime: (query) =>
+      query.state.data?.bookable ? PUBLIC_BOOKING_SLOTS_STALE_TIME_MS : 0,
     retry: false,
   });
 }
@@ -558,18 +564,22 @@ async function resolveNextAvailableMonth(params: {
   maxHorizonDays: number;
   slotsQueryKey: (monthKey: string) => readonly unknown[];
   prefetchMonth: (monthKey: string) => unknown;
-}): Promise<{ monthKey: string; dateKey: string } | null> {
+}): Promise<NextAvailableDate> {
   const slotsByMonth = new Map<
     string,
     BookingSlotsResponse["slots"] | undefined
   >();
   let cursor = params.monthKey;
   for (let offset = 0; offset < BOOKING_MONTH_SEARCH_LIMIT; offset += 1) {
-    const cached = params.queryClient.getQueryData<BookingSlotsResponse>(
+    const cached = params.queryClient.getQueryState<BookingSlotsResponse>(
       params.slotsQueryKey(cursor),
     );
-    if (cached) {
-      slotsByMonth.set(cursor, cached.slots);
+    if (
+      cached?.data?.bookable &&
+      !cached.isInvalidated &&
+      Date.now() - cached.dataUpdatedAt < PUBLIC_BOOKING_SLOTS_STALE_TIME_MS
+    ) {
+      slotsByMonth.set(cursor, cached.data.slots);
     }
     cursor = shiftBookingMonthKey(cursor, 1, params.timeZone);
   }
@@ -590,10 +600,13 @@ async function resolveNextAvailableMonth(params: {
       return { monthKey: next.monthKey, dateKey: next.dateKey };
     }
     await params.prefetchMonth(next.monthKey);
-    const fetched = params.queryClient.getQueryData<BookingSlotsResponse>(
+    const fetched = params.queryClient.getQueryState<BookingSlotsResponse>(
       params.slotsQueryKey(next.monthKey),
     );
-    slotsByMonth.set(next.monthKey, fetched?.slots ?? []);
+    if (fetched?.status !== "success" || !fetched.data?.bookable) {
+      return undefined;
+    }
+    slotsByMonth.set(next.monthKey, fetched.data.slots);
   }
   return null;
 }
