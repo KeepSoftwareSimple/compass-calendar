@@ -85,6 +85,7 @@ import {
   recordShortcutUnavailableAttempt,
 } from "@web/shortcuts/tips/shortcut-telemetry";
 import { useTimezoneCmdItems } from "@web/timezone/useTimezoneCmdItems";
+import { weekViewDateString } from "@web/views/Week/util/week-window.util";
 import { filterSections, getLabelMatchRanges } from "./command-palette.search";
 import { type CommandItem, type CommandSection } from "./command-palette.types";
 import {
@@ -149,7 +150,12 @@ const CommandPaletteContent = ({
     void Promise.resolve(
       navigate({
         to: paletteEventRoute(currentView),
-        params: { dateString },
+        params: {
+          dateString:
+            currentView === "day"
+              ? dateString
+              : weekViewDateString(dayjs(dateString)),
+        },
       }),
     ).then(after);
   };

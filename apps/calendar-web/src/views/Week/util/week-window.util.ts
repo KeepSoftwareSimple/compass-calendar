@@ -1,6 +1,7 @@
-import { type Dayjs } from "@core/util/date/dayjs";
+import dayjs, { type Dayjs } from "@core/util/date/dayjs";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { toUTCOffset } from "@web/common/utils/datetime/web.date.util";
+import { useViewStore } from "@web/events/stores/view.store";
 import {
   DAY_COLUMN_MIN_USABLE_WIDTH,
   GRID_MARGIN_LEFT,
@@ -82,6 +83,23 @@ export const currentWeekWindowStart = (
   const anchorIndex = day.startOf("day").diff(weekStart, "day");
   const offset = computeVisibleWindowOffset({ anchorIndex, visibleDayCount });
   return weekStart.add(offset, "day");
+};
+
+/**
+ * Week URL date for jumping to `day` from outside the week view (go-to-date,
+ * search, life view, booking). Keeps day labels on the calendar week
+ * instead of starting the window on `day`, and keeps `day` visible when the
+ * last week view showed fewer than seven columns.
+ */
+export const weekViewDateString = (day: Dayjs): string => {
+  const { start, end } = useViewStore.getState().dates;
+  const visibleDayCount = Math.min(
+    Math.max(dayjs(end).diff(dayjs(start), "day") + 1, 1),
+    WEEK_DAY_COUNT,
+  );
+  return currentWeekWindowStart(day, visibleDayCount).format(
+    dayjs.DateFormat.YEAR_MONTH_DAY_FORMAT,
+  );
 };
 
 /**

@@ -55,6 +55,7 @@ import { useEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { LifeWeekPreview } from "@web/views/Life/LifeWeekPreview";
 import { isLifeThisWeekFocusEligible } from "@web/views/Life/life-this-week-focus";
 import { useLifePreferences } from "@web/views/Life/useLifePreferences";
+import { weekViewDateString } from "@web/views/Week/util/week-window.util";
 import { LifeGrid } from "./LifeGrid";
 import { LifeSidebarContent } from "./LifeSidebarContent";
 import { LifeViewIntroModal } from "./LifeViewIntroModal";
@@ -164,15 +165,9 @@ export function LifeView({ today }: LifeViewProps) {
               zoom: grid.zoom,
             },
           });
-          // Life weeks start on the birthday's weekday; the week view uses
-          // the URL date as its first column, so snap to the calendar week.
           await navigate({
             to: ROOT_ROUTES.WEEK_DATE,
-            params: {
-              dateString: dayjs(dateString)
-                .startOf("week")
-                .format(dayjs.DateFormat.YEAR_MONTH_DAY_FORMAT),
-            },
+            params: { dateString: weekViewDateString(dayjs(dateString)) },
           });
         };
   const selectWeek = (selected: number) =>
