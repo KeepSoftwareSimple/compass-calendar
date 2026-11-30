@@ -2,6 +2,7 @@ import { CalendarCheckIcon } from "@phosphor-icons/react/dist/csr/CalendarCheck"
 import { ChatsIcon } from "@phosphor-icons/react/dist/csr/Chats";
 import { GearIcon } from "@phosphor-icons/react/dist/csr/Gear";
 import { InfoIcon } from "@phosphor-icons/react/dist/csr/Info";
+import { PlayCircleIcon } from "@phosphor-icons/react/dist/csr/PlayCircle";
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { isPosthogEnabled } from "@web/auth/posthog/posthog.util";
 import {
@@ -9,6 +10,7 @@ import {
   type CommandSection,
 } from "@web/components/CommandPalette/command-palette.types";
 import { withPaletteShortcut } from "@web/components/CommandPalette/palette-shortcut-telemetry";
+import { DEMO_VIDEO_URL } from "@web/components/DemoVideo/demo-video.constants";
 import { feedbackActions } from "@web/components/Feedback/feedback.store";
 import { settingsActions } from "@web/settings/settings.store";
 import { type ViewName } from "@web/shortcuts/shortcuts.constants";
@@ -62,6 +64,14 @@ export function getMoreCommandPaletteSections(
         ...feedbackItems,
         getSettingsCommandItem(),
         {
+          id: "watch-demo-video",
+          label: "Watch demo video",
+          icon: PlayCircleIcon,
+          keywords: ["demo", "video", "tour", "tutorial", "walkthrough"],
+          onClick: () =>
+            window.open(DEMO_VIDEO_URL, "_blank", "noopener,noreferrer"),
+        },
+        {
           id: "book-personal-onboarding",
           label: "Book personal onboarding",
           icon: CalendarCheckIcon,
@@ -71,7 +81,6 @@ export function getMoreCommandPaletteSections(
             "book",
             "meeting",
             "call",
-            "demo",
             "setup",
           ],
           onClick: () =>

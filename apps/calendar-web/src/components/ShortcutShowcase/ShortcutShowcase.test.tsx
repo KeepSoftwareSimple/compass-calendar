@@ -320,6 +320,17 @@ describe("ShortcutShowcase", () => {
     ).toBe("true");
   });
 
+  it("plays the demo video from the end screen with W", async () => {
+    render(<ShortcutShowcase />);
+    act(() => shortcutShowcaseActions.replay());
+    await playWinningRun();
+    expect(screen.queryByTitle("Compass demo")).toBeNull();
+
+    pressKey("w");
+
+    expect(screen.getByTitle("Compass demo")).toBeTruthy();
+  });
+
   it("offers a timed rematch from the end screen with a fresh board", async () => {
     render(<ShortcutShowcase />);
     act(() => shortcutShowcaseActions.replay());
