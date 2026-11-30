@@ -47,6 +47,7 @@ import { FirstEventPrompt } from "@web/components/FirstEventPrompt/FirstEventPro
 import { useFirstEventPromptSurfaceEligible } from "@web/components/FirstEventPrompt/useFirstEventPromptSurfaceEligible";
 import { LocalModeConnectPrompt } from "@web/components/LocalModeConnectPrompt/LocalModeConnectPrompt";
 import { PointerHint } from "@web/components/PointerHint/PointerHint";
+import { ReflectionInvite } from "@web/components/ReflectionInvite/ReflectionInvite";
 import {
   type OnboardingSurfaceFlags,
   selectActiveSurface,
@@ -305,6 +306,10 @@ export function RootShell() {
           !guestMeetingSetupActive &&
           !isLifeView &&
           !checkoutRequested && <LocalModeConnectPrompt />}
+        {/* Weekly reflections are asked about last, once onboarding is done. */}
+        {!isMobile &&
+          !checkoutRequested &&
+          activeOnboardingSurface === null && <ReflectionInvite />}
       </BottomNoticeStack>
     </AuthModalProvider>
   );

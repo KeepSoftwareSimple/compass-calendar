@@ -122,7 +122,10 @@ export type ProductEvent =
   | "booking_submit_attempted"
   | "booking_submit_failed"
   | "booking_landing_viewed"
-  | "booking_setup_cta_clicked";
+  | "booking_setup_cta_clicked"
+  | "reflection_invite_shown"
+  | "reflection_invite_accepted"
+  | "reflection_invite_dismissed";
 
 export type ProductEventProperties = Record<string, boolean | number | string>;
 
