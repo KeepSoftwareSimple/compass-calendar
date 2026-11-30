@@ -148,10 +148,6 @@ export const CREDENTIAL_PATH = "/internal/connections/credential";
 // OAUTH_CALLBACK_PARAM_PATH with provider=google).
 export const OAUTH_CALLBACK_PATH = GOOGLE_CALLBACK_PATH;
 
-// The rolling window Sync materializes occurrences for (shared with the
-// projection layer via @sync/domain/horizon). A query's range is clamped to it
-// so the caller can never force an unbounded scan back to the epoch or forward
-// forever, regardless of the start/end it sends.
 // The max page the wire contract allows; used when a query omits `limit`.
 const DEFAULT_EVENT_PAGE_LIMIT = 500;
 
@@ -323,23 +319,10 @@ export function registerConnectionRoutes(
         return;
       }
 
-      const now = deps.now ? deps.now() : Date.now();
-      const start = maxDate(
-        new Date(query.start),
-        dayjs(now).subtract(HORIZON_PAST_MONTHS, "month").toDate(),
-      );
-      const end = minDate(
-        new Date(query.end),
-        dayjs(now).add(HORIZON_FUTURE_MONTHS, "month").toDate(),
-      );
-      if (start >= end) {
-        const empty: EventInstanceListResponse = {
-          instances: [],
-          nextCursor: null,
-        };
-        res.status(Status.OK).json(empty);
-        return;
-      }
+      // No horizon clamp here: the page limit bounds the scan, and single
+      // events are projected at any date.
+      const start = new Date(query.start);
+      const end = new Date(query.end);
 
       const limit = query.limit ?? DEFAULT_EVENT_PAGE_LIMIT;
       try {

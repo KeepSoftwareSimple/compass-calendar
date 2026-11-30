@@ -1,8 +1,25 @@
 import { type DateTime } from "@core/types/domain-primitives";
 import { syncHorizon } from "@sync/domain/horizon";
-import { projectOccurrences } from "@sync/domain/occurrence-projection";
+import {
+  type ProjectionHorizon,
+  projectOccurrences,
+} from "@sync/domain/occurrence-projection";
 import { type EventRecord } from "@sync/storage/contracts/event.contracts";
 import { type EventOccurrenceRepository } from "@sync/storage/repositories/event-occurrence.repository";
+
+// The horizon bounds series expansion. A single event is always exactly one
+// row, so it projects wherever it falls; otherwise an event created in 2037
+// is saved but never shows up in range reads.
+const ALL_TIME: ProjectionHorizon = {
+  start: new Date(-8.64e15),
+  end: new Date(8.64e15),
+};
+
+const horizonFor = (
+  event: EventRecord,
+  horizon: ProjectionHorizon,
+): ProjectionHorizon =>
+  event.recurrence.kind === "single" ? ALL_TIME : horizon;
 
 // Rebuild an event's occurrence window after a cloud or provider write, so range
 // queries stay current. Idempotent per (eventId, generation) — a retry
@@ -14,7 +31,11 @@ export async function reprojectOccurrences(
   now: () => Date,
   excludedInstants: readonly DateTime[] = [],
 ): Promise<void> {
-  const rows = projectOccurrences(event, syncHorizon(now()), excludedInstants);
+  const rows = projectOccurrences(
+    event,
+    horizonFor(event, syncHorizon(now())),
+    excludedInstants,
+  );
   await occurrences.replaceForEvent(event._id, event.generation, rows);
 }
 
@@ -55,7 +76,11 @@ export async function reprojectOccurrencesBatch(
   const replacements = entries.map(({ event, excludedInstants = [] }) => ({
     eventId: event._id,
     generation: event.generation,
-    occurrences: projectOccurrences(event, horizon, excludedInstants),
+    occurrences: projectOccurrences(
+      event,
+      horizonFor(event, horizon),
+      excludedInstants,
+    ),
   }));
 
   let chunk: typeof replacements = [];
