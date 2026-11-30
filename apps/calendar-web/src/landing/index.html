@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="A calendar you run from your keyboard. Try Compass Calendar without an account." />
+    <meta name="description" content="A keyboard calendar that makes scheduling almost fun. Try Compass Calendar without an account." />
     <link rel="canonical" href="https://www.compasscalendar.com/" />
     <link rel="icon" href="/favicon.ico" />
     <meta property="og:title" content="Compass Calendar | The keyboard calendar" />
-    <meta property="og:description" content="A calendar you run from your keyboard. Try Compass Calendar without an account." />
+    <meta property="og:description" content="A keyboard calendar that makes scheduling almost fun. Try Compass Calendar without an account." />
     <meta property="og:image" content="https://www.compasscalendar.com/og-image.png" />
     <meta name="theme-color" content="#f3eee2" />
     <title>Compass Calendar: the keyboard calendar</title>
@@ -57,6 +57,21 @@
       #fallback p {
         font: inherit;
         margin: 0 0 0.6em;
+      }
+      #out .art {
+        white-space: pre;
+        line-height: 1;
+        margin: 0;
+        overflow-x: auto;
+        color: var(--dim);
+      }
+      #out .art mark {
+        color: var(--on-accent);
+        background: var(--accent);
+        border-radius: 3px;
+      }
+      #out .art + :not(.art) {
+        margin-top: 0.6em;
       }
       #choices {
         display: flex;
@@ -203,7 +218,7 @@
       <div class="screen" id="screen">
         <div id="fallback">
           <h1>COMPASS CALENDAR</h1>
-          <p>A calendar you run from your keyboard.</p>
+          <p>A keyboard calendar that makes scheduling almost fun.</p>
           <p><a data-app href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Try the calendar now (no signup required)</a></p>
           <p><a data-signup href="/week?auth=signup&amp;utm_source=landing&amp;utm_campaign=homepage">Create an account</a></p>
           <p><a href="/week?auth=login">I have an account. Sign in.</a></p>
@@ -247,7 +262,7 @@
         >
       </span>
       </div>
-      <a id="source-link" href="https://github.com/KeepSoftwareSimple/compass-calendar">Source on GitHub</a>
+      <a id="source-link" href="https://github.com/KeepSoftwareSimple/compass-calendar" target="_blank" rel="noopener">Source on GitHub</a>
     </footer>
     </main>
 

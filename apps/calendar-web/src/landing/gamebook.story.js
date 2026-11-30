@@ -1,8 +1,8 @@
 // The story, written in ink (https://github.com/inkle/ink). This is the only
 // file a copywriter needs to touch. gamebook.js compiles it in the browser.
 //
-// Shape: one start screen with three paths (returning, new, just looking),
-// a short guided tour, and exits to the app from every screen.
+// Shape: a start screen that pitches Compass up front, a 3-stop tour that
+// shows it with small pictures, and exits to the app from every screen.
 //
 // Ink cheat sheet: "=== name ===" starts a scene, "+ [text]" is a choice,
 // "-> name" jumps to a scene, and "# TAG" sends a signal to the page:
@@ -11,6 +11,7 @@
 //   # SIGNIN        open the Compass sign-in
 //   # SIGNUP        open the Compass signup
 //   # DEMO          let the C key choose the first option
+//   # ART           show this line as a picture: no typing, no wrapping
 //   # COPY          copy the app link (mobile handoff)
 //   # EMAIL         show the "email me the link" form (mobile handoff)
 //   # LINK: docs    open a link from journey.js
@@ -18,6 +19,7 @@
 // shortcut key: the Command symbol on a Mac, Ctrl elsewhere) before the
 // story starts.
 // Wrap key names in [[ ]] to show them as keycaps: "press [[{mod}+K]]".
+// ink collapses repeated spaces, so pictures use dots for blank space.
 // Avoid "//" inside story text (ink reads it as a comment) and em-dashes.
 window.GAMEBOOK_STORY = `
 VAR returning = false
@@ -29,86 +31,70 @@ VAR mod = "Ctrl"
 === boot ===
 # CLEAR
 COMPASS CALENDAR
-A calendar you run from your keyboard.
-{returning: Welcome back. This browser has signed in to Compass before.}
-Where do you want to start?
+A keyboard calendar that makes scheduling almost fun.
+{returning: Welcome back. This browser has signed in to Compass before.|Plan your week without touching the mouse. Press a key and it is on the calendar.}
+No clutter. No AI. Syncs with Google Calendar and Outlook.
 + {returning} [Continue to my calendar] -> try
-+ [I am new. What is Compass?] -> what
-+ [Try the calendar now (no signup required)] -> try
++ [Show me (30 seconds)] -> tour_1
++ [Try it now (no signup)] -> try
 + {not returning} [Create an account] -> signup
-
-=== what ===
-# CLEAR
-THE SHORT VERSION
-Compass is a calendar app for people who would rather type than click.
-1. Every action has a keyboard shortcut.
-2. It syncs with Google Calendar and Microsoft Outlook.
-3. It is minimal and open source, and you can try it without an account.
-+ [Show me, one thing at a time (1 minute)] -> tour_1
-+ [Try the calendar now (no signup required)] -> try
-+ [Back to the start] -> boot
-
-=== look ===
-# CLEAR
-LOOK AROUND
-None of this needs an account.
-+ [Take the 4-stop tour (1 minute)] -> tour_1
-+ {not mobile} [Open the real calendar as a guest] -> try
-+ [Read the blog, docs and source] -> manual
-+ [Back to the start] -> boot
 
 === tour_1 ===
 # CLEAR
-STOP 1 OF 4: THE KEYS
-MONDAY. 8:59 AM. A double booking lunges out of Tuesday.
-Press [[C]] to create a demo event, or choose it below. # DEMO
-+ [Create a demo event] -> tour_1_key
-+ [Skip to the next stop] -> tour_2
+1 OF 3: ONE KEY, ONE EVENT
+.------ MONDAY ------. # ART
+: 09:00 ............ : # ART
+: 10:00 ............ : # ART
+: 11:00 ............ : # ART
+'--------------------' # ART
+Your week, in a terminal. Press [[C]] to add an event. # DEMO
++ [Create an event] -> tour_1_key
++ [Skip] -> tour_2
 
 === tour_1_key ===
-MONDAY · 10:00 AM    New event
-In Compass, [[C]] adds an event at the focused time.
--> tour_1_next
-
-=== tour_1_next ===
-+ [Next stop] -> tour_2
-+ [That is enough. Try the calendar.] -> try
-+ [Back to the start] -> boot
+# CLEAR
+1 OF 3: ONE KEY, ONE EVENT
+.------ MONDAY ------. # ART
+: 09:00 ............ : # ART
+: 10:00 [New event]. : # ART
+: 11:00 ............ : # ART
+'--------------------' # ART
+That was it. No clicking, no form. In Compass every action works like that.
++ [Next] -> tour_2
++ [That is enough. Let me try it.] -> try
 
 === tour_2 ===
 # CLEAR
-STOP 2 OF 4: THE QUIET
-A simple week view gives your events room to breathe. Move an event with a shortcut and keep planning.
-+ [Next stop] -> tour_3
-+ [Try the calendar] -> try
-+ [Back to the start] -> boot
+2 OF 3: NOTHING TO MEMORIZE
+Forgot a shortcut? Press [[{mod}+K]] and type what you want, like "go to today".
+Compass runs it and shows you the key, so next time you are faster.
++ [Next] -> tour_3
++ [Try it now] -> try
 
 === tour_3 ===
 # CLEAR
-STOP 3 OF 4: THE PALETTE
-You forget a shortcut. It happens.
-You press [[{mod}+K]] and type what you want, like "create event" or "go to today". The palette finds it, runs it, and shows you its key for next time.
-You never have to memorize the list up front.
-+ [Next stop] -> tour_4
-+ [Try the calendar] -> try
-+ [Back to the start] -> boot
-
-=== tour_4 ===
-# CLEAR
-STOP 4 OF 4: THE BRIDGE
-Google Calendar and Microsoft Outlook sync both ways. Share a meeting link so someone else can pick a time.
-+ [Finish the tour] -> tour_end
+3 OF 3: THE LIFE VIEW
+o o o o o o o o o o o o o o o # ART
+o o o o o o o o o o o o o o o # ART
+o o o . . . . . . . . . . . . # ART
+. . . . . . . . . . . . . . . # ART
+. . . . . . . . . . . . . . . # ART
+. . . . . . . . . . . . . . . # ART
+Each dot is a year of your life. The filled ones are behind you.
+Seeing how few are left makes it easier to say no to busy work.
++ [Next] -> tour_end
++ [Try it now] -> try
 
 === tour_end ===
 # CLEAR
 THAT IS COMPASS
-A keyboard calendar.
-What next?
-+ [Try the calendar now (no signup required)] -> try
+Fast to plan in. Calm to look at. Free and open source.
+Try it right now. Your events stay in this browser until you make an account.
++ [Try it now (no signup)] -> try
 + {not returning} [Create an account] -> signup
 + {not returning} [Log in] -> signin
-+ [Read the blog, docs and source] -> manual
-+ [Back to the start] -> boot
++ [Read the docs and source] -> manual
++ [Start over] -> boot
 
 === manual ===
 # CLEAR
@@ -118,7 +104,7 @@ Compass is open source under the MIT license. Run it locally or self-host it.
 + [docs] -> manual_docs
 + [Source on GitHub] -> manual_github
 + [changelog] -> manual_changelog
-+ [Back] -> look
++ [Back] -> tour_end
 
 === manual_docs ===
 Opening the docs. # LINK: docs
@@ -167,7 +153,7 @@ Compass is designed for the web on a desktop or laptop, where you have a keyboar
 We can email you a link, so it is waiting the next time you sit down at your computer.
 + [Email me the link] -> email_me
 + [Copy the link instead] -> copy_link
-+ [Keep looking around here] -> look
++ [Show me what it is] -> tour_1
 
 === email_me ===
 # CLEAR
@@ -186,6 +172,6 @@ Open the desktop link on a laptop or desktop. # COPY
 -> phone_again
 
 === phone_again ===
-+ [Take the 4-stop tour] -> tour_1
++ [Take the 30 second tour] -> tour_1
 + [Back to the start] -> boot
 `;

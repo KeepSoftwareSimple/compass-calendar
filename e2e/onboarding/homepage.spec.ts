@@ -21,30 +21,29 @@ test("the terminal supports keyboard choices, a demo event, and guest entry", as
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Source on GitHub" }),
-  ).toHaveAttribute(
-    "href",
-    "https://github.com/KeepSoftwareSimple/compass-calendar",
-  );
+  ).toHaveAttribute("target", "_blank");
+  await expect(
+    page
+      .getByRole("paragraph")
+      .filter({ hasText: /makes scheduling almost fun/ }),
+  ).toBeVisible();
 
-  const intro = page.getByRole("button", { name: /^1\. I am new/ });
-  await expect(intro).toBeVisible();
-  await page.keyboard.press("1");
   const tour = page.getByRole("button", { name: /^1\. Show me/ });
   await tour.focus();
   await page.keyboard.press("j");
   await expect(
-    page.getByRole("button", { name: /^2\. Try the calendar/ }),
+    page.getByRole("button", { name: /^2\. Try it now/ }),
   ).toBeFocused();
   await page.keyboard.press("k");
   await expect(tour).toBeFocused();
   await page.keyboard.press("Enter");
 
   await expect(
-    page.getByRole("button", { name: /Create a demo event/ }),
+    page.getByRole("button", { name: /Create an event/ }),
   ).toBeVisible();
   await page.keyboard.press("c");
   await expect(
-    page.getByRole("paragraph").filter({ hasText: /10:00 AM.*New event/ }),
+    page.getByRole("paragraph").filter({ hasText: /No clicking, no form/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: /That is enough/ }).click();
 
@@ -68,7 +67,7 @@ test("the terminal can send a desktop reminder without subscribing the visitor",
   });
 
   await page.goto("/?mobile=1");
-  await page.getByRole("button", { name: /Try the calendar now/ }).click();
+  await page.getByRole("button", { name: /Try it now/ }).click();
   await page.getByRole("button", { name: /Email me the link/ }).click();
   await expect(
     page.getByRole("checkbox", { name: /Compass updates/ }),

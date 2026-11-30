@@ -64,6 +64,25 @@
 
   // Screen readers get the whole line once; the letter-by-letter copy is
   // visual only.
+  // Pictures (# ART) appear whole and are hidden from screen readers: the
+  // line after each one says what it shows. "[New event]" in a picture is
+  // drawn as a solid block, like an event on the calendar.
+  function drawArt(text) {
+    const p = document.createElement("p");
+    p.className = "art";
+    p.setAttribute("aria-hidden", "true");
+    p.append(
+      ...text.split(/\[(.+?)\]/).map((part, i) =>
+        i % 2
+          ? Object.assign(document.createElement("mark"), {
+              textContent: ` ${part} `,
+            })
+          : part,
+      ),
+    );
+    out.append(p);
+  }
+
   async function typeLine(text) {
     const segments = splitKeys(text);
     const p = document.createElement(text === "COMPASS CALENDAR" ? "h1" : "p");
@@ -159,7 +178,9 @@
     while (story.canContinue) {
       const text = story.Continue().trim();
       applyTags(story.currentTags);
-      if (text) await typeLine(text);
+      if (!text) continue;
+      if (story.currentTags.includes("ART")) drawArt(text);
+      else await typeLine(text);
     }
     typing = false;
     choicesEl.replaceChildren(
