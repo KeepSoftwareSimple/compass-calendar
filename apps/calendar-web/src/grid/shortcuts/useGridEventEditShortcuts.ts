@@ -326,8 +326,7 @@ export function useGridEventEditShortcuts({
 
   // Focused only (no hover/first-visible fallback): edit actions must
   // demand an explicit target.
-  const getFocusedMutableCalendarEvent = () => {
-    const target = targeting.getFocused();
+  const getFocusedMutableCalendarEvent = (target = targeting.getFocused()) => {
     if (!target) return null;
 
     const event = findCalendarEventForTarget(target, {
@@ -353,7 +352,12 @@ export function useGridEventEditShortcuts({
 
     if (isFocusInSidebar()) return;
 
-    const event = getFocusedMutableCalendarEvent();
+    // Hidden strips stay out of the registry (no drag/resize) but can still
+    // be deleted, so resolve through the navigable target. The read-only
+    // check in getFocusedMutableCalendarEvent remains the delete gate.
+    const event = getFocusedMutableCalendarEvent(
+      targeting.getFocusedNavigable(),
+    );
     if (!event) return;
 
     claimShortcut(keyboardEvent);
