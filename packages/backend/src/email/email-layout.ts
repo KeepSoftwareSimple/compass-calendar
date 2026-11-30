@@ -21,20 +21,23 @@ const link = (href: string, label: string) =>
 
 /**
  * Plain, personal layout that matches the hosted Resend templates: a greeting,
- * paragraphs, one underlined link, and Tyler's sign-off. No headings or
+ * paragraphs, an optional underlined link, and Tyler's sign-off. No headings or
  * buttons, so it reads like a person wrote it. When a paragraph already says
  * the CTA label, the link goes there instead of on a line of its own.
  */
 export function renderWelcomeEmail(
   stepKey: string,
-  content: WelcomeEmailContentEntry,
+  content: Pick<WelcomeEmailContentEntry, "subject" | "paragraphs"> &
+    Partial<Pick<WelcomeEmailContentEntry, "cta">>,
   unsubscribe?: WelcomeEmailUnsubscribe,
   firstName?: string,
 ): { subject: string; html: string; text: string } {
-  const ctaHref = appendWelcomeEmailUtm(content.cta.href, stepKey);
   const greeting = `Hey ${firstName?.trim() || "there"},`;
-  const { label } = content.cta;
-  const inline = content.paragraphs.some((p) => p.includes(label));
+  const cta = content.cta && {
+    label: content.cta.label,
+    href: appendWelcomeEmailUtm(content.cta.href, stepKey),
+  };
+  const inline = cta && content.paragraphs.some((p) => p.includes(cta.label));
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -49,10 +52,15 @@ export function renderWelcomeEmail(
         paragraph(escapeHtml(greeting)),
         ...content.paragraphs.map((p) =>
           paragraph(
-            escapeHtml(p).replace(escapeHtml(label), link(ctaHref, label)),
+            cta
+              ? escapeHtml(p).replace(
+                  escapeHtml(cta.label),
+                  link(cta.href, cta.label),
+                )
+              : escapeHtml(p),
           ),
         ),
-        ...(inline ? [] : [paragraph(link(ctaHref, label))]),
+        ...(cta && !inline ? [paragraph(link(cta.href, cta.label))] : []),
         paragraph("Tyler"),
         ...(unsubscribe
           ? [paragraph(link(unsubscribe.httpsUrl, "Unsubscribe"), 14, 20, 24)]
@@ -64,8 +72,10 @@ export function renderWelcomeEmail(
 
   const text = [
     greeting,
-    ...content.paragraphs.map((p) => p.replace(label, `${label} (${ctaHref})`)),
-    ...(inline ? [] : [`${label}: ${ctaHref}`]),
+    ...content.paragraphs.map((p) =>
+      cta ? p.replace(cta.label, `${cta.label} (${cta.href})`) : p,
+    ),
+    ...(cta && !inline ? [`${cta.label}: ${cta.href}`] : []),
     "Tyler",
     ...(unsubscribe ? [`Unsubscribe: ${unsubscribe.httpsUrl}`] : []),
   ].join("\n\n");
