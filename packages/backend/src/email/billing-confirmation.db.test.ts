@@ -55,7 +55,7 @@ describe("billing confirmation delivery", () => {
     mock.restore();
   });
 
-  it("sends the cancel confirmation with a reply-for-feedback invite", async () => {
+  it("sends the cancel confirmation with a request for feedback", async () => {
     await enqueueBillingConfirmation(userId, "canceled");
     await new EmailDispatchService().dispatchDue();
 
@@ -70,7 +70,7 @@ describe("billing confirmation delivery", () => {
     expect(payload.subject).toBe("Your Compass subscription won't renew");
     expect(payload.text).toMatch(/^Hey Leaving,/);
     expect(payload.text).toContain("January 5, 2027");
-    expect(payload.text).toContain("reply to this email");
+    expect(payload.text).toContain("what made you decide to cancel?");
     expect(payload.text).toMatch(/\n\nTyler$/);
     expect(payload.html).not.toContain("<a ");
     expect((await mongoService.emailSend.findOne({ userId }))?.status).toBe(

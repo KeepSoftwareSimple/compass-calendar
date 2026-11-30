@@ -40,7 +40,7 @@ describe("billing confirmation email", () => {
     ).toBeNull();
   });
 
-  it("tells the user what happens next and invites a reply", () => {
+  it("tells the user what happens next and asks for feedback", () => {
     const subscribed = billingConfirmationContent("subscribed", {
       subscriptionStatus: "trialing",
       trialEndsAt: new Date("2026-12-12T00:00:00Z"),
@@ -57,7 +57,8 @@ describe("billing confirmation email", () => {
     const body = canceled.paragraphs.join(" ");
     expect(canceled.subject).toBe("Your Compass subscription won't renew");
     expect(body).toContain("access until January 5, 2027");
-    expect(body).toContain("reply to this email");
+    expect(body).toContain("what made you decide to cancel?");
+    expect(body).not.toContain("Just reply to this email");
     expect(body).not.toContain("—");
   });
 
@@ -72,6 +73,7 @@ describe("billing confirmation email", () => {
     expect(canceled.subject).toBe("Your Compass trial won't renew");
     expect(body).toContain("access until December 12, 2026");
     expect(body).toContain("You won't be charged when your trial ends.");
-    expect(body).toContain("reply to this email");
+    expect(body).toContain("what made you decide to cancel?");
+    expect(body).not.toContain("I read every reply");
   });
 });

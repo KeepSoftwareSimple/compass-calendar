@@ -115,7 +115,7 @@ export function billingConfirmationContent(
           ? "You won't be charged when your trial ends."
           : "Your subscription is set to end without renewing.",
       ].join(" "),
-      "If you're up for sharing, what made you decide to cancel? If Compass was missing something you need from a calendar, I'd love to hear what it was. Just reply to this email. I read every reply.",
+      "If you're up for sharing, what made you decide to cancel? If Compass was missing something you need from a calendar, I'd love to hear what it was.",
     ],
   };
 }
