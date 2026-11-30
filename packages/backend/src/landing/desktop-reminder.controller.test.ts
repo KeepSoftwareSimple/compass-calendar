@@ -46,7 +46,7 @@ describe("POST /api/landing/desktop-reminder", () => {
     CONFIG.EMAIL_FROM = "test@example.com";
     CONFIG.EMAIL_WEBHOOK_SECRET = "reminder-test-secret";
     fetchSpy = spyOn(globalThis, "fetch").mockImplementation(async (url) =>
-      String(url).includes("api.resend.com")
+      url === "https://api.resend.com/emails"
         ? Response.json({ id: "email-id" })
         : Response.json({ subscriber: { id: 1 } }, { status: 201 }),
     );
