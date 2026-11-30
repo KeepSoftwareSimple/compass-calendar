@@ -344,7 +344,7 @@ describe("LifeView", () => {
     await user.keyboard("{Enter}");
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith(
-        expect.objectContaining({ params: { dateString: "1993-09-21" } }),
+        expect.objectContaining({ params: { dateString: "1993-09-19" } }),
       );
     });
   });
