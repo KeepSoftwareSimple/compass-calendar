@@ -11,6 +11,155 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-11-30
+
+One finding, shipped as the shared earliest-birth-date bound in the Life
+birth-date parser. Swept the five merges that landed after the 2026-11-29
+ledger: #5390, #5391, #5392, #5393 and #5394. #5389 was that sweep's own
+output and is excluded, and everything through #5388 is closed by the
+2026-11-23 through 2026-11-29 entries and was not re-opened. Gate step 1 was
+clean on the three named detectors: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule
+including the semantic-color, barrel and locator checks, and `bun type-check`
+passes. Deepened to 387 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note.
+
+- **The finding: the earliest accepted birth date was four parallel `1900`
+  literals, and the parser ignored its own `minDate`.**
+  `parseLifeBirthDateInput` takes `minDate` as a parameter, but its year-only
+  branch compared against a hardcoded `1900`
+  (`parseLifeBirthDateInput.util.ts:66`) and both rejection messages named
+  `1900` as a literal (`:69`, `:90`), while the two call sites each built the
+  bound themselves: `LifeSidebarContent.tsx:67` as
+  `new Date(1900, 0, 1)` and, new in #5391, `LifeBirthDatePrompt.tsx:20` as a
+  second copy of the same expression. The test file held a fifth copy and only
+  ever passed 1900, so nothing guarded the parameter. #5391 is what made this
+  admissible: before it there was one caller, and the util's hardcoding read
+  as an unused parameter rather than a divergence; with a second entry point
+  the rule had to be kept in step by hand across four sites.
+
+  The defect is observable and was reproduced before fixing. With
+  `minDate = new Date(1950, 0, 1)`, the parser accepted a bare `"1900"` and
+  `"1949"` as valid year jumps, and rejected `"1945-01-01"` with
+  "Enter a date in 1900 or later", naming a bound that was not in force. So
+  raising the bound at either call site would have left the year path on the
+  old rule while the full-date path moved, and the copy would have explained
+  the wrong year to the user: a validator desynced from the message beside it,
+  silently. This is the `WEEKS_PER_ROW` shape.
+
+  Fixed by making `parseLifeBirthDateInput.util.ts` the owning module:
+  `LIFE_BIRTH_DATE_MIN_YEAR` and `LIFE_BIRTH_DATE_MIN` are exported there, the
+  year branch and both messages derive from `options.minDate.getFullYear()`,
+  and both call sites plus the test import the constant. Behavior identical:
+  every caller passes 1900 today, so every message and every accepted value is
+  character-for-character what it was. Pinned with a `honours the caller's
+  minDate` block that passes a 1950 bound through all three paths, plus a test
+  that the constant is January 1 of the minimum year; the three new
+  assertions fail against the previous implementation.
+
+  Churn guard: `parseLifeBirthDateInput.util.ts` carries only #5093, a fix,
+  and `LifeBirthDatePrompt.tsx` is new in #5391. `LifeSidebarContent.tsx`
+  carries #5041, a prior sweep refactor inside 30 days, so it is off limits
+  for a rework; the change there is one line swapping a literal for the
+  imported constant, which the guard admits as the mechanical consequence of a
+  correctness defect in a clean file rather than a second pass over that file.
+
+- **`RANDOM_BIRTH_MIN_AGE` / `RANDOM_BIRTH_MAX_AGE`** (#5391, `life-math.ts`).
+  Off limits anyway: `life-math.ts` carries #5389, last sweep's own refactor.
+  Examined and nothing admissible. `spanDays` uses `* 365`, so the roll tops
+  out at age 59 rather than 60, which the new test pins deliberately
+  (`life.utils.test.ts`). Leap days in a plausible-birth-date generator are
+  not a defect, and the `random` lifespan entry next door already references
+  the constant it owns.
+
+- **The intro prompt's year convention** (#5391, `LifeBirthDatePrompt.tsx`).
+  `readBirthDate` maps a bare year to January 1 while
+  `lifeBirthDateGridAnchor` maps it to a grid cursor. Shared input, different
+  intent, and the divergence is documented in the prompt's own comment: the
+  prompt has no day picker to defer to, so it must resolve a year to a date.
+  Not a copy. Noted as a residual: the prompt drops `usesMonthDayOrder`, so
+  the sidebar field discloses "· month/day" on an ambiguous `3/4/1990` and the
+  prompt silently picks month/day order. Closing that changes what the prompt
+  shows the user, which is a product decision, not debt a sweep may settle.
+
+- **`renderWelcomeEmail`'s inline-link substitution** (#5394,
+  `email-layout.ts`). Looked hardest here, since the rewrite replaced a
+  heading-and-button layout with `escapeHtml(p).replace(escapeHtml(label),
+  link(...))` and a parallel raw-text `p.replace(label, ...)`. Left alone: the
+  two branches cannot disagree, because `escapeHtml` is a character-wise map
+  and so preserves substring matches, and `inline` gates both. Two residuals,
+  both latent rather than live: `String.prototype.replace` interprets `$&` and
+  `$\`` in the replacement, so a CTA href containing `$` would corrupt the
+  link (no current href does), and a label appearing in two paragraphs would
+  produce two links against the "one underlined link" the doc comment
+  promises (no current content does). Both are smaller than the abstraction
+  that would remove them, and worth folding into the next change to the
+  module.
+
+- **`heading` removal** (#5394). The rewrite dropped `heading` from
+  `WelcomeEmailContentEntry` and from all nine content entries rather than
+  leaving a field nothing rendered. Verified no reader remains; the surviving
+  `heading` identifiers in `reflection-content.ts` and
+  `email.reflection.controller.ts` are that module's own section headings, a
+  different concept. This is the opposite of a finding.
+
+- **`LIFE_PREFERENCES_REQUEST_TIMEOUT_MS`** (#5392, `user.api.ts`). Equal to
+  the exported `USER_METADATA_REQUEST_TIMEOUT_MS` (30s) in the same file.
+  Deliberately not folded: two independent request budgets that coincide
+  today, and the metadata one is exported because its single-flight comment
+  explains why it exists. Binding them would couple two timeouts that a slow
+  endpoint would need to separate.
+
+- **The `lifeThisWeekEligible` prop chain** (#5392). `useShortcutHintContext`
+  stopped calling `useLifePreferences()` itself and now takes the flag as a
+  parameter, threaded `LifeView` to `SidebarShell` to `SidebarStatusBar`.
+  Checked that the chain is complete rather than dead: `LifeView.tsx:311`
+  passes `isLifeThisWeekFocusEligible(preferences)`, so the hook is not
+  stranded on its `= false` default. This removed a duplicate preferences
+  load from the status bar, which is debt repaid, not debt added.
+
+- **Alt+Arrow week-event scrolling** (#5391). The new binding is declared once
+  in `APP_SHORTCUT_BINDINGS`, and `shortcuts.registry.ts`,
+  `REGISTRY_RUNTIME_KEY_SOURCES` and the two `useAppShortcutUp` call sites in
+  `LifeView.tsx` all derive from it. No hotkey string is restated anywhere.
+  The model for how a new shortcut should land.
+
+- **`confirmationSent` plumbing** (#5394). `setReflectionEnabled` returns it,
+  the controller forwards it, the schema marks it optional, and the toast copy
+  lives in one exported `REFLECTION_CONFIRMATION_SENT` consumed by both the
+  toast and the Settings status line. The new read-before-insert in
+  `enqueueReflectionConfirmation` does not open a race:
+  `emailSendRepository.insertMany` uses `ordered: false` and swallows
+  duplicate-key errors, so two concurrent opt-ins still queue one email.
+  Nothing to do.
+
+- **`hello@mail.compasscalendar.com` in the preview** (#5393,
+  `ReflectionEmailPreview.tsx`). The sample email's "From" line states a
+  sender address that really comes from `CONFIG.EMAIL_FROM`, which
+  `reflection-confirmation.ts` parses for the "add this address" copy. Noted
+  as a residual, not a finding: the real value is deploy configuration, not a
+  repo constant the web can import, so closing it needs a new endpoint or
+  build-time injection. That is a fix larger than the problem for an
+  illustration. The 2026-11-28 entry on this file's fictional sample numbers
+  still holds and was not re-opened.
+
+- **The weekly-review description, three times over** (#5393). The settings
+  control, the welcome-sequence step and the opt-in landing page each
+  paraphrase "highlights from your week, memories from past years, a look
+  ahead". Per-surface marketing copy, deliberately varied in length and voice.
+  Not a shared definition.
+
+- **`#5390`** (posthog-node). Lock and manifest only, no source touched. Not a
+  sweep lead.
+
+- **Sweep mechanics.** The bar held: five merges, one finding, and the finding
+  was created by this window rather than inherited. Worth noting for the next
+  sweep that the Life view has now taken 12 of the last 14 merges, and the
+  2026-11-29 ledger already flagged add-then-delete churn in its sidebar
+  cluster. That is the feature's own iteration, not the sweep's, and nothing
+  in it was admissible this week, but a surface iterating that fast is where a
+  real drifted copy is most likely to appear next.
+
 ## 2026-11-29
 
 One finding, shipped as the hardcoded average lifespan in the life variation

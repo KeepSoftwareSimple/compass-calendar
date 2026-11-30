@@ -1,5 +1,7 @@
 import dayjs from "@core/util/date/dayjs";
 import {
+  LIFE_BIRTH_DATE_MIN,
+  LIFE_BIRTH_DATE_MIN_YEAR,
   lifeBirthDateDraftPreview,
   lifeBirthDateGridAnchor,
   parseLifeBirthDateInput,
@@ -7,7 +9,7 @@ import {
 import { describe, expect, it } from "bun:test";
 
 const today = dayjs("2026-01-01");
-const minDate = new Date(1900, 0, 1);
+const minDate = LIFE_BIRTH_DATE_MIN;
 const maxDate = new Date(2026, 0, 1);
 const options = { today, minDate, maxDate };
 
@@ -58,12 +60,56 @@ describe("parseLifeBirthDateInput", () => {
     });
   });
 
-  it("rejects dates before 1900", () => {
+  it("rejects dates before the shared minimum", () => {
     const result = parseLifeBirthDateInput("1899-12-31", options);
     expect(result).toEqual({
       kind: "invalid",
       message: "Enter a date in 1900 or later",
     });
+  });
+
+  // The bound belongs to `options.minDate`, not to a literal in this module.
+  // Pinning a non-default minDate keeps the year branch, the full-date branch
+  // and the copy that explains them from drifting apart: before this, a bare
+  // year was compared against a hardcoded 1900 and both messages named 1900
+  // whatever bound the caller passed.
+  describe("honours the caller's minDate", () => {
+    const raised = {
+      today,
+      minDate: new Date(1950, 0, 1),
+      maxDate,
+    };
+
+    it("rejects a bare year below it", () => {
+      expect(parseLifeBirthDateInput("1949", raised)).toEqual({
+        kind: "invalid",
+        message: "Enter a year between 1950 and 2026",
+      });
+    });
+
+    it("accepts a bare year at it", () => {
+      expect(parseLifeBirthDateInput("1950", raised)).toEqual({
+        kind: "year",
+        year: 1950,
+        preview: "1950 · pick day",
+      });
+    });
+
+    it("names it in the full-date message", () => {
+      expect(parseLifeBirthDateInput("1945-01-01", raised)).toEqual({
+        kind: "invalid",
+        message: "Enter a date in 1950 or later",
+      });
+    });
+  });
+
+  // Both birth-date entry points (the sidebar field and the Life intro prompt)
+  // pass this constant, so the accepted range cannot differ between them.
+  it("exposes January 1 of the minimum year as the shared bound", () => {
+    expect(LIFE_BIRTH_DATE_MIN_YEAR).toBe(1900);
+    expect(LIFE_BIRTH_DATE_MIN.getFullYear()).toBe(LIFE_BIRTH_DATE_MIN_YEAR);
+    expect(LIFE_BIRTH_DATE_MIN.getMonth()).toBe(0);
+    expect(LIFE_BIRTH_DATE_MIN.getDate()).toBe(1);
   });
 
   it("rejects unparseable input", () => {
