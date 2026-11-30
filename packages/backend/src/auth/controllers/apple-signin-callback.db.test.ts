@@ -86,7 +86,9 @@ describe("POST /api/auth/apple/callback", () => {
       .getServer()
       .get(APPLE_SIGNIN_FORM_POST_PATH);
     expect(crawlerProbe.status).toBe(302);
-    expect(crawlerProbe.headers["location"]).toBe(`${CONFIG.FRONTEND_URL}/`);
+    expect(crawlerProbe.headers["location"]).toBe(
+      `${CONFIG.FRONTEND_URL}/week`,
+    );
 
     expect(captured).toHaveLength(1);
     const body = captured[0] as {

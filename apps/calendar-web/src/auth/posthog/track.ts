@@ -25,6 +25,9 @@ import { getPosthogClient } from "@web/auth/posthog/posthog.bootstrap";
  * - `checkout_back`: `source` (Back or Esc from embedded Checkout)
  */
 export type ProductEvent =
+  | "homepage_viewed"
+  | "homepage_calendar_opened"
+  | "homepage_signup_clicked"
   | "welcome_modal_shown"
   | "welcome_modal_dismissed"
   | "welcome_step_viewed"

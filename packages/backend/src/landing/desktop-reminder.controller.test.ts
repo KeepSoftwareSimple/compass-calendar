@@ -32,27 +32,48 @@ const post = async (body: unknown) => {
 describe("POST /api/landing/desktop-reminder", () => {
   const originalKey = CONFIG.KIT_API_KEY;
   const originalAllowlist = CONFIG.EMAIL_ALLOWLIST;
+  const originalProvider = CONFIG.EMAIL_PROVIDER;
+  const originalApiKey = CONFIG.EMAIL_API_KEY;
+  const originalFrom = CONFIG.EMAIL_FROM;
+  const originalWebhook = CONFIG.EMAIL_WEBHOOK_SECRET;
   let fetchSpy: Mock<typeof fetch>;
 
   beforeEach(() => {
     CONFIG.KIT_API_KEY = "kit-test-key";
-    fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify({ subscriber: { id: 1 } }), { status: 201 }),
+    CONFIG.EMAIL_ALLOWLIST = [];
+    CONFIG.EMAIL_PROVIDER = "resend";
+    CONFIG.EMAIL_API_KEY = "reminder-test-key";
+    CONFIG.EMAIL_FROM = "test@example.com";
+    CONFIG.EMAIL_WEBHOOK_SECRET = "reminder-test-secret";
+    fetchSpy = spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+      url === "https://api.resend.com/emails"
+        ? Response.json({ id: "email-id" })
+        : Response.json({ subscriber: { id: 1 } }, { status: 201 }),
     );
   });
 
   afterEach(() => {
     CONFIG.KIT_API_KEY = originalKey;
     CONFIG.EMAIL_ALLOWLIST = originalAllowlist;
+    CONFIG.EMAIL_PROVIDER = originalProvider;
+    CONFIG.EMAIL_API_KEY = originalApiKey;
+    CONFIG.EMAIL_FROM = originalFrom;
+    CONFIG.EMAIL_WEBHOOK_SECRET = originalWebhook;
     fetchSpy.mockRestore();
   });
 
-  it("adds the visitor to Kit as a subscriber and answers ok", async () => {
-    const result = await post({ email: "  Visitor@Example.com " });
+  it("adds the visitor to Kit only when they opt in", async () => {
+    const result = await post({
+      email: "  Visitor@Example.com ",
+      updates: true,
+    });
 
-    expect(result).toEqual({ status: Status.OK, body: { ok: true } });
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchSpy.mock.calls[0] ?? [];
+    expect(result).toEqual({
+      status: Status.OK,
+      body: { ok: true, updatesSubscribed: true },
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    const [url, init] = fetchSpy.mock.calls[1] ?? [];
     expect(url).toBe("https://api.kit.com/v4/subscribers");
     expect(init?.method).toBe("POST");
     expect(init?.headers).toEqual({
@@ -74,27 +95,59 @@ describe("POST /api/landing/desktop-reminder", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("is off when no Kit key is configured", async () => {
-    CONFIG.KIT_API_KEY = undefined;
-
+  it("sends the reminder without subscribing the visitor", async () => {
     const result = await post({ email: "visitor@example.com" });
 
     expect(result).toEqual({
-      status: Status.SERVICE_UNAVAILABLE,
-      body: { error: "not_configured" },
+      status: Status.OK,
+      body: { ok: true, updatesSubscribed: false },
     });
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe("https://api.resend.com/emails");
   });
 
-  it("reports a failure when Kit refuses the subscriber", async () => {
-    fetchSpy.mockResolvedValue(new Response("{}", { status: 401 }));
+  it("sends the reminder when Kit is unconfigured", async () => {
+    CONFIG.KIT_API_KEY = undefined;
 
-    const result = await post({ email: "visitor@example.com" });
+    const result = await post({ email: "visitor@example.com", updates: true });
 
     expect(result).toEqual({
-      status: Status.BAD_GATEWAY,
-      body: { error: "send_failed" },
+      status: Status.OK,
+      body: { ok: true, updatesSubscribed: false },
     });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports updates opt-in failure without retrying the reminder", async () => {
+    fetchSpy
+      .mockResolvedValueOnce(Response.json({ id: "email-id" }))
+      .mockResolvedValueOnce(new Response("{}", { status: 401 }));
+
+    const result = await post({ email: "visitor@example.com", updates: true });
+
+    expect(result).toEqual({
+      status: Status.OK,
+      body: { ok: true, updatesSubscribed: false },
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not subscribe when sending the reminder fails", async () => {
+    fetchSpy.mockResolvedValueOnce(new Response("{}", { status: 500 }));
+
+    const result = await post({ email: "visitor@example.com", updates: true });
+
+    expect(result.status).toBe(Status.BAD_GATEWAY);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not opt in or claim a reminder was sent when delivery is restricted", async () => {
+    CONFIG.EMAIL_ALLOWLIST = ["team@example.com"];
+
+    const result = await post({ email: "visitor@example.com", updates: true });
+
+    expect(result.status).toBe(Status.SERVICE_UNAVAILABLE);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });
 
