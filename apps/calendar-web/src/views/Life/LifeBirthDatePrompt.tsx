@@ -3,8 +3,8 @@ import { getRandomBirthDate } from "@core/life/life-math";
 import dayjs from "@core/util/date/dayjs";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import {
-  LIFE_BIRTH_DATE_MIN,
   formatLifeBirthDatePreview,
+  LIFE_BIRTH_DATE_MIN,
   parseLifeBirthDateInput,
 } from "@web/views/Life/parseLifeBirthDateInput.util";
 
