@@ -164,9 +164,15 @@ export function LifeView({ today }: LifeViewProps) {
               zoom: grid.zoom,
             },
           });
+          // Life weeks start on the birthday's weekday; the week view uses
+          // the URL date as its first column, so snap to the calendar week.
           await navigate({
             to: ROOT_ROUTES.WEEK_DATE,
-            params: { dateString },
+            params: {
+              dateString: dayjs(dateString)
+                .startOf("week")
+                .format(dayjs.DateFormat.YEAR_MONTH_DAY_FORMAT),
+            },
           });
         };
   const selectWeek = (selected: number) =>

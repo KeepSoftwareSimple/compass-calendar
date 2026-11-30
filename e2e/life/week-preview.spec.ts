@@ -91,7 +91,7 @@ test("skim a life week, zoom, open its events, and return to the same dot", asyn
   await expect(preview.getByText("Dinner with Jo")).toBeVisible();
   await expect(dot).toHaveAttribute("aria-keyshortcuts", "Enter");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/week\/2020-01-08/);
+  await expect(page).toHaveURL(/\/week\/2020-01-05/);
   await expect(
     page.getByRole("button", { name: "Dinner with Jo" }).first(),
   ).toBeVisible();
