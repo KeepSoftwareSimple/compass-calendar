@@ -4,8 +4,9 @@ import {
   isGuestMeetStaticPath,
 } from "../apps/calendar-web/guest-meet-static-path";
 import {
-  isLandingPath,
+  isHomepageRequest,
   LANDING_HTML,
+  redirectLegacyLanding,
 } from "../apps/calendar-web/landing-static-path";
 import {
   isCalendarSpaPath,
@@ -301,6 +302,22 @@ const server = Bun.serve({
       return new Response("Compass web build not found", { status: 500 });
     }
 
+    if (!servesGuestMeet) {
+      const redirect = redirectLegacyLanding(url);
+      if (redirect) return redirect;
+    }
+
+    if (!servesGuestMeet && isHomepageRequest(url)) {
+      const landingResponse = await fileResponse(
+        request,
+        path.join(root, LANDING_HTML),
+        resolvedRoot,
+      );
+      if (landingResponse) {
+        return landingResponse;
+      }
+    }
+
     const requestedPath = path.join(root, safePath || "index.html");
     const staticResponse = await fileResponse(
       request,
@@ -324,17 +341,6 @@ const server = Bun.serve({
       const landingResponse = await fileResponse(
         request,
         path.join(root, "meet-landing.html"),
-        resolvedRoot,
-      );
-      if (landingResponse) {
-        return landingResponse;
-      }
-    }
-
-    if (!servesGuestMeet && isLandingPath(pathname)) {
-      const landingResponse = await fileResponse(
-        request,
-        path.join(root, LANDING_HTML),
         resolvedRoot,
       );
       if (landingResponse) {

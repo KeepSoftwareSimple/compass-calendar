@@ -42,8 +42,10 @@ async function captureOAuthCallbackQueryAnalytics(
   });
 }
 
-function frontendRootUrl(frontendUrl: string = CONFIG.FRONTEND_URL): string {
-  return new URL("/", frontendUrl).toString();
+function frontendCalendarUrl(
+  frontendUrl: string = CONFIG.FRONTEND_URL,
+): string {
+  return new URL("/week", frontendUrl).toString();
 }
 
 function spaCallbackUrl(
@@ -90,7 +92,7 @@ export async function handleProviderOAuthCallback(input: {
     }
     return {
       mode: "redirect",
-      location: frontendRootUrl(input.frontendUrl),
+      location: frontendCalendarUrl(input.frontendUrl),
     };
   }
 

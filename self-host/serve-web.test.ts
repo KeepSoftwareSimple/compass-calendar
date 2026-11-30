@@ -246,19 +246,44 @@ describe("serve-web guest /meet cutover", () => {
   });
 });
 
-describe("serve-web landing game", () => {
-  it("serves start.html for /start instead of the app shell", async () => {
+describe("serve-web homepage", () => {
+  beforeEach(() => {
     writeFileSync(
       join(buildRoot, "start.html"),
-      "<!doctype html><html><body>A calendar you run from your keyboard.</body></html>",
+      "<!doctype html><html><body>The keyboard calendar</body></html>",
     );
+  });
 
-    const response = await fetch(`${server.baseUrl}/start`);
+  it("serves the homepage at the root with campaign attribution", async () => {
+    const response = await fetch(`${baseUrl}/?utm_source=release`);
 
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain(
-      "A calendar you run from your keyboard.",
-    );
+    expect(await response.text()).toContain("The keyboard calendar");
+  });
+
+  it("keeps shared /start links working with their query parameters", async () => {
+    const response = await fetch(`${baseUrl}/start/?utm_campaign=retro`, {
+      redirect: "manual",
+    });
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/?utm_campaign=retro");
+  });
+
+  it.each([
+    "/week?auth=signup",
+    "/?meetingSetup=1",
+    "/?auth=reset&token=example",
+    "/?checkout=1",
+    "/?play=1",
+    "/?settings=meeting",
+    "/?quickAdd=1",
+    "/?provider=google&status=connected",
+  ])("serves the app shell for %s", async (route) => {
+    const response = await fetch(`${baseUrl}${route}`);
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("<body>compass</body>");
   });
 });
 

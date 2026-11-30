@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "react-toastify/dist/ReactToastify.css";
 import "./common/styles/toastify-theme.css";
 import { sessionInit } from "@web/auth/compass/session/SessionProvider";
+import { track } from "@web/auth/posthog/track";
 import {
   applyConnectRedirect,
   readConnectStatus,
@@ -15,6 +16,10 @@ import {
 import { captureBootShell } from "@web/common/utils/boot/boot-shell.util";
 import { mountCompassE2EHelpers } from "@web/common/utils/toast/mount-compass-e2e-helpers";
 import { App } from "@web/components/App/App";
+import {
+  hasSeenWelcome,
+  markWelcomeSeen,
+} from "@web/components/WelcomeModal/welcome.modal.util";
 import { router } from "@web/routers";
 import { hydrateEffectiveTimeZonePreference } from "@web/timezone/effective-timezone.store";
 import { repairAccidentalUtcTimeTravelZone } from "@web/timezone/time-travel.store";
@@ -27,6 +32,14 @@ export async function bootstrapApp(): Promise<void> {
   configureGoogleRevocationApiHandler();
 
   const connectStatus = readConnectStatus();
+  const search = new URLSearchParams(window.location.search);
+  if (
+    window.location.pathname === "/week" &&
+    search.get("from") === "homepage"
+  ) {
+    if (!hasSeenWelcome()) markWelcomeSeen("homepage");
+    track("homepage_calendar_opened");
+  }
 
   const container = document.getElementById("root");
   if (!container) {

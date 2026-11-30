@@ -88,9 +88,7 @@ supertokens:
 
 # kit:
 #   apiKey: REPLACE_WITH_KIT_V4_API_KEY
-# Kit (kit.com) subscriber list. With a key, the landing page's "email me the
-# link" form (phone visitors) adds the address as a Kit subscriber and sends
-# one reminder email through the `email:` provider above. Omit to turn it off.
+# Optional Kit subscriber list for homepage visitors who opt in to updates.
 
 # billing:
 #   enforcement: false # operator pause switch — keep the app free for everyone
