@@ -167,7 +167,7 @@ describe("useWeek", () => {
     });
   });
 
-  it("navigates to the given date on goToDate", () => {
+  it("navigates to the calendar week of the given date on goToDate", () => {
     mockParams.dateString = "2026-05-20";
     const today = dayjs("2026-05-20", DATE_FORMAT);
     const { result } = renderHook(() => useWeek(today));
@@ -178,7 +178,7 @@ describe("useWeek", () => {
 
     expect(mockNavigate).toHaveBeenCalledWith({
       to: "/week/$dateString",
-      params: { dateString: "2026-08-01" },
+      params: { dateString: "2026-07-26" },
     });
   });
 

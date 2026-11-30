@@ -127,9 +127,9 @@ export const useWeek = (
   const goToDate = useCallback(
     (date: Dayjs) => {
       navigationSourceRef.current = "manual";
-      setAnchor(date);
+      setAnchor(currentWeekWindowStart(date, visibleDayCount));
     },
-    [setAnchor],
+    [setAnchor, visibleDayCount],
   );
 
   const pageWindow = useCallback(

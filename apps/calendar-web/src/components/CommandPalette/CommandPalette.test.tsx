@@ -717,7 +717,7 @@ describe("CommandPalette", () => {
 
       expect(mockNavigate).toHaveBeenCalledWith({
         to: "/week/$dateString",
-        params: { dateString: "2026-09-16" },
+        params: { dateString: "2026-09-13" },
       });
       await waitFor(() => {
         expect(jumps).toEqual([dentist.id]);
@@ -922,7 +922,7 @@ describe("CommandPalette", () => {
 
       expect(mockNavigate).toHaveBeenCalledWith({
         to: "/week/$dateString",
-        params: { dateString: "2026-10-03" },
+        params: { dateString: "2026-09-27" },
       });
       await waitFor(() => {
         expect(useEventJumpStore.getState().activeDayKeys).toEqual([

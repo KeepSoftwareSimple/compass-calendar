@@ -1,6 +1,11 @@
 import { act } from "react";
 import dayjs from "@core/util/date/dayjs";
 import {
+  initialViewState,
+  useViewStore,
+  viewActions,
+} from "@web/events/stores/view.store";
+import {
   resetEffectiveTimeZoneStoreForTests,
   setPinnedTimeZone,
 } from "@web/timezone/effective-timezone.store";
@@ -14,6 +19,7 @@ import {
   WEEK_DAY_COUNT,
   weekEventQueryRange,
   weekEventsQueryWindow,
+  weekViewDateString,
 } from "@web/views/Week/util/week-window.util";
 import { afterEach, describe, expect, it } from "bun:test";
 
@@ -76,6 +82,30 @@ describe("currentWeekWindowStart", () => {
     expect(currentWeekWindowStart(wednesday, 7).format("YYYY-MM-DD")).toBe(
       "2026-07-05",
     );
+  });
+});
+
+describe("weekViewDateString", () => {
+  afterEach(() => {
+    useViewStore.setState(initialViewState);
+  });
+
+  const showWindow = (offset: number, count: number) =>
+    viewActions.updateDates({
+      start: weekDay(offset).format(),
+      end: weekDay(offset + count - 1)
+        .endOf("day")
+        .format(),
+    });
+
+  it("starts a full week on Sunday, not on the picked day", () => {
+    showWindow(0, 7);
+    expect(weekViewDateString(weekDay(3))).toBe("2026-06-28");
+  });
+
+  it("keeps the picked day visible in a narrow window", () => {
+    showWindow(0, 3);
+    expect(weekViewDateString(weekDay(5))).toBe("2026-07-02");
   });
 });
 

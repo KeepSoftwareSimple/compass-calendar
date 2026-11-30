@@ -11,6 +11,7 @@ async function goToDateFromPalette(
   query: string,
   optionName: string,
   expectedDate: string,
+  windowStart: string,
   announcement: string,
 ) {
   await dispatchDocumentKey(page, "g");
@@ -21,7 +22,9 @@ async function goToDateFromPalette(
 
   await page.keyboard.press("Enter");
   await expect(search).toHaveCount(0);
-  await expect(page).toHaveURL(new RegExp(`/week/${expectedDate}`));
+  // The window stays on the calendar week instead of starting on the picked
+  // day; the 5-column test viewport centers the day within that week.
+  await expect(page).toHaveURL(new RegExp(`/week/${windowStart}`));
   await expect.poll(() => getVisibleDayDates(page)).toContain(expectedDate);
   await expect(
     page.getByRole("status").filter({ hasText: announcement }),
@@ -38,6 +41,7 @@ test("G then a typed date selects that day and announces the week", async ({
     "2026-12-15",
     "Go to Tue, Dec 15, 2026",
     "2026-12-15",
+    "2026-12-13",
     "Showing week of Tuesday, December 15, 2026",
   );
 });
@@ -50,6 +54,7 @@ test("G accepts slash-separated ISO-style dates", async ({ page }) => {
     "2026/10/29",
     "Go to Thu, Oct 29, 2026",
     "2026-10-29",
+    "2026-10-27",
     "Showing week of Thursday, October 29, 2026",
   );
 });
@@ -62,6 +67,7 @@ test("G accepts month-first dates without a year", async ({ page }) => {
     "10/29",
     "Go to Thu, Oct 29, 2026",
     "2026-10-29",
+    "2026-10-27",
     "Showing week of Thursday, October 29, 2026",
   );
 });
