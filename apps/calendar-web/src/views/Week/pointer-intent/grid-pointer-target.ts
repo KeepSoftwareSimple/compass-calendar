@@ -11,9 +11,17 @@ import {
   ID_GRID_MAIN,
 } from "@web/common/constants/web.constants";
 import { GRID_TIME_STEP } from "@web/grid/grid.constants";
+import {
+  DAY_INTERACTION_EVENT_ID_ATTRIBUTE,
+  WEEK_INTERACTION_EVENT_ID_ATTRIBUTE,
+} from "@web/grid/interaction/view-event-registry";
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 
-export const WEEK_EVENT_ID_ATTRIBUTE = "data-week-interaction-event-id";
+/** Event cards in either grid view, so day and week clicks teach the same. */
+const EVENT_ID_ATTRIBUTES = [
+  WEEK_INTERACTION_EVENT_ID_ATTRIBUTE,
+  DAY_INTERACTION_EVENT_ID_ATTRIBUTE,
+];
 
 export type TimedGridPointerIntent = {
   date: string;
@@ -105,10 +113,11 @@ export const eventIdFromPointerTarget = (
   target: EventTarget | null,
 ): string | undefined => {
   if (!(target instanceof Element)) return undefined;
-  const card = target.closest(`[${WEEK_EVENT_ID_ATTRIBUTE}]`);
-  if (!(card instanceof HTMLElement)) return undefined;
-  const eventId = card.getAttribute(WEEK_EVENT_ID_ATTRIBUTE);
-  return eventId && eventId.length > 0 ? eventId : undefined;
+  for (const attribute of EVENT_ID_ATTRIBUTES) {
+    const eventId = target.closest(`[${attribute}]`)?.getAttribute(attribute);
+    if (eventId) return eventId;
+  }
+  return undefined;
 };
 
 export const gridPointerTargetFromEvent = (
