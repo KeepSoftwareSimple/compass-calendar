@@ -1,18 +1,24 @@
 import { expect, test } from "@playwright/test";
 
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({
+  storageState: { cookies: [], origins: [] },
+  reducedMotion: "reduce",
+});
 
-test("the homepage makes the demo and the guest calendar available by keyboard", async ({
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
+    route.abort(),
+  );
+});
+
+test("the terminal supports keyboard choices, a demo event, and guest entry", async ({
   page,
 }) => {
   await page.goto("/start?utm_campaign=launch-test");
   await expect(page).toHaveURL(/\/\?utm_campaign=launch-test$/);
   await expect(
-    page.getByRole("heading", { name: "The keyboard calendar" }),
+    page.getByRole("heading", { name: "COMPASS CALENDAR" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Create an account" }),
-  ).toHaveAttribute("href", /\/week\?auth=signup/);
   await expect(
     page.getByRole("link", { name: "Source on GitHub" }),
   ).toHaveAttribute(
@@ -20,16 +26,29 @@ test("the homepage makes the demo and the guest calendar available by keyboard",
     "https://github.com/KeepSoftwareSimple/compass-calendar",
   );
 
-  const demo = page.getByText("See it in action", { exact: true });
-  await demo.focus();
+  const intro = page.getByRole("button", { name: /^1\. I am new/ });
+  await expect(intro).toBeVisible();
+  await page.keyboard.press("1");
+  const tour = page.getByRole("button", { name: /^1\. Show me/ });
+  await tour.focus();
+  await page.keyboard.press("j");
+  await expect(
+    page.getByRole("button", { name: /^2\. Try the calendar/ }),
+  ).toBeFocused();
+  await page.keyboard.press("k");
+  await expect(tour).toBeFocused();
   await page.keyboard.press("Enter");
+
+  await expect(
+    page.getByRole("button", { name: /Create a demo event/ }),
+  ).toBeVisible();
   await page.keyboard.press("c");
   await expect(
-    page.getByRole("status").filter({ hasText: "New event" }),
+    page.getByRole("paragraph").filter({ hasText: /10:00 AM.*New event/ }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Try the calendar" }).click();
+  await page.getByRole("button", { name: /That is enough/ }).click();
 
-  await expect(page).toHaveURL(/\/week\?/);
+  await expect(page).toHaveURL(/\/week\?.*utm_campaign=launch-test/);
   await expect(
     page.getByRole("complementary", { name: "Create your first event" }),
   ).toBeVisible();
@@ -37,7 +56,7 @@ test("the homepage makes the demo and the guest calendar available by keyboard",
   await expect(page.getByText("It's on the calendar.")).toBeVisible();
 });
 
-test("a phone visitor can try the demo and request only a desktop reminder", async ({
+test("the terminal can send a desktop reminder without subscribing the visitor", async ({
   page,
 }) => {
   await page.route("**/api/landing/desktop-reminder", async (route) => {
@@ -47,17 +66,10 @@ test("a phone visitor can try the demo and request only a desktop reminder", asy
     });
     await route.fulfill({ json: { ok: true, updatesSubscribed: false } });
   });
-  await page.goto("/?mobile=1");
-  await expect(
-    page.getByRole("link", { name: "Try the calendar" }),
-  ).toBeHidden();
-  await page.getByText("See it in action", { exact: true }).click();
-  await page.getByRole("button", { name: "C, create a demo event" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "New event" }),
-  ).toBeVisible();
 
-  await page.getByText("Email me the desktop link", { exact: true }).click();
+  await page.goto("/?mobile=1");
+  await page.getByRole("button", { name: /Try the calendar now/ }).click();
+  await page.getByRole("button", { name: /Email me the link/ }).click();
   await expect(
     page.getByRole("checkbox", { name: /Compass updates/ }),
   ).not.toBeChecked();
@@ -66,23 +78,23 @@ test("a phone visitor can try the demo and request only a desktop reminder", asy
     .fill("visitor@example.com");
   await page.getByRole("button", { name: "Send me the link" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Check your inbox" }),
+    page.getByRole("paragraph").filter({ hasText: /Check your inbox/ }),
   ).toBeVisible();
 });
 
-test("the homepage remains actionable without the tour engine", async ({
+test("the homepage remains actionable without the story engine", async ({
   page,
 }) => {
   await page.route("https://cdn.jsdelivr.net/**", (route) => route.abort());
-  await page.goto("/?returning=1");
+  await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "The keyboard calendar" }),
+    page.getByRole("heading", { name: "COMPASS CALENDAR" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Take the one-minute tour", { exact: true }),
-  ).toBeHidden();
+    page.getByRole("link", { name: "Create an account" }),
+  ).toHaveAttribute("href", /auth=signup/);
   await expect(
-    page.getByRole("link", { name: "My calendar", exact: true }),
+    page.getByRole("link", { name: "Open calendar" }),
   ).toHaveAttribute("href", /\/week\?/);
 });
