@@ -1,19 +1,19 @@
 # Weekly reflection runbook
 
-Weekly reflection emails are live for every account and opt-in. Existing
-accounts join through an explicit opt-in. New signups see a default-on
-checkbox they can clear before creating the account; a user receives reviews
-only after enrolling that way, from Settings, or via the CLI. See the
+Weekly reflection emails are live for every account and opt-in. A user
+receives reviews only after enrolling from the in-app invite, Settings, the
+day-5 email, or via the CLI. See the
 [implementation plan](../features/weekly-reflection-plan.md) for the agreed
 email behavior.
 
 ## How a user opts in
 
-- **Sign-up screen:** the welcome modal's last step has a "weekly reflection
-  every Sunday" checkbox, on by default so people know what is coming and can
-  opt out before creating an account. The choice survives the OAuth redirect in
-  browser storage and is applied once, as soon as the new account is signed in.
-  Continuing as a guest enrolls no one.
+- **In-app invite:** sign-up never asks. Once a signed-in user has finished
+  onboarding (Block Party and any onboarding prompts after it), a bottom
+  notice card invites them, with a "See a sample" preview of the email. If
+  they skipped Block Party, the card waits for a later visit. It only shows to
+  accounts that have not opted in or paused, and closing it hides it for good
+  on that device.
 - **Settings > Notifications:** preview a sample email with its Life in Weeks visual, then select "Weekly reflection emails".
 - **Command palette:** search for "weekly review" to open Notifications with the
   reflection checkbox focused.
@@ -23,7 +23,7 @@ Enrolling needs no calendar history; it records consent. A review is only sent
 once history is complete and calendar connections are healthy, otherwise that
 Sunday's attempt retries until local noon and is then skipped.
 
-Turning reviews on from the sign-up screen or Settings also queues a single
+Turning reviews on from the in-app invite or Settings also queues a single
 confirmation email, once per account, from the standard sender address. It tells
 the user their first review is coming, on which Sunday, and asks them to allow
 the sender so the first review lands in the inbox. The CLI does not send it.
