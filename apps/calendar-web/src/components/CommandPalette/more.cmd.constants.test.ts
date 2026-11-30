@@ -5,6 +5,7 @@ import {
   getSettingsCommandItem,
   PERSONAL_ONBOARDING_URL,
 } from "@web/components/CommandPalette/more.cmd.constants";
+import { DEMO_VIDEO_URL } from "@web/components/DemoVideo/demo-video.constants";
 import {
   feedbackActions,
   selectFeedbackRequest,
@@ -42,10 +43,12 @@ describe("getMoreCommandPaletteSections", () => {
   it("omits feedback commands when PostHog is not enabled", () => {
     const [section] = getMoreCommandPaletteSections("week", false);
 
-    expect(section.items).toHaveLength(3);
-    expect(section.items[0].label).toBe("Settings");
-    expect(section.items[1].label).toBe("Book personal onboarding");
-    expect(section.items[2].label).toBe("About Compass");
+    expect(section.items.map((item) => item.label)).toEqual([
+      "Settings",
+      "Watch demo video",
+      "Book personal onboarding",
+      "About Compass",
+    ]);
     expect(COMMAND_PALETTE_PLACEHOLDER).toBe(
       "Search commands, events, or type a date",
     );
@@ -53,7 +56,7 @@ describe("getMoreCommandPaletteSections", () => {
 
   it("opens the feedback request from the cloud command", () => {
     const [section] = getMoreCommandPaletteSections("day", true);
-    expect(section.items).toHaveLength(4);
+    expect(section.items).toHaveLength(5);
     expect(
       section.items.find((item) => item.id === "report-bug"),
     ).toBeUndefined();
@@ -102,6 +105,17 @@ describe("getMoreCommandPaletteSections", () => {
     expect(mockWindowOpen).toHaveBeenCalledTimes(1);
     expect(mockWindowOpen).toHaveBeenCalledWith(
       PERSONAL_ONBOARDING_URL,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  });
+
+  it("opens the demo video in a new tab", () => {
+    const [section] = getMoreCommandPaletteSections("week", false);
+    section.items.find((item) => item.id === "watch-demo-video")?.onClick?.();
+
+    expect(mockWindowOpen).toHaveBeenCalledWith(
+      DEMO_VIDEO_URL,
       "_blank",
       "noopener,noreferrer",
     );

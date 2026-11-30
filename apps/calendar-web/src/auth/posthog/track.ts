@@ -59,6 +59,7 @@ export type ProductEvent =
   | "shortcut_game_task_skipped"
   | "shortcut_game_hint_shown"
   | "shortcut_game_replayed"
+  | "demo_video_played"
   | "mobile_game_started"
   | "mobile_game_level_completed"
   | "mobile_game_finished"

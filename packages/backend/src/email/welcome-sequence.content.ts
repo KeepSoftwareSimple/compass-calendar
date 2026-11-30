@@ -38,6 +38,7 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   "cmd-k": {
     subject: "Welcome to Compass Calendar (0/5)",
     paragraphs: [
+      "Watch Compass in action: https://youtu.be/o0zWOazrpHw",
       "Compass is designed to be driven with the keyboard.",
       "Press Cmd/Ctrl + K to open the command palette.",
     ],

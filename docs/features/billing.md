@@ -305,6 +305,10 @@ these Stripe origins so embedded Checkout and Update card can load:
 If Link is enabled, also add `https://link.com` and `https://*.link.com` to
 `frame-src` and `connect-src`.
 
+The onboarding demo video embeds from YouTube, so also add
+`https://www.youtube-nocookie.com` to `frame-src` and `https://i.ytimg.com` to
+`img-src`.
+
 ## Key files
 
 - Trial length: `packages/core/src/constants/billing.constants.ts`

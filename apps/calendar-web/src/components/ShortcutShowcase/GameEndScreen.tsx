@@ -1,4 +1,5 @@
 import { type FC } from "react";
+import { DemoVideo } from "@web/components/DemoVideo/DemoVideo";
 import { type GameState } from "@web/components/ShortcutShowcase/game.state";
 import {
   getLearnedMoves,
@@ -28,6 +29,8 @@ export const GameEndScreen: FC<{
   buzzer: GameState["buzzer"];
   authenticated: boolean;
   closing: boolean;
+  demoPlaying: boolean;
+  onPlayDemo: () => void;
   onSignUp: () => void;
   onGraduate: () => void;
   onReplay: () => void;
@@ -41,6 +44,8 @@ export const GameEndScreen: FC<{
   buzzer,
   authenticated,
   closing,
+  demoPlaying,
+  onPlayDemo,
   onSignUp,
   onGraduate,
   onReplay,
@@ -110,6 +115,12 @@ export const GameEndScreen: FC<{
           ))}
         </div>
       )}
+
+      <DemoVideo
+        playing={demoPlaying}
+        onPlay={onPlayDemo}
+        hint={<ShortcutHint className="shrink-0">W</ShortcutHint>}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         {!authenticated && (
