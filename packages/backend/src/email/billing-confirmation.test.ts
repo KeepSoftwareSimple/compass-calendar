@@ -55,8 +55,23 @@ describe("billing confirmation email", () => {
       currentPeriodEnd: new Date("2027-01-05T00:00:00Z"),
     });
     const body = canceled.paragraphs.join(" ");
+    expect(canceled.subject).toBe("Your Compass subscription won't renew");
     expect(body).toContain("access until January 5, 2027");
     expect(body).toContain("reply to this email");
     expect(body).not.toContain("—");
+  });
+
+  it("confirms a canceled trial will end before the first charge", () => {
+    const canceled = billingConfirmationContent("canceled", {
+      subscriptionStatus: "trialing",
+      cancelAtPeriodEnd: true,
+      trialEndsAt: new Date("2026-12-12T00:00:00Z"),
+      currentPeriodEnd: new Date("2027-01-05T00:00:00Z"),
+    });
+    const body = canceled.paragraphs.join(" ");
+    expect(canceled.subject).toBe("Your Compass trial won't renew");
+    expect(body).toContain("access until December 12, 2026");
+    expect(body).toContain("You won't be charged when your trial ends.");
+    expect(body).toContain("reply to this email");
   });
 });

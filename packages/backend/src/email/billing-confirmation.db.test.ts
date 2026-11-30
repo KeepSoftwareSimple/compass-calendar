@@ -64,11 +64,15 @@ describe("billing confirmation delivery", () => {
       to?: string;
       subject?: string;
       text?: string;
+      html?: string;
     };
     expect(payload.to).toBe("leaving@example.com");
-    expect(payload.subject).toBe("Your Compass subscription is canceled");
+    expect(payload.subject).toBe("Your Compass subscription won't renew");
+    expect(payload.text).toMatch(/^Hey Leaving,/);
     expect(payload.text).toContain("January 5, 2027");
     expect(payload.text).toContain("reply to this email");
+    expect(payload.text).toMatch(/\n\nTyler$/);
+    expect(payload.html).not.toContain("<a ");
     expect((await mongoService.emailSend.findOne({ userId }))?.status).toBe(
       "sent",
     );

@@ -3,7 +3,6 @@ import { type Schema_User } from "@core/types/user.types";
 import dayjs from "@core/util/date/dayjs";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import { emailSendRepository } from "@backend/email/email-send.repository";
-import { type WelcomeEmailContentEntry } from "@backend/email/welcome-sequence.content";
 
 export type BillingConfirmationKind = "subscribed" | "canceled";
 
@@ -78,7 +77,7 @@ const FEEDBACK =
 export function billingConfirmationContent(
   kind: BillingConfirmationKind,
   billing: BillingSnapshot,
-): WelcomeEmailContentEntry {
+) {
   if (kind === "subscribed") {
     const trialEnds =
       billing?.subscriptionStatus === "trialing"
@@ -96,16 +95,27 @@ export function billingConfirmationContent(
       cta: { label: "Manage billing", href: billingHref() },
     };
   }
-  const accessUntil = formatDate(billing?.currentPeriodEnd);
+  const isTrial = billing?.subscriptionStatus === "trialing";
+  const accessUntil = formatDate(
+    isTrial
+      ? (billing.trialEndsAt ?? billing.currentPeriodEnd)
+      : billing?.currentPeriodEnd,
+  );
   return {
-    subject: "Your Compass subscription is canceled",
+    subject: isTrial
+      ? "Your Compass trial won't renew"
+      : "Your Compass subscription won't renew",
     paragraphs: [
-      accessUntil
-        ? `You won't be charged again. You'll keep full access until ${accessUntil}, and your calendar data stays yours.`
-        : "You won't be charged again, and your calendar data stays yours.",
-      "Changed your mind? You can resume your subscription any time in Settings > Billing.",
-      `We'd love to know what we could do better. ${FEEDBACK}`,
+      [
+        "Thanks for giving Compass a shot.",
+        ...(accessUntil
+          ? [`You'll still have access until ${accessUntil}.`]
+          : []),
+        isTrial
+          ? "You won't be charged when your trial ends."
+          : "Your subscription is set to end without renewing.",
+      ].join(" "),
+      "If you're up for sharing, what made you decide to cancel? If Compass was missing something you need from a calendar, I'd love to hear what it was. Just reply to this email. I read every reply.",
     ],
-    cta: { label: "Manage billing", href: billingHref() },
   };
 }
