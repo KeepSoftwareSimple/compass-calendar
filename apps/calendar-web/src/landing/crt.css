@@ -42,9 +42,9 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* ---- Backdrop: a quiet sketch of the week view. It sits under an 85% veil
-   and a blur, like the real calendar does behind the app's modals, so it
-   only needs the right shapes. ---- */
+/* ---- Backdrop: a quiet sketch of the week view. It sits under a light veil
+   and a slight blur, so visitors can tell it is a calendar while the card
+   stays readable. ---- */
 .calendar {
   position: fixed;
   inset: 0;
@@ -128,8 +128,8 @@ body {
 .veil {
   position: fixed;
   inset: 0;
-  background: rgb(243 238 226 / 0.85);
-  backdrop-filter: blur(4px);
+  background: rgb(243 238 226 / 0.55);
+  backdrop-filter: blur(1px);
 }
 
 /* ---- The card ---- */
