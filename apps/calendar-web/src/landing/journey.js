@@ -4,20 +4,6 @@
 (() => {
   const params = new URLSearchParams(window.location.search);
 
-  // The app records a completed sign-in in localStorage (see
-  // auth/compass/state/auth.state.util.ts). On the real origin this tells us
-  // the visitor has an account on this browser. Preview override:
-  // add ?returning=1 to the URL.
-  function hasSignedInBefore() {
-    if (params.has("returning")) return true;
-    try {
-      const stored = JSON.parse(localStorage.getItem("compass.auth"));
-      return stored?.hasAuthenticated === true;
-    } catch {
-      return false;
-    }
-  }
-
   // The app itself is desktop-only for now. Preview override: ?mobile=1.
   const isMobile =
     params.has("mobile") ||
@@ -54,10 +40,9 @@
     return url.href;
   }
 
-  const returning = hasSignedInBefore();
   window.COMPASS = {
-    visitor: { returning, mobile: isMobile, mod: modifierKeyLabel() },
-    appUrl: calendarUrl(returning ? {} : { from: "homepage" }),
+    visitor: { mobile: isMobile, mod: modifierKeyLabel() },
+    appUrl: calendarUrl({ from: "homepage" }),
     signInUrl: calendarUrl({ auth: "login" }),
     signupUrl: calendarUrl({ auth: "signup" }),
     links: {
@@ -102,14 +87,11 @@
   };
 
   // Header links work without the game, so nobody is ever trapped in it.
-  const { visitor, appUrl, signInUrl, signupUrl } = window.COMPASS;
+  const { appUrl, signInUrl, signupUrl } = window.COMPASS;
   for (const link of document.querySelectorAll("[data-app]")) {
     link.href = appUrl;
-    if (visitor.returning) link.textContent = "My calendar";
   }
-  const signup = document.querySelector("[data-signup]");
-  signup.href = signupUrl;
-  signup.hidden = visitor.returning;
+  document.querySelector("[data-signup]").href = signupUrl;
   document.getElementById("cal-title").textContent =
     new Date().toLocaleDateString("en-US", {
       month: "long",
@@ -117,6 +99,5 @@
     });
   for (const link of document.querySelectorAll("[data-signin]")) {
     link.href = signInUrl;
-    link.hidden = visitor.returning;
   }
 })();

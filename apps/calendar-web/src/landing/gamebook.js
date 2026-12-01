@@ -24,8 +24,6 @@
     return;
   }
   document.getElementById("fallback").hidden = true;
-  // Tell the story who is reading, so it can offer the right first choice.
-  story.variablesState.returning = COMPASS.visitor.returning;
   story.variablesState.mobile = COMPASS.visitor.mobile;
   // Show the visitor's own shortcut key instead of the word "Mod".
   story.variablesState.mod = COMPASS.visitor.mod;
