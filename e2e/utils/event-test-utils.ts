@@ -322,6 +322,13 @@ export const prepareCalendarPage = async (page: Page) => {
   await page.goto("/week", { waitUntil: "domcontentloaded" });
   await waitForCalendarShell(page);
   await clearClientAuthState(page);
+  // The first boot seeds sample events in the background. Resetting before
+  // that finishes lets the seed land after the reset (or rerun on reload).
+  await page.waitForFunction(
+    () =>
+      localStorage.getItem("compass.migration.demo-data-seed-v2") ===
+      "completed",
+  );
 
   await resetLocalEventDb(page);
   await page.reload({ waitUntil: "domcontentloaded" });

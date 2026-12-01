@@ -23,6 +23,10 @@ test("week sidebar fits a 360px viewport without horizontal overflow", async ({
 }) => {
   await prepareCalendarPage(page);
   await page.setViewportSize({ width: 360, height: 800 });
+  // The sidebar opens at the default 1280px viewport and auto-collapses below
+  // that breakpoint a moment after the resize. Opening it before the collapse
+  // lands lets the collapse close it again.
+  await expect(page.locator("#sidebar")).toBeHidden();
   await ensureSidebarOpen(page);
   await expect(page.locator("#sidebar")).toBeVisible();
   await expect(page.locator("#mainGrid")).toBeVisible();
