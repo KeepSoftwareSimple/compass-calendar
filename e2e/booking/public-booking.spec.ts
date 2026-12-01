@@ -101,7 +101,7 @@ test.describe("public booking page", () => {
     await expect(heading).toHaveAttribute("id", "booking-status-heading");
     await expect(
       page.getByText(
-        "Compass can’t confirm the host’s availability right now.",
+        "Online booking is paused. Try again in a few minutes, or contact the host to arrange a time.",
       ),
     ).toBeVisible();
     await expect(
