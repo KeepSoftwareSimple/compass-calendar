@@ -3,6 +3,7 @@ import {
   formatBookingMonthKey,
   listBookingAvailableDateKeysInMonth,
 } from "@booking-web/booking/public-booking.format";
+import { type NextAvailableDate } from "@booking-web/booking/public-booking.query";
 import { type PublicBookingSearch } from "@booking-web/booking/public-booking-search";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -67,7 +68,7 @@ interface PublicBookingSlotSelectionParams {
     afterDateKey: string | null,
     todayKey: string,
     maxHorizonDays: number,
-  ) => Promise<{ monthKey: string; dateKey: string } | null>;
+  ) => Promise<NextAvailableDate>;
 }
 
 /**
@@ -94,10 +95,18 @@ export function usePublicBookingSlotSelection({
   const navigate = useNavigate();
   const { guestTimeZone, monthKey, selectedSlotStart, slotDateKey } = keys;
 
-  const [alertMessage, setAlertMessage] = useState<string | null>(null);
+  const [actionAlert, setAlertMessage] = useState<string | null>(null);
   const [horizonHasOpenSlots, setHorizonHasOpenSlots] = useState<
     boolean | null
   >(null);
+  const alertMessage =
+    actionAlert ??
+    (slotsQuery.data?.bookable &&
+    horizonHasOpenSlots === false &&
+    horizonDays != null
+      ? (resolveHorizonEmptyMessage?.(horizonDays) ??
+        `No open times in the next ${horizonDays} days. Check back later.`)
+      : null);
   const alertRef = useRef<HTMLParagraphElement>(null);
   const pickerHeadingRef = useRef<HTMLHeadingElement>(null);
   const pendingPickerFocusRef = useRef(false);
@@ -159,7 +168,7 @@ export function usePublicBookingSlotSelection({
       return;
     }
     if (!slotsQuery.data.bookable) {
-      setHorizonHasOpenSlots(false);
+      setHorizonHasOpenSlots(null);
       return;
     }
     if (slotsQuery.data.slots.length > 0) {
@@ -173,17 +182,7 @@ export function usePublicBookingSlotSelection({
       if (cancelled) {
         return;
       }
-      if (next) {
-        setHorizonHasOpenSlots(true);
-        return;
-      }
-      setHorizonHasOpenSlots(false);
-      const message =
-        resolveHorizonEmptyMessage?.(horizonDays) ??
-        `No open times in the next ${horizonDays} days. Check back later.`;
-      if (message) {
-        setAlertMessage(message);
-      }
+      setHorizonHasOpenSlots(next === undefined ? null : next !== null);
     })();
 
     return () => {
@@ -191,25 +190,12 @@ export function usePublicBookingSlotSelection({
     };
   }, [
     horizonDays,
-    resolveHorizonEmptyMessage,
     resolveNextAvailableDate,
     slotsError,
     slotsPending,
     slotsQuery.data,
     todayKey,
   ]);
-
-  useEffect(() => {
-    if (horizonHasOpenSlots !== false || horizonDays == null) {
-      return;
-    }
-    const message =
-      resolveHorizonEmptyMessage?.(horizonDays) ??
-      `No open times in the next ${horizonDays} days. Check back later.`;
-    if (message) {
-      setAlertMessage(message);
-    }
-  }, [horizonDays, horizonHasOpenSlots, resolveHorizonEmptyMessage]);
 
   const updateSearch = (
     patch: Partial<PublicBookingSearch>,
@@ -314,13 +300,12 @@ export function usePublicBookingSlotSelection({
       });
       return;
     }
-    setHorizonHasOpenSlots(false);
-    const message =
-      resolveHorizonEmptyMessage?.(horizonDays) ??
-      `No open times in the next ${horizonDays} days. Check back later.`;
-    if (message) {
-      setAlertMessage(message);
+    if (next === undefined) {
+      setAlertMessage("Could not check upcoming times. Try again.");
+      return;
     }
+    setAlertMessage(null);
+    setHorizonHasOpenSlots(false);
   };
 
   return {

@@ -91,7 +91,8 @@ test.describe("public booking page", () => {
   test("shows unavailable when the host calendar is not bookable", async ({
     page,
   }) => {
-    await preparePublicBookingPage(page, { bookable: false });
+    const availability = { bookable: false };
+    await preparePublicBookingPage(page, availability);
 
     const heading = page.getByRole("heading", {
       name: "Meeting temporarily unavailable",
@@ -101,7 +102,7 @@ test.describe("public booking page", () => {
     await expect(heading).toHaveAttribute("id", "booking-status-heading");
     await expect(
       page.getByText(
-        "Compass can’t confirm the host’s availability right now.",
+        "Online booking is paused. Try again in a few minutes, or contact the host to arrange a time.",
       ),
     ).toBeVisible();
     await expect(
@@ -113,6 +114,12 @@ test.describe("public booking page", () => {
     await expect(page.getByRole("button", { name: "Next month" })).toHaveCount(
       0,
     );
+
+    availability.bookable = true;
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Pick a time" }),
+    ).toBeVisible();
   });
 
   test("loads without login and shows the host heading", async ({ page }) => {
