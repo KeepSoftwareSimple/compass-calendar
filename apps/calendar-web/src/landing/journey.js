@@ -67,8 +67,14 @@
       blog: "https://www.compasscalendar.com/blog",
     },
     reminderUrl: `${window.COMPASS_API_BASEURL ?? "/api"}/landing/desktop-reminder`,
+    // A new tab, so the visitor still has Compass open when they come back.
     open(name) {
-      window.location.assign(this.links[name]);
+      const url = this.links[name];
+      // "noopener" as a feature makes window.open return null, so cut the
+      // opener by hand and keep the return value to detect a popup blocker.
+      const tab = window.open(url, "_blank");
+      if (tab) tab.opener = null;
+      else window.location.assign(url);
     },
     async emailMeTheLink(email, updates) {
       try {
