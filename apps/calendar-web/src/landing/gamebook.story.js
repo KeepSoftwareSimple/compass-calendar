@@ -88,13 +88,11 @@ Seeing how few are left makes it easier to say no to busy work.
 === tour_end ===
 # CLEAR
 THAT IS COMPASS
-Fast to plan in. Calm to look at. Free and open source.
-Try it right now. Your events stay in this browser until you make an account.
-+ [Try it now (no signup)] -> try
-+ {not returning} [Create an account] -> signup
-+ {not returning} [Log in] -> signin
+Fast to plan in. Calm to look at. Open source.
+$7.99 a month after a 7-day free trial. Cancel anytime.
+Want to look around first? Open the calendar up top. Your events stay in this browser until you make an account.
++ {not returning} [Start my free trial] -> signup
 + [Read the docs and source] -> manual
-+ [Start over] -> boot
 
 === manual ===
 # CLEAR
