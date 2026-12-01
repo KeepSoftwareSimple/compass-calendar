@@ -8,10 +8,16 @@ import {
 import { TimeZoneSchema } from "@core/types/domain-primitives";
 import { createMockCalendar } from "@web/__tests__/utils/factories/calendar.factory";
 import { queryClient } from "@web/api/query-client";
+import { session } from "@web/auth/compass/session/Session";
+import {
+  clearAuthenticationState,
+  markUserAsAuthenticated,
+} from "@web/auth/compass/state/auth.state.util";
 import { calendarQueryKeys } from "@web/calendars/calendar.query";
 import { ROOT_ROUTES } from "@web/common/constants/routes";
 import * as prefetchWeekEvents from "@web/events/queries/prefetch-week-events";
 import {
+  loadAuthenticated,
   loadDateParam,
   loadTodayData,
   loadWeekDate,
@@ -247,5 +253,41 @@ describe("week event prefetch loaders", () => {
       dateString: "2026-05-18",
       authenticated: true,
     });
+  });
+});
+
+describe("loadAuthenticated", () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+
+  afterEach(() => {
+    process.env.NODE_ENV = originalNodeEnv;
+    clearAuthenticationState();
+  });
+
+  it("does not wait on the network session check for a visitor who never signed in", async () => {
+    process.env.NODE_ENV = "production";
+    const doesSessionExist = spyOn(session, "doesSessionExist");
+
+    try {
+      expect(await loadAuthenticated()).toEqual({ authenticated: false });
+      expect(doesSessionExist).not.toHaveBeenCalled();
+    } finally {
+      doesSessionExist.mockRestore();
+    }
+  });
+
+  it("checks the session for a visitor who signed in before", async () => {
+    process.env.NODE_ENV = "production";
+    markUserAsAuthenticated();
+    const doesSessionExist = spyOn(session, "doesSessionExist").mockResolvedValue(
+      true,
+    );
+
+    try {
+      expect(await loadAuthenticated()).toEqual({ authenticated: true });
+      expect(doesSessionExist).toHaveBeenCalledTimes(1);
+    } finally {
+      doesSessionExist.mockRestore();
+    }
   });
 });
