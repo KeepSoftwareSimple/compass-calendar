@@ -11,6 +11,101 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-01
+
+One finding, shipped as the landing pricing pin. Swept the 14 merges that
+landed after the 2026-11-30 ledger: #5396, #5397, #5398, #5399, #5400, #5402,
+#5403, #5404, #5405, #5407, #5408, #5409, #5410 and #5411. #5395 was that
+sweep's own output and is excluded, and everything through #5394 is closed by
+the 2026-11-23 through 2026-11-30 entries and was not re-opened. Gate step 1
+was clean on the three named detectors: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule,
+and `bun type-check` passes. Deepened to 402 commits with
+`git fetch --deepen=300` before trusting the churn guard, per the 2026-11-28
+note.
+
+- **The finding: the homepage quoted the price and trial length as literals,
+  and nothing tied them to `BILLING_PLAN`.** #5411 put
+  `$7.99 a month after a 7-day free trial. Cancel anytime.` into
+  `gamebook.story.js:92`. Both numbers are owned elsewhere:
+  `BILLING_PLAN.DISPLAY_PRICE` (`amount: 799`, `interval: "month"`) and
+  `BILLING_PLAN.TRIAL_LENGTH_DAYS` (`7`) in
+  `packages/core/src/constants/billing.constants.ts`. Every other user-facing
+  site derives from them, including `CheckoutCelebrationModal.tsx:28`
+  (`${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial`),
+  `trial-start-display.util.ts`, `PlanSection.tsx` and `TrialStartAsk.tsx`,
+  and `stripe.service.ts:78` passes `TRIAL_LENGTH_DAYS` as Stripe's
+  `trial_period_days`, so it is the trial the account actually gets. The
+  landing copy was the only one holding its own numbers.
+
+  Unguarded in both directions, and confirmed by construction: no test reads
+  `gamebook.story.js` at all (`copy-static-assets.ts:73` only copies it) and
+  `e2e/onboarding/homepage.spec.ts` makes no price or trial assertion.
+  Reproduced before fixing: with `TRIAL_LENGTH_DAYS: 14` and
+  `amount: 999`, Checkout grants 14 days, the celebration modal says
+  "14-day trial" and Settings says "after 14 days", while the homepage still
+  advertised `$7.99 a month after a 7-day free trial` and the suite stayed
+  green. The price half is worse than a stale literal: the core comment says
+  the amount lives in Stripe "so operators can change the price without a
+  deploy", and `DISPLAY_PRICE` "must match the Stripe price id", so a priced
+  surface that can never re-read the catalog misstates terms to every
+  prospective customer. This is the `WEEKS_PER_ROW` shape.
+
+  Closed mechanically rather than by refactor, following the 2026-11-10
+  CryptoKit precedent. The story is a `window.GAMEBOOK_STORY` template
+  literal in a non-module script copied to the build verbatim, and its own
+  header calls it "the only file a copywriter needs to touch", so
+  interpolating constants into it would need a new global and would take
+  plain prose away from the people who edit it. Instead
+  `landing-pricing-copy.test.ts` reads the numbers back out of the pricing
+  line and compares them to the owning constants. Values, not the sentence:
+  the copy can be reworded freely, and only the price, interval and trial
+  length are pinned. Behavior identical, test-only, no product copy changed.
+  All three assertions fail against drifted constants and pass against the
+  real ones.
+
+  Churn guard: no `refactor` commit has touched `gamebook.story.js` or
+  `index.html` in 30 days. Their history is #5262, #5263, #5264, #5268,
+  #5269, #5274, #5402, #5407, #5410 and #5411, all feat or fix.
+
+- **The landing terminal surface** (`gamebook.js`, `gamebook.story.js`,
+  `journey.js`, `crt.css`, `index.html`). Four PRs in three days (#5402,
+  #5407, #5410, #5411) rewriting copy, choices, CRT styling and the story
+  graph on a homepage that launched this week. That is product and visual
+  iteration on a new surface, not structural debt, same judgment as the
+  `reflection-life-image.ts` typography churn on 2026-11-09. The pricing pin
+  above is the exception because it is a numeric divergence, not taste.
+
+- **`weekViewDateString`** (#5405, `week-window.util.ts`). Looks like a new
+  abstraction over a one-line `startOf("week")`, but it is the correct
+  direction: it removed the inline copy in `LifeView.tsx` and gave
+  `CommandPalette.tsx` the same rule, and it has to read `useViewStore` to
+  keep the target day visible when the week view shows fewer than seven
+  columns. Already the owning module; nothing left to fold.
+
+- **`reflection-invite.util.ts`** (#5404). Replaced
+  `WelcomeModal/pending-reflection-opt-in.ts` and its storage key outright
+  rather than leaving a parallel copy; the old key and util are deleted, and
+  `knip` confirms no orphan. Finished work, not a lead.
+
+- **`reproject.ts`** (#5403). Moved the horizon decision out of
+  `connection.routes.ts` into the domain module, net smaller at the call
+  site. Consolidation, not duplication.
+
+- **`billing-confirmation.ts` and `email-layout.ts`** (#5399). The
+  cancellation and subscription bodies share the layout helper and differ
+  only in the sentence each one owns. Folding the two remaining branches
+  would couple copy that changes for different reasons.
+
+- **`grid-pointer-target.ts`** (#5398) and **`useGridEventEditShortcuts.ts`**
+  (#5400). Both widen an existing predicate by a few lines against real
+  pointer and hidden-event cases. Load-bearing by the 2026-11-09
+  `date-picker-keyboard-dom.util.ts` standard: touch only for a real defect.
+
+- **Repo-wide.** `bun knip` reports no unused files or exports, `bun lint`
+  passes every rule including the semantic-color, barrel and locator checks,
+  and `bun type-check` passes.
+
 ## 2026-11-30
 
 One finding, shipped as the shared earliest-birth-date bound in the Life
