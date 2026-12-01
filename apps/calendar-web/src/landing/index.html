@@ -2,6 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script>
+      (() => {
+        // Route before the landing page can paint. The calendar checks the
+        // session and opens sign-in if needed.
+        let auth;
+        try {
+          auth = JSON.parse(localStorage.getItem("compass.auth"));
+        } catch {
+          return;
+        }
+        // Match the calendar's migration of the legacy Google-only flag.
+        const hasAuthenticated =
+          typeof auth?.hasAuthenticated === "boolean"
+            ? auth.hasAuthenticated
+            : auth?.isGoogleAuthenticated === true;
+        if (!hasAuthenticated) return;
+
+        const calendar = new URL("/week", window.location.origin);
+        for (const [key, value] of new URLSearchParams(window.location.search)) {
+          if (key.startsWith("utm_")) calendar.searchParams.set(key, value);
+        }
+        window.location.replace(calendar.href);
+        document.documentElement.hidden = true;
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="A keyboard calendar that makes scheduling almost fun. Try Compass Calendar without an account." />
     <link rel="canonical" href="https://www.compasscalendar.com/" />

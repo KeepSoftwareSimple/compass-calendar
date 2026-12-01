@@ -15,14 +15,13 @@
 //   # COPY          copy the app link (mobile handoff)
 //   # EMAIL         show the "email me the link" form (mobile handoff)
 //   # LINK: docs    open a link from journey.js
-// gamebook.js sets "returning", "mobile" and "mod" (the visitor's own
+// gamebook.js sets "mobile" and "mod" (the visitor's own
 // shortcut key: the Command symbol on a Mac, Ctrl elsewhere) before the
 // story starts.
 // Wrap key names in [[ ]] to show them as keycaps: "press [[{mod}+K]]".
 // ink collapses repeated spaces, so pictures use dots for blank space.
 // Avoid "//" inside story text (ink reads it as a comment) and em-dashes.
 window.GAMEBOOK_STORY = `
-VAR returning = false
 VAR mobile = false
 VAR mod = "Ctrl"
 
@@ -32,12 +31,11 @@ VAR mod = "Ctrl"
 # CLEAR
 COMPASS CALENDAR
 A keyboard calendar that makes scheduling almost fun.
-{returning: Welcome back. This browser has signed in to Compass before.|Plan your week without touching the mouse. Press a key and it is on the calendar.}
+Plan your week without touching the mouse. Press a key and it is on the calendar.
 No clutter. No AI. Syncs with Google Calendar and Outlook.
-+ {returning} [Continue to my calendar] -> try
 + [Show me (30 seconds)] -> tour_1
 + [Try it now (no signup)] -> try
-+ {not returning} [Create an account] -> signup
++ [Create an account] -> signup
 
 === tour_1 ===
 # CLEAR
@@ -91,7 +89,7 @@ THAT IS COMPASS
 Fast to plan in. Calm to look at. Open source.
 $7.99 a month after a 7-day free trial. Cancel anytime.
 Want to look around first? Open the calendar up top. Your events stay in this browser until you make an account.
-+ {not returning} [Start my free trial] -> signup
++ [Start my free trial] -> signup
 + [Read the docs and source] -> manual
 
 === manual ===
@@ -128,7 +126,7 @@ Opening the changelog. # LINK: changelog
 === try ===
 {mobile: -> on_a_phone}
 # CLEAR
-{returning: Opening your calendar.|Opening Compass as a guest. Your events stay in this browser until you create an account.}
+Opening Compass as a guest. Your events stay in this browser until you create an account.
 LOADING YOUR WEEK... # LAUNCH
 -> END
 
