@@ -82,6 +82,13 @@ function isOfflineDataStoreReady(): boolean {
  * If not initialized, triggers initialization.
  */
 export async function ensureOfflineDataStoreReady(): Promise<void> {
+  // The store reports ready as soon as IndexedDB opens, before migrations
+  // (including the first-run sample event seed) finish. Wait for those too,
+  // or a first read can cache an empty calendar. A failed migration still
+  // falls through to reading whatever the open store has.
+  if (initPromise) {
+    await initPromise.catch(() => undefined);
+  }
   if (!isOfflineDataStoreReady()) {
     await initializeOfflineDataStore();
   }

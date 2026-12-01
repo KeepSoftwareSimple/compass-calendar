@@ -7,6 +7,7 @@ import {
   type StoredTask,
 } from "./offline-data.store";
 import {
+  ensureOfflineDataStoreReady,
   getOfflineDataStore,
   initializeOfflineDataStore,
   resetOfflineDataStoreForTests,
@@ -73,5 +74,45 @@ describe("initializeOfflineDataStore", () => {
     await Promise.all([first, second]);
     expect(initialize).toHaveBeenCalledTimes(1);
     expect(getOfflineDataStore()).toBe(getOfflineDataStore());
+  });
+});
+
+describe("ensureOfflineDataStoreReady", () => {
+  afterEach(() => {
+    localStorage.clear();
+    resetOfflineDataStoreForTests();
+  });
+
+  it("waits for the first-run seed, not just for the store to open", async () => {
+    let finishSeed: (() => void) | undefined;
+    let markSeedStarted: (() => void) | undefined;
+    const seedStarted = new Promise<void>((resolve) => {
+      markSeedStarted = resolve;
+    });
+    let seeded = false;
+    const store = stubStore(async () => undefined);
+    store.putEvents = () =>
+      new Promise<void>((resolve) => {
+        finishSeed = () => {
+          seeded = true;
+          resolve();
+        };
+        markSeedStarted?.();
+      });
+    resetOfflineDataStoreForTests(store);
+
+    const init = initializeOfflineDataStore();
+    let readerReady = false;
+    const reader = ensureOfflineDataStoreReady().then(() => {
+      readerReady = true;
+    });
+
+    await seedStarted;
+    expect(readerReady).toBe(false);
+
+    finishSeed?.();
+    await Promise.all([init, reader]);
+    expect(seeded).toBe(true);
+    expect(readerReady).toBe(true);
   });
 });
