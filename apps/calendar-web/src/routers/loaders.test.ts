@@ -279,9 +279,10 @@ describe("loadAuthenticated", () => {
   it("checks the session for a visitor who signed in before", async () => {
     process.env.NODE_ENV = "production";
     markUserAsAuthenticated();
-    const doesSessionExist = spyOn(session, "doesSessionExist").mockResolvedValue(
-      true,
-    );
+    const doesSessionExist = spyOn(
+      session,
+      "doesSessionExist",
+    ).mockResolvedValue(true);
 
     try {
       expect(await loadAuthenticated()).toEqual({ authenticated: true });
