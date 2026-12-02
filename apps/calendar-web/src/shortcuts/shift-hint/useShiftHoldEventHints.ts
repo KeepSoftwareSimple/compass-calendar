@@ -658,6 +658,20 @@ export function useShiftHoldEventHints({
         }
       }
 
+      // `a` or `p` closes a time typed on the selected column ("r" then "8a").
+      const meridiem = event.key.toLowerCase();
+      if (
+        !hasCommandModifier(event) &&
+        isMeridiemKey(meridiem) &&
+        recentColumnTimeDigits()
+      ) {
+        commitQuickTime(`${recentColumnTimeDigits()}${meridiem}`);
+        event.preventDefault();
+        event.stopPropagation();
+        keyupSwallow.add(meridiem);
+        return;
+      }
+
       if (event.key === "Escape") {
         if (isHigherEscapeOwner()) return;
         event.preventDefault();
