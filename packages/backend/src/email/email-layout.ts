@@ -19,25 +19,33 @@ const paragraph = (inner: string, size = 16, line = 24, top = 0) =>
 const link = (href: string, label: string) =>
   `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" style="${FONT};text-decoration:underline;">${escapeHtml(label)}</a>`;
 
+export type PlainEmailContent = {
+  subject: string;
+  paragraphs: readonly string[];
+  /** Final href, already tagged with any UTM params. */
+  cta?: { label: string; href: string };
+  /** Footer opt-out link. Label defaults to "Unsubscribe". */
+  unsubscribe?: { httpsUrl: string; label?: string };
+  firstName?: string;
+};
+
 /**
- * Plain, personal layout that matches the hosted Resend templates: a greeting,
- * paragraphs, an optional underlined link, and Tyler's sign-off. No headings or
- * buttons, so it reads like a person wrote it. When a paragraph already says
- * the CTA label, the link goes there instead of on a line of its own.
+ * The one HTML layout for every email Compass sends. Plain and personal, to
+ * match the hosted Resend templates: a greeting, paragraphs, an optional
+ * underlined link, and Tyler's sign-off. No headings, buttons, cards, or
+ * background colors, so it reads like a person wrote it. When a paragraph
+ * already says the CTA label, the link goes there instead of on a line of its
+ * own. `bun lint` (rule email-layout) rejects HTML documents built elsewhere.
  */
-export function renderWelcomeEmail(
-  stepKey: string,
-  content: Pick<WelcomeEmailContentEntry, "subject" | "paragraphs"> &
-    Partial<Pick<WelcomeEmailContentEntry, "cta">>,
-  unsubscribe?: WelcomeEmailUnsubscribe,
-  firstName?: string,
-): { subject: string; html: string; text: string } {
-  const greeting = `Hey ${firstName?.trim() || "there"},`;
-  const cta = content.cta && {
-    label: content.cta.label,
-    href: appendWelcomeEmailUtm(content.cta.href, stepKey),
-  };
+export function renderPlainEmail(content: PlainEmailContent): {
+  subject: string;
+  html: string;
+  text: string;
+} {
+  const { cta, unsubscribe } = content;
+  const greeting = `Hey ${content.firstName?.trim() || "there"},`;
   const inline = cta && content.paragraphs.some((p) => p.includes(cta.label));
+  const unsubscribeLabel = unsubscribe?.label ?? "Unsubscribe";
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -63,7 +71,14 @@ export function renderWelcomeEmail(
         ...(cta && !inline ? [paragraph(link(cta.href, cta.label))] : []),
         paragraph("Tyler"),
         ...(unsubscribe
-          ? [paragraph(link(unsubscribe.httpsUrl, "Unsubscribe"), 14, 20, 24)]
+          ? [
+              paragraph(
+                link(unsubscribe.httpsUrl, unsubscribeLabel),
+                14,
+                20,
+                24,
+              ),
+            ]
           : []),
       ].join("\n      ")}
     </div>
@@ -77,10 +92,30 @@ export function renderWelcomeEmail(
     ),
     ...(cta && !inline ? [`${cta.label}: ${cta.href}`] : []),
     "Tyler",
-    ...(unsubscribe ? [`Unsubscribe: ${unsubscribe.httpsUrl}`] : []),
+    ...(unsubscribe ? [`${unsubscribeLabel}: ${unsubscribe.httpsUrl}`] : []),
   ].join("\n\n");
 
   return { subject: content.subject, html, text };
+}
+
+/** Welcome-sequence wrapper: tags the CTA with welcome UTM params. */
+export function renderWelcomeEmail(
+  stepKey: string,
+  content: Pick<WelcomeEmailContentEntry, "subject" | "paragraphs"> &
+    Partial<Pick<WelcomeEmailContentEntry, "cta">>,
+  unsubscribe?: WelcomeEmailUnsubscribe,
+  firstName?: string,
+): { subject: string; html: string; text: string } {
+  return renderPlainEmail({
+    subject: content.subject,
+    paragraphs: content.paragraphs,
+    cta: content.cta && {
+      label: content.cta.label,
+      href: appendWelcomeEmailUtm(content.cta.href, stepKey),
+    },
+    unsubscribe,
+    firstName,
+  });
 }
 
 export function extractLinksFromRenderedEmail(
