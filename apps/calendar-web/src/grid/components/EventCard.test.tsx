@@ -1370,36 +1370,34 @@ describe("EventCard", () => {
   });
 
   describe("location", () => {
-    const renderLocated = (height: number, isFocused: boolean) =>
+    const renderEvent = (height: number, location?: string) =>
       render(
         <TimedEventCard
           displayMode="saved"
           event={createEvent({
             startDate: "2099-10-31T18:00:00.000Z",
             endDate: "2099-10-31T19:30:00.000Z",
-            location: "Studio 5",
+            location,
           })}
-          isFocused={isFocused}
           motionMode="idle"
           position={{ ...position, height }}
         />,
       );
 
-    it("shows the location on a focused event with room", () => {
-      renderLocated(80, true);
-      expect(screen.getByText("Studio 5")).toBeInTheDocument();
-    });
-
-    it("shows nothing extra when the event is not focused", () => {
-      const { container } = renderLocated(80, false);
-      expect(screen.queryByText("Studio 5")).not.toBeInTheDocument();
-      expect(container.querySelector("svg")).toBeNull();
-    });
-
-    it("falls back to a map icon when the focused event is too short", () => {
-      const { container } = renderLocated(40, true);
+    it("marks an event with a location with a map pin, not the text", () => {
+      const { container } = renderEvent(80, "Studio 5");
       expect(screen.queryByText("Studio 5")).not.toBeInTheDocument();
       expect(container.querySelector("svg")).not.toBeNull();
+    });
+
+    it("shows the same pin on a short event", () => {
+      const { container } = renderEvent(20, "Studio 5");
+      expect(container.querySelector("svg")).not.toBeNull();
+    });
+
+    it("shows no pin when the event has no location", () => {
+      const { container } = renderEvent(80);
+      expect(container.querySelector("svg")).toBeNull();
     });
   });
 });
