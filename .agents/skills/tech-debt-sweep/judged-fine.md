@@ -11,6 +11,98 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-02
+
+One finding, shipped as the demo-seed flag pin. Swept the three merges that
+landed after the 2026-12-01 ledger: #5413, #5414 and #5415. #5412 was that
+sweep's own output and is excluded, and everything through #5411 is closed by
+the 2026-12-01 and earlier entries and was not re-opened. Gate step 1 was
+clean on all three detectors: `bun knip` reports no unused files or exports
+(the same three standing config hints), `bun lint` passes every rule, and
+`bun type-check` passes. Deepened to 350 commits with `git fetch --deepen=300`
+before trusting the churn guard, per the 2026-11-28 note.
+
+- **The finding: the demo-week Playwright fixture pre-marked the first-run
+  sample-event seed with a sentinel the migration runner does not accept.**
+  `demo-week-fixture.util.ts:47` wrote
+  `"compass.migration.demo-data-seed-v2": "done"`, but
+  `runExternalMigrations` (`migrations.ts`) treats only the literal
+  `"completed"` as done, in both the skip check and the value it writes back.
+  So the flag was inert: the seed ran anyway, exactly as if the fixture had
+  not set it.
+
+  Reproduced before fixing, against the real runner with a mock store: with
+  the flag at `"done"`, `migrate()` runs and `putEvents` is called, and the
+  runner then overwrites the flag with `"completed"`; with the flag at
+  `"completed"`, `putEvents` is never called. The symptom is the race #5414
+  had just fixed one layer up. `prepareParityDemoWeek` waits only for
+  `#timedColumns`, then calls `putLocalEventRecords(..., { replaceAll: true })`,
+  which clears the object store and writes `demo-seed.json`. The background
+  seed it meant to suppress can land after that clear, leaving
+  `generateDemoData`'s "Morning standup", "Try Compass", "Exercise" and
+  "Weekly sync" in the store alongside the fixture's 22 events, in the two
+  specs that screenshot that grid (`up-next-banner-layout.spec.ts`,
+  `up-next-hidden-during-onboarding.spec.ts`). `expectDemoGrid` cannot catch
+  it: it waits on `/Try Compass|Morning standup/i`, and both titles exist in
+  the generated seed, so a grid holding leaked sample events still satisfies
+  it. Nondeterministic in the other direction too, since the leaked events
+  decide whether `DemoEventsBannerGate` renders at all.
+
+  This is the `WEEKS_PER_ROW` shape with the divergence already live rather
+  than latent. Fixed by writing `"completed"`, and pinned mechanically rather
+  than by refactor, following the 2026-12-01 landing-pricing precedent: the
+  e2e tsconfig maps `@core/*` only and no e2e file imports `@web/*`, so a
+  Playwright harness cannot import the constant. `e2e-migration-flags.test.ts`
+  reads both harness files and compares their flag-key and sentinel literals
+  to `DEMO_DATA_SEED_FLAG_KEY` and the newly named
+  `EXTERNAL_MIGRATION_COMPLETED_FLAG`. Confirmed to fail in both drift
+  directions: restoring `"done"` fails one assertion, and bumping the
+  migration id to `demo-data-seed-v3` fails all four across both harnesses.
+  The two literal `"completed"` assertions in `migrations.test.ts` were left
+  alone on purpose: the sentinel is a persisted wire value that browsers
+  already hold, so something should still pin the string itself, not only its
+  agreement with a constant.
+
+  Churn guard: no `refactor` commit has touched `demo-week-fixture.util.ts`
+  (last: #5283, a chore) or `migrations.ts` (no commits in 30 days) in the
+  window.
+
+- **The landing auth redirect in `index.html`** (#5413). The new inline
+  pre-paint script re-implements `normalizeStoredAuthState`'s legacy
+  `isGoogleAuthenticated` migration and hardcodes `"compass.auth"`, and its
+  own comment says it is matching the calendar. Examined closely because it is
+  the same shape as the finding above, and kept: the two expressions are
+  equivalent for every input, checked value by value
+  (`typeof x === "boolean" ? x : false` against `x === true` agrees on `true`,
+  `false`, and absent), so nothing has drifted. It is a non-module script in a
+  static HTML file copied to the build verbatim and cannot import `@web/*`,
+  and `e2e/auth/stale-session.spec.ts` now covers the `/` to `/week` redirect
+  for a returning browser. Named here rather than closed: if the app's
+  "has this browser ever signed in" rule changes, this is the first place a
+  future sweep should look, and it is a candidate for the same
+  literal-pinning treatment if it ever carries a second reader.
+
+- **`loadAuthenticated`'s early return** (#5414, `loaders.ts`). Reads the
+  owning `hasUserEverAuthenticated()` rather than its own copy of the storage
+  rule, which is the correct side of the boundary. Its two new tests cover
+  both branches. Nothing to do.
+
+- **`ensureOfflineDataStoreReady` awaiting `initPromise`** (#5414). Awaiting a
+  promise then re-checking readiness looks redundant, but the comment names
+  the mechanism: the store reports ready when IndexedDB opens, before
+  migrations finish, and `.catch(() => undefined)` deliberately lets a failed
+  migration fall through to reading the open store. The registry test pins
+  that it waits for the seed and not just the open. Load-bearing, not debt.
+
+- **The `"compass.auth"` literal across the e2e harnesses.** Twelve or so
+  specs and harness files write it directly. Same boundary as above, and the
+  established convention for this layer; pinning all of them would be a fix
+  much larger than the problem, and the key is stable (`STORAGE_KEYS.AUTH` is
+  compile-time guarded to keep its `compass.` prefix).
+
+- **#5415.** A `mongodb-memory-server` version bump across three
+  `package.json` files and `bun.lock`. Not a lead.
+
 ## 2026-12-01
 
 One finding, shipped as the landing pricing pin. Swept the 14 merges that
