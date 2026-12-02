@@ -495,6 +495,26 @@ describe("typed-time deferred commit", () => {
       );
     });
 
+    it("creates 8a at 08:00 on the focused day", () => {
+      const { createAt, type } = mountColumn();
+
+      act(() => {
+        dispatch(
+          keydown(columnLetter.toUpperCase(), {
+            shiftKey: true,
+          }),
+        );
+        type(["8"]);
+        dispatch(keydown("a"));
+      });
+
+      const start = createAt.mock.calls[0]?.[0] as Dayjs;
+      expect(createAt).toHaveBeenCalledTimes(1);
+      expect(start.format("YYYY-MM-DD HH:mm")).toBe(
+        `${COLUMN_DAY.format("YYYY-MM-DD")} 08:00`,
+      );
+    });
+
     it("exits jump with Esc after a half-typed column time", () => {
       const { createAt, type } = mountColumn();
 
