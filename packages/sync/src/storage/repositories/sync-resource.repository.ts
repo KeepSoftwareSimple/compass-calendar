@@ -57,6 +57,13 @@ type EventResourceFreshness = Pick<
   | "lastFullSnapshotAt"
 >;
 
+const CalendarListFreshnessSchema = SyncResourceReadSchema.pick({
+  _id: true,
+  lastFullListAt: true,
+  lastReadFailureAt: true,
+  lastAttemptAt: true,
+});
+
 export interface ListStaleEventsOptions {
   provider?: ProviderKind;
   excludeProviders?: readonly ProviderKind[];
@@ -778,6 +785,27 @@ export class SyncResourceRepository {
       .find({ tenantId, principalId, connectionId })
       .toArray();
     return records.map((r) => SyncResourceReadSchema.parse(r));
+  }
+
+  // The foreground refresh needs one calendar-list record per connection,
+  // even when the connection has many event resources.
+  async findCalendarListFreshness(
+    tenantId: TenantId,
+    principalId: PrincipalId,
+    connectionId: ConnectionId,
+  ) {
+    const record = await this.collection.findOne(
+      { tenantId, principalId, connectionId, resourceKind: "calendarList" },
+      {
+        projection: {
+          _id: 1,
+          lastFullListAt: 1,
+          lastReadFailureAt: 1,
+          lastAttemptAt: 1,
+        },
+      },
+    );
+    return record ? CalendarListFreshnessSchema.parse(record) : null;
   }
 
   // Events resources owned by the signed principal — input for a user-

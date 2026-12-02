@@ -35,7 +35,9 @@ export interface ConnectionRefreshDeps {
 export interface ForegroundRefreshDeps {
   resources: Pick<
     SyncResourceRepository,
-    "listStaleEventsByPrincipal" | "listByConnection" | "clearSyncCursor"
+    | "listStaleEventsByPrincipal"
+    | "findCalendarListFreshness"
+    | "clearSyncCursor"
   >;
   jobs: Pick<JobRepository, "enqueueForeground">;
   connections: Pick<ProviderConnectionRepository, "listByPrincipal">;
@@ -205,13 +207,10 @@ export async function refreshStalePrincipalCalendars(
   );
   await Promise.all(
     refreshableConnections.map(async (connection) => {
-      const connectionResources = await deps.resources.listByConnection(
+      const calendarList = await deps.resources.findCalendarListFreshness(
         tenantId,
         principalId,
         connection._id,
-      );
-      const calendarList = connectionResources.find(
-        (resource) => resource.resourceKind === "calendarList",
       );
       const needsList =
         !calendarList?.lastFullListAt ||
