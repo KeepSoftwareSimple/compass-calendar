@@ -44,7 +44,11 @@ export async function installParityWebEnvironment(
   const dismissOnboarding = options.dismissOnboarding ?? true;
   const localStorageSeed: Record<string, string> = {
     "compass.theme": "light-beach",
-    "compass.migration.demo-data-seed-v2": "done",
+    // Pre-mark the first-run sample-event seed as already done, so only
+    // demo-seed.json reaches the grid. "completed" is the only value the
+    // migration runner accepts (migrations.ts EXTERNAL_MIGRATION_COMPLETED_FLAG);
+    // any other string lets the seed run and race the replaceAll below.
+    "compass.migration.demo-data-seed-v2": "completed",
     "compass.localCalendarId": demoFixture.calendarId,
     "compass.view.sidebar-open": "true",
     "compass.sidebar.width": String(PARITY_SIDEBAR_WIDTH),
