@@ -23,12 +23,15 @@ const STOP_ID = "hide-second-timezone";
 
 interface TimezonePickerDialogProps {
   onDismiss: () => void;
+  /** Called after a zone is chosen. Defaults to `onDismiss`. */
+  onCommit?: () => void;
   purpose?: TimezoneDialogPurpose;
   skipFocusRestoreRef?: RefObject<boolean>;
 }
 
 export function TimezonePickerDialog({
   onDismiss,
+  onCommit = onDismiss,
   purpose = "pin",
   skipFocusRestoreRef,
 }: TimezonePickerDialogProps) {
@@ -86,7 +89,7 @@ export function TimezonePickerDialog({
     } else {
       setPinnedTimeZone(timeZone);
     }
-    onDismiss();
+    onCommit();
   };
 
   return (
