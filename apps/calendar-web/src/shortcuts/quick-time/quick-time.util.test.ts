@@ -82,11 +82,12 @@ describe("canQuickTimeBufferGrow", () => {
 });
 
 describe("quickTimeSequenceForHour", () => {
-  it("advertises the 24-hour sequence for every hour but midnight", () => {
-    expect(quickTimeSequenceForHour(9)).toBe("0900");
-    expect(quickTimeSequenceForHour(11)).toBe("1100");
-    expect(quickTimeSequenceForHour(12)).toBe("1200");
-    expect(quickTimeSequenceForHour(17)).toBe("1700");
+  it("advertises the 12-hour sequence for every hour but midnight", () => {
+    expect(quickTimeSequenceForHour(1)).toBe("1a");
+    expect(quickTimeSequenceForHour(9)).toBe("9a");
+    expect(quickTimeSequenceForHour(11)).toBe("11a");
+    expect(quickTimeSequenceForHour(12)).toBe("12p");
+    expect(quickTimeSequenceForHour(17)).toBe("5p");
     expect(quickTimeSequenceForHour(0)).toBeNull();
   });
 });
@@ -163,12 +164,12 @@ describe("buildQuickTimeSlots", () => {
     const sequences = slots.map((slot) => slot.sequence);
 
     expect(sequences).toHaveLength(23);
-    expect(sequences[0]).toBe("0100");
-    expect(sequences.at(-1)).toBe("2300");
-    expect(sequences).toContain("1000");
-    expect(sequences).toContain("1100");
-    expect(sequences).toContain("1200");
-    expect(sequences).not.toContain("0000");
+    expect(sequences[0]).toBe("1a");
+    expect(sequences.at(-1)).toBe("11p");
+    expect(sequences).toContain("10a");
+    expect(sequences).toContain("11a");
+    expect(sequences).toContain("12p");
+    expect(sequences).not.toContain("12a");
   });
 
   it("drops the hours an event already covers", () => {
@@ -183,10 +184,10 @@ describe("buildQuickTimeSlots", () => {
     });
 
     const sequences = slots.map((slot) => slot.sequence);
-    expect(sequences).not.toContain("0900");
-    expect(sequences).not.toContain("1000");
-    expect(sequences).toContain("0800");
-    expect(sequences).toContain("1100");
+    expect(sequences).not.toContain("9a");
+    expect(sequences).not.toContain("10a");
+    expect(sequences).toContain("8a");
+    expect(sequences).toContain("11a");
   });
 
   it("keeps an hour an event only touches at the boundary", () => {
@@ -196,9 +197,9 @@ describe("buildQuickTimeSlots", () => {
     });
 
     const sequences = slots.map((slot) => slot.sequence);
-    expect(sequences).toContain("0900");
-    expect(sequences).not.toContain("1000");
-    expect(sequences).toContain("1100");
+    expect(sequences).toContain("9a");
+    expect(sequences).not.toContain("10a");
+    expect(sequences).toContain("11a");
   });
 });
 
@@ -231,7 +232,7 @@ describe("quick time on a DST change day", () => {
 
   it("places each slot at its advertised wall-clock hour", () => {
     const slots = buildQuickTimeSlots({ busy: [], targetDay: fallBack() });
-    const slot = slots.find((candidate) => candidate.sequence === "1400");
+    const slot = slots.find((candidate) => candidate.sequence === "2p");
 
     expect(slot?.start).toBe("2026-11-01T14:00:00-07:00");
     expect(slot?.end).toBe("2026-11-01T15:00:00-07:00");

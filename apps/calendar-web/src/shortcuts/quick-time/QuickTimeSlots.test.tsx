@@ -25,7 +25,7 @@ const slots: QuickTimeSlot[] = [
   {
     start: DAY.hour(17).format(),
     end: DAY.hour(18).format(),
-    sequence: "1700",
+    sequence: "5p",
   },
 ];
 
@@ -47,15 +47,15 @@ describe("QuickTimeSlots", () => {
   it("stays hidden until event jump reveals the open slots", () => {
     renderSlots();
 
-    expect(screen.queryByText("1700")).toBeNull();
+    expect(screen.queryByText("5p")).toBeNull();
   });
 
   it("advertises each open slot's sequence once jump mode is on", () => {
     eventJumpActions.setActive(true);
     renderSlots();
 
-    const slot = screen.getByText("1700").closest("[data-quick-time-slot]");
-    expect(slot?.getAttribute("data-quick-time-slot")).toBe("1700");
+    const slot = screen.getByText("5p").closest("[data-quick-time-slot]");
+    expect(slot?.getAttribute("data-quick-time-slot")).toBe("5p");
   });
 
   it("renders nothing when every hour is taken", () => {
@@ -69,7 +69,7 @@ describe("QuickTimeSlots", () => {
     eventJumpActions.setActive(true);
     renderSlots();
 
-    const slot = screen.getByText("1700").closest("[data-quick-time-slot]");
+    const slot = screen.getByText("5p").closest("[data-quick-time-slot]");
     expect(slot?.getAttribute("aria-hidden")).toBe("true");
     expect(slot?.className).toContain("pointer-events-none");
   });
