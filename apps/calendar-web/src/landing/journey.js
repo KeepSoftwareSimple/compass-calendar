@@ -18,8 +18,20 @@
   const draftTime = document.getElementById("week-draft-time");
   const weekBackdrop = document.querySelector(".week-backdrop");
   const tryArea = document.querySelector(".try-area");
+  const footer = document.querySelector(".site-footer");
   const draftActions = document.getElementById("draft-actions");
   const draftHint = document.getElementById("draft-hint");
+  const progress = document.getElementById("demo-progress");
+  const counter = document.getElementById("demo-count");
+  const milestones = [...progress.querySelectorAll("li")];
+  const controls = [...draftActions.querySelectorAll("[data-draft-key]")];
+  const replay = document.getElementById("replay-demo");
+  const openCalendar = document.getElementById("open-calendar");
+  const landingColumn = document.getElementById("week-success-column");
+  const landingMark = document.getElementById("week-success-mark");
+  for (const label of document.querySelectorAll("[data-alt-label]")) {
+    label.textContent = /Mac/.test(navigator.platform) ? "⌥" : "Alt";
+  }
   const desktopPointer = window.matchMedia(
     "(hover: hover) and (pointer: fine)",
   );
@@ -38,7 +50,8 @@
     ArrowRight: { minutes: 0, days: 1 },
   };
   let draft = null;
-  let reachedNoon = false;
+  let stage = 0; // ready, drafted, nudged to noon, moved to a new day
+  let landedDay = null;
   let moveLine = null;
   let animation;
 
@@ -70,10 +83,49 @@
     const card = weekDraft.getBoundingClientRect();
     const target = Math.min(
       tryArea.getBoundingClientRect().bottom + 12,
-      window.innerHeight - card.height - 20,
+      Math.min(window.innerHeight, footer.getBoundingClientRect().top) -
+        card.height -
+        10,
     );
     if (card.top < target) {
       weekBackdrop.style.setProperty("--demo-pan", `${target - card.top}px`);
+    }
+  }
+
+  function refreshGuide() {
+    const count = `${stage}/3 complete`;
+    if (counter.textContent !== count) counter.textContent = count;
+    milestones.forEach((item, index) => {
+      const done = index < stage;
+      item.toggleAttribute("data-done", done);
+      item.firstElementChild.textContent = done ? "✓" : String(index + 1);
+      if (index === stage) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    });
+    hint.hidden = stage !== 0;
+    example.hidden = stage !== 0;
+    replay.hidden = stage !== 3;
+    let nextKey;
+    if (stage === 0) {
+      draftHint.textContent = "";
+    } else if (stage === 1) {
+      const distance = Math.abs(draft.time - noon) / step;
+      const later = draft.time < noon;
+      nextKey = later ? "ArrowDown" : "ArrowUp";
+      draftHint.textContent = `Get it to noon. ${distance} ${distance === 1 ? "nudge" : "nudges"} ${later ? "later" : "earlier"}.`;
+    } else if (stage === 2) {
+      const right = draft.day < (narrowGrid.matches ? 5 : 6);
+      nextKey = right ? "ArrowRight" : "ArrowLeft";
+      draftHint.textContent = `Move the draft to ${days[draft.day + (right ? 1 : -1)]}. Either direction counts.`;
+    } else {
+      draftHint.textContent = "Demo complete. Nothing was saved.";
+    }
+    for (const button of controls) {
+      const key = button.dataset.draftKey;
+      const isNext = key === nextKey;
+      button.hidden =
+        !isNext && !(key === "Escape" && (stage === 1 || stage === 2));
+      button.classList.toggle("is-next", isNext);
     }
   }
 
@@ -83,11 +135,12 @@
         ? weekDraft.getBoundingClientRect()
         : null;
     animation?.cancel();
-    const active = draft !== null;
-    weekDraft.hidden = !active;
-    draftActions.hidden = !active;
-    hint.hidden = active;
-    if (!active) {
+    weekDraft.hidden = !draft;
+    landingColumn.hidden = landedDay === null;
+    landingMark.hidden = landedDay === null;
+    weekDraft.toggleAttribute("data-landed", landedDay !== null);
+    refreshGuide();
+    if (!draft) {
       panDraftOnMobile();
       return;
     }
@@ -96,13 +149,9 @@
     weekDraft.style.setProperty("--minute", String(draft.time - visibleStart));
     draftTime.textContent = formatTime(draft.time);
 
-    const distance = Math.abs(draft.time - noon) / step;
-    draftHint.textContent = reachedNoon
-      ? "Try a different day. Same time, new column."
-      : desktopPointer.matches
-        ? `Make it noon: Shift+${draft.time < noon ? "↓" : "↑"} × ${distance}.`
-        : `Make it noon: tap ${draft.time < noon ? "Later" : "Earlier"} ${distance === 1 ? "once" : distance === 2 ? "twice" : `${distance} times`}.`;
-
+    if (landedDay !== null) {
+      landingColumn.style.setProperty("--day", String(landedDay + 1));
+    }
     panDraftOnMobile();
 
     if (before) {
@@ -121,7 +170,8 @@
 
   function resetDraft() {
     draft = null;
-    reachedNoon = false;
+    stage = 0;
+    landedDay = null;
     moveLine = null;
     refreshDraft(false);
   }
@@ -130,7 +180,8 @@
     if (!draft) return;
     if (key === "Escape") {
       resetDraft();
-      print("Draft discarded. Try 1130 again.");
+      transcript.replaceChildren();
+      print("Draft discarded.");
       return;
     }
     const movement = moves[key];
@@ -150,17 +201,29 @@
       return;
     }
 
+    const reachedNoon = stage === 1 && time === noon;
+    const movedDay = movement.days !== 0;
+    const finished = stage === 2 && movedDay;
+    if (reachedNoon) stage = 2;
+    if (finished) stage = 3;
     draft = { day, time };
-    const justReachedNoon = !reachedNoon && time === noon;
-    reachedNoon ||= justReachedNoon;
-    refreshDraft(true);
+    if (movedDay) {
+      landedDay = day;
+      landingColumn.hidden = true;
+      // Restart the sweep on every successful column move.
+      void landingColumn.offsetWidth;
+    }
+    const message = finished
+      ? `✓ Landed on ${days[day]}. Three shortcuts learned.`
+      : reachedNoon
+        ? "✓ Noon, right on time."
+        : movedDay
+          ? `✓ Moved to ${days[day]}, ${formatTime(time)}.`
+          : `${days[day]} ${formatTime(time)}. Not saved.`;
     moveLine?.remove();
-    moveLine = print(
-      justReachedNoon
-        ? `${days[day]} noon. No form required.`
-        : `${days[day]} ${formatTime(time)}. Not saved.`,
-      "ok",
-    );
+    const line = print(message, "ok");
+    moveLine = reachedNoon || finished ? null : line;
+    refreshDraft(true);
   }
 
   function run(raw) {
@@ -177,14 +240,16 @@
       transcript.replaceChildren();
       return;
     }
+    if (command === "1130") transcript.replaceChildren();
     print(`compass:~$ ${raw}`, "echo");
     switch (command) {
       case "1130":
         draft = { day: 4, time: 11 * 60 + 30 };
-        reachedNoon = false;
+        stage = 1;
+        landedDay = null;
         moveLine = null;
         refreshDraft(false);
-        print("11:30 AM draft. Not saved.", "ok");
+        print("✓ Draft placed at 11:30 AM.", "ok");
         if (!tracked) {
           tracked = true;
           window.dispatchEvent(new Event("compass:homepage-demo-completed"));
@@ -207,8 +272,11 @@
   }
 
   form.hidden = false;
-  example.hidden = false;
-  document.getElementById("static-shortcut").hidden = true;
+  progress.hidden = false;
+  draftActions.hidden = false;
+  document.getElementById("open-keycap").hidden = false;
+  openCalendar.setAttribute("aria-keyshortcuts", "Alt+O");
+  refreshDraft(false);
   if (desktopPointer.matches && document.activeElement === document.body) {
     input.focus({ preventScroll: true });
   }
@@ -224,6 +292,39 @@
       input.focus({ preventScroll: true });
     }
   });
+  function restartDemo() {
+    resetDraft();
+    transcript.replaceChildren();
+    input.value = "";
+    if (desktopPointer.matches) input.focus({ preventScroll: true });
+    else example.focus({ preventScroll: true });
+  }
+
+  replay.addEventListener("click", restartDemo);
+  const shell = form.closest(".shell");
+  document.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.defaultPrevented || event.repeat) return;
+    const target = event.target;
+    if (
+      target !== document.body &&
+      !shell.contains(target) &&
+      target !== openCalendar
+    )
+      return;
+    if (!event.altKey || event.shiftKey || event.ctrlKey || event.metaKey)
+      return;
+    if (event.code === "Digit1" && stage === 0) {
+      event.preventDefault();
+      example.click();
+    } else if (event.code === "KeyO") {
+      event.preventDefault();
+      openCalendar.click();
+    } else if (event.code === "KeyR" && stage === 3) {
+      event.preventDefault();
+      restartDemo();
+    }
+  });
+
   draftActions.addEventListener("click", (event) => {
     const key = event.target.closest("button[data-draft-key]")?.dataset
       .draftKey;
@@ -233,15 +334,21 @@
       input.focus({ preventScroll: true });
     } else if (key === "Escape") {
       example.focus({ preventScroll: true });
+    } else if (stage === 3) {
+      replay.focus({ preventScroll: true });
+    } else {
+      draftActions.querySelector(".is-next")?.focus({ preventScroll: true });
     }
   });
   narrowGrid.addEventListener("change", () => {
     if (!draft) return;
     if (narrowGrid.matches) draft.day = Math.min(5, Math.max(3, draft.day));
+    if (landedDay !== draft.day) landedDay = null;
     refreshDraft(false);
   });
   window.addEventListener("resize", panDraftOnMobile);
-  input.addEventListener("keydown", (event) => {
+  shell.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.defaultPrevented) return;
     if (
       draft &&
       (event.key === "Escape" ||
@@ -255,7 +362,11 @@
       act(event.key);
       return;
     }
-    if (!["ArrowUp", "ArrowDown"].includes(event.key) || history.length === 0)
+    if (
+      event.target !== input ||
+      !["ArrowUp", "ArrowDown"].includes(event.key) ||
+      history.length === 0
+    )
       return;
     event.preventDefault();
     if (cursor === history.length) unfinished = input.value;

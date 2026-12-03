@@ -77,8 +77,9 @@
             <span class="week-event event-rose" style="--day: 6; --minute: 90; --duration: 30">1:1</span>
             <span class="week-event event-blue" style="--day: 6; --minute: 360; --duration: 60">Review</span>
           </div>
+          <span class="week-success-column" id="week-success-column" hidden></span>
           <span class="week-event week-draft" id="week-draft" style="--day: 5; --minute: 210; --duration: 60" hidden>
-            <span>Untitled event</span><span class="week-draft-time" id="week-draft-time"></span>
+            <span>Untitled event</span><span class="week-success-mark" id="week-success-mark" hidden>✓</span><span class="week-draft-time" id="week-draft-time"></span>
           </span>
         </div>
       </div>
@@ -97,8 +98,16 @@
         </header>
 
         <section class="shell" aria-label="Interactive terminal demo">
+          <div class="demo-progress" id="demo-progress" hidden>
+            <ol class="demo-steps" aria-label="Demo steps">
+              <li aria-current="step"><span class="step-mark" aria-hidden="true">1</span> Draft</li>
+              <li><span class="step-mark" aria-hidden="true">2</span> Nudge</li>
+              <li><span class="step-mark" aria-hidden="true">3</span> Move</li>
+            </ol>
+            <span id="demo-count" role="status">0/3 complete</span>
+          </div>
           <p class="instructions" id="shell-hint">
-            Try <span id="static-shortcut">1130</span><button type="button" class="quick" id="try-shortcut" aria-label="Run 1130" hidden>1130</button> to draft an 11:30 AM event.
+            Type <code>1130</code> and press Enter to draft an 11:30 AM event.
           </p>
           <div class="transcript" id="transcript" role="log" aria-label="Terminal output"></div>
           <form class="prompt" id="prompt" hidden>
@@ -106,26 +115,28 @@
               <span class="sr-only">Terminal command</span><span aria-hidden="true">compass:~$</span>
             </label>
             <div class="command-entry">
-              <input placeholder=" " id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-describedby="shell-hint" maxlength="40" />
+              <input placeholder=" " id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-describedby="shell-hint draft-hint" maxlength="40" />
               <span class="block-cursor" aria-hidden="true"></span>
             </div>
             <button type="submit" class="sr-only" tabindex="-1">Run command</button>
           </form>
           <div class="draft-actions" id="draft-actions" hidden>
             <p id="draft-hint"></p>
-            <div class="draft-keys" id="draft-keys" role="group" aria-label="Demo draft controls">
-              <button type="button" class="quick" data-draft-key="ArrowUp" aria-label="Move draft 15 minutes earlier"><span class="desktop-key">Shift+↑</span><span class="touch-key">Earlier</span></button>
-              <button type="button" class="quick" data-draft-key="ArrowDown" aria-label="Move draft 15 minutes later"><span class="desktop-key">Shift+↓</span><span class="touch-key">Later</span></button>
-              <button type="button" class="quick" data-draft-key="ArrowLeft" aria-label="Move draft to the previous day"><span class="desktop-key">Shift+←</span><span class="touch-key">Prev day</span></button>
-              <button type="button" class="quick" data-draft-key="ArrowRight" aria-label="Move draft to the next day"><span class="desktop-key">Shift+→</span><span class="touch-key">Next day</span></button>
-              <button type="button" class="quick" data-draft-key="Escape" aria-label="Discard draft"><span class="desktop-key">Esc</span><span class="touch-key">Discard</span></button>
+            <div class="draft-keys" role="group" aria-label="Demo controls">
+              <button type="button" class="demo-control" id="try-shortcut" aria-label="Run 1130" aria-keyshortcuts="Alt+1"><span>Draft at 11:30</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-alt-label>Alt</span> 1</kbd></button>
+              <button type="button" class="demo-control" data-draft-key="ArrowUp" aria-label="Move draft 15 minutes earlier" aria-keyshortcuts="Shift+ArrowUp" hidden><span>Earlier</span><kbd class="demo-keycap desktop-key" aria-hidden="true">Shift ↑</kbd></button>
+              <button type="button" class="demo-control" data-draft-key="ArrowDown" aria-label="Move draft 15 minutes later" aria-keyshortcuts="Shift+ArrowDown" hidden><span>Later</span><kbd class="demo-keycap desktop-key" aria-hidden="true">Shift ↓</kbd></button>
+              <button type="button" class="demo-control" data-draft-key="ArrowLeft" aria-label="Move draft to the previous day" aria-keyshortcuts="Shift+ArrowLeft" hidden><span>Previous day</span><kbd class="demo-keycap desktop-key" aria-hidden="true">Shift ←</kbd></button>
+              <button type="button" class="demo-control" data-draft-key="ArrowRight" aria-label="Move draft to the next day" aria-keyshortcuts="Shift+ArrowRight" hidden><span>Next day</span><kbd class="demo-keycap desktop-key" aria-hidden="true">Shift →</kbd></button>
+              <button type="button" class="demo-control" data-draft-key="Escape" aria-label="Discard draft" aria-keyshortcuts="Escape" hidden><span>Discard</span><kbd class="demo-keycap desktop-key" aria-hidden="true">Esc</kbd></button>
+              <button type="button" class="demo-control" id="replay-demo" aria-keyshortcuts="Alt+R" hidden><span>Replay</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-alt-label>Alt</span> R</kbd></button>
             </div>
           </div>
           <noscript>This demo needs JavaScript. You can still open Compass below.</noscript>
         </section>
 
         <div class="try-area">
-          <a class="open-calendar" data-calendar-link id="open-calendar" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span></a>
+          <a class="open-calendar" data-calendar-link id="open-calendar" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span><kbd class="demo-keycap desktop-key" aria-hidden="true" id="open-keycap" hidden><span data-alt-label>Alt</span> O</kbd></a>
           <span class="dim">No signup required.</span>
         </div>
       </main>

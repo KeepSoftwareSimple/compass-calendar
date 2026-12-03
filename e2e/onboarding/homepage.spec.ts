@@ -31,6 +31,11 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   await expect(page.getByRole("link", { name: "Open calendar" })).toBeVisible();
 
   await expect(prompt).toBeFocused();
+  await expect(page.getByText("0/3 complete")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Run 1130" })).toHaveAttribute(
+    "aria-keyshortcuts",
+    "Alt+1",
+  );
   await expect(page.locator(".block-cursor")).toBeVisible();
   expect(
     await page.evaluate(
@@ -49,8 +54,15 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   await page.keyboard.type("1130");
   await prompt.press("Enter");
   await expect(output).toContainText("compass:~$ 1130");
-  await expect(output).toContainText("11:30 AM draft. Not saved.");
+  await expect(output).toContainText("Draft placed at 11:30 AM.");
   await expect(page.locator("#week-draft")).toBeVisible();
+  await expect(page.getByText("1/3 complete")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Move draft 15 minutes later" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Move draft to the next day" }),
+  ).toBeHidden();
   const slot = page.locator("#week-draft");
   const before = await slot.boundingBox();
   await prompt.press("Shift+ArrowDown");
@@ -58,10 +70,27 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   const after = await slot.boundingBox();
   expect(after?.y).toBeGreaterThan(before!.y);
   await prompt.press("Shift+ArrowDown");
-  await expect(output).toContainText("Thu noon. No form required.");
+  await expect(output).toContainText("Noon, right on time.");
+  await expect(page.getByText("2/3 complete")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Move draft 15 minutes later" }),
+  ).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Move draft to the next day" }),
+  ).toBeVisible();
   await prompt.press("Shift+ArrowRight");
-  await expect(output).toContainText("Fri 12:00 PM. Not saved.");
+  await expect(output).toContainText("Landed on Fri. Three shortcuts learned.");
   expect((await slot.boundingBox())?.x).toBeGreaterThan(before!.x);
+  await expect(page.getByText("3/3 complete")).toBeVisible();
+  await expect(page.locator("#week-success-column")).toBeVisible();
+  await expect(page.locator("#week-success-mark")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Replay" })).toBeVisible();
+  await prompt.press("Alt+r");
+  await expect(page.getByText("0/3 complete")).toBeVisible();
+  await expect(page.locator("#week-success-column")).toBeHidden();
+  await prompt.press("Alt+1");
+  await expect(page.getByText("1/3 complete")).toBeVisible();
+  await expect(output).not.toContainText("Three shortcuts learned");
   await prompt.press("Escape");
   await expect(output).toContainText("Draft discarded.");
   await expect(slot).toBeHidden();
@@ -81,8 +110,10 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   await prompt.press("Enter");
   await expect(output).toContainText("open Compass Calendar");
 
-  await prompt.fill("open");
-  await prompt.press("Enter");
+  await expect(
+    page.getByRole("link", { name: "Open calendar" }),
+  ).toHaveAttribute("aria-keyshortcuts", "Alt+O");
+  await prompt.press("Alt+o");
   await expect(page).toHaveURL(/\/week\?.*utm_campaign=launch-test/);
   await expect(
     page.getByRole("complementary", { name: "Create your first event" }),
@@ -104,16 +135,21 @@ test("the demo can be run at 320px by touch without opening the keyboard", async
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
     await page.getByRole("button", { name: "Run 1130" }).tap();
-    await expect(page.getByRole("log")).toContainText("11:30 AM draft.");
+    await expect(page.getByRole("log")).toContainText(
+      "Draft placed at 11:30 AM.",
+    );
     const later = page.getByRole("button", {
       name: "Move draft 15 minutes later",
     });
     await later.tap();
     await later.tap();
-    await expect(page.getByRole("log")).toContainText(
-      "Thu noon. No form required.",
-    );
-    await page.getByRole("button", { name: "Discard draft" }).tap();
+    await expect(page.getByRole("log")).toContainText("Noon, right on time.");
+    await page
+      .getByRole("button", { name: "Move draft to the next day" })
+      .tap();
+    await expect(page.getByText("3/3 complete")).toBeVisible();
+    await expect(page.locator("#week-success-mark")).toBeVisible();
+    await page.getByRole("button", { name: "Replay" }).tap();
     await expect(page.locator("#week-draft")).toBeHidden();
 
     await expect(
