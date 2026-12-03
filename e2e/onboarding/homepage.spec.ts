@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("the terminal accepts real input, recalls history, and opens the guest calendar", async ({
+test("the terminal accepts real input, recalls history, and opens Block Party for a new guest", async ({
   page,
 }) => {
   await page.goto("/start?utm_campaign=launch-test");
@@ -132,9 +132,34 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   ).toHaveAttribute("aria-keyshortcuts", "Alt+O");
   await prompt.press("Alt+o");
   await expect(page).toHaveURL(/\/week\?.*utm_campaign=launch-test/);
+  const practice = page.getByRole("region", { name: "Shortcut practice" });
+  await expect(practice).toBeVisible();
+  await practice.getByRole("button", { name: "Start practicing" }).click();
+  await expect(practice).toContainText("Task 1/12");
+  await page.keyboard.press("c");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Enter");
+  await expect(practice).toContainText("Task 2/12");
+});
+
+test("returning guests bypass first-visit practice from the homepage", async ({
+  page,
+}) => {
+  // Covers existing guests whose welcome was dismissed before this handoff
+  // was added, even if they have not played Block Party.
+  await page.addInitScript(() => {
+    localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
+  });
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Open calendar" }).click();
+  await expect(page).toHaveURL(/\/week\?from=homepage/);
   await expect(
-    page.getByRole("complementary", { name: "Create your first event" }),
+    page.getByRole("region", { name: "Timed events grid" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Shortcut practice" }),
+  ).not.toBeVisible();
 });
 
 test("the demo can be run at 320px by touch without opening the keyboard", async ({
