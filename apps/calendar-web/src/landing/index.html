@@ -36,7 +36,7 @@
     <meta property="og:image" content="https://www.compasscalendar.com/start/homepage-preview.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The Compass command prompt opens an 11:30 AM event draft in the week grid." />
+    <meta property="og:image:alt" content="The Compass command prompt moves an event draft to noon in the week grid." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#f3eee2" />
     <title>Compass Calendar: the keyboard calendar</title>
@@ -57,17 +57,29 @@
         <div class="week-hours">
           <span>8 AM</span><span>9 AM</span><span>10 AM</span><span>11 AM</span>
           <span>12 PM</span><span>1 PM</span><span>2 PM</span><span>3 PM</span>
+          <span>4 PM</span><span>5 PM</span><span>6 PM</span><span>7 PM</span><span>8 PM</span>
         </div>
         <div class="week-grid">
-          <span class="week-event event-sand" style="--day: 2; --row: 3 / span 2">Planning</span>
-          <span class="week-event event-rose" style="--day: 3; --row: 8 / span 3">Catch-up</span>
-          <span class="week-event event-blue" style="--day: 4; --row: 4 / span 3">Team meeting</span>
-          <span class="week-event event-sand" style="--day: 5; --row: 3 / span 2">Standup</span>
-          <span class="week-event event-blue" style="--day: 5; --row: 5 / span 2">Design review</span>
-          <span class="week-event week-draft" id="week-draft" style="--day: 5; --row: 8 / span 2" hidden>Untitled event</span>
-          <span class="week-event event-sand" style="--day: 5; --row: 11 / span 2">Lunch</span>
-          <span class="week-event event-rose" style="--day: 6; --row: 6 / span 3">1:1</span>
-          <span class="week-event event-blue" style="--day: 6; --row: 12 / span 3">Review</span>
+          <div class="week-columns">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="week-hour-lines">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="week-events">
+            <span class="week-event event-sand" style="--day: 2; --minute: 90; --duration: 30">Planning</span>
+            <span class="week-event event-rose" style="--day: 3; --minute: 135; --duration: 45">Catch-up</span>
+            <span class="week-event event-blue" style="--day: 4; --minute: 285; --duration: 45">Lunch with Sam</span>
+            <span class="week-event event-sand" style="--day: 5; --minute: 60; --duration: 30">Morning standup</span>
+            <span class="week-event event-blue" style="--day: 5; --minute: 120; --duration: 45">Design review</span>
+            <span class="week-event event-sand" style="--day: 5; --minute: 300; --duration: 45">Lunch</span>
+            <span class="week-event event-rose" style="--day: 6; --minute: 90; --duration: 30">1:1</span>
+            <span class="week-event event-blue" style="--day: 6; --minute: 360; --duration: 60">Review</span>
+          </div>
+          <span class="week-event week-draft" id="week-draft" style="--day: 5; --minute: 210; --duration: 60" hidden>
+            <span>Untitled event</span><span class="week-draft-time" id="week-draft-time"></span>
+          </span>
         </div>
       </div>
     </div>
@@ -99,6 +111,16 @@
             </div>
             <button type="submit" class="sr-only" tabindex="-1">Run command</button>
           </form>
+          <div class="draft-actions" id="draft-actions" hidden>
+            <p id="draft-hint"></p>
+            <div class="draft-keys" id="draft-keys" role="group" aria-label="Demo draft controls">
+              <button type="button" class="quick" data-draft-key="ArrowUp" aria-label="Move draft 15 minutes earlier"><span class="desktop-key">Shift+↑</span><span class="touch-key">Earlier</span></button>
+              <button type="button" class="quick" data-draft-key="ArrowDown" aria-label="Move draft 15 minutes later"><span class="desktop-key">Shift+↓</span><span class="touch-key">Later</span></button>
+              <button type="button" class="quick" data-draft-key="ArrowLeft" aria-label="Move draft to the previous day"><span class="desktop-key">Shift+←</span><span class="touch-key">Prev day</span></button>
+              <button type="button" class="quick" data-draft-key="ArrowRight" aria-label="Move draft to the next day"><span class="desktop-key">Shift+→</span><span class="touch-key">Next day</span></button>
+              <button type="button" class="quick" data-draft-key="Escape" aria-label="Discard draft"><span class="desktop-key">Esc</span><span class="touch-key">Discard</span></button>
+            </div>
+          </div>
           <noscript>This demo needs JavaScript. You can still open Compass below.</noscript>
         </section>
 

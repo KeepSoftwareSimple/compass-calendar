@@ -51,6 +51,20 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   await expect(output).toContainText("compass:~$ 1130");
   await expect(output).toContainText("11:30 AM draft. Not saved.");
   await expect(page.locator("#week-draft")).toBeVisible();
+  const slot = page.locator("#week-draft");
+  const before = await slot.boundingBox();
+  await prompt.press("Shift+ArrowDown");
+  await expect(output).toContainText("Thu 11:45 AM. Not saved.");
+  const after = await slot.boundingBox();
+  expect(after?.y).toBeGreaterThan(before!.y);
+  await prompt.press("Shift+ArrowDown");
+  await expect(output).toContainText("Thu noon. No form required.");
+  await prompt.press("Shift+ArrowRight");
+  await expect(output).toContainText("Fri 12:00 PM. Not saved.");
+  expect((await slot.boundingBox())?.x).toBeGreaterThan(before!.x);
+  await prompt.press("Escape");
+  await expect(output).toContainText("Draft discarded.");
+  await expect(slot).toBeHidden();
 
   await prompt.press("ArrowUp");
   await expect(prompt).toHaveValue("1130");
@@ -91,6 +105,17 @@ test("the demo can be run at 320px by touch without opening the keyboard", async
     ).toBe(320);
     await page.getByRole("button", { name: "Run 1130" }).tap();
     await expect(page.getByRole("log")).toContainText("11:30 AM draft.");
+    const later = page.getByRole("button", {
+      name: "Move draft 15 minutes later",
+    });
+    await later.tap();
+    await later.tap();
+    await expect(page.getByRole("log")).toContainText(
+      "Thu noon. No form required.",
+    );
+    await page.getByRole("button", { name: "Discard draft" }).tap();
+    await expect(page.locator("#week-draft")).toBeHidden();
+
     await expect(
       page.getByRole("textbox", { name: "Terminal command" }),
     ).not.toBeFocused();
