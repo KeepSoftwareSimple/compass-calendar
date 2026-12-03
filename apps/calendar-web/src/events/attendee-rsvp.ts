@@ -108,9 +108,26 @@ export const guestResponseForEvent = (
 ): GridGuestResponseState | null => {
   if (accountEmail === undefined) return null;
 
-  if (!hostOrganizesEvent(event, accountEmail)) return null;
-
   const accountLower = accountEmail.toLowerCase();
+
+  // Invitee: the card shows your own answer, so a declined invite reads as
+  // declined on the grid, not as a normal event.
+  if (!hostOrganizesEvent(event, accountEmail)) {
+    const self = (event.attendees ?? []).find(
+      (attendee) => attendee.email.toLowerCase() === accountLower,
+    );
+    switch (self?.responseStatus) {
+      case "needsAction":
+        return "awaiting";
+      case "tentative":
+        return "tentative";
+      case "declined":
+        return "declined";
+      default:
+        return null;
+    }
+  }
+
   const guests = (event.attendees ?? []).filter(
     (attendee) => attendee.email.toLowerCase() !== accountLower,
   );

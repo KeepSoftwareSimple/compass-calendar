@@ -838,6 +838,9 @@ export function useGridEventEditShortcuts({
   const moveDraftOrFocusAdjacent = (keyboardEvent: KeyboardEvent) => {
     if (
       isEditableKeyboardTarget(keyboardEvent) ||
+      // Radio groups (RSVP, color) move their selection with arrows natively.
+      (keyboardEvent.target instanceof HTMLInputElement &&
+        keyboardEvent.target.type === "radio") ||
       movePastePlacement(keyboardEvent)
     )
       return;
