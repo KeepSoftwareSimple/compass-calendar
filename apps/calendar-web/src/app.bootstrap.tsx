@@ -17,6 +17,10 @@ import { captureBootShell } from "@web/common/utils/boot/boot-shell.util";
 import { mountCompassE2EHelpers } from "@web/common/utils/toast/mount-compass-e2e-helpers";
 import { App } from "@web/components/App/App";
 import {
+  hasSeenShortcutShowcase,
+  markShowcaseInProgress,
+} from "@web/components/ShortcutShowcase/showcase.storage";
+import {
   hasSeenWelcome,
   markWelcomeSeen,
 } from "@web/components/WelcomeModal/welcome.modal.util";
@@ -37,7 +41,12 @@ export async function bootstrapApp(): Promise<void> {
     window.location.pathname === "/week" &&
     search.get("from") === "homepage"
   ) {
-    if (!hasSeenWelcome()) markWelcomeSeen("homepage");
+    if (!hasSeenWelcome()) {
+      // The homepage replaces the welcome modal, not its first-time practice.
+      // Let RootShell open the queued game using its auth and mobile gates.
+      if (!hasSeenShortcutShowcase()) markShowcaseInProgress();
+      markWelcomeSeen("homepage");
+    }
     track("homepage_calendar_opened");
   }
 
