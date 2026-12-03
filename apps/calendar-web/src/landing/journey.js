@@ -1,4 +1,4 @@
-// Landing-page interactions are progressive enhancements to the static hero.
+// The browser demo only accepts its own commands. No command executes on a server.
 (() => {
   const params = new URLSearchParams(window.location.search);
   for (const link of document.querySelectorAll("[data-calendar-link]")) {
@@ -9,88 +9,100 @@
     link.href = url.href;
   }
 
-  const command = document.getElementById("make-time");
-  const label = document.getElementById("command-label");
-  const key = document.getElementById("command-key");
-  const arrow = document.getElementById("command-arrow");
-  const task = document.getElementById("draft-task");
-  const block = document.getElementById("draft-block");
-  const taskStatus = document.getElementById("task-label");
-  const output = document.getElementById("demo-output");
-  const replay = document.getElementById("replay");
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let scheduled = false;
+  const form = document.getElementById("prompt");
+  const input = document.getElementById("command");
+  const transcript = document.getElementById("transcript");
+  const draft = document.getElementById("draft-row");
+  const example = document.getElementById("try-shortcut");
+  const history = [];
+  let cursor = 0;
+  let unfinished = "";
+  let tracked = false;
 
-  command.hidden = false;
-  command.addEventListener("click", async () => {
-    if (scheduled) return;
-    scheduled = true;
-    command.setAttribute("aria-disabled", "true");
-    const from = task.getBoundingClientRect();
-    const flyer = task.cloneNode(true);
-    flyer.removeAttribute("id");
-    block.hidden = false;
-    task.hidden = true;
-    taskStatus.textContent = "All tasks scheduled";
-
-    if (!reduceMotion.matches && typeof flyer.animate === "function") {
-      const to = block.getBoundingClientRect();
-      block.classList.add("arriving");
-      flyer.classList.add("flying-task");
-      flyer.setAttribute("aria-hidden", "true");
-      Object.assign(flyer.style, {
-        left: `${from.left}px`,
-        top: `${from.top}px`,
-      });
-      document.body.append(flyer);
-      try {
-        await flyer.animate(
-          [
-            { transform: "translate(0, 0)", opacity: 1 },
-            {
-              transform: `translate(${to.left - from.left}px, ${to.top - from.top}px)`,
-              opacity: 0.1,
-            },
-          ],
-          { duration: 360, easing: "cubic-bezier(.2,.75,.25,1)" },
-        ).finished;
-      } catch {
-        // An interrupted animation must still reveal the scheduled task.
-      } finally {
-        flyer.remove();
-        block.classList.remove("arriving");
-      }
+  function print(value, className = "") {
+    const line = document.createElement("p");
+    line.className = className;
+    line.textContent = value;
+    transcript.append(line);
+    while (transcript.childElementCount > 18) {
+      transcript.firstElementChild.remove();
     }
+    transcript.scrollTop = transcript.scrollHeight;
+  }
 
-    arrow.textContent = "✓";
-    label.textContent = "Time reserved";
-    key.hidden = true;
-    output.textContent = "Thursday, 10–11 AM. Time to write.";
-    replay.hidden = false;
-    window.dispatchEvent(new Event("compass:homepage-demo-completed"));
+  function run(raw) {
+    const command = raw.trim().toLowerCase();
+    if (!command) return;
+    if (history.at(-1) !== raw) history.push(raw);
+    if (history.length > 20) history.shift();
+    cursor = history.length;
+    unfinished = "";
+    input.value = "";
+
+    if (command === "clear") {
+      draft.hidden = true;
+      transcript.replaceChildren();
+      return;
+    }
+    print(`~ $ ${raw}`, "echo");
+    switch (command) {
+      case "1130":
+        draft.hidden = false;
+        print("11:30 AM: event draft opened. Nothing saved.", "ok");
+        if (!tracked) {
+          tracked = true;
+          window.dispatchEvent(new Event("compass:homepage-demo-completed"));
+        }
+        break;
+      case "help":
+        print(
+          "1130   open the 11:30 AM demo draft\nclear  reset the demo\nopen   open Compass Calendar",
+        );
+        break;
+      case "open":
+        document.getElementById("open-calendar").click();
+        break;
+      default:
+        print(
+          `compass: unknown command: ${raw}\nType help for available commands.`,
+        );
+    }
+  }
+
+  form.hidden = false;
+  example.hidden = false;
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    run(input.value);
+    input.focus({ preventScroll: true });
   });
-
-  replay.addEventListener("click", () => {
-    scheduled = false;
-    block.hidden = true;
-    task.hidden = false;
-    taskStatus.textContent = "Unscheduled";
-    output.textContent = "";
-    command.removeAttribute("aria-disabled");
-    arrow.textContent = "›";
-    label.textContent = "Make time to write";
-    key.hidden = false;
-    command.focus();
-    replay.hidden = true;
+  example.addEventListener("click", () => {
+    run("1130");
+    // Do not summon the phone's keyboard when someone chose the tap path.
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      input.focus({ preventScroll: true });
+    }
+  });
+  input.addEventListener("keydown", (event) => {
+    if (!["ArrowUp", "ArrowDown"].includes(event.key) || history.length === 0)
+      return;
+    event.preventDefault();
+    if (cursor === history.length) unfinished = input.value;
+    cursor = Math.max(
+      0,
+      Math.min(history.length, cursor + (event.key === "ArrowUp" ? -1 : 1)),
+    );
+    input.value = history[cursor] ?? unfinished;
+    input.setSelectionRange(input.value.length, input.value.length);
   });
 
   const reminder = document.getElementById("desktop-reminder");
-  const form = document.getElementById("email-form");
+  const emailForm = document.getElementById("email-form");
   const email = document.getElementById("email");
   const send = document.getElementById("send");
   const emailStatus = document.getElementById("email-status");
   reminder.hidden = false;
-  form.addEventListener("submit", async (event) => {
+  emailForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (send.disabled) return;
     send.disabled = true;
@@ -103,12 +115,12 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             email: email.value.trim(),
-            updates: new FormData(form).has("updates"),
+            updates: new FormData(emailForm).has("updates"),
           }),
         },
       );
       if (!response.ok || !(await response.json()).ok) throw new Error();
-      form.reset();
+      emailForm.reset();
       emailStatus.textContent = "Check your inbox for the Compass link.";
     } catch {
       emailStatus.textContent = "Couldn’t send the link. Please try again.";

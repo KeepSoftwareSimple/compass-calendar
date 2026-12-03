@@ -11,82 +11,81 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("the terminal schedules one task with the keyboard and keeps guest entry available", async ({
+test("the terminal accepts real input, recalls history, and opens the guest calendar", async ({
   page,
 }) => {
   await page.goto("/start?utm_campaign=launch-test");
   await expect(page).toHaveURL(/\/\?utm_campaign=launch-test$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Make room for the work you care about.",
+    "Compass Calendar",
   );
   await expect(
     page.getByRole("link", { name: "Source on GitHub" }),
   ).toHaveAttribute("target", "_blank");
+  const prompt = page.getByRole("textbox", { name: "Terminal command" });
+  const output = page.getByRole("log", { name: "Terminal output" });
+  const agenda = page.getByRole("list", { name: "Thursday agenda" });
+  const draft = agenda.getByText("Untitled event", { exact: false });
+  await expect(draft).toBeHidden();
+  await expect(page.getByRole("link", { name: "Open calendar" })).toBeVisible();
 
-  const command = page.getByRole("button", { name: "Make time to write" });
-  const calendar = page.getByRole("region", { name: "Your week" });
-  const draft = calendar.getByText("Write the first draft", { exact: true });
-  const tryCompass = page.getByRole("link", { name: "Try Compass" });
-  await expect(tryCompass).toBeVisible();
-  await expect(draft.filter({ visible: true })).toHaveCount(1);
-  await expect(
-    calendar.getByText("Unscheduled", { exact: true }),
-  ).toBeVisible();
-
-  await command.press("Enter");
-  await expect(calendar.getByRole("status")).toHaveText(
-    "Thursday, 10–11 AM. Time to write.",
+  await prompt.pressSequentially("1130");
+  await prompt.press("Enter");
+  await expect(output).toContainText("~ $ 1130");
+  await expect(output).toContainText(
+    "11:30 AM: event draft opened. Nothing saved.",
   );
-  await expect(calendar.getByText("All tasks scheduled")).toBeVisible();
-  await expect(draft.filter({ visible: true })).toHaveCount(1);
-  await expect(calendar.getByText("Standup", { exact: true })).toBeVisible();
-  await expect(
-    calendar.getByText("Client call", { exact: true }),
-  ).toBeVisible();
-  await expect(calendar.getByText("Lunch", { exact: true })).toBeVisible();
-  await expect(tryCompass).toBeVisible();
+  await expect(agenda.getByText("11:30", { exact: true })).toBeVisible();
+  await expect(draft).toBeVisible();
+  await expect(agenda.getByText("Design review")).toBeVisible();
 
-  await page.getByRole("button", { name: "Replay" }).click();
-  await expect(command).toBeFocused();
-  await expect(
-    calendar.getByText("Unscheduled", { exact: true }),
-  ).toBeVisible();
+  await prompt.press("ArrowUp");
+  await expect(prompt).toHaveValue("1130");
+  await prompt.press("ArrowDown");
+  await expect(prompt).toHaveValue("");
+  await prompt.fill("clear");
+  await prompt.press("Enter");
+  await expect(output).toBeEmpty();
+  await expect(draft).toBeHidden();
+  await prompt.fill("coffee");
+  await prompt.press("Enter");
+  await expect(output).toContainText("compass: unknown command: coffee");
+  await prompt.fill("help");
+  await prompt.press("Enter");
+  await expect(output).toContainText("open Compass Calendar");
 
-  await tryCompass.click();
+  await prompt.fill("open");
+  await prompt.press("Enter");
   await expect(page).toHaveURL(/\/week\?.*utm_campaign=launch-test/);
   await expect(
     page.getByRole("complementary", { name: "Create your first event" }),
   ).toBeVisible();
-  await page.keyboard.press("c");
-  await expect(page.getByText("It's on the calendar.")).toBeVisible();
 });
 
-test("the mobile layout fits at 320px and the demo works by touch", async ({
+test("the demo can be run at 320px by touch without opening the keyboard", async ({
   browser,
 }) => {
   const context = await browser.newContext({
     viewport: { width: 320, height: 640 },
     hasTouch: true,
     isMobile: true,
-    reducedMotion: "no-preference",
   });
   try {
     const page = await context.newPage();
     await page.goto("http://localhost:9150/");
-    await expect(
-      page.getByRole("link", { name: "Try Compass" }),
-    ).toBeInViewport();
-    await expect(page.getByText("Enter", { exact: true })).toBeHidden();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
-    await page.getByRole("button", { name: "Make time to write" }).tap();
+    await page.getByRole("button", { name: "Run 1130" }).tap();
+    await expect(page.getByRole("log")).toContainText(
+      "11:30 AM: event draft opened.",
+    );
     await expect(
-      page.getByRole("region", { name: "Your week" }).getByRole("status"),
-    ).toHaveText("Thursday, 10–11 AM. Time to write.");
+      page.getByRole("textbox", { name: "Terminal command" }),
+    ).not.toBeFocused();
     await expect(
-      page.getByRole("link", { name: "Try Compass" }),
-    ).toBeInViewport();
+      page.getByRole("link", { name: "Open calendar" }),
+    ).toBeVisible();
   } finally {
     await context.close();
   }
@@ -124,13 +123,12 @@ test("the promise, signup and guest entry work without page scripts", async ({
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Make time to write" }),
+    page.getByRole("textbox", { name: "Terminal command" }),
   ).toBeHidden();
   await expect(
     page.getByRole("link", { name: "Create an account" }),
   ).toHaveAttribute("href", /auth=signup/);
-  await expect(page.getByRole("link", { name: "Try Compass" })).toHaveAttribute(
-    "href",
-    /\/week\?/,
-  );
+  await expect(
+    page.getByRole("link", { name: "Open calendar" }),
+  ).toHaveAttribute("href", /\/week\?/);
 });

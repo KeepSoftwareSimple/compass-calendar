@@ -28,82 +28,72 @@
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Make room for the work you care about. Compass puts your tasks and meetings in one weekly calendar." />
+    <meta name="description" content="A keyboard calendar that makes scheduling almost fun. Try Compass without an account." />
     <link rel="canonical" href="https://www.compasscalendar.com/" />
     <link rel="icon" href="/favicon.ico" />
-    <meta property="og:title" content="Compass Calendar | Make room for the work you care about" />
-    <meta property="og:description" content="Your tasks and meetings in one weekly calendar. Try Compass without an account." />
+    <meta property="og:title" content="Compass Calendar: the keyboard calendar" />
+    <meta property="og:description" content="Type a time. Start an event. Try Compass without an account." />
     <meta property="og:image" content="https://www.compasscalendar.com/start/homepage-preview.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A Compass calendar with an hour reserved on Thursday to write the first draft." />
+    <meta property="og:image:alt" content="The Compass terminal shows 1130 opening an event draft at 11:30 AM in a sample calendar." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#f3eee2" />
+    <meta name="theme-color" content="#151916" />
     <title>Compass Calendar: the keyboard calendar</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&amp;display=swap" />
     <link rel="stylesheet" href="/start/crt.css" />
   </head>
   <body>
     <div class="site">
-      <header class="site-header">
-        <span class="brand"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
-          <circle cx="14" cy="14" r="12" stroke="currentColor" stroke-width="1.5" />
-          <path d="M19.5 8.5 16 16l-7.5 3.5L12 12l7.5-3.5Z" fill="currentColor" />
-        </svg>Compass Calendar</span>
+      <header class="masthead">
+        <span>compass<span class="dim"> / calendar</span></span>
         <a data-calendar-link href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=homepage">Log in</a>
       </header>
-      <main class="hero">
-        <div>
-          <p class="eyebrow">The keyboard calendar</p>
-          <h1>Make room for the work you care about.</h1>
-          <p class="pitch">Compass is a weekly calendar that puts your tasks and meetings in one place. Plan with your keyboard or drag tasks onto your week.</p>
-          <div class="cta-row">
-            <a class="cta" data-calendar-link href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Try Compass</a>
-            <span class="quiet">No signup needed to look around.</span>
-          </div>
-        </div>
-        <section class="demo" aria-labelledby="demo-title" aria-describedby="demo-description">
-          <header class="demo-header">
-            <strong id="demo-title">Your week</strong>
-            <span>Sample calendar</span>
+      <main class="terminal">
+        <header class="intro">
+          <h1>Compass Calendar</h1>
+          <p>A keyboard calendar that makes scheduling almost fun.</p>
+        </header>
+
+        <section class="session" aria-label="Interactive terminal demo">
+          <header class="session-header">
+            <span><span class="indicator" aria-hidden="true"></span> compass@demo</span>
+            <span>sample calendar</span>
           </header>
-          <p class="sr-only" id="demo-description">This sample calendar includes standup, a call, lunch, and one unscheduled task: Write the first draft.</p>
-          <div class="calendar-grid" aria-hidden="true">
-            <span></span><span class="day">Tue</span><span class="day">Wed</span><span class="day">Thu</span>
-            <span class="hour">9 AM</span>
-            <span class="slot"><span class="event">Standup</span></span><span class="slot"></span><span class="slot"></span>
-            <span class="hour">10 AM</span>
-            <span class="slot"></span><span class="slot"><span class="event event-call">Client call</span></span>
-            <span class="slot"><span class="event draft-block" id="draft-block" hidden>Write the first draft</span></span>
-            <span class="hour">11 AM</span>
-            <span class="slot"></span><span class="slot"></span><span class="slot"></span>
-            <span class="hour">12 PM</span>
-            <span class="slot"></span><span class="slot"></span><span class="slot"><span class="event event-lunch">Lunch</span></span>
-          </div>
-          <div class="task-row" aria-hidden="true">
-            <span class="quiet" id="task-label">Unscheduled</span>
-            <span class="task-chip" id="draft-task">Write the first draft</span>
-          </div>
-          <div class="terminal">
-            <p class="terminal-top">COMPASS TERMINAL</p>
-            <div class="terminal-action">
-              <button type="button" class="command" id="make-time" hidden>
-                <span aria-hidden="true" id="command-arrow">›</span>
-                <span id="command-label">Make time to write</span>
-                <kbd aria-hidden="true" id="command-key">Enter</kbd>
-              </button>
-              <button type="button" class="replay" id="replay" hidden>Replay</button>
+          <div class="terminal-body">
+            <section class="agenda" aria-labelledby="agenda-title">
+              <h2 id="agenda-title"><span>THURSDAY</span><span class="dim">LOCAL TIME</span></h2>
+              <ol aria-label="Thursday agenda">
+                <li><span class="time">09:00</span><span class="event">Standup</span></li>
+                <li><span class="time">10:00</span><span class="event">Design review</span></li>
+                <li class="draft-row" id="draft-row" hidden>
+                  <span class="time" id="draft-time">11:30</span>
+                  <span class="event">Untitled event <span class="draft-tag">draft</span></span>
+                </li>
+                <li><span class="time">13:00</span><span class="event">Lunch</span></li>
+              </ol>
+            </section>
+            <div class="shell">
+              <p class="instructions" id="shell-hint">Type <code>1130</code> and press Enter to draft an 11:30 AM event.</p>
+              <div class="transcript" id="transcript" role="log" aria-label="Terminal output"></div>
+              <form class="prompt" id="prompt" hidden>
+                <label for="command"><span class="sr-only">Terminal command</span><span aria-hidden="true">~ $</span></label>
+                <input id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="send" aria-describedby="shell-hint" maxlength="40" />
+                <button type="submit" aria-label="Run command">↵</button>
+              </form>
+              <button type="button" class="quick" id="try-shortcut" hidden>Run <code>1130</code></button>
+              <noscript>This demo needs JavaScript. You can still open Compass below.</noscript>
             </div>
-            <p class="terminal-output" id="demo-output" role="status"></p>
-            <noscript>Open Compass to try planning your week.</noscript>
           </div>
         </section>
+
+        <div class="try-area">
+          <a class="open-calendar" data-calendar-link id="open-calendar" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span></a>
+          <span class="dim">No signup required.</span>
+        </div>
       </main>
       <footer class="site-footer">
-        <nav class="footer-links" aria-label="More about Compass">
-          <a data-calendar-link data-signup href="/week?auth=signup&amp;utm_source=landing&amp;utm_campaign=homepage">Create an account</a>
+        <nav aria-label="More about Compass">
+          <a data-signup data-calendar-link href="/week?auth=signup&amp;utm_source=landing&amp;utm_campaign=homepage">Create an account</a>
           <a href="/pricing">Pricing</a>
           <a href="https://docs.compasscalendar.com/docs">Docs</a>
           <a href="https://github.com/KeepSoftwareSimple/compass-calendar" target="_blank" rel="noopener">Source on GitHub</a>
@@ -114,7 +104,7 @@
             <label for="email">Your email</label>
             <input id="email" name="email_address" type="email" autocomplete="email" placeholder="you@example.com" required />
             <label><input type="checkbox" name="updates" /> Also send me occasional Compass updates</label>
-            <button type="submit" class="primary" id="send">Send me the link</button>
+            <button type="submit" id="send">Send me the link</button>
             <p id="email-status" role="status"></p>
           </form>
         </details>
