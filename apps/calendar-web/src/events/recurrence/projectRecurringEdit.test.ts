@@ -602,6 +602,48 @@ describe("projectRecurringEdit", () => {
     });
   });
 
+  test("editing a series' first occurrence keeps the base a series, not a second card", () => {
+    // A second this-and-following edit on a just-split series: the remainder
+    // base starts on the edited day, so a base that took the occurrence's
+    // recurrence pointer rendered as a duplicate of the edited card.
+    const base = createMockEvent({
+      ...seriesBase(),
+      schedule: {
+        kind: "allDay",
+        start: DateOnlySchema.parse("2026-07-02"),
+        end: DateOnlySchema.parse("2026-07-03"),
+      },
+      recurrence: { kind: "series", rules: ["RRULE:FREQ=YEARLY"] },
+    });
+    const first = composedOccurrence(SERIES_ID, "2026-07-02T00:00:00.000Z", {
+      schedule: base.schedule,
+    });
+    const edited = {
+      ...first,
+      content: { kind: "details" as const, title: "Updated", description: "" },
+    };
+
+    for (const scope of ["all", "thisAndFollowing"] as const) {
+      const projection = projectRecurringEdit({
+        scope,
+        edited,
+        original: first,
+        seriesEvents: [first],
+        seriesMaster: base,
+      });
+      const data = applyProjection(
+        {
+          ids: [base.id, first.id],
+          entities: { [base.id]: base, [first.id]: first },
+        },
+        projection,
+      );
+
+      expect(data.entities[SERIES_ID]?.recurrence).toEqual(base.recurrence);
+      expect(deriveCalendarEventViewModel(data).allDayEvents).toHaveLength(1);
+    }
+  });
+
   test("thisAndFollowing split removes stale occurrence ids before re-upserting", () => {
     const master = seriesBase();
     const events = [occurrence(1), occurrence(2), occurrence(3)];
