@@ -64,7 +64,7 @@ export const selectConnectCalendarPromptSnoozed = (
 export type ConnectCalendarPromptEligibility = {
   authenticated: boolean;
   metadataStatus: "idle" | "loading" | "loaded";
-  connectionCount: number;
+  connectionCount: number | undefined;
   isSnoozed: boolean;
   availableProviderCount: number;
   storageAvailable: boolean;
