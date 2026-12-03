@@ -11,6 +11,103 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-03
+
+No finding. Swept the six merges that landed after the 2026-12-02 ledger:
+#5418, #5419, #5420, #5421, #5422 and #5428. #5416 was that sweep's own output
+and is excluded, and everything through #5415 is closed by the 2026-12-02 and
+earlier entries and was not re-opened. Gate step 1 was clean on all three
+detectors: `bun knip` reports no unused files or exports (the same three
+standing config hints), `bun lint` passes every rule, and `bun type-check`
+passes. Deepened to 357 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note.
+
+- **`connections: undefined` as "unknown" against `[]` as "confirmed none"**
+  (#5422). Examined hardest, because it is the shape the sweep ships most
+  often: `user.profile.contracts.ts` now documents the distinction, the
+  `ConnectCalendarPrompt` honors it, and the other fifteen readers flatten it
+  with `state.current?.connections ?? NO_CONNECTIONS` in
+  `selectSyncConnections`. That is not a drifted copy. Before #5422 the
+  backend sent `connections: []` during a Sync outage, so every one of those
+  fifteen sites sees exactly the value it saw before and behaves exactly as it
+  did; #5422 changed the wire and the one surface that cared, deliberately
+  leaving the rest. Teaching the other readers the difference would change
+  behavior on the connection banner, the sidebar status bar, the calendar
+  list, the settings panel, transient sync polling and the default target
+  calendar, which is six product decisions about what to show during an
+  outage, not debt. Named rather than closed: if a second surface ever needs
+  "unknown", `selectSyncConnections` is where the distinction has to be
+  reintroduced, and that is the place for a future sweep to look.
+- **The `email-layout` lint rule's scope** (#5420). The new rule scans
+  `packages/backend/src/**` only, so a hand-rolled `<html>` document in
+  another package would slip past the guard that PR added. Checked repo-wide:
+  the only `<html[\s>]` sites outside tests are the rule's own pattern string,
+  two web theme files manipulating `document.documentElement`, and the three
+  backend files the rule already allowlists (`email-layout.ts`,
+  `email-page.ts`, `reflection-content.ts`). Compass sends mail only from the
+  backend, so the narrow scope has no gap to close.
+- **`onCommit = onDismiss` on `TimezonePickerDialog`** (#5428).
+  `TimezoneDialogHost` is the only caller and it passes `onCommit`, so the
+  default is never taken today. Removing an optional prop's one-token fallback
+  is smaller than the diff that removes it.
+- **"Finishing the task should not reopen the palette", in two places.**
+  `FeedbackDialogHost.tsx:49` clears the flag after a successful submit and
+  `TimezoneDialogHost.tsx:24` clears it after a zone is chosen, each in its
+  own two lines. A shared helper for a two-line repeat is a loss. Checked the
+  other two palette-opened overlays for a site missing the clear: `AboutModal`
+  and `SettingsModal` have no commit path, only a dismiss, so the rule is
+  applied everywhere it applies.
+- **`SyncResourceRepository.listByConnection` after #5421.** The foreground
+  refresh dropped it from `ForegroundRefreshDeps` in favor of the new
+  `findCalendarListFreshness` projection, which `knip` cannot see as dead
+  because it is a class method. It is not dead: eight production call sites
+  remain, including `connection-state-refresh`, `failed-job-requeue`,
+  `sync-job-dispatch`, `connection-retention` and the non-foreground path in
+  `connection-refresh.service.ts` itself.
+- **`isFocused` in `GridTimedEvent` after #5419.** The PR removed the
+  `isFocused` prop from `TimedEventCard`, which would normally leave the
+  feeding `useState` dead. It does not: lines 95 and 98 still read it for deck
+  elevation and the deck box shadow.
+- **#5418's new meridiem branch.** The churn guard binds here:
+  `useShiftHoldEventHints.ts` carries the 2026-11-27 sweep's own refactor
+  (#5372, "drop the unreachable meridiem branch in the quick-time hint")
+  inside the 30-day window, so the file is off limits absent a mechanical or
+  correctness finding. The diff is purely additive, one guarded branch plus a
+  test, and offers neither. `recentColumnTimeDigits()` is called twice in the
+  new branch; that is taste, and not a reason to touch this file again.
+- **#5419 and #5420 as diffs.** Both are themselves subtractions: #5419
+  deleted `MIN_EVENT_HEIGHT_FOR_LOCATION_LABEL`, a prop and two render
+  branches, and #5420 deleted two hand-rolled HTML email layouts and added a
+  lint rule to stop a third. There is nothing left behind in either.
+
+### A pattern in the sweep's own behavior
+
+The 2026-11-23 entry told a human that the one-PR cap was being read as a
+one-PR quota, and asked them to weigh an expected ship rate and a weekly
+cadence. **Nothing changed, and the run since then is stronger evidence than
+the entry that reported it.** 2026-11-24 found nothing, and then every sweep
+from 2026-11-25 through 2026-12-02 shipped exactly one PR, eight consecutive
+days at precisely the cap, never zero and never two. Over the 26 sweeps in
+this ledger: 22 shipped exactly one, 4 shipped none, none shipped more.
+
+Today is the first zero in nine days, and it is worth being plain about why it
+happened. The window held six merges, which is a normal window for a daily
+sweep, and two of the six were themselves cleanups. The nearest thing to a
+finding was the `connections` unknown-vs-empty split, which has the exact
+shape the sweep has shipped eight times running: a documented owning
+definition, and other sites that do not consult it. A sweep meeting a quota
+ships that one. It is still not debt, for the reason recorded above, and the
+distance between those two readings is the whole risk the cap creates.
+
+So the recommendation from 2026-11-23 stands and is now better supported: the
+cadence is the lever, not the cap. The window between daily sweeps is one to
+six merges on a small, already-reviewed repo, which is below the size where a
+structural divergence can accumulate, and a sweep that finds its window empty
+is under quiet pressure to promote the best near-miss in it. A weekly sweep
+over a week of merges would put real candidates and the bar in the same run.
+That remains a person's call; a sweep should not settle it by editing its own
+skill.
+
 ## 2026-12-02
 
 One finding, shipped as the demo-seed flag pin. Swept the three merges that
