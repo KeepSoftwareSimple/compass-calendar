@@ -13,6 +13,7 @@
   const input = document.getElementById("command");
   const transcript = document.getElementById("transcript");
   const draft = document.getElementById("draft-row");
+  const weekDraft = document.getElementById("week-draft");
   const example = document.getElementById("try-shortcut");
   const history = [];
   let cursor = 0;
@@ -41,6 +42,7 @@
 
     if (command === "clear") {
       draft.hidden = true;
+      weekDraft.hidden = true;
       transcript.replaceChildren();
       return;
     }
@@ -48,6 +50,7 @@
     switch (command) {
       case "1130":
         draft.hidden = false;
+        weekDraft.hidden = false;
         print("11:30 AM: event draft opened. Nothing saved.", "ok");
         if (!tracked) {
           tracked = true;
@@ -69,8 +72,14 @@
     }
   }
 
+  const hasDesktopPointer = window.matchMedia(
+    "(hover: hover) and (pointer: fine)",
+  );
   form.hidden = false;
   example.hidden = false;
+  if (hasDesktopPointer.matches && document.activeElement === document.body) {
+    input.focus({ preventScroll: true });
+  }
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     run(input.value);
@@ -79,7 +88,7 @@
   example.addEventListener("click", () => {
     run("1130");
     // Do not summon the phone's keyboard when someone chose the tap path.
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    if (hasDesktopPointer.matches) {
       input.focus({ preventScroll: true });
     }
   });

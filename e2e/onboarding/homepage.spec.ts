@@ -27,9 +27,20 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   const agenda = page.getByRole("list", { name: "Thursday agenda" });
   const draft = agenda.getByText("Untitled event", { exact: false });
   await expect(draft).toBeHidden();
+  await expect(page.locator("#week-draft")).toBeHidden();
   await expect(page.getByRole("link", { name: "Open calendar" })).toBeVisible();
 
-  await prompt.pressSequentially("1130");
+  await expect(prompt).toBeFocused();
+  expect(
+    await page.evaluate(
+      async () => (await document.fonts.load("23px VT323")).length,
+    ),
+  ).toBe(1);
+  await expect(page.locator("html")).toHaveCSS(
+    "background-color",
+    "rgb(243, 238, 226)",
+  );
+  await page.keyboard.type("1130");
   await prompt.press("Enter");
   await expect(output).toContainText("~ $ 1130");
   await expect(output).toContainText(
@@ -37,6 +48,7 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   );
   await expect(agenda.getByText("11:30", { exact: true })).toBeVisible();
   await expect(draft).toBeVisible();
+  await expect(page.locator("#week-draft")).toBeVisible();
   await expect(agenda.getByText("Design review")).toBeVisible();
 
   await prompt.press("ArrowUp");
@@ -47,6 +59,7 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   await prompt.press("Enter");
   await expect(output).toBeEmpty();
   await expect(draft).toBeHidden();
+  await expect(page.locator("#week-draft")).toBeHidden();
   await prompt.fill("coffee");
   await prompt.press("Enter");
   await expect(output).toContainText("compass: unknown command: coffee");
