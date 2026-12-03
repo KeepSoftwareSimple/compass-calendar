@@ -21,14 +21,15 @@ export const canQuickTimeBufferGrow = (digits: string) =>
 /**
  * Resolve a typed digit sequence to a start time on `targetDay`.
  *
- * Digits are 24-hour clock time, the notation the slot chips advertise:
+ * Digits are 24-hour clock time:
  * "1100" is 11:00, "2300" is 23:00, "12" and "1200" are noon, "0000" is
  * midnight. Nothing is inherited from the current time, so the same keys
  * land on the same hour whatever the clock says and whichever day is
  * focused. (parseUserTime only infers AM/PM when handed a current value,
  * which the event form's time field does and this shortcut does not.)
  *
- * A trailing `a` or `p` makes the time 12-hour: "2a" is 2:00, "215p" is 14:15.
+ * A trailing `a` or `p` makes the time 12-hour, the notation the slot chips
+ * advertise: "2a" is 2:00, "215p" is 14:15.
  */
 export function resolveQuickTimeStart(
   digits: string,
@@ -57,7 +58,8 @@ export function resolveQuickTimeStart(
 export function quickTimeSequenceForHour(hour: number): string | null {
   if (hour === 0) return null;
 
-  return `${String(hour).padStart(2, "0")}00`;
+  const meridiem = hour < 12 ? "a" : "p";
+  return `${hour % 12 || 12}${meridiem}`;
 }
 
 const dayIsInView = (day: Dayjs, startOfView: Dayjs, endOfView: Dayjs) =>
