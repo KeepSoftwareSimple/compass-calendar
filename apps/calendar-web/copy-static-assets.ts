@@ -66,12 +66,7 @@ export async function copyStaticAssets(
     path.join(outdir, LANDING_ASSET_DIR, "config.js"),
     `window.COMPASS_API_BASEURL = ${JSON.stringify(apiBaseUrl)};\n`,
   );
-  for (const asset of [
-    "crt.css",
-    "journey.js",
-    "gamebook.js",
-    "gamebook.story.js",
-  ]) {
+  for (const asset of ["crt.css", "journey.js", "homepage-preview.png"]) {
     await Bun.write(
       path.join(outdir, LANDING_ASSET_DIR, asset),
       Bun.file(path.join(landingDir, asset)),

@@ -1,103 +1,119 @@
-// Compass copy, links and visitor detection for the landing game at /start.
-// Edit the pitch and the links here.
-// No em-dashes in this file: it is user-facing copy.
+// Landing-page interactions are progressive enhancements to the static hero.
 (() => {
   const params = new URLSearchParams(window.location.search);
-
-  // The app itself is desktop-only for now. Preview override: ?mobile=1.
-  const isMobile =
-    params.has("mobile") ||
-    (window.matchMedia("(pointer: coarse)").matches && window.innerWidth < 768);
-
-  // "Mod" is Cmd on a Mac and Ctrl everywhere else. The app resolves this with
-  // detectPlatform() from @tanstack/hotkeys, which reads navigator.platform and
-  // the user agent (see components/Shortcuts/ShortcutLabel.tsx). This page is
-  // static and cannot import it, so the rule is mirrored here and must stay in
-  // step with it: a visitor told "Ctrl+K" in the tour must not meet a Cmd
-  // keycap in the app. navigator.platform alone is not enough, since browsers
-  // have begun to freeze or blank it. Preview override: ?mod=cmd or ?mod=ctrl.
-  const CMD_SYMBOL = "\u2318";
-  function modifierKeyLabel() {
-    const override = params.get("mod");
-    if (override === "cmd") return CMD_SYMBOL;
-    if (override === "ctrl") return "Ctrl";
-    const platform = navigator.platform?.toLowerCase() ?? "";
-    const userAgent = navigator.userAgent?.toLowerCase() ?? "";
-    const isMac = platform.includes("mac") || userAgent.includes("mac");
-    return isMac ? CMD_SYMBOL : "Ctrl";
-  }
-
-  function calendarUrl(search) {
-    const url = new URL("/week", window.location.origin);
-    url.search = new URLSearchParams({
-      utm_source: "landing",
-      utm_campaign: "homepage",
-      ...search,
-    });
+  for (const link of document.querySelectorAll("[data-calendar-link]")) {
+    const url = new URL(link.href);
     for (const [key, value] of params) {
       if (key.startsWith("utm_")) url.searchParams.set(key, value);
     }
-    return url.href;
+    link.href = url.href;
   }
 
-  window.COMPASS = {
-    visitor: { mobile: isMobile, mod: modifierKeyLabel() },
-    appUrl: calendarUrl({ from: "homepage" }),
-    signInUrl: calendarUrl({ auth: "login" }),
-    signupUrl: calendarUrl({ auth: "signup" }),
-    links: {
-      docs: "https://docs.compasscalendar.com/docs",
-      github: document.getElementById("source-link").href,
-      changelog: "https://changelog.compasscalendar.com",
-      blog: "https://www.compasscalendar.com/blog",
-    },
-    reminderUrl: `${window.COMPASS_API_BASEURL ?? "/api"}/landing/desktop-reminder`,
-    // A new tab, so the visitor still has Compass open when they come back.
-    open(name) {
-      const url = this.links[name];
-      // "noopener" as a feature makes window.open return null, so cut the
-      // opener by hand and keep the return value to detect a popup blocker.
-      const tab = window.open(url, "_blank");
-      if (tab) tab.opener = null;
-      else window.location.assign(url);
-    },
-    async emailMeTheLink(email, updates) {
+  const command = document.getElementById("make-time");
+  const label = document.getElementById("command-label");
+  const key = document.getElementById("command-key");
+  const arrow = document.getElementById("command-arrow");
+  const task = document.getElementById("draft-task");
+  const block = document.getElementById("draft-block");
+  const taskStatus = document.getElementById("task-label");
+  const output = document.getElementById("demo-output");
+  const replay = document.getElementById("replay");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let scheduled = false;
+
+  command.hidden = false;
+  command.addEventListener("click", async () => {
+    if (scheduled) return;
+    scheduled = true;
+    command.setAttribute("aria-disabled", "true");
+    const from = task.getBoundingClientRect();
+    const flyer = task.cloneNode(true);
+    flyer.removeAttribute("id");
+    block.hidden = false;
+    task.hidden = true;
+    taskStatus.textContent = "All tasks scheduled";
+
+    if (!reduceMotion.matches && typeof flyer.animate === "function") {
+      const to = block.getBoundingClientRect();
+      block.classList.add("arriving");
+      flyer.classList.add("flying-task");
+      flyer.setAttribute("aria-hidden", "true");
+      Object.assign(flyer.style, {
+        left: `${from.left}px`,
+        top: `${from.top}px`,
+      });
+      document.body.append(flyer);
       try {
-        const response = await fetch(this.reminderUrl, {
+        await flyer.animate(
+          [
+            { transform: "translate(0, 0)", opacity: 1 },
+            {
+              transform: `translate(${to.left - from.left}px, ${to.top - from.top}px)`,
+              opacity: 0.1,
+            },
+          ],
+          { duration: 360, easing: "cubic-bezier(.2,.75,.25,1)" },
+        ).finished;
+      } catch {
+        // An interrupted animation must still reveal the scheduled task.
+      } finally {
+        flyer.remove();
+        block.classList.remove("arriving");
+      }
+    }
+
+    arrow.textContent = "✓";
+    label.textContent = "Time reserved";
+    key.hidden = true;
+    output.textContent = "Thursday, 10–11 AM. Time to write.";
+    replay.hidden = false;
+    window.dispatchEvent(new Event("compass:homepage-demo-completed"));
+  });
+
+  replay.addEventListener("click", () => {
+    scheduled = false;
+    block.hidden = true;
+    task.hidden = false;
+    taskStatus.textContent = "Unscheduled";
+    output.textContent = "";
+    command.removeAttribute("aria-disabled");
+    arrow.textContent = "›";
+    label.textContent = "Make time to write";
+    key.hidden = false;
+    command.focus();
+    replay.hidden = true;
+  });
+
+  const reminder = document.getElementById("desktop-reminder");
+  const form = document.getElementById("email-form");
+  const email = document.getElementById("email");
+  const send = document.getElementById("send");
+  const emailStatus = document.getElementById("email-status");
+  reminder.hidden = false;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (send.disabled) return;
+    send.disabled = true;
+    emailStatus.textContent = "Sending…";
+    try {
+      const response = await fetch(
+        `${window.COMPASS_API_BASEURL ?? "/api"}/landing/desktop-reminder`,
+        {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, updates }),
-        });
-        return response.ok ? await response.json() : null;
-      } catch {
-        return null;
-      }
-    },
-    // Mobile handoff: copy the app link so it can be opened on a computer.
-    async copyAppLink() {
-      const link = new URL(this.appUrl, window.location.origin).href;
-      try {
-        await navigator.clipboard.writeText(link);
-        return true;
-      } catch {
-        window.prompt("Copy this link and open it on a computer:", link);
-        return false;
-      }
-    },
-  };
-
-  // Header links work without the game, so nobody is ever trapped in it.
-  const { appUrl, signInUrl, signupUrl } = window.COMPASS;
-  for (const link of document.querySelectorAll("[data-app]")) {
-    link.href = appUrl;
-  }
-  document.querySelector("[data-signup]").href = signupUrl;
-  document.getElementById("cal-title").textContent =
-    new Date().toLocaleDateString("en-US", {
-      month: "long",
-      year: "numeric",
-    });
-  for (const link of document.querySelectorAll("[data-signin]")) {
-    link.href = signInUrl;
-  }
+          body: JSON.stringify({
+            email: email.value.trim(),
+            updates: new FormData(form).has("updates"),
+          }),
+        },
+      );
+      if (!response.ok || !(await response.json()).ok) throw new Error();
+      form.reset();
+      emailStatus.textContent = "Check your inbox for the Compass link.";
+    } catch {
+      emailStatus.textContent = "Couldn’t send the link. Please try again.";
+    } finally {
+      send.disabled = false;
+    }
+  });
 })();
