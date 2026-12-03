@@ -55,6 +55,7 @@ export const UserMetadataSchema = z.object({
       hintFirstUsed: z.array(z.string()).optional(),
     })
     .optional(),
+  // An empty list confirms there are no connections. Omission means unknown.
   connections: z.array(SyncConnectionSummarySchema).optional(),
 });
 export type UserMetadata = z.infer<typeof UserMetadataSchema>;

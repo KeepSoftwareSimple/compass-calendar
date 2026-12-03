@@ -76,7 +76,7 @@ describe("resolveGoogleConnectionFromSync", () => {
     }
   });
 
-  it("returns no connections when Sync is unavailable", async () => {
+  it("leaves the connection list unknown when Sync is unavailable", async () => {
     const client = clientReturning({
       ok: false,
       error: { kind: "unavailable", correlationId: "corr-1" },
@@ -84,7 +84,6 @@ describe("resolveGoogleConnectionFromSync", () => {
 
     expect(await resolveGoogleConnectionFromSync(client, principal)).toEqual({
       connectionState: "ATTENTION",
-      connections: [],
     });
   });
 
@@ -119,7 +118,7 @@ describe("resolveGoogleConnectionFromSync", () => {
     const result = await resolveGoogleConnectionFromSync(client, principal);
 
     expect(
-      result.connections.map((summary) => [
+      result.connections?.map((summary) => [
         summary.accountEmail,
         summary.connectionState,
       ]),
@@ -171,7 +170,7 @@ describe("resolveGoogleConnectionFromSync", () => {
 
     const result = await resolveGoogleConnectionFromSync(client, principal);
     expect(result.connectionState).toBe("HEALTHY");
-    expect(result.connections.map((s) => s.accountEmail)).toEqual([
+    expect(result.connections?.map((s) => s.accountEmail)).toEqual([
       "new@example.com",
     ]);
   });

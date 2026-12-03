@@ -74,4 +74,22 @@ describe("UserMetadataService.fetchUserMetadata", () => {
       connections: [],
     });
   });
+
+  it("returns preferences without a connection list when Sync times out", async () => {
+    const preferences = { sync: { importGCal: "RESTART" } };
+    spyOn(supertokensRegistry, "getUserMetadataStore").mockReturnValue({
+      getUserMetadata: async () => ({ status: "OK", metadata: preferences }),
+      updateUserMetadata: async () => ({ status: "OK", metadata: {} }),
+      reset: () => {},
+    });
+    spyOn(syncServiceFactory, "getSyncServiceClient").mockReturnValue({
+      listConnections: async () => ({
+        ok: false,
+        error: { kind: "timeout", correlationId: "corr-timeout" },
+      }),
+    } as never);
+
+    const metadata = await userMetadataService.fetchUserMetadata("user-1");
+    expect(JSON.parse(JSON.stringify(metadata))).toEqual(preferences);
+  });
 });

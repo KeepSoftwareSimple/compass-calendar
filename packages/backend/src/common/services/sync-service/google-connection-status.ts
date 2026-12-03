@@ -17,11 +17,11 @@ const logger = Logger("app:google-connection-status");
 export interface GoogleConnectionFromSync {
   connectionState: GoogleConnectionState;
   // Every connected account, in the order sync returned them (connection
-  // order), so the browser can render one section per account. Empty on
-  // none / outage. The browser derives the precedence-winning one from this
+  // order), so the browser can render one section per account. Omitted if
+  // Sync could not confirm the list. The browser derives the primary state
   // plus connectionState (selectPrimaryGoogleSyncConnection) rather than
   // receiving a second, redundant copy of it over the wire.
-  connections: SyncConnectionSummary[];
+  connections?: SyncConnectionSummary[];
 }
 
 /**
@@ -56,5 +56,5 @@ export async function resolveGoogleConnectionFromSync(
     `Sync connection status unavailable (${result.error.kind}); reporting ATTENTION ` +
       `[correlationId=${result.error.correlationId}]`,
   );
-  return { connectionState: "ATTENTION", connections: [] };
+  return { connectionState: "ATTENTION" };
 }

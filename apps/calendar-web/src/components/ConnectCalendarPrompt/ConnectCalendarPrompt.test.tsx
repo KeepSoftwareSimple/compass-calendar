@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ProviderKind } from "@core/types/sync/identity.contracts";
 import { createMockConnection } from "@web/__tests__/utils/factories/calendar.factory";
@@ -166,6 +166,21 @@ describe("ConnectCalendarPromptGate", () => {
     expect(
       screen.queryByRole("dialog", { name: CONNECT_CALENDAR_PROMPT_TITLE }),
     ).toBeNull();
+  });
+
+  it("waits for a confirmed connection list after a Sync outage", () => {
+    userMetadataActions.set(oneConnectionMetadata);
+    renderGate();
+
+    act(() => userMetadataActions.set({}));
+    expect(
+      screen.queryByRole("dialog", { name: CONNECT_CALENDAR_PROMPT_TITLE }),
+    ).toBeNull();
+
+    act(() => userMetadataActions.set(emptyMetadata));
+    expect(
+      screen.getByRole("dialog", { name: CONNECT_CALENDAR_PROMPT_TITLE }),
+    ).toBeInTheDocument();
   });
 
   it("does not render for an anonymous user", () => {
