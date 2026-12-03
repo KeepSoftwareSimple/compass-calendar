@@ -552,6 +552,17 @@ describe("GoogleEventWriter", () => {
     expect(api.calls.patch[0]!.ifMatch).toBeNull();
   });
 
+  it("sets status confirmed only on a revive patch", async () => {
+    const api = new FakeEventsApi();
+    const { writer } = writerWith(api);
+
+    await writer.patchEvent(basePatch);
+    await writer.patchEvent({ ...basePatch, revive: true });
+
+    expect(api.calls.patch[0]!.requestBody).not.toHaveProperty("status");
+    expect(api.calls.patch[1]!.requestBody.status).toBe("confirmed");
+  });
+
   it("maps a precondition failure to versionConflict", async () => {
     const api = new FakeEventsApi({ patch: gError(412) });
     const { writer } = writerWith(api);

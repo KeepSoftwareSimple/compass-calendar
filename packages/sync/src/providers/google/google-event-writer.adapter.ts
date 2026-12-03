@@ -303,7 +303,9 @@ export class GoogleEventWriter implements ProviderEventWriter {
         const patched = await api.patch({
           calendarId: input.calendarId,
           eventId: input.providerEventId,
-          requestBody: mainBody,
+          requestBody: input.revive
+            ? { ...mainBody, status: "confirmed" }
+            : mainBody,
           sendUpdates: input.colorOnly
             ? "none"
             : toSendUpdates(input.invitation),

@@ -4,7 +4,10 @@ import {
   type ProviderEventVersion,
   type SyncEventContent,
 } from "@core/types/sync/event.contracts";
-import { type ProviderEventId } from "@core/types/sync/identity.contracts";
+import {
+  type ConnectionId,
+  type ProviderEventId,
+} from "@core/types/sync/identity.contracts";
 import { providerColorOnlyPatchFlags } from "@sync/domain/color-only-update";
 import {
   resolveUpdateContent,
@@ -27,6 +30,7 @@ import { runProviderWrite } from "@sync/domain/provider-write-ladder";
 import { reprojectOccurrences } from "@sync/domain/reproject";
 import { reprojectMaster } from "@sync/domain/series-exception";
 import { resolveSeriesMasterForOccurrence } from "@sync/domain/series-split-successor";
+import { type InvitationIntent } from "@sync/providers/provider-event-writer.port";
 import { type CommandRecord } from "@sync/storage/contracts/command.contracts";
 import { type EventRecord } from "@sync/storage/contracts/event.contracts";
 import { type ProviderCalendarRecord } from "@sync/storage/contracts/provider-calendar.contracts";
@@ -45,12 +49,10 @@ import { type ProviderCalendarRecord } from "@sync/storage/contracts/provider-ca
 // (series-exception.ts), so a provider-linked and a cloud-only series
 // converge to the same on-disk shape.
 //
-// Known deferred gap: un-cancelling a provider instance (a scope-"this" edit
-// of an instance the provider already reports as cancelled) is not
-// implemented — it fails with permanentProviderError rather than silently
-// no-op'ing. Restoring a cancelled Google instance to "confirmed" is a
-// distinct provider operation this slice does not need for the common
-// edit/delete-a-live-instance path.
+// A scope-"this" edit of an instance the provider reports as cancelled is how
+// the web app undoes deleting one occurrence: the instance is revived (see
+// reviveProviderOccurrence) rather than failing, so a deleted instance can
+// always be restored.
 
 // Apply a Compass-initiated scope-"this" edit to one occurrence of a
 // provider-linked series: resolve the instance's own provider identity, then
@@ -112,21 +114,45 @@ export async function executeProviderOccurrenceUpdate(
   if (!token.ok) return token.command;
   const { accessToken } = token;
 
-  // A read that comes back without a live instance — never materialized at
-  // that instant, or already cancelled at the provider (see the deferred-gap
-  // note above) — fails the command: there is nothing to override.
+  const read = await runProviderWrite(() =>
+    deps.writer.fetchInstanceAt({
+      accessToken,
+      calendarId: calendar.providerCalendarId,
+      seriesProviderEventId,
+      originalStartAt: recurrenceId,
+      scheduleKind: master.schedule.kind,
+    }),
+  );
+  if (!read.ok) return stopCommand(deps, command, read.stop, connectionId);
+  if (read.value?.kind === "cancellation") {
+    // A tombstone carries no content or schedule: fall back to the series'
+    // own values for that instant.
+    return reviveProviderOccurrence(deps, command, master, now, {
+      accessToken,
+      calendarId: calendar.providerCalendarId,
+      providerEventId: read.value.providerEventId,
+      recurrenceId,
+      connectionId,
+      invitation: input.invitation,
+      content: resolveUpdateContent(
+        master.content,
+        input.content,
+        master.content,
+      ),
+      schedule: resolveUpdateSchedule(
+        input.schedule,
+        occurrenceScheduleAt(master.schedule, recurrenceId),
+      ),
+    });
+  }
+
+  // A read that comes back without any instance (never materialized at that
+  // instant) fails the command: there is nothing to override.
   const fetched = await resolveCurrentProviderEvent(
     deps,
     command,
     connectionId,
-    () =>
-      deps.writer.fetchInstanceAt({
-        accessToken,
-        calendarId: calendar.providerCalendarId,
-        seriesProviderEventId,
-        originalStartAt: recurrenceId,
-        scheduleKind: master.schedule.kind,
-      }),
+    async () => read.value,
     {
       absentFailureReason: "providerRejectedChange",
       absentLogMessage: `provider instance not found at recurrenceId ${recurrenceId}`,
@@ -238,6 +264,55 @@ export async function executeProviderOccurrenceUpdate(
   }
 
   return failCommand(deps, command, "providerRejectedChange", connectionId);
+}
+
+// Undo of a scope-"this" delete: the provider still holds the instance as a
+// cancelled tombstone, so patch it back to confirmed, then commit it like any
+// other override.
+async function reviveProviderOccurrence(
+  deps: ProviderMutationDeps,
+  command: CommandRecord,
+  master: EventRecord,
+  now: () => Date,
+  target: {
+    accessToken: string;
+    calendarId: string;
+    providerEventId: string;
+    recurrenceId: DateTime;
+    connectionId: ConnectionId;
+    invitation: InvitationIntent;
+    content: SyncEventContent;
+    schedule: EventSchedule;
+  },
+): Promise<CommandRecord> {
+  const { content, schedule } = target;
+  const result = await runProviderWrite(() =>
+    deps.writer.patchEvent({
+      accessToken: target.accessToken,
+      calendarId: target.calendarId,
+      providerEventId: target.providerEventId,
+      expectedVersion: null,
+      content,
+      schedule,
+      recurrence: { kind: "instance" },
+      invitation: target.invitation,
+      revive: true,
+    }),
+  );
+  if (!result.ok) {
+    return stopCommand(deps, command, result.stop, target.connectionId);
+  }
+  return commitProviderOccurrenceOverride(
+    deps,
+    command,
+    master,
+    target.recurrenceId,
+    content,
+    schedule,
+    target.providerEventId,
+    result.value.providerVersion,
+    now,
+  );
 }
 
 // Commit a live occurrence override locally: upsert the exception carrying
