@@ -144,6 +144,8 @@ describe("useUndoRedo", () => {
       ({ method }) => method === "replace",
     );
     expect(replayCalls).toHaveLength(2);
+    // Same calendar: no calendarId, or the backend rejects it as a move.
+    expect(replayCalls[1]?.value).not.toHaveProperty("input.calendarId");
     expect(useUndoHistoryStore.getState().past).toHaveLength(0);
     expect(context.hook.result.current.undoRedo.canRedo).toBe(true);
 
@@ -431,6 +433,7 @@ describe("useUndoRedo", () => {
       id: instance.id,
       input: { scope: "this", recurrence: { kind: "preserve" } },
     });
+    expect(replayCall?.value).not.toHaveProperty("input.calendarId");
 
     act(() => context.hook.result.current.undoRedo.redo());
 

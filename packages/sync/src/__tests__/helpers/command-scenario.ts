@@ -20,7 +20,10 @@ import {
   type ProviderAuthAdapter,
   type RefreshedCredential,
 } from "@sync/providers/provider-auth.port";
-import { type ProviderEvent } from "@sync/providers/provider-event.port";
+import {
+  type ProviderEvent,
+  type ProviderEventRead,
+} from "@sync/providers/provider-event.port";
 import {
   type ProviderCreateInput,
   type ProviderDeleteInput,
@@ -328,7 +331,7 @@ export class FakeProviderEventWriter implements ProviderEventWriter {
   // When set (including null), every fetchEvent returns this value instead
   // of matching `fetched` by id. Recurring-scope tests use this.
   fetchEventResult: ProviderEvent | null | undefined = undefined;
-  fetchedInstance: ProviderEvent | null = null;
+  fetchedInstance: ProviderEventRead | null = null;
 
   get calls(): ProviderCreateInput[] {
     return this.createCalls;
@@ -348,10 +351,10 @@ export class FakeProviderEventWriter implements ProviderEventWriter {
   get fetchEventCalls(): ProviderFetchInput[] {
     return this.fetchCalls;
   }
-  get fetchInstanceResult(): ProviderEvent | null {
+  get fetchInstanceResult(): ProviderEventRead | null {
     return this.fetchedInstance;
   }
-  set fetchInstanceResult(value: ProviderEvent | null) {
+  set fetchInstanceResult(value: ProviderEventRead | null) {
     this.fetchedInstance = value;
   }
 
@@ -391,7 +394,7 @@ export class FakeProviderEventWriter implements ProviderEventWriter {
 
   async fetchInstanceAt(
     input: ProviderInstanceFetchInput,
-  ): Promise<ProviderEvent | null> {
+  ): Promise<ProviderEventRead | null> {
     this.fetchInstanceCalls.push(input);
     if (this.fetchInstanceError) throw this.fetchInstanceError;
     return this.fetchedInstance;

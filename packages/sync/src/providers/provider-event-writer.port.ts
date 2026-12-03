@@ -68,6 +68,10 @@ export interface ProviderPatchInput extends ProviderWriteBody {
   readonly writeSchedule?: boolean;
   // When true, send only per-user color fields (Google colorId / Outlook categories).
   readonly colorOnly?: true;
+  // When true, the target is a cancelled occurrence the provider still keeps
+  // as a tombstone (Google), and the write must bring it back to confirmed.
+  // Used to undo a scope-"this" delete.
+  readonly revive?: true;
   // The version to condition the write on. Non-null sends an If-Match
   // precondition, so a stale caller loses to a concurrent change instead of
   // overwriting it. Null writes unconditionally (no known prior version).

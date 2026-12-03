@@ -307,6 +307,44 @@ describe("provider-linked recurring scopes (this / thisAndFollowing)", () => {
       expect(writer.patchCalls).toHaveLength(0);
     });
 
+    it("revives a cancelled instance (undo of a scope-this delete)", async () => {
+      const { tenantId, principalId, calendar, master } = await seedMaster();
+      const command = await thisScopeCommand(master, "update", "Restored");
+      const writer = new FakeProviderEventWriter();
+      writer.fetchInstanceResult = {
+        kind: "cancellation",
+        providerEventId: "g-inst-1",
+        providerVersion: "etag-1",
+        series: { seriesProviderId: "g-series-1", recurrenceId: SECOND_START },
+      };
+
+      const result = await executeProviderOccurrenceUpdate(
+        deps(writer),
+        command,
+        master,
+        calendar,
+        now,
+      );
+
+      expect(result.outcome.state).toBe("confirmed");
+      expect(writer.patchCalls[0]).toMatchObject({
+        providerEventId: "g-inst-1",
+        revive: true,
+        recurrence: { kind: "instance" },
+      });
+      const exceptions = await events.findSeriesExceptions(
+        tenantId,
+        principalId,
+        master._id,
+      );
+      expect(exceptions).toHaveLength(1);
+      expect(exceptions[0]?.content.title).toBe("Restored");
+      expect(
+        exceptions[0]?.recurrence.kind === "exception" &&
+          exceptions[0].recurrence.cancelled,
+      ).toBe(false);
+    });
+
     it("fails without writing when no instance exists at that instant", async () => {
       const { calendar, master } = await seedMaster();
       const command = await thisScopeCommand(master, "update");
