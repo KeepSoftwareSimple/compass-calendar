@@ -5,7 +5,13 @@
   font-weight: 400;
   font-display: swap;
 }
-
+@font-face {
+  font-family: "Rubik";
+  src: url("/start/rubik-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+}
 :root {
   /* Compass Light Beach, in src/index.css. */
   color-scheme: light;
@@ -18,18 +24,13 @@
   --accent: #2b2a27;
   --accent-hover: #403d37;
   --on-accent: #f6f3ea;
-  --measure: 43rem;
-  --gutter: clamp(1rem, 5vw, 3rem);
+  --font: "VT323", ui-monospace, Menlo, Consolas, monospace;
+  --measure: 920px;
+  --gutter: clamp(20px, 6vw, 56px);
   background: var(--background);
   color: var(--text);
-  font:
-    23px / 1.08 "VT323",
-    ui-monospace,
-    Menlo,
-    Consolas,
-    monospace;
+  font: 21px / 1.15 var(--font);
 }
-
 * {
   box-sizing: border-box;
 }
@@ -37,7 +38,6 @@ body {
   margin: 0;
 }
 body::after {
-  /* A quiet, full-screen phosphor texture; never a separate card or overlay. */
   content: "";
   position: fixed;
   inset: 0;
@@ -64,8 +64,7 @@ a:hover,
   outline-offset: 3px;
 }
 button,
-input,
-code {
+input {
   font: inherit;
 }
 button {
@@ -112,11 +111,7 @@ button {
   padding-block: 8px;
 }
 .masthead-inner {
-  font-size: 20px;
-  letter-spacing: 0.045em;
-}
-.masthead a {
-  letter-spacing: normal;
+  font-size: 19px;
 }
 .signal {
   display: inline-block;
@@ -128,110 +123,38 @@ button {
 }
 .terminal {
   flex: 1;
-  padding-block: clamp(24px, 5vh, 64px) 22px;
+  padding-block: clamp(76px, 20vh, 172px) 36px;
 }
-.intro {
-  margin-bottom: clamp(18px, 3.8vh, 36px);
+.intro,
+.shell,
+.try-area {
+  max-width: 454px;
 }
 .intro h1 {
   margin: 0;
   color: var(--accent);
-  font-size: clamp(49px, 9vw, 103px);
-  font-weight: 400;
-  line-height: 0.84;
-  letter-spacing: -0.025em;
+  font: inherit;
 }
 .intro p {
-  margin: 12px 0 0;
-}
-.session-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 19px;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
-}
-.session-header::after {
-  content: "";
-  flex: 1;
-  border-top: 1px dashed var(--border);
-}
-.agenda {
-  padding-block: 9px 10px;
-}
-.agenda h2 {
-  display: flex;
-  gap: 0;
-  margin: 0;
-  font-size: 19px;
-  font-weight: 400;
-  color: var(--muted);
-  letter-spacing: 0.05em;
-}
-.agenda h2 {
-  justify-content: space-between;
-  gap: 12px;
-}
-.agenda ol {
-  padding: 4px 0 0;
-  margin: 0;
-  list-style: none;
-}
-.agenda li {
-  display: grid;
-  grid-template-columns: 7ch minmax(0, 1fr);
-  align-items: baseline;
-  min-height: 27px;
-}
-.time {
-  color: var(--muted);
-}
-.event {
-  padding-inline-start: 12px;
-  border-inline-start: 1px solid var(--border);
-  overflow-wrap: anywhere;
-}
-.draft-row {
-  background: var(--surface-panel);
-}
-.draft-row .time,
-.draft-row .event {
-  color: var(--accent);
-}
-.draft-row .event {
-  border-inline-start-color: var(--accent);
-}
-.draft-tag {
-  padding-inline: 4px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 0.74em;
-  text-transform: uppercase;
-  vertical-align: 0.1em;
-}
-.shell {
-  padding-top: 9px;
-  border-top: 1px dashed var(--border);
-  min-width: 0;
+  margin: 9px 0 22px;
 }
 .instructions {
-  margin: 0 0 2px;
+  margin: 0 0 4px;
   color: var(--muted);
-  font-size: 0.94em;
 }
-.instructions code {
+.quick {
+  background: none;
+  border: 0;
+  padding: 6px 3px;
   color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 .transcript {
   max-height: 6.6em;
   overflow: auto;
   overflow-wrap: anywhere;
   scrollbar-color: var(--border) transparent;
-}
-.transcript:not(:empty) {
-  margin-block: 5px;
 }
 .transcript p {
   margin: 0;
@@ -246,57 +169,56 @@ button {
 .prompt {
   display: flex;
   align-items: center;
-  gap: 10px;
   color: var(--accent);
 }
-.prompt label {
-  flex: none;
+.prompt-label {
   cursor: text;
+  flex: none;
+  margin-inline-end: 1ch;
 }
-.prompt input {
-  min-width: 0;
+.command-entry {
+  position: relative;
   flex: 1;
+  min-width: 0;
+}
+.command-entry input {
   min-height: 44px;
+  width: 100%;
   padding: 0;
   border: 0;
+  outline: none;
   background: transparent;
-  color: var(--accent);
+  color: inherit;
   caret-color: var(--accent);
   caret-shape: block;
 }
-.prompt input::placeholder {
-  color: var(--muted);
-  opacity: 1;
+.block-cursor {
+  position: absolute;
+  inset: 50% auto auto 0;
+  transform: translateY(-50%);
+  width: 1ch;
+  height: 0.82em;
+  border: 1px solid var(--accent);
+  pointer-events: none;
 }
-.prompt input:focus-visible {
-  outline: none;
-  box-shadow: inset 0 -2px var(--accent);
+.command-entry input:not(:placeholder-shown) + .block-cursor {
+  display: none;
 }
-.prompt button,
-.quick {
-  flex: none;
-  min-height: 44px;
-  background: none;
-  color: var(--muted);
-  border: 0;
-  padding: 0;
-  font-size: 20px;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+.command-entry input:placeholder-shown {
+  caret-color: transparent;
 }
-.prompt button {
-  padding-inline: 7px;
+.command-entry input:focus + .block-cursor {
+  background: var(--accent);
 }
-.quick {
-  margin-inline-end: 4px;
+.command-entry input:focus:not(:placeholder-shown) {
+  caret-color: var(--accent);
 }
 .try-area {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 2px 13px;
-  margin-top: 9px;
-  font-size: 21px;
+  gap: 3px 12px;
+  margin-top: 19px;
 }
 .open-calendar {
   display: inline-flex;
@@ -315,7 +237,7 @@ button {
 .site-footer {
   border-top: 1px solid var(--border);
   color: var(--muted);
-  font-size: 20px;
+  font-size: 17px;
 }
 .site-footer nav {
   display: flex;
@@ -349,68 +271,40 @@ button {
 .reminder p {
   margin: 0;
 }
-
 @media (max-width: 540px) {
   :root {
-    font-size: 21px;
+    font-size: 23px;
   }
   .terminal {
-    padding-block: 24px 17px;
-  }
-  .intro h1 {
-    font-size: clamp(39px, 11vw, 59px);
+    padding-block: clamp(60px, 12vh, 95px) 23px;
   }
   .intro p {
-    margin-top: 8px;
-  }
-  .session-header,
-  .agenda h2 {
-    font-size: 17px;
-  }
-  .agenda {
-    padding-block: 7px;
-  }
-  .agenda li {
-    min-height: 24px;
-  }
-  .prompt {
-    gap: 7px;
-  }
-  .prompt button,
-  .quick {
-    font-size: 18px;
+    margin-bottom: 15px;
   }
   .quick {
-    margin-inline-end: 0;
+    min-height: 44px;
+    padding-inline: 4px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .draft-row:not([hidden]) {
-    animation: signal-in 0.24s steps(3, end);
-  }
-  @keyframes signal-in {
-    from {
-      background: var(--border);
-    }
-    to {
-      background: var(--surface-panel);
-    }
-  }
-}
+
 /* The whole page is a terminal over the same kind of week grid as the app.
- * The grid is decorative and does not compete with the live prompt or agenda. */
+ * The grid is decorative and does not compete with the live prompt. */
 .site {
   position: relative;
   z-index: 1;
 }
 .week-backdrop {
+  --columns: 7;
+  --day-offset: 0;
   position: fixed;
   inset: 40px 0 0;
   pointer-events: none;
   overflow: hidden;
   color: var(--muted);
   font:
-    13px / 1.3 system-ui,
+    16px / 1.3 "Rubik",
+    ui-sans-serif,
+    system-ui,
     sans-serif;
 }
 .week-backdrop::after {
@@ -418,13 +312,14 @@ button {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 24% 40%, #f3eee2f5, #f3eee2c9 36%, #f3eee240 80%),
+    radial-gradient(ellipse at 24% 38%, #f3eee2ef, #f3eee2b8 33%, #f3eee24d 76%),
     linear-gradient(to bottom, #f3eee22b, #f3eee264);
 }
 .week-toolbar,
 .week-days,
-.week-body {
-  opacity: 0.72;
+.week-hours,
+.week-event:not(.week-draft) {
+  opacity: 0.68;
   filter: blur(1.55px);
 }
 .week-toolbar {
@@ -438,7 +333,7 @@ button {
 .week-days {
   margin-inline-start: 60px;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   text-align: center;
 }
 .week-days span {
@@ -458,13 +353,13 @@ button {
 }
 .week-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   grid-template-rows: repeat(16, 1fr);
   background:
     repeating-linear-gradient(
       to right,
       #cbbfa6 0 1px,
-      transparent 1px calc(100% / 7)
+      transparent 1px calc(100% / var(--columns))
     ),
     repeating-linear-gradient(
       to bottom,
@@ -473,7 +368,7 @@ button {
     );
 }
 .week-event {
-  grid-column: var(--day);
+  grid-column: calc(var(--day) - var(--day-offset));
   grid-row: var(--row);
   min-width: 0;
   overflow: hidden;
@@ -493,11 +388,24 @@ button {
   background: #b9c7d2;
 }
 .week-draft {
+  position: relative;
+  z-index: 1;
+  color: var(--accent);
   background: var(--surface-panel);
-  border: 2px solid var(--accent);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent);
+  font-weight: 500;
 }
 
 @media (max-width: 540px) {
+  .week-backdrop {
+    --columns: 3;
+    --day-offset: 3;
+  }
+  .week-days span:is(:nth-child(-n + 3), :last-child),
+  .week-event:nth-child(-n + 2) {
+    display: none;
+  }
   .week-backdrop::after {
     background: linear-gradient(
       to bottom,
@@ -510,6 +418,7 @@ button {
     padding-inline: 11px;
   }
   .week-body {
+    top: max(90px, 23vh);
     grid-template-columns: 35px minmax(0, 1fr);
   }
   .week-days {

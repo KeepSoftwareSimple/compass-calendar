@@ -17,20 +17,26 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   await page.goto("/start?utm_campaign=launch-test");
   await expect(page).toHaveURL(/\/\?utm_campaign=launch-test$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Compass Calendar",
+    "COMPASS CALENDAR",
   );
   await expect(
     page.getByRole("link", { name: "Source on GitHub" }),
   ).toHaveAttribute("target", "_blank");
   const prompt = page.getByRole("textbox", { name: "Terminal command" });
   const output = page.getByRole("log", { name: "Terminal output" });
-  const agenda = page.getByRole("list", { name: "Thursday agenda" });
-  const draft = agenda.getByText("Untitled event", { exact: false });
-  await expect(draft).toBeHidden();
+  await expect(page.getByRole("list", { name: "Thursday agenda" })).toHaveCount(
+    0,
+  );
   await expect(page.locator("#week-draft")).toBeHidden();
   await expect(page.getByRole("link", { name: "Open calendar" })).toBeVisible();
 
   await expect(prompt).toBeFocused();
+  await expect(page.locator(".block-cursor")).toBeVisible();
+  expect(
+    await page.evaluate(
+      async () => (await document.fonts.load("16px Rubik")).length,
+    ),
+  ).toBe(1);
   expect(
     await page.evaluate(
       async () => (await document.fonts.load("23px VT323")).length,
@@ -42,14 +48,9 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   );
   await page.keyboard.type("1130");
   await prompt.press("Enter");
-  await expect(output).toContainText("~ $ 1130");
-  await expect(output).toContainText(
-    "11:30 AM: event draft opened. Nothing saved.",
-  );
-  await expect(agenda.getByText("11:30", { exact: true })).toBeVisible();
-  await expect(draft).toBeVisible();
+  await expect(output).toContainText("compass:~$ 1130");
+  await expect(output).toContainText("11:30 AM draft. Not saved.");
   await expect(page.locator("#week-draft")).toBeVisible();
-  await expect(agenda.getByText("Design review")).toBeVisible();
 
   await prompt.press("ArrowUp");
   await expect(prompt).toHaveValue("1130");
@@ -58,7 +59,6 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   await prompt.fill("clear");
   await prompt.press("Enter");
   await expect(output).toBeEmpty();
-  await expect(draft).toBeHidden();
   await expect(page.locator("#week-draft")).toBeHidden();
   await prompt.fill("coffee");
   await prompt.press("Enter");
@@ -90,9 +90,7 @@ test("the demo can be run at 320px by touch without opening the keyboard", async
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
     await page.getByRole("button", { name: "Run 1130" }).tap();
-    await expect(page.getByRole("log")).toContainText(
-      "11:30 AM: event draft opened.",
-    );
+    await expect(page.getByRole("log")).toContainText("11:30 AM draft.");
     await expect(
       page.getByRole("textbox", { name: "Terminal command" }),
     ).not.toBeFocused();

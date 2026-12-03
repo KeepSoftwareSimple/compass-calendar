@@ -36,7 +36,7 @@
     <meta property="og:image" content="https://www.compasscalendar.com/start/homepage-preview.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The Compass terminal shows 1130 opening an event draft at 11:30 AM in a sample calendar." />
+    <meta property="og:image:alt" content="The Compass command prompt opens an 11:30 AM event draft in the week grid." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#f3eee2" />
     <title>Compass Calendar: the keyboard calendar</title>
@@ -80,37 +80,26 @@
       </header>
       <main class="terminal">
         <header class="intro">
-          <h1>Compass Calendar</h1>
+          <h1>COMPASS CALENDAR</h1>
           <p>A keyboard calendar that makes scheduling almost fun.</p>
         </header>
 
-        <section class="session" aria-label="Interactive terminal demo">
-          <header class="session-header">
-            <span>Sample calendar</span>
-          </header>
-          <section class="agenda" aria-labelledby="agenda-title">
-            <h2 id="agenda-title"><span>THURSDAY</span><span class="dim">LOCAL TIME</span></h2>
-            <ol aria-label="Thursday agenda">
-              <li><span class="time">09:00</span><span class="event">Standup</span></li>
-              <li><span class="time">10:00</span><span class="event">Design review</span></li>
-              <li class="draft-row" id="draft-row" hidden>
-                <span class="time" id="draft-time">11:30</span>
-                <span class="event">Untitled event <span class="draft-tag">draft</span></span>
-              </li>
-              <li><span class="time">13:00</span><span class="event">Lunch</span></li>
-            </ol>
-          </section>
-          <div class="shell">
-            <p class="instructions" id="shell-hint">Type <code>1130</code> and press Enter to draft an 11:30 AM event.</p>
-            <div class="transcript" id="transcript" role="log" aria-label="Terminal output"></div>
-            <form class="prompt" id="prompt" hidden>
-              <label for="command"><span class="sr-only">Terminal command</span><span aria-hidden="true">~ $</span></label>
-              <input placeholder="1130 or help" id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="send" aria-describedby="shell-hint" maxlength="40" />
-              <button type="submit" aria-label="Run command">Enter</button>
-              <button type="button" class="quick" id="try-shortcut" hidden>Run <code>1130</code></button>
-            </form>
-            <noscript>This demo needs JavaScript. You can still open Compass below.</noscript>
-          </div>
+        <section class="shell" aria-label="Interactive terminal demo">
+          <p class="instructions" id="shell-hint">
+            Try <span id="static-shortcut">1130</span><button type="button" class="quick" id="try-shortcut" aria-label="Run 1130" hidden>1130</button> to draft an 11:30 AM event.
+          </p>
+          <div class="transcript" id="transcript" role="log" aria-label="Terminal output"></div>
+          <form class="prompt" id="prompt" hidden>
+            <label for="command" class="prompt-label">
+              <span class="sr-only">Terminal command</span><span aria-hidden="true">compass:~$</span>
+            </label>
+            <div class="command-entry">
+              <input placeholder=" " id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-describedby="shell-hint" maxlength="40" />
+              <span class="block-cursor" aria-hidden="true"></span>
+            </div>
+            <button type="submit" class="sr-only" tabindex="-1">Run command</button>
+          </form>
+          <noscript>This demo needs JavaScript. You can still open Compass below.</noscript>
         </section>
 
         <div class="try-area">

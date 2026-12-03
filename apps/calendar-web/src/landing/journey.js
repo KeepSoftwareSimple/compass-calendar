@@ -12,7 +12,6 @@
   const form = document.getElementById("prompt");
   const input = document.getElementById("command");
   const transcript = document.getElementById("transcript");
-  const draft = document.getElementById("draft-row");
   const weekDraft = document.getElementById("week-draft");
   const example = document.getElementById("try-shortcut");
   const history = [];
@@ -41,17 +40,15 @@
     input.value = "";
 
     if (command === "clear") {
-      draft.hidden = true;
       weekDraft.hidden = true;
       transcript.replaceChildren();
       return;
     }
-    print(`~ $ ${raw}`, "echo");
+    print(`compass:~$ ${raw}`, "echo");
     switch (command) {
       case "1130":
-        draft.hidden = false;
         weekDraft.hidden = false;
-        print("11:30 AM: event draft opened. Nothing saved.", "ok");
+        print("11:30 AM draft. Not saved.", "ok");
         if (!tracked) {
           tracked = true;
           window.dispatchEvent(new Event("compass:homepage-demo-completed"));
@@ -77,6 +74,7 @@
   );
   form.hidden = false;
   example.hidden = false;
+  document.getElementById("static-shortcut").hidden = true;
   if (hasDesktopPointer.matches && document.activeElement === document.body) {
     input.focus({ preventScroll: true });
   }
