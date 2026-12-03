@@ -106,14 +106,36 @@ describe("guestResponseForEvent", () => {
     ).toBeNull();
   });
 
-  it("returns null when the host is not the organizer", () => {
+  it.each([
+    ["needsAction", "awaiting"],
+    ["tentative", "tentative"],
+    ["declined", "declined"],
+    ["accepted", null],
+  ] as const)(
+    "shows the invitee's own %s answer when they are not the organizer",
+    (selfStatus, expected) => {
+      expect(
+        guestResponseForEvent(
+          {
+            organizer: { email: "other@example.com" },
+            attendees: [
+              { email: "Host@Example.com", responseStatus: selfStatus },
+              { email: "guest@example.com", responseStatus: "needsAction" },
+            ],
+          },
+          host,
+        ),
+      ).toBe(expected);
+    },
+  );
+
+  it("returns null for a non-organizer who is not on the guest list", () => {
     expect(
       guestResponseForEvent(
         {
           organizer: { email: "other@example.com" },
           attendees: [
-            { email: host, responseStatus: "needsAction" },
-            { email: "guest@example.com", responseStatus: "needsAction" },
+            { email: "guest@example.com", responseStatus: "declined" },
           ],
         },
         host,
