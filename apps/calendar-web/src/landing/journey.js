@@ -58,7 +58,6 @@
   const history = [];
   let cursor = 0;
   let unfinished = "";
-  let tracked = false;
 
   function print(value, className = "") {
     const line = document.createElement("p");
@@ -250,10 +249,6 @@
         moveLine = null;
         refreshDraft(false);
         print("✓ Draft placed at 11:30 AM.", "ok");
-        if (!tracked) {
-          tracked = true;
-          window.dispatchEvent(new Event("compass:homepage-demo-completed"));
-        }
         break;
       case "?":
       case "help":
