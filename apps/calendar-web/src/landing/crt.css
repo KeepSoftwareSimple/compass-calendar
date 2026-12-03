@@ -431,6 +431,7 @@ button {
   color: var(--muted);
 }
 .draft-actions p {
+  line-height: 1.35;
   margin: 2px 0 0;
 }
 .draft-keys {
@@ -566,6 +567,7 @@ button {
   color: var(--accent);
 }
 .demo-keycap {
+  font-family: inherit;
   display: inline-flex;
   align-items: center;
   gap: 0.27em;
@@ -649,5 +651,116 @@ button {
 @media (max-width: 540px) and (max-height: 700px) {
   .terminal {
     padding-top: clamp(35px, 7.5vh, 56px);
+  }
+}
+
+/* Separate the welcome, progress, prompt, and exit without boxing them in. */
+.terminal {
+  --session-space: 18px;
+}
+.intro {
+  margin-block-end: calc(var(--session-space) + 12px);
+}
+.intro h1 {
+  line-height: 1.25;
+}
+.intro p {
+  margin-block: 8px 0;
+  line-height: 1.4;
+}
+.demo-progress {
+  margin-block-end: 13px;
+}
+.instructions {
+  margin-block-end: 8px;
+  line-height: 1.35;
+}
+.instructions code {
+  font: inherit;
+  color: var(--accent);
+}
+.transcript:not(:empty) {
+  margin-block-end: 10px;
+}
+.transcript p + p {
+  margin-block-start: 4px;
+}
+.draft-actions {
+  margin-block-start: 10px;
+}
+.draft-keys {
+  margin-block-start: 8px;
+}
+.try-area {
+  margin-block-start: calc(var(--session-space) + 5px);
+}
+.demo-keycap span {
+  display: inline-block;
+}
+.terminal[data-held-modifier="alt"] [data-modifier-token="alt"],
+.terminal[data-held-modifier="shift"] [data-modifier-token="shift"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: 1px;
+}
+.terminal[data-held-modifier="alt"]
+  .demo-keycap:has([data-modifier-token="alt"]),
+.terminal[data-held-modifier="shift"]
+  .demo-keycap:has([data-modifier-token="shift"]) {
+  border-color: var(--accent);
+}
+.terminal[data-held-modifier="alt"] [data-modifier-token="alt"] + .chord-end,
+.terminal[data-held-modifier="shift"]
+  [data-modifier-token="shift"]
+  + .chord-end {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A few blinks on arrival or after typing, then a steady cursor. */
+  .command-entry input:placeholder-shown + .block-cursor {
+    animation: command-cursor 1s steps(1, end) 4;
+  }
+  @keyframes command-cursor {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    56% {
+      opacity: 0;
+    }
+  }
+  .masthead .signal {
+    animation: terminal-ready 600ms steps(3, end);
+  }
+  @keyframes terminal-ready {
+    from {
+      opacity: 0.25;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 540px) and (max-height: 700px) {
+  .terminal {
+    --session-space: 14px;
+  }
+  .intro {
+    margin-block-end: 16px;
+  }
+  .demo-progress {
+    margin-block-end: 9px;
+  }
+  .draft-actions {
+    margin-block-start: 5px;
+  }
+  .transcript:not(:empty) {
+    margin-block-end: 6px;
+  }
+  .transcript p + p {
+    margin-block-start: 2px;
   }
 }

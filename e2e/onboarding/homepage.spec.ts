@@ -32,6 +32,15 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
 
   await expect(prompt).toBeFocused();
   await expect(page.getByText("0/3 complete")).toBeVisible();
+  await expect(page.getByText("COMPASS / LANDING PAGE")).toBeVisible();
+  const terminal = page.getByRole("main");
+  await page.keyboard.down("Alt");
+  await expect(terminal).toHaveAttribute("data-held-modifier", "alt");
+  await expect(
+    page.locator('#try-shortcut [data-modifier-token="alt"]'),
+  ).toHaveCSS("color", "rgb(246, 243, 234)");
+  await page.keyboard.up("Alt");
+  await expect(terminal).not.toHaveAttribute("data-held-modifier", "alt");
   await expect(page.getByRole("button", { name: "Run 1130" })).toHaveAttribute(
     "aria-keyshortcuts",
     "Alt+1",
@@ -65,8 +74,14 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   ).toBeHidden();
   const slot = page.locator("#week-draft");
   const before = await slot.boundingBox();
+  await page.keyboard.down("Shift");
+  await expect(terminal).toHaveAttribute("data-held-modifier", "shift");
+  await expect(
+    page.locator('[data-draft-key="ArrowDown"] [data-modifier-token="shift"]'),
+  ).toHaveCSS("color", "rgb(246, 243, 234)");
+  await page.keyboard.up("Shift");
   await prompt.press("Shift+ArrowDown");
-  await expect(output).toContainText("Thu 11:45 AM. Not saved.");
+  await expect(output).toContainText("Thu 11:45 AM.");
   const after = await slot.boundingBox();
   expect(after?.y).toBeGreaterThan(before!.y);
   await prompt.press("Shift+ArrowDown");
@@ -82,6 +97,8 @@ test("the terminal accepts real input, recalls history, and opens the guest cale
   await expect(output).toContainText("Landed on Fri. Three shortcuts learned.");
   expect((await slot.boundingBox())?.x).toBeGreaterThan(before!.x);
   await expect(page.getByText("3/3 complete")).toBeVisible();
+  await expect(page.getByText("Demo complete.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/nothing was saved|not saved/i)).toHaveCount(0);
   await expect(page.locator("#week-success-column")).toBeVisible();
   await expect(page.locator("#week-success-mark")).toBeVisible();
   await expect(page.getByRole("button", { name: "Replay" })).toBeVisible();

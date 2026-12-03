@@ -118,7 +118,7 @@
       nextKey = right ? "ArrowRight" : "ArrowLeft";
       draftHint.textContent = `Move the draft to ${days[draft.day + (right ? 1 : -1)]}. Either direction counts.`;
     } else {
-      draftHint.textContent = "Demo complete. Nothing was saved.";
+      draftHint.textContent = "Demo complete.";
     }
     for (const button of controls) {
       const key = button.dataset.draftKey;
@@ -219,7 +219,7 @@
         ? "✓ Noon, right on time."
         : movedDay
           ? `✓ Moved to ${days[day]}, ${formatTime(time)}.`
-          : `${days[day]} ${formatTime(time)}. Not saved.`;
+          : `${days[day]} ${formatTime(time)}.`;
     moveLine?.remove();
     const line = print(message, "ok");
     moveLine = reachedNoon || finished ? null : line;
@@ -302,6 +302,25 @@
 
   replay.addEventListener("click", restartDemo);
   const shell = form.closest(".shell");
+  const terminal = shell.closest(".terminal");
+  const clearHeldModifier = () =>
+    terminal.removeAttribute("data-held-modifier");
+  const showHeldModifier = (event) => {
+    if (event.metaKey || event.ctrlKey || event.getModifierState("AltGraph")) {
+      clearHeldModifier();
+      return;
+    }
+    if (event.altKey && !event.shiftKey) terminal.dataset.heldModifier = "alt";
+    else if (event.shiftKey && !event.altKey)
+      terminal.dataset.heldModifier = "shift";
+    else clearHeldModifier();
+  };
+  document.addEventListener("keydown", showHeldModifier, { capture: true });
+  document.addEventListener("keyup", showHeldModifier, { capture: true });
+  window.addEventListener("blur", clearHeldModifier);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearHeldModifier();
+  });
   document.addEventListener("keydown", (event) => {
     if (event.isComposing || event.defaultPrevented || event.repeat) return;
     const target = event.target;
