@@ -114,10 +114,8 @@ describe("configureHttpServer", () => {
     }
   });
 
-  // Bun 1.3.14 assigns these four node:http knobs but does not enforce
-  // them. The tests below pin that so a runtime change is a failing
-  // assertion rather than a silent policy drift. keepAliveTimeout is
-  // still set (65s internal) for Node and for a future Bun that honors it.
+  // The pinned Bun runtime still ignores these three timeout settings.
+  // Keep the assertions so future runtime upgrades surface behavior changes.
   it("does not close a keep-alive socket when keepAliveTimeout elapses", async () => {
     const server = track(
       configureHttpServer(
@@ -177,7 +175,7 @@ describe("configureHttpServer", () => {
     expect(socket.readable).toBe(true);
   });
 
-  it("does not reject a request that exceeds maxHeadersCount", async () => {
+  it("rejects a request that exceeds maxHeadersCount with 431", async () => {
     const server = track(
       configureHttpServer(
         createServer((_req, res) => {
@@ -196,7 +194,9 @@ describe("configureHttpServer", () => {
       `GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: keep-alive\r\n${extra}\r\n\r\n`,
     );
     const response = await readHttpResponse(socket);
-    expect(statusLine(response)).toBe("HTTP/1.1 200 OK");
+    expect(statusLine(response)).toBe(
+      "HTTP/1.1 431 Request Header Fields Too Large",
+    );
   });
 
   function track(server: Server): Server {
