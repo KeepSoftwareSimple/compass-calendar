@@ -66,10 +66,10 @@ describe("currentWeekWindowStart", () => {
     );
   });
 
-  it("moves to the week's next page when the day is past the first", () => {
+  it("ends the window on Saturday when the day is past the first page", () => {
     const friday = dayjs("2026-10-30T09:00:00");
     expect(currentWeekWindowStart(friday, 5).format("YYYY-MM-DD")).toBe(
-      "2026-10-30",
+      "2026-10-27",
     );
   });
 
@@ -118,7 +118,7 @@ describe("computeVisibleWindowOffset", () => {
     const offsets = [0, 1, 2, 3, 4, 5, 6].map((anchorIndex) =>
       computeVisibleWindowOffset({ anchorIndex, visibleDayCount: 3 }),
     );
-    expect(offsets).toEqual([0, 0, 0, 3, 3, 3, 6]);
+    expect(offsets).toEqual([0, 0, 0, 3, 3, 3, 4]);
   });
 });
 
@@ -127,11 +127,19 @@ describe("pagedWindowStart", () => {
     pagedWindowStart(dayjs(date), direction, count).format("YYYY-MM-DD");
 
   it("keeps a six-day window starting on Sunday week after week", () => {
-    // Sun Dec 6 -> Sat Dec 12 (last page) -> Sun Dec 13
-    expect(page("2026-12-06", 1, 6)).toBe("2026-12-12");
-    expect(page("2026-12-12", 1, 6)).toBe("2026-12-13");
-    expect(page("2026-12-13", -1, 6)).toBe("2026-12-12");
-    expect(page("2026-12-12", -1, 6)).toBe("2026-12-06");
+    // Sun Dec 6 -> Mon Dec 7 (last page, ends Saturday) -> Sun Dec 13
+    expect(page("2026-12-06", 1, 6)).toBe("2026-12-07");
+    expect(page("2026-12-07", 1, 6)).toBe("2026-12-13");
+    expect(page("2026-12-13", -1, 6)).toBe("2026-12-07");
+    expect(page("2026-12-07", -1, 6)).toBe("2026-12-06");
+  });
+
+  it("steps a three-day window through the week", () => {
+    expect(page("2026-12-06", 1, 3)).toBe("2026-12-09");
+    expect(page("2026-12-09", 1, 3)).toBe("2026-12-10");
+    expect(page("2026-12-10", 1, 3)).toBe("2026-12-13");
+    expect(page("2026-12-10", -1, 3)).toBe("2026-12-09");
+    expect(page("2026-12-09", -1, 3)).toBe("2026-12-06");
   });
 
   it("pages a full week by seven days", () => {
@@ -140,8 +148,8 @@ describe("pagedWindowStart", () => {
   });
 
   it("keeps a manual shift when paging", () => {
-    expect(page("2026-12-07", 1, 6)).toBe("2026-12-13");
-    expect(page("2026-12-07", -1, 6)).toBe("2026-12-01");
+    expect(page("2026-12-07", 1, 5)).toBe("2026-12-12");
+    expect(page("2026-12-07", -1, 5)).toBe("2026-12-02");
   });
 });
 

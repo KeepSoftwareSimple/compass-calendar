@@ -96,11 +96,11 @@ describe("useWeek", () => {
     expect(
       result.current.component.weekDays.map((d) => d.format(DATE_FORMAT)),
     ).toEqual([
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
       "2026-10-30",
       "2026-10-31",
-      "2026-11-01",
-      "2026-11-02",
-      "2026-11-03",
     ]);
     expect(result.current.component.isCurrentWeek).toBe(true);
   });
@@ -218,7 +218,7 @@ describe("useWeek", () => {
 
     expect(mockNavigate).toHaveBeenCalledWith({
       to: "/week/$dateString",
-      params: { dateString: "2026-10-30" },
+      params: { dateString: "2026-10-27" },
     });
   });
 
@@ -252,7 +252,7 @@ describe("useWeek", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("pages by the number of visible days", () => {
+  it("pages within the calendar week, ending on Saturday", () => {
     mockParams.dateString = "2026-05-20";
     const today = dayjs("2026-05-20", DATE_FORMAT);
     const { result } = renderHook(() => useWeek(today, 3));
@@ -263,7 +263,7 @@ describe("useWeek", () => {
 
     expect(mockNavigate).toHaveBeenCalledWith({
       to: "/week/$dateString",
-      params: { dateString: "2026-05-23" },
+      params: { dateString: "2026-05-21" },
     });
   });
 

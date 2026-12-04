@@ -53,9 +53,9 @@ export const computeVisibleDayCount = (
 
 /**
  * Index of the first visible day within the week. Narrow windows page through
- * the week from Sunday in visible-day-count steps, so the window starts on
- * Sunday whenever that keeps the anchor day visible. A full-width window is
- * always offset 0.
+ * the calendar week from Sunday in visible-day-count steps, with the last page
+ * ending on Saturday, so a window starts on Sunday whenever that keeps the
+ * anchor day visible. A full-width window is always offset 0.
  */
 export const computeVisibleWindowOffset = ({
   anchorIndex,
@@ -63,13 +63,21 @@ export const computeVisibleWindowOffset = ({
 }: {
   anchorIndex: number;
   visibleDayCount: number;
-}) => Math.floor(anchorIndex / visibleDayCount) * visibleDayCount;
+}) =>
+  Math.min(
+    Math.floor(anchorIndex / visibleDayCount) * visibleDayCount,
+    WEEK_DAY_COUNT - visibleDayCount,
+  );
+
+/** Sunday 00:00 for the calendar week containing `day` (matches Day.js `startOf("week")`). */
+export const sundayWeekViewStart = (day: Dayjs) => day.startOf("week");
 
 /**
  * First visible day after paging one window forward or back. Week-aligned
- * windows step through the week's pages and snap to the next or previous
- * Sunday, so paging never drifts off the week start. A window the user shifted
- * by hand (Shift+J/K) keeps its alignment and moves by the visible day count.
+ * windows step through the pages of {@link computeVisibleWindowOffset} and
+ * cross into the next or previous week at its Sunday or last page, so paging
+ * never drifts off the week start. A window the user shifted by hand
+ * (Shift+J/K) keeps its alignment and moves by the visible day count.
  */
 export const pagedWindowStart = (
   start: Dayjs,
@@ -78,26 +86,23 @@ export const pagedWindowStart = (
 ): Dayjs => {
   const weekStart = sundayWeekViewStart(start);
   const offset = start.diff(weekStart, "day");
-  if (offset % visibleDayCount !== 0) {
+  const lastPage = WEEK_DAY_COUNT - visibleDayCount;
+  if (offset % visibleDayCount !== 0 && offset !== lastPage) {
     return start.add(direction * visibleDayCount, "day");
   }
   if (direction === 1) {
-    return offset + visibleDayCount < WEEK_DAY_COUNT
-      ? start.add(visibleDayCount, "day")
-      : weekStart.add(WEEK_DAY_COUNT, "day");
+    return offset === lastPage
+      ? weekStart.add(WEEK_DAY_COUNT, "day")
+      : weekStart.add(Math.min(offset + visibleDayCount, lastPage), "day");
   }
-  if (offset > 0) {
-    return start.subtract(visibleDayCount, "day");
+  if (offset === 0) {
+    return weekStart.subtract(visibleDayCount, "day");
   }
-  const lastPageOffset = computeVisibleWindowOffset({
-    anchorIndex: WEEK_DAY_COUNT - 1,
-    visibleDayCount,
-  });
-  return weekStart.subtract(WEEK_DAY_COUNT - lastPageOffset, "day");
+  return weekStart.add(
+    computeVisibleWindowOffset({ anchorIndex: offset - 1, visibleDayCount }),
+    "day",
+  );
 };
-
-/** Sunday 00:00 for the calendar week containing `day` (matches Day.js `startOf("week")`). */
-export const sundayWeekViewStart = (day: Dayjs) => day.startOf("week");
 
 /**
  * First visible day for a partial-week window that still includes `day`.
