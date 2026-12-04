@@ -52,8 +52,9 @@ export const computeVisibleDayCount = (
   );
 
 /**
- * Index of the first visible day within the week. The window centers on the
- * anchor day and clamps to the week boundaries, so a full-width window is
+ * Index of the first visible day within the week. Narrow windows page through
+ * the week from Sunday in visible-day-count steps, so the window starts on
+ * Sunday whenever that keeps the anchor day visible. A full-width window is
  * always offset 0.
  */
 export const computeVisibleWindowOffset = ({
@@ -62,10 +63,37 @@ export const computeVisibleWindowOffset = ({
 }: {
   anchorIndex: number;
   visibleDayCount: number;
-}) => {
-  const maxOffset = Math.max(WEEK_DAY_COUNT - visibleDayCount, 0);
-  const centered = anchorIndex - Math.floor((visibleDayCount - 1) / 2);
-  return Math.min(Math.max(centered, 0), maxOffset);
+}) => Math.floor(anchorIndex / visibleDayCount) * visibleDayCount;
+
+/**
+ * First visible day after paging one window forward or back. Week-aligned
+ * windows step through the week's pages and snap to the next or previous
+ * Sunday, so paging never drifts off the week start. A window the user shifted
+ * by hand (Shift+J/K) keeps its alignment and moves by the visible day count.
+ */
+export const pagedWindowStart = (
+  start: Dayjs,
+  direction: 1 | -1,
+  visibleDayCount: number,
+): Dayjs => {
+  const weekStart = sundayWeekViewStart(start);
+  const offset = start.diff(weekStart, "day");
+  if (offset % visibleDayCount !== 0) {
+    return start.add(direction * visibleDayCount, "day");
+  }
+  if (direction === 1) {
+    return offset + visibleDayCount < WEEK_DAY_COUNT
+      ? start.add(visibleDayCount, "day")
+      : weekStart.add(WEEK_DAY_COUNT, "day");
+  }
+  if (offset > 0) {
+    return start.subtract(visibleDayCount, "day");
+  }
+  const lastPageOffset = computeVisibleWindowOffset({
+    anchorIndex: WEEK_DAY_COUNT - 1,
+    visibleDayCount,
+  });
+  return weekStart.subtract(WEEK_DAY_COUNT - lastPageOffset, "day");
 };
 
 /** Sunday 00:00 for the calendar week containing `day` (matches Day.js `startOf("week")`). */
@@ -101,22 +129,6 @@ export const weekViewDateString = (day: Dayjs): string => {
     dayjs.DateFormat.YEAR_MONTH_DAY_FORMAT,
   );
 };
-
-/**
- * The anchor day that makes {@link computeVisibleWindowOffset} produce the
- * given offset (the center day of that window). Used by paging navigation to
- * express "move the window to this offset" in anchor terms.
- */
-export const anchorDateForWindowOffset = ({
-  weekStart,
-  windowOffset,
-  visibleDayCount,
-}: {
-  weekStart: Dayjs;
-  windowOffset: number;
-  visibleDayCount: number;
-}) =>
-  weekStart.add(windowOffset + Math.floor((visibleDayCount - 1) / 2), "day");
 
 type EventDates = Pick<GridEvent, "startDate" | "endDate">;
 

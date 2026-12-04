@@ -23,7 +23,7 @@ async function goToDateFromPalette(
   await page.keyboard.press("Enter");
   await expect(search).toHaveCount(0);
   // The window stays on the calendar week instead of starting on the picked
-  // day; the 5-column test viewport centers the day within that week.
+  // day; the 5-column test viewport starts on Sunday when the day fits.
   await expect(page).toHaveURL(new RegExp(`/week/${windowStart}`));
   await expect.poll(() => getVisibleDayDates(page)).toContain(expectedDate);
   await expect(
@@ -54,7 +54,7 @@ test("G accepts slash-separated ISO-style dates", async ({ page }) => {
     "2026/10/29",
     "Go to Thu, Oct 29, 2026",
     "2026-10-29",
-    "2026-10-27",
+    "2026-10-25",
     "Showing week of Thursday, October 29, 2026",
   );
 });
@@ -67,7 +67,7 @@ test("G accepts month-first dates without a year", async ({ page }) => {
     "10/29",
     "Go to Thu, Oct 29, 2026",
     "2026-10-29",
-    "2026-10-27",
+    "2026-10-25",
     "Showing week of Thursday, October 29, 2026",
   );
 });
