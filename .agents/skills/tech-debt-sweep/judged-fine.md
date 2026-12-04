@@ -11,6 +11,170 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-04
+
+One finding, shipped as the landing week-grid pin. The scheduled prompt asks
+for the last 7 days, so the window was read against the ledger rather than the
+calendar: #5417, #5423, #5424, #5425, #5426, #5429, #5430, #5431, #5433, #5434
+and #5435 are the merges the 2026-12-03 entry did not cover. #5432 was that
+sweep's own record and is excluded, and everything through #5428 is closed by
+the 2026-12-03 and earlier entries and was not re-opened. Gate step 1 was clean
+on all three detectors: `bun knip` reports no unused files or exports (the same
+three standing config hints), `bun lint` passes every rule, and `bun type-check`
+passes. Deepened to 369 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note.
+
+- **The finding: `journey.js` re-implemented the homepage week grid's visible
+  day range as literals, and nothing tied them to the stylesheet that owns it.**
+  `crt.css` lays the grid out entirely from two custom properties on
+  `.week-backdrop`: `--columns: 7` and `--day-offset: 0` at the top level,
+  `--columns: 3` and `--day-offset: 3` inside `@media (max-width: 540px)`, and
+  every card's `inset-inline-start` is
+  `(var(--day) - 1 - var(--day-offset)) * 100% / var(--columns)`. So the days on
+  screen are exactly `[--day-offset, --day-offset + --columns - 1]`: Sun to Sat
+  wide, Wed to Fri narrow. #5434's demo has to know the same range to decide
+  where a draft may go, and it carried its own copy of it in four places:
+  `matchMedia("(max-width: 540px)")`, `narrowGrid.matches ? 5 : 6` in
+  `refreshGuide`, `min = narrowGrid.matches ? 3 : 0` with
+  `max = narrowGrid.matches ? 5 : 6` in `act`, and
+  `Math.min(5, Math.max(3, draft.day))` in the `change` listener.
+
+  Unguarded in every direction, and confirmed by construction: no test reads
+  `crt.css` at all (`copy-static-assets.ts` only copies it), and
+  `e2e/onboarding/homepage.spec.ts` asserts the demo's transcript and step
+  counter, not where the card sits in the grid. Its 320px case taps through
+  Thu to Fri, both of which stay on screen under a drifted offset, and it never
+  asserts the draft's position, so a divergence passes. The symptom is specific:
+  move the breakpoint in the stylesheet alone and between the two values the JS
+  believes the grid is wide while the CSS has already narrowed it, so a draft
+  nudged left off Wed renders at `--day - 1 - 3 = -2` columns, outside the grid.
+  The card simply vanishes from the week, the demo cannot be finished, and
+  `panDraftOnMobile` measures a card that is not on screen. Change
+  `--day-offset` on its own and the same thing happens at the other edge. This
+  is the `WEEKS_PER_ROW` shape on the top of the funnel.
+
+  Closed mechanically rather than by refactor, following the 2026-12-01 landing
+  pricing and 2026-12-02 demo-seed precedents. `crt.css` is plain CSS and
+  `journey.js` is a non-module script, both copied to the build verbatim, so
+  neither can import a shared constant; reading the custom properties back out
+  of `getComputedStyle` at runtime would trade a latent divergence for new
+  startup code on a page that is being iterated daily. Instead `journey.js`
+  names the five numbers once (`NARROW_BREAKPOINT_PX`, `WIDE_FIRST_DAY`,
+  `WIDE_COLUMNS`, `NARROW_FIRST_DAY`, `NARROW_COLUMNS`) and derives the range
+  from them through `firstVisibleDay`/`lastVisibleDay`, and
+  `landing-week-grid.test.ts` reads both files and compares those numbers to the
+  stylesheet's own. Values, not layout: the breakpoint and the range can change
+  freely as long as both files change together. Behavior identical by
+  construction, every call site resolving to the number it already held; the one
+  deliberate change is that the `change` listener now clamps unconditionally,
+  which is the identity on the wide range for any day in 0 to 6. Confirmed to
+  fail in all five drift directions (the breakpoint from either side, either
+  file's narrow range, the stylesheet's wide range) and to pass against the real
+  values.
+
+  Churn guard: no `refactor` commit has touched `journey.js` or `crt.css` in 30
+  days. Their history is #5262, #5263, #5264, #5267, #5268, #5274, #5402,
+  #5407, #5410, #5411, #5413 and #5434, all feat or fix.
+
+- **`landing-pricing-copy.test.ts`, deleted by #5434.** The 2026-12-01 sweep's
+  own output, so normally not a lead, but a merge deleting a sweep's pin
+  deserves the check. It was correct: the test's own failure message says
+  "Remove this test with the copy", `gamebook.story.js` is gone, and the new
+  homepage quotes no price, interval or trial length anywhere (`\$[0-9]` and
+  `trial|month` both find nothing across `src/landing/`). Pricing moved behind
+  the `/pricing` link in the footer. Nothing to restore; if a price ever returns
+  to this page, that test is the thing to restore with it.
+
+- **The landing terminal surface** (`journey.js`, `crt.css`, `index.html`).
+  #5434 is the sixth PR in five days on a homepage that launched last week,
+  rewriting the story graph into a three-step guided demo, replacing 935 lines
+  of CRT styling and self-hosting two fonts. The 2026-12-01 entry closed this
+  surface as product and visual iteration, and that still holds for everything
+  except the numeric divergence above, which is the same exception the pricing
+  pin was. Named rather than re-opened: `run()`'s `open` case re-queries
+  `document.getElementById("open-calendar")` though the `openCalendar` const
+  already holds that element. That is taste on a file someone is plainly still
+  shaping, and #5435 landed on it hours after #5434.
+
+- **`revive` on `ProviderPatchInput`** (#5433). Reported to a human rather than
+  shipped, because the fix changes behavior. The new flag is set unconditionally
+  by `provider-command.occurrence.ts:299` for any provider, and only
+  `GoogleEventWriter` honors it (`google-event-writer.adapter.ts:306`, adding
+  `status: "confirmed"` to the patch body). `MicrosoftEventWriter` and
+  `AppleEventWriter` accept the input and ignore the flag. Apple cannot reach
+  the branch: its `fetchInstanceAt` matches only `read.kind === "event"` and
+  falls back to `synthesizeInstanceFromMaster`, so it never returns a
+  cancellation. Microsoft can: `fetchInstanceAt` returns
+  `normalizeMicrosoftEvent(match, …)`, which returns `kind: "cancellation"`
+  whenever Graph reports `isCancelled` on the occurrence, which is what an
+  organizer cancelling one instance of a meeting produces. The patch then
+  succeeds without clearing the cancellation and the command commits a local
+  override saying the occurrence is live, which the next pull tombstones again.
+  Before #5433 that path failed loudly with `permanentProviderError`. The
+  divergence is real but the symptom is not reproducible from here: Graph may
+  well reject the patch of a cancelled occurrence on its own, and nothing in the
+  recorded corpus covers it. The repair is a writer capability (per the
+  no-provider-branching rule) plus a decision about what Compass should do when
+  a provider cannot revive, which is a product call. The existing port already
+  documents flags other adapters ignore (`providerManaged`, `colorOnly`), so the
+  pattern itself is accepted; what is missing is a contract case. The
+  `__contract__` writer canary covers stale versions only.
+
+- **The quick-time chips' 12-hour notation** (#5431). `quickTimeSequenceForHour`
+  now advertises `9a`/`12p`/`5p` where it advertised `0900`, and what the chip
+  teaches has to agree with what `resolveQuickTimeStart` does when the user
+  types it. Examined as a producer/consumer pair and kept: both live in
+  `quick-time.util.ts`, one module, so there is no second owner to drift from,
+  and the agreement holds today. Checked all 23 advertised hours round-trip
+  through `resolveQuickTimeStart` (hour 0 has no chip): every one lands on its
+  own hour, including the `12 % 12 || 12` noon case and the `TYPED_TIME`
+  `^\d{1,4}[ap]?$` bound. The existing test pins five hours by literal, which is
+  the right size for a two-line generator.
+
+- **The invitee branch in `guestResponseForEvent`** (#5430). Its
+  `needsAction`/`tentative`/`declined` switch sits next to the host roll-up's
+  three `some`/`every` checks over the same statuses, which looks like one rule
+  written twice. It is two rules: "what did I answer" and "what did my guests
+  answer", and they change for different reasons, the roll-up already having its
+  own precedence order. Collapsing them would couple the invitee card to the
+  host card. The switch could be `self.responseStatus !== "accepted"` since
+  `GridGuestResponseState` happens to be exactly the three non-accepted
+  statuses, but that coincidence is not a rule either type states.
+
+- **#5429's `seriesPatch`** (`projectRecurringEdit.ts`). A one-condition
+  widening with the mechanism in the comment and two new tests. Nothing behind
+  it.
+
+- **#5435's showcase queueing** (`app.bootstrap.tsx`). Reads the owning
+  `hasSeenShortcutShowcase()` and `markShowcaseInProgress()` from
+  `showcase.storage` rather than touching the key itself, which is the correct
+  side of the boundary, and leaves the gates to `RootShell`.
+
+- **#5417, #5423, #5424, #5425 and #5426.** Dependabot bumps of the IndexedDB,
+  React, TanStack Query, tiptap and Playwright groups across `package.json` and
+  `bun.lock`. Not leads.
+
+### A pattern in the sweep's own behavior
+
+The 2026-11-23 and 2026-12-03 entries both told a human that the cadence, not
+the one-PR cap, is the lever, and asked for a weekly sweep over a week of
+merges so that real candidates and the bar land in the same run. **The prompt
+already asks for seven days; the schedule is what fires daily.** This run read
+"commits and pull requests from the last 7 days" against the ledger: the window
+holds 50 merges, 38 of them already closed by the 2026-12-03 entry and the ones
+before it and 1 of them that entry's own record, leaving the 11 swept here. It
+is also the first window in this ledger to hold a merge large enough to carry
+structural debt, and the finding is in it: #5434 adds 1,570 lines and deletes
+1,157. The eight single-PR days before it were windows of one to six small
+merges.
+
+So the recommendation is now concrete rather than a preference: leave the prompt
+as it is and move the schedule to weekly. The ledger's de-duplication already
+makes a seven-day prompt safe to run against a daily schedule, which is why
+this run cost nothing extra, but it also means a daily schedule spends a run
+per day on a window that is usually already closed. A person still has to make
+that change; a sweep should not edit its own schedule.
+
 ## 2026-12-03
 
 No finding. Swept the six merges that landed after the 2026-12-02 ledger:
