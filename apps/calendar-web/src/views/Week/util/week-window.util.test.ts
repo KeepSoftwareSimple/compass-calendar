@@ -10,12 +10,12 @@ import {
   setPinnedTimeZone,
 } from "@web/timezone/effective-timezone.store";
 import {
-  anchorDateForWindowOffset,
   computeVisibleDayCount,
   computeVisibleWindowOffset,
   currentWeekWindowStart,
   isAllDayEventInVisibleDays,
   isTimedEventInVisibleDays,
+  pagedWindowStart,
   WEEK_DAY_COUNT,
   weekEventQueryRange,
   weekEventsQueryWindow,
@@ -59,22 +59,18 @@ describe("computeVisibleDayCount", () => {
 });
 
 describe("currentWeekWindowStart", () => {
-  it("keeps Friday visible in a five-day window (staging journey viewport)", () => {
-    const friday = dayjs("2026-10-30T09:00:00");
-    const start = currentWeekWindowStart(friday, 5);
+  it("starts a narrow window on Sunday when the day fits", () => {
+    const thursday = dayjs("2026-10-29T09:00:00");
+    expect(currentWeekWindowStart(thursday, 5).format("YYYY-MM-DD")).toBe(
+      "2026-10-25",
+    );
+  });
 
-    expect(start.format("YYYY-MM-DD")).toBe("2026-10-27");
-    expect(
-      [...Array(5)].map((_, index) =>
-        start.add(index, "day").format("YYYY-MM-DD"),
-      ),
-    ).toEqual([
+  it("ends the window on Saturday when the day is past the first page", () => {
+    const friday = dayjs("2026-10-30T09:00:00");
+    expect(currentWeekWindowStart(friday, 5).format("YYYY-MM-DD")).toBe(
       "2026-10-27",
-      "2026-10-28",
-      "2026-10-29",
-      "2026-10-30",
-      "2026-10-31",
-    ]);
+    );
   });
 
   it("uses Sunday at full week width", () => {
@@ -105,7 +101,7 @@ describe("weekViewDateString", () => {
 
   it("keeps the picked day visible in a narrow window", () => {
     showWindow(0, 3);
-    expect(weekViewDateString(weekDay(5))).toBe("2026-07-02");
+    expect(weekViewDateString(weekDay(5))).toBe("2026-07-01");
   });
 });
 
@@ -118,38 +114,42 @@ describe("computeVisibleWindowOffset", () => {
     }
   });
 
-  it("centers the anchor day", () => {
-    expect(
-      computeVisibleWindowOffset({ anchorIndex: 3, visibleDayCount: 3 }),
-    ).toBe(2); // Tue..Thu around Wed
+  it("steps through the week from Sunday", () => {
+    const offsets = [0, 1, 2, 3, 4, 5, 6].map((anchorIndex) =>
+      computeVisibleWindowOffset({ anchorIndex, visibleDayCount: 3 }),
+    );
+    expect(offsets).toEqual([0, 0, 0, 3, 3, 3, 4]);
+  });
+});
+
+describe("pagedWindowStart", () => {
+  const page = (date: string, direction: 1 | -1, count: number) =>
+    pagedWindowStart(dayjs(date), direction, count).format("YYYY-MM-DD");
+
+  it("keeps a six-day window starting on Sunday week after week", () => {
+    // Sun Dec 6 -> Mon Dec 7 (last page, ends Saturday) -> Sun Dec 13
+    expect(page("2026-12-06", 1, 6)).toBe("2026-12-07");
+    expect(page("2026-12-07", 1, 6)).toBe("2026-12-13");
+    expect(page("2026-12-13", -1, 6)).toBe("2026-12-07");
+    expect(page("2026-12-07", -1, 6)).toBe("2026-12-06");
   });
 
-  it("clamps at the week boundaries", () => {
-    expect(
-      computeVisibleWindowOffset({ anchorIndex: 0, visibleDayCount: 3 }),
-    ).toBe(0);
-    expect(
-      computeVisibleWindowOffset({ anchorIndex: 6, visibleDayCount: 3 }),
-    ).toBe(4);
+  it("steps a three-day window through the week", () => {
+    expect(page("2026-12-06", 1, 3)).toBe("2026-12-09");
+    expect(page("2026-12-09", 1, 3)).toBe("2026-12-10");
+    expect(page("2026-12-10", 1, 3)).toBe("2026-12-13");
+    expect(page("2026-12-10", -1, 3)).toBe("2026-12-09");
+    expect(page("2026-12-09", -1, 3)).toBe("2026-12-06");
   });
 
-  it("round-trips with anchorDateForWindowOffset", () => {
-    for (let count = 1; count <= 7; count++) {
-      const maxOffset = WEEK_DAY_COUNT - count;
-      for (let offset = 0; offset <= maxOffset; offset++) {
-        const anchor = anchorDateForWindowOffset({
-          weekStart,
-          windowOffset: offset,
-          visibleDayCount: count,
-        });
-        expect(
-          computeVisibleWindowOffset({
-            anchorIndex: anchor.diff(weekStart, "day"),
-            visibleDayCount: count,
-          }),
-        ).toBe(offset);
-      }
-    }
+  it("pages a full week by seven days", () => {
+    expect(page("2026-12-06", 1, 7)).toBe("2026-12-13");
+    expect(page("2026-12-06", -1, 7)).toBe("2026-11-29");
+  });
+
+  it("keeps a manual shift when paging", () => {
+    expect(page("2026-12-07", 1, 5)).toBe("2026-12-12");
+    expect(page("2026-12-07", -1, 5)).toBe("2026-12-02");
   });
 });
 

@@ -78,6 +78,16 @@ describe("useWeek", () => {
     expect(result.current.component.isCurrentWeek).toBe(true);
   });
 
+  it("defaults a partial-week anchor to Sunday when today fits", () => {
+    const today = dayjs("2026-10-29", DATE_FORMAT); // Thursday
+
+    const { result } = renderHook(() => useWeek(today, 5));
+
+    expect(result.current.component.startOfView.format(DATE_FORMAT)).toBe(
+      "2026-10-25",
+    );
+  });
+
   it("defaults the anchor so today stays visible on partial-week widths", () => {
     const today = dayjs("2026-10-30", DATE_FORMAT); // Friday
 
@@ -242,7 +252,7 @@ describe("useWeek", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("pages by the number of visible days", () => {
+  it("pages within the calendar week, ending on Saturday", () => {
     mockParams.dateString = "2026-05-20";
     const today = dayjs("2026-05-20", DATE_FORMAT);
     const { result } = renderHook(() => useWeek(today, 3));
@@ -253,7 +263,7 @@ describe("useWeek", () => {
 
     expect(mockNavigate).toHaveBeenCalledWith({
       to: "/week/$dateString",
-      params: { dateString: "2026-05-23" },
+      params: { dateString: "2026-05-21" },
     });
   });
 
