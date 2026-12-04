@@ -57,8 +57,7 @@ const PROFILES: Record<
   },
 };
 
-// Web uses jsdom + MSW XHR patching + module singletons that Bun's parallel
-// `--isolate` clears between files (MSW's oldXMLHttpRequest becomes undefined).
+// Web uses jsdom, MSW fetch interception, and shared module state.
 // Sequential files in one process is still far faster than the old per-file
 // launcher. The full web suite then runs as a few sequential processes so
 // jsdom/MSW RSS is released between shards — a single 3k-test process has
@@ -223,7 +222,7 @@ export function testArgvFor(
 }
 
 async function runCli(): Promise<void> {
-  warnIfBunVersionMismatch("1.3.14");
+  warnIfBunVersionMismatch("1.4.5");
 
   const profile = process.argv[2] as ProfileName;
   const separatorIndex = process.argv.indexOf("--");

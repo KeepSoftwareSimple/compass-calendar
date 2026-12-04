@@ -4,7 +4,7 @@ How a Cursor Cloud VM runs this repo. Everything here is derived from
 `.cursor/environment.json` and `.cursor/bootstrap-backend.sh`; read those when
 in doubt. General rules live in `AGENTS.md`.
 
-Bun (`bun@1.3.14`) is the runtime and package manager. The environment is
+Bun (`bun@1.4.5`) is the runtime and package manager. The environment is
 defined in `.cursor/environment.json`: its `install` step installs Bun (fresh
 VMs do not ship it) and runs `bun install`, so Bun is guaranteed on boot. The
 VM's system `node` may be older than the `engines` field asks for, but

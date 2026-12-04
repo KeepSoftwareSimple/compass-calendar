@@ -85,7 +85,7 @@ E2E workflow (`test-e2e.yml`) is separate and runs on pull requests, merge-queue
 
 ## Current Test Strategy
 
-Every package runs on Bun's native test runner (Bun 1.3.14+); Jest has been removed.
+Every package runs on Bun's native test runner (Bun 1.4.5+); Jest has been removed.
 
 - `bun run test:core` — `test-parallel.ts core`: `bun test --parallel` with `core.preload.ts`.
 - `bun run test:web` — `test-parallel.ts web`: sequential `bun test` processes with `web.preload.ts` (jsdom, MSW, Zustand reset, injectable test seams). Files run sequentially inside each process — not `--parallel` — because MSW/jsdom globals do not survive Bun's per-file `--isolate`. Default local behavior is six sequential shards (`WEB_TEST_SHARDS`). Set `WEB_TEST_SHARD_INDEX` to run only one shard (CI packs three shards into `unit (web, 1)` and three into `unit (web, 2)`). See [Web native parallel (future / blocked)](#web-native-parallel-future--blocked).
@@ -297,7 +297,7 @@ Primary setup files:
 
 Current defaults worth knowing:
 
-- MSW runs in strict mode: `server.listen({ onUnhandledRequest: "error" })`
+- MSW runs in strict mode: `onUnhandledFrame: "error"`
 - unhandled HTTP requests fail the test (instead of silently passing)
 - IndexedDB is provided by `fake-indexeddb/auto`
 - `structuredClone` is polyfilled for test environments that do not provide it
