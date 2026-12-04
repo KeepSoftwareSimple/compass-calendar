@@ -297,7 +297,7 @@ Primary setup files:
 
 Current defaults worth knowing:
 
-- MSW runs in strict mode: `server.listen({ onUnhandledRequest: "error" })`
+- MSW intercepts fetch with the web interceptor under Bun
 - unhandled HTTP requests fail the test (instead of silently passing)
 - IndexedDB is provided by `fake-indexeddb/auto`
 - `structuredClone` is polyfilled for test environments that do not provide it
