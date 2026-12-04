@@ -77,7 +77,7 @@ beforeEach(() => {
 
 beforeAll(async () => {
   await ensureIndexedDbTestEnv();
-  await server.enable();
+  server.enable();
 });
 afterEach(async () => {
   setSystemTime();
@@ -91,11 +91,11 @@ afterEach(async () => {
   BaseApi.defaults.adapter = undefined;
   server.resetHandlers();
 });
-afterAll(async () => {
+afterAll(() => {
   resetDocument();
   resetBrowserState();
   resetAllStores();
   resetWebTestSeams();
-  await server.disable();
+  server.disable();
   mock.restore();
 });

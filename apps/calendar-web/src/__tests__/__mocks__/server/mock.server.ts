@@ -1,17 +1,39 @@
-import { type FetchInterceptor as NodeFetchInterceptor } from "@mswjs/interceptors/fetch";
 import { FetchInterceptor } from "@mswjs/interceptors/fetch/web";
-import { defineNetwork, InterceptorSource } from "msw/experimental";
+import { getResponse, type RequestHandler } from "msw";
+import { InMemoryHandlersController } from "msw/experimental";
 import { globalHandlers } from "./mock.handlers";
 
-// Bun's fetch bypasses the Node socket hooks used by MSW's Node preset.
-// The web interceptor wraps fetch directly. Its browser and Node builds
-// expose the same interface but declare separate private members.
-const fetchInterceptor =
-  new FetchInterceptor() as unknown as NodeFetchInterceptor;
+const handlers = new InMemoryHandlersController(globalHandlers);
+const interceptor = new FetchInterceptor();
 
-export const server = defineNetwork({
-  handlers: globalHandlers,
-  sources: [new InterceptorSource({ interceptors: [fetchInterceptor] })],
-  onUnhandledFrame: "error",
-  context: { quiet: true },
-});
+export const server = {
+  enable() {
+    // Bun's fetch bypasses Node socket hooks. Resolve requests directly
+    // without a response observer, which would clone the mocked body stream.
+    interceptor.apply();
+    interceptor.on("request", async ({ request, controller }) => {
+      const response = await getResponse(
+        handlers.getHandlersByKind("request"),
+        request,
+      );
+      if (response) {
+        controller.respondWith(response);
+      } else {
+        controller.errorWith(
+          new Error(
+            `[MSW] Unhandled request: ${request.method} ${request.url}`,
+          ),
+        );
+      }
+    });
+  },
+  disable() {
+    interceptor.dispose();
+  },
+  use(...overrides: RequestHandler[]) {
+    handlers.use(overrides);
+  },
+  resetHandlers() {
+    handlers.reset([]);
+  },
+};

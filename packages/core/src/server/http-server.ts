@@ -28,8 +28,8 @@ export const HTTP_SERVER_LIMITS: HttpServerLimits = {
 // Internal Sync listener, spoken to by the backend on the same host. The
 // change-feed poll is slower than 5s, so a 5s keep-alive kills the pooled
 // socket between ticks and the next write pays ECONNRESET. 65s covers the
-// cadence. The internal listener leaves the request cap disabled. Bun
-// answers 503 after a positive cap, and 431 above maxHeadersCount.
+// cadence. No request cap: of the five node:http knobs, Bun only enforces
+// maxRequestsPerSocket, and it answers 503 after the cap.
 export const INTERNAL_HTTP_SERVER_LIMITS: HttpServerLimits = {
   ...HTTP_SERVER_LIMITS,
   keepAliveTimeoutMs: 65_000,

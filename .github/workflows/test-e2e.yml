@@ -126,7 +126,7 @@ jobs:
       - name: Install Bun
         timeout-minutes: 2
         run: |
-          npm install --global --no-audit --no-fund bun@1.4.5
+          npm install --global --no-audit --no-fund bun@1.3.14
           bun --version
 
       - name: Cache Bun dependencies

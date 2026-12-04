@@ -23,7 +23,7 @@ import {
 } from "./runner-utils";
 import { resolve } from "node:path";
 
-warnIfBunVersionMismatch("1.4.5");
+warnIfBunVersionMismatch("1.3.14");
 
 type PackageName = "backend" | "scripts" | "sync";
 

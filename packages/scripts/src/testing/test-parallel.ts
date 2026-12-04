@@ -222,7 +222,7 @@ export function testArgvFor(
 }
 
 async function runCli(): Promise<void> {
-  warnIfBunVersionMismatch("1.4.5");
+  warnIfBunVersionMismatch("1.3.14");
 
   const profile = process.argv[2] as ProfileName;
   const separatorIndex = process.argv.indexOf("--");

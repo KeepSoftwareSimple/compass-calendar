@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.5 AS build
+FROM oven/bun:1.3.14 AS build
 
 WORKDIR /app
 
@@ -25,7 +25,7 @@ ENV BUILD_VERSION=${BUILD_VERSION}
 
 RUN cd apps/booking-web && bun run build.ts
 
-FROM oven/bun:1.4.5-slim AS runtime
+FROM oven/bun:1.3.14-slim AS runtime
 
 WORKDIR /app
 
