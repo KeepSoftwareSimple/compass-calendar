@@ -35,7 +35,20 @@
   const desktopPointer = window.matchMedia(
     "(hover: hover) and (pointer: fine)",
   );
-  const narrowGrid = window.matchMedia("(max-width: 540px)");
+  // The visible day columns, mirrored from crt.css. `.week-backdrop` owns
+  // `--day-offset` and `--columns` and positions every card from them, so a
+  // draft moved outside this range renders outside the grid. The stylesheet
+  // cannot be imported here (plain CSS, non-module script, both copied to the
+  // build verbatim), so landing-week-grid.test.ts pins these five numbers to
+  // it instead.
+  const NARROW_BREAKPOINT_PX = 540;
+  const WIDE_FIRST_DAY = 0;
+  const WIDE_COLUMNS = 7;
+  const NARROW_FIRST_DAY = 3;
+  const NARROW_COLUMNS = 3;
+  const narrowGrid = window.matchMedia(
+    `(max-width: ${NARROW_BREAKPOINT_PX}px)`,
+  );
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const step = 15;
@@ -76,6 +89,16 @@
     return `${h % 12 || 12}:${String(minutes % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
   }
 
+  function firstVisibleDay() {
+    return narrowGrid.matches ? NARROW_FIRST_DAY : WIDE_FIRST_DAY;
+  }
+
+  function lastVisibleDay() {
+    return narrowGrid.matches
+      ? NARROW_FIRST_DAY + NARROW_COLUMNS - 1
+      : WIDE_FIRST_DAY + WIDE_COLUMNS - 1;
+  }
+
   function panDraftOnMobile() {
     weekBackdrop.style.removeProperty("--demo-pan");
     if (!draft || !narrowGrid.matches) return;
@@ -113,7 +136,7 @@
       nextKey = later ? "ArrowDown" : "ArrowUp";
       draftHint.textContent = `Get it to noon. ${distance} ${distance === 1 ? "nudge" : "nudges"} ${later ? "later" : "earlier"}.`;
     } else if (stage === 2) {
-      const right = draft.day < (narrowGrid.matches ? 5 : 6);
+      const right = draft.day < lastVisibleDay();
       nextKey = right ? "ArrowRight" : "ArrowLeft";
       draftHint.textContent = `Move the draft to ${days[draft.day + (right ? 1 : -1)]}. Either direction counts.`;
     } else {
@@ -187,8 +210,8 @@
     if (!movement) return;
     const day = draft.day + movement.days;
     const time = draft.time + movement.minutes;
-    const min = narrowGrid.matches ? 3 : 0;
-    const max = narrowGrid.matches ? 5 : 6;
+    const min = firstVisibleDay();
+    const max = lastVisibleDay();
     if (
       day < min ||
       day > max ||
@@ -356,7 +379,10 @@
   });
   narrowGrid.addEventListener("change", () => {
     if (!draft) return;
-    if (narrowGrid.matches) draft.day = Math.min(5, Math.max(3, draft.day));
+    draft.day = Math.min(
+      lastVisibleDay(),
+      Math.max(firstVisibleDay(), draft.day),
+    );
     if (landedDay !== draft.day) landedDay = null;
     refreshDraft(false);
   });
