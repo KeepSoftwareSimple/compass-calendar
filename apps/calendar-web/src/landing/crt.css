@@ -1,328 +1,771 @@
-/* The landing game at /start: a terminal-style card over a blurred calendar,
-   laid out like the app's welcome modal (components/OverlayPanel) so the two
-   read as one place. */
-:root {
-  /* Compass's default theme, light-beach (src/index.css). */
-  --bg: #f3eee2;
-  --panel: #e7e0cf;
-  --fg: #403a2f;
-  --dim: #5e5847;
-  --line: #a89c81;
-  --border: hsl(40 20% 30% / 15%);
-  --overlay: hsl(40 25% 25% / 6%);
-  --hot: #141412;
-  --accent: #2b2a27;
-  --on-accent: #f6f3ea;
-  --font: "VT323", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --font-sans: "Rubik", ui-sans-serif, system-ui, sans-serif;
-  --text: 21px;
+@font-face {
+  font-family: "VT323";
+  src: url("/start/vt323-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
 }
-
+@font-face {
+  font-family: "Rubik";
+  src: url("/start/rubik-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+}
+:root {
+  /* Compass Light Beach, in src/index.css. */
+  color-scheme: light;
+  --background: #f3eee2;
+  --surface: #ece6d7;
+  --surface-panel: #e7e0cf;
+  --border: #a89c81;
+  --text: #403a2f;
+  --muted: #5e5847;
+  --accent: #2b2a27;
+  --accent-hover: #403d37;
+  --on-accent: #f6f3ea;
+  --font: "VT323", ui-monospace, Menlo, Consolas, monospace;
+  --measure: 920px;
+  --gutter: clamp(20px, 6vw, 56px);
+  background: var(--background);
+  color: var(--text);
+  font: 21px / 1.15 var(--font);
+}
 * {
   box-sizing: border-box;
 }
-
-html,
 body {
-  height: 100%;
   margin: 0;
 }
-
-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100dvh;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--font);
-  font-size: var(--text);
-  line-height: 1.15;
-  overflow: hidden;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* ---- Backdrop: a quiet sketch of the week view. It sits under a light veil
-   and a slight blur, so visitors can tell it is a calendar while the card
-   stays readable. ---- */
-.calendar {
+body::after {
+  content: "";
   position: fixed;
   inset: 0;
-  display: flex;
-  font-family: var(--font-sans);
-  color: var(--dim);
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    transparent 0 3px,
+    rgb(64 58 47 / 2%) 3px 4px
+  );
 }
-
-.cal-main {
-  flex: 1;
-  min-width: 0;
+[hidden]:not([hidden="until-found"]) {
+  display: none;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.16em;
+}
+a:hover,
+.quick:hover {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+button,
+input {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: rgb(64 58 47 / 14%);
+}
+.dim {
+  color: var(--muted);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.site {
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
-  padding: 20px 0 0 32px;
 }
-
-.cal-title {
-  height: 48px;
+.masthead,
+.site-footer {
+  background: var(--surface);
+}
+.masthead {
+  border-bottom: 1px solid var(--border);
+}
+.masthead-inner,
+.site-footer-inner,
+.terminal {
+  width: min(100% - 2 * var(--gutter), var(--measure));
+  margin-inline: auto;
+}
+.masthead-inner,
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 18px;
+  padding-block: 8px;
+}
+.masthead-inner {
+  font-size: 19px;
+}
+.signal {
+  display: inline-block;
+  width: 0.48em;
+  height: 0.48em;
+  margin-inline-end: 0.44em;
+  background: var(--accent);
+  vertical-align: 0.02em;
+}
+.terminal {
+  flex: 1;
+  padding-block: clamp(76px, 20vh, 172px) 36px;
+}
+.intro,
+.shell,
+.try-area {
+  max-width: 454px;
+}
+.intro h1 {
+  margin: 0;
+  color: var(--accent);
+  font: inherit;
+}
+.intro p {
+  margin: 9px 0 22px;
+}
+.instructions {
+  margin: 0 0 4px;
+  color: var(--muted);
+}
+.quick {
+  background: none;
+  border: 0;
+  padding: 6px 3px;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.transcript {
+  max-height: 6.6em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-color: var(--border) transparent;
+}
+.transcript p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.transcript .echo {
+  color: var(--muted);
+}
+.transcript .ok {
+  color: var(--accent);
+}
+.prompt {
   display: flex;
   align-items: center;
-  font-size: 1.25rem;
-  color: var(--fg);
+  color: var(--accent);
 }
-
-.cal-days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  height: 42px;
-  margin-left: 50px;
-  align-items: end;
-  text-align: center;
-  font-size: 1.1rem;
+.prompt-label {
+  cursor: text;
+  flex: none;
+  margin-inline-end: 1ch;
 }
-
-.cal-grid {
+.command-entry {
   position: relative;
   flex: 1;
-  margin: 29px 0 0 50px;
-  border-top: 2px solid var(--border);
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent calc(100% / 13 - 1px),
-      var(--border) calc(100% / 13)
-    ),
-    repeating-linear-gradient(
-      to right,
-      transparent 0,
-      transparent calc(100% / 7 - 1px),
-      var(--border) calc(100% / 7)
-    );
+  min-width: 0;
 }
-
-.cal-event {
+.command-entry input {
+  min-height: 44px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  caret-color: var(--accent);
+  caret-shape: block;
+}
+.block-cursor {
   position: absolute;
-  width: calc(100% / 7 - 8px);
-  border-radius: 4px;
+  inset: 50% auto auto 0;
+  transform: translateY(-50%);
+  width: 1ch;
+  height: 0.82em;
+  border: 1px solid var(--accent);
+  pointer-events: none;
 }
-
-.cal-side {
-  width: 345px;
-  padding: 24px;
-  border-left: 1px solid var(--border);
+.command-entry input:not(:placeholder-shown) + .block-cursor {
+  display: none;
+}
+.command-entry input:placeholder-shown {
+  caret-color: transparent;
+}
+.command-entry input:focus + .block-cursor {
+  background: var(--accent);
+}
+.command-entry input:focus:not(:placeholder-shown) {
+  caret-color: var(--accent);
+}
+.try-area {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 19px;
 }
-
-.cal-side div {
-  border-radius: 8px;
-  background: var(--overlay);
+.open-calendar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  gap: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
 }
-
-@media (max-width: 1279px) {
-  .cal-side {
-    display: none;
+.open-calendar:hover {
+  color: var(--on-accent);
+  background: var(--accent-hover);
+}
+.site-footer {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 17px;
+}
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.reminder summary {
+  cursor: pointer;
+}
+.reminder form {
+  display: grid;
+  gap: 7px;
+  max-width: 335px;
+  padding-top: 8px;
+}
+.reminder input[type="email"] {
+  min-width: 0;
+  padding: 6px;
+  background: var(--background);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.reminder button {
+  justify-self: start;
+  min-height: 44px;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+  padding-inline: 8px;
+}
+.reminder p {
+  margin: 0;
+}
+@media (max-width: 540px) {
+  :root {
+    font-size: 23px;
+  }
+  .terminal {
+    padding-block: clamp(60px, 12vh, 95px) 23px;
+  }
+  .intro p {
+    margin-bottom: 15px;
+  }
+  .quick {
+    min-height: 44px;
+    padding-inline: 4px;
   }
 }
 
-.veil {
-  position: fixed;
-  inset: 0;
-  background: rgb(243 238 226 / 0.55);
-  backdrop-filter: blur(1px);
-}
-
-/* ---- The card ---- */
-.card {
+/* The whole page is a terminal over the same kind of week grid as the app.
+ * The grid is decorative and does not compete with the live prompt. */
+.site {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 480px;
-  max-width: 92vw;
-  /* A fixed height: the text types into a steady frame, and the card never
-     resizes between screens. Long screens scroll inside it. */
-  height: min(600px, 92dvh);
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--panel);
-  box-shadow:
-    0 20px 25px -5px rgb(0 0 0 / 0.1),
-    0 10px 10px -5px rgb(0 0 0 / 0.04);
+  z-index: 1;
 }
-
-/* Faint scanlines, on the card only. Never intercepts input. */
-.card::after {
+.week-backdrop {
+  --columns: 7;
+  --hour-height: max(28px, calc((100dvh - 184px) / 13));
+  --day-offset: 0;
+  position: fixed;
+  inset: 40px 0 0;
+  pointer-events: none;
+  overflow: hidden;
+  color: var(--muted);
+  font:
+    13px / 1.25 "Rubik",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+.week-backdrop::after {
   content: "";
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 2px,
-    rgb(64 58 47 / 0.04) 3px
-  );
+  background:
+    radial-gradient(ellipse at 24% 38%, #f3eee2ef, #f3eee2b8 33%, #f3eee24d 76%),
+    linear-gradient(to bottom, #f3eee22b, #f3eee264);
 }
-
-.card-top {
+.week-toolbar,
+.week-days,
+.week-hours,
+.week-columns,
+.week-hour-lines,
+.week-events {
+  filter: blur(1px);
+}
+.week-toolbar {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 24px 24px 0;
-}
-
-.card-top nav {
-  display: flex;
-  gap: 8px;
-}
-
-/* The welcome modal's "Log in" corner, drawn as terminal keys. */
-.pill {
-  display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  color: var(--fg);
-  font-size: 19px;
-  text-decoration: none;
-  text-transform: uppercase;
+  justify-content: space-between;
+  padding: 14px 26px 9px 24px;
+  font-size: 16px;
+  opacity: 0.8;
+}
+.week-days {
+  margin-inline-start: 50px;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  text-align: center;
+}
+.week-days span {
+  padding-block: 9px;
+}
+.week-body {
+  position: absolute;
+  inset: 92px 0 0;
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+}
+.week-hours {
+  text-align: right;
+  padding-inline-end: 11px;
+}
+.week-hours span {
+  height: var(--hour-height);
+  display: block;
+  padding-top: 3px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.week-grid {
+  position: relative;
+}
+.week-columns,
+.week-hour-lines,
+.week-events {
+  position: absolute;
+  inset: 0;
+}
+.week-columns {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+}
+.week-columns span {
+  border-inline-start: 1px solid hsl(40 20% 30% / 15%);
+}
+.week-columns span:nth-child(-n + 4) {
+  background: #ece6d7;
+}
+.week-columns span:nth-child(5) {
+  background: hsl(40 25% 25% / 6%);
+}
+.week-hour-lines span {
+  display: block;
+  height: var(--hour-height);
+  border-block-end: 1px solid hsl(40 20% 30% / 15%);
+}
+.week-event {
+  position: absolute;
+  display: block;
+  inset-inline-start: calc(
+    (var(--day) - 1 - var(--day-offset)) *
+    100% /
+    var(--columns) +
+    5px
+  );
+  top: calc(var(--minute) * var(--hour-height) / 60 + 1px);
+  width: calc(100% / var(--columns) - 10px);
+  height: calc(var(--duration) * var(--hour-height) / 60 - 3px);
+  overflow: hidden;
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: #403a2f;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.pill[hidden] {
-  display: none;
+.event-sand {
+  background: #d9c79f;
 }
-
-a {
-  color: var(--hot);
+.event-rose {
+  background: #d8b4ab;
 }
-
-a:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--hot);
-  outline-offset: 2px;
+.event-blue {
+  background: #b9c7d2;
 }
-
-.screen {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 16px 24px 20px;
+.week-draft {
+  z-index: 1;
+  color: var(--accent);
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent);
+  font-weight: 500;
 }
-
-.dim {
-  color: var(--dim);
+.week-draft-time {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
 }
-
-.pad {
+.draft-actions {
+  min-height: 42px;
+  color: var(--muted);
+}
+.draft-actions p {
+  line-height: 1.35;
+  margin: 2px 0 0;
+}
+.draft-keys {
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
+  margin-inline: 0;
+  margin-block-end: 0;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  padding: 10px 24px calc(10px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--border);
+  align-items: baseline;
+  gap: 0 12px;
+}
+.draft-keys .quick {
   font-size: 17px;
 }
-
-.pad[hidden] {
+.touch-key {
   display: none;
 }
-
-/* Swap keyboard hints for touch hints on phones and tablets. */
-.touch-only {
-  display: none;
-}
-
-@media (hover: none) {
-  .touch-only {
-    display: initial;
-  }
-
-  .keys-only {
+@media (hover: none), (pointer: coarse) {
+  .desktop-key {
     display: none;
   }
-}
-
-/* A keycap chip, like the app's c-keycap (src/index.css), so key names stand
-   out from the prose around them. */
-kbd {
-  display: inline-block;
-  font: inherit;
-  line-height: 1;
-  color: var(--fg);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  padding: 1px 5px;
-  white-space: nowrap;
-}
-
-.key {
-  font: inherit;
-  color: var(--fg);
-  background: transparent;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 6px 12px;
-  min-height: 42px;
-  cursor: pointer;
-  text-transform: uppercase;
-  touch-action: manipulation;
-}
-
-.key.selected,
-.key:active {
-  color: var(--on-accent);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-/* Hover only where there is a real pointer: on touch it sticks after a tap. */
-@media (hover: hover) {
-  .key:hover {
-    color: var(--on-accent);
-    background: var(--accent);
-    border-color: var(--accent);
+  .touch-key {
+    display: inline;
   }
-
-  .pill:hover {
-    color: var(--on-accent);
-    background: var(--accent);
-    border-color: var(--accent);
-  }
-}
-
-/* The selection bar is the keyboard cursor. Touch devices have none, and
-   there it would make the first choice look like the recommended one. */
-@media (hover: none) {
-  .key.selected:not(:active) {
-    color: var(--fg);
-    background: transparent;
-    border-color: var(--line);
-  }
-
-  .pill {
+  .draft-keys .quick {
     min-height: 44px;
   }
 }
-
-@media (max-width: 640px) {
-  :root {
-    --text: 23px;
+@media (max-width: 540px) {
+  .week-backdrop {
+    --columns: 3;
+    --day-offset: 3;
   }
-
-  .card-top {
-    padding: 20px 20px 0;
+  .week-days span:is(:nth-child(-n + 3), :last-child),
+  .week-columns span:is(:nth-child(-n + 3), :last-child),
+  .week-events .week-event:nth-child(-n + 2) {
+    display: none;
   }
-
-  .screen {
-    padding: 14px 20px 18px;
+  .week-backdrop::after {
+    background: linear-gradient(
+      to bottom,
+      #f3eee2ed 0 48%,
+      #f3eee287 78%,
+      #f3eee257
+    );
   }
+  .week-toolbar {
+    padding-inline: 11px;
+  }
+  .week-body {
+    top: calc(max(90px, 26vh) + var(--demo-pan, 0px));
+    grid-template-columns: 35px minmax(0, 1fr);
+  }
+  .week-days {
+    margin-inline-start: 35px;
+    font-size: 11px;
+  }
+  .week-hours {
+    padding-inline-end: 5px;
+  }
+  .week-draft {
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .week-draft-time {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+}
 
-  .pad {
-    padding-inline: 20px;
+.demo-progress {
+  max-width: 410px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-block: 0 6px;
+  color: var(--muted);
+  font-size: 17px;
+}
+.demo-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.demo-steps li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.step-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  min-height: 16px;
+  border: 1px solid var(--border);
+  line-height: 1;
+}
+.demo-steps li[aria-current="step"] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.demo-steps li[aria-current="step"] .step-mark {
+  border-color: var(--accent);
+}
+.demo-steps li[data-done] .step-mark {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+}
+.demo-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 17px;
+}
+.demo-control:hover {
+  background: var(--surface-panel);
+}
+.demo-control.is-next {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.demo-keycap {
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.27em;
+  padding: 1px 4px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--accent);
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.open-calendar .demo-keycap {
+  border-color: var(--muted);
+}
+.draft-keys {
+  gap: 6px;
+  margin-top: 5px;
+}
+.draft-actions p:empty {
+  display: none;
+}
+.week-success-column {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: calc(
+    (var(--day) - 1 - var(--day-offset)) *
+    100% /
+    var(--columns)
+  );
+  width: calc(100% / var(--columns));
+  background: hsl(40 25% 15% / 8%);
+  box-shadow:
+    inset 1px 0 hsl(40 25% 15% / 34%),
+    inset -1px 0 hsl(40 25% 15% / 34%);
+  pointer-events: none;
+}
+.week-success-mark {
+  display: inline-grid;
+  place-items: center;
+  position: absolute;
+  inset: 2px 3px auto auto;
+  width: 16px;
+  height: 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font:
+    11px / 1 system-ui,
+    sans-serif;
+}
+.week-draft[data-landed] {
+  padding-inline-end: 20px;
+  border-color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .week-success-column:not([hidden]) {
+    animation: column-land 650ms steps(5, end);
+  }
+  @keyframes column-land {
+    from {
+      background-color: hsl(40 25% 15% / 25%);
+    }
+    to {
+      background-color: hsl(40 25% 15% / 8%);
+    }
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .demo-control {
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .demo-keycap.desktop-key {
+    display: none;
+  }
+}
+@media (max-width: 540px) and (max-height: 700px) {
+  .terminal {
+    padding-top: clamp(35px, 7.5vh, 56px);
+  }
+}
+
+/* Separate the welcome, progress, prompt, and exit without boxing them in. */
+.terminal {
+  --session-space: 18px;
+}
+.intro {
+  margin-block-end: calc(var(--session-space) + 12px);
+}
+.intro h1 {
+  line-height: 1.25;
+}
+.intro p {
+  margin-block: 8px 0;
+  line-height: 1.4;
+}
+.demo-progress {
+  margin-block-end: 13px;
+}
+.instructions {
+  margin-block-end: 8px;
+  line-height: 1.35;
+}
+.instructions code {
+  font: inherit;
+  color: var(--accent);
+}
+.transcript:not(:empty) {
+  margin-block-end: 10px;
+}
+.transcript p + p {
+  margin-block-start: 4px;
+}
+.draft-actions {
+  margin-block-start: 10px;
+}
+.draft-keys {
+  margin-block-start: 8px;
+}
+.try-area {
+  margin-block-start: calc(var(--session-space) + 5px);
+}
+.demo-keycap span {
+  display: inline-block;
+}
+.terminal[data-held-modifier="alt"] [data-modifier-token="alt"],
+.terminal[data-held-modifier="shift"] [data-modifier-token="shift"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: 1px;
+}
+.terminal[data-held-modifier="alt"]
+  .demo-keycap:has([data-modifier-token="alt"]),
+.terminal[data-held-modifier="shift"]
+  .demo-keycap:has([data-modifier-token="shift"]) {
+  border-color: var(--accent);
+}
+.terminal[data-held-modifier="alt"] [data-modifier-token="alt"] + .chord-end,
+.terminal[data-held-modifier="shift"]
+  [data-modifier-token="shift"]
+  + .chord-end {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A few blinks on arrival or after typing, then a steady cursor. */
+  .command-entry input:placeholder-shown + .block-cursor {
+    animation: command-cursor 1s steps(1, end) 4;
+  }
+  @keyframes command-cursor {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    56% {
+      opacity: 0;
+    }
+  }
+  .masthead .signal {
+    animation: terminal-ready 600ms steps(3, end);
+  }
+  @keyframes terminal-ready {
+    from {
+      opacity: 0.25;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 540px) and (max-height: 700px) {
+  .terminal {
+    --session-space: 14px;
+  }
+  .intro {
+    margin-block-end: 16px;
+  }
+  .demo-progress {
+    margin-block-end: 9px;
+  }
+  .draft-actions {
+    margin-block-start: 5px;
+  }
+  .transcript:not(:empty) {
+    margin-block-end: 6px;
+  }
+  .transcript p + p {
+    margin-block-start: 2px;
   }
 }

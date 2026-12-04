@@ -10,6 +10,7 @@ import { useEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import {
   computeVisibleWindowOffset,
   currentWeekWindowStart,
+  pagedWindowStart,
   WEEK_DAY_COUNT,
   weekEventQueryRange,
   weekEventsQueryWindow,
@@ -89,11 +90,11 @@ export const useWeek = (
   // Defer until the current range has settled so first paint is not competing
   // with adjacent Sync drains.
   const previousStart = useMemo(
-    () => start.subtract(visibleDayCount, "day"),
+    () => pagedWindowStart(start, -1, visibleDayCount),
     [start, visibleDayCount],
   );
   const nextStart = useMemo(
-    () => start.add(visibleDayCount, "day"),
+    () => pagedWindowStart(start, 1, visibleDayCount),
     [start, visibleDayCount],
   );
   const previous = useMemo(
@@ -135,7 +136,7 @@ export const useWeek = (
   const pageWindow = useCallback(
     (direction: 1 | -1, source: WeekNavigationSource) => {
       navigationSourceRef.current = source;
-      setAnchor(start.add(direction * visibleDayCount, "day"));
+      setAnchor(pagedWindowStart(start, direction, visibleDayCount));
     },
     [setAnchor, start, visibleDayCount],
   );

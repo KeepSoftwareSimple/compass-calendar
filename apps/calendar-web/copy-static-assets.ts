@@ -69,8 +69,11 @@ export async function copyStaticAssets(
   for (const asset of [
     "crt.css",
     "journey.js",
-    "gamebook.js",
-    "gamebook.story.js",
+    "homepage-preview.png",
+    "vt323-latin.woff2",
+    "vt323-OFL.txt",
+    "rubik-latin.woff2",
+    "rubik-OFL.txt",
   ]) {
     await Bun.write(
       path.join(outdir, LANDING_ASSET_DIR, asset),
