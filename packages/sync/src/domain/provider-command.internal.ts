@@ -252,7 +252,6 @@ export async function putCreatedProviderEvent(
 ): Promise<void> {
   try {
     await deps.events.put(record);
-    return;
   } catch (error) {
     if (
       !isDuplicateKeyError(error) ||
@@ -281,8 +280,8 @@ export async function putCreatedProviderEvent(
       imported.principalId,
       imported._id,
     );
+    await deps.events.put(record);
   }
-  await deps.events.put(record);
 }
 
 // Gate for a guest-list replace: only the organizer's copy of an event

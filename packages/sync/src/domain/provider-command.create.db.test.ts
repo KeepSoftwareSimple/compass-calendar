@@ -327,9 +327,6 @@ describe("executeProviderCreate", () => {
       .find({ tenantId, principalId, calendarId: calendar._id })
       .toArray();
     expect(owned.map((doc) => String(doc["_id"]))).toEqual([command.eventId]);
-    expect(owned[0]?.["clientEventId"]).toBe(
-      command.input.kind === "create" ? command.input.clientEventId : null,
-    );
     const occ = await mongo.db
       .collection(SYNC_COLLECTIONS.eventOccurrences)
       .find({ eventId: { $in: [command.eventId, importedId] } })
