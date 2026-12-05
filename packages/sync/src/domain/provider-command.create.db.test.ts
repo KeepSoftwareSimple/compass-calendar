@@ -21,6 +21,7 @@ import {
 import { setupSyncStorage } from "@sync/__tests__/helpers/storage";
 import { CredentialCustody } from "@sync/credentials/credential-custody.service";
 import { executeProviderCreate } from "@sync/domain/provider-command.create";
+import { reprojectOccurrences } from "@sync/domain/reproject";
 import { ProviderAuthError } from "@sync/providers/provider-auth.port";
 import { ProviderWriteError } from "@sync/providers/provider-event-writer.port";
 import { SYNC_COLLECTIONS } from "@sync/storage/collections";
@@ -271,6 +272,69 @@ describe("executeProviderCreate", () => {
       .find({ tenantId, principalId, calendarId: calendar._id })
       .toArray();
     expect(owned).toHaveLength(1);
+  });
+
+  it("replaces the row an import stored between the provider write and put", async () => {
+    // A webhook or pull import can read the new provider event before the
+    // create stores it, and store it under a new _id. The create must still
+    // confirm, and the event must keep the Compass id the client knows.
+    const { tenantId, principalId, calendar, command } = await seed();
+    const writer = new FakeProviderEventWriter();
+    writer.result = {
+      providerEventId: command.eventId,
+      providerVersion: "etag-1",
+    };
+    const writeToProvider = writer.createEvent.bind(writer);
+    let importedId: string | undefined;
+    writer.createEvent = async (input) => {
+      const written = await writeToProvider(input);
+      const imported = await events.upsertByProviderIdentity({
+        tenantId,
+        principalId,
+        origin: "provider",
+        calendarId: calendar._id,
+        clientEventId: null,
+        connectionId: calendar.connectionId,
+        providerEventId: command.eventId as unknown as ProviderEventId,
+        providerVersion: "etag-1" as ProviderEventVersion,
+        providerUpdatedAt: now(),
+        deliveryState: "confirmed",
+        providerMetadata: null,
+        content: input.content,
+        schedule: input.schedule,
+        recurrence: { kind: "single" },
+        lifecycleState: "active",
+        generation: 0,
+        confirmedAt: now(),
+      });
+      await reprojectOccurrences(occurrences, imported, now);
+      importedId = imported._id;
+      return written;
+    };
+
+    const result = await executeProviderCreate(
+      providerMutationDeps(repos, writer),
+      command,
+      calendar,
+      now,
+    );
+
+    expect(result.outcome.state).toBe("confirmed");
+    expect(importedId).toBeDefined();
+    expect(importedId).not.toBe(command.eventId);
+    const owned = await mongo.db
+      .collection(SYNC_COLLECTIONS.events)
+      .find({ tenantId, principalId, calendarId: calendar._id })
+      .toArray();
+    expect(owned.map((doc) => String(doc["_id"]))).toEqual([command.eventId]);
+    expect(owned[0]?.["clientEventId"]).toBe(
+      command.input.kind === "create" ? command.input.clientEventId : null,
+    );
+    const occ = await mongo.db
+      .collection(SYNC_COLLECTIONS.eventOccurrences)
+      .find({ eventId: { $in: [command.eventId, importedId] } })
+      .toArray();
+    expect(occ.map((o) => String(o["eventId"]))).toEqual([command.eventId]);
   });
 
   it("projects a create at the calendar's active generation, not zero", async () => {

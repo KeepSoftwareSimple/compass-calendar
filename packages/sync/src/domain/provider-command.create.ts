@@ -9,6 +9,7 @@ import {
 import { type ProviderMutationDeps } from "@sync/domain/provider-command.deps";
 import {
   confirmCommand,
+  putCreatedProviderEvent,
   resolveCommandAccessToken,
   stopCommand,
 } from "@sync/domain/provider-command.internal";
@@ -94,7 +95,7 @@ export async function executeProviderCreate(
     generations.get(input.calendarId) ?? 0,
     intendedAttendees,
   );
-  await deps.events.put(record);
+  await putCreatedProviderEvent(deps, record);
   await reprojectOccurrences(deps.occurrences, record, now);
 
   return confirmCommand(
