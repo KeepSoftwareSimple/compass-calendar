@@ -11,6 +11,108 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-05
+
+One finding, shipped as the week-paging page-set derivation. The window the
+2026-12-04 entry did not cover is four merges: #5427, #5436, #5437 and #5438.
+#5436 is that sweep's own output and is excluded. Gate step 1 was clean on all
+three detectors before the change: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule,
+and `bun type-check` passes. Deepened to 350 commits with `git fetch
+--deepen=300` before trusting the churn guard, per the 2026-11-28 note.
+
+- **The finding: `pagedWindowStart` re-implemented which offsets
+  `computeVisibleWindowOffset` can produce, and the two disagreed, so J paged
+  the week view backwards in time.** `computeVisibleWindowOffset` owns the page
+  set: `min(floor(anchorIndex / count) * count, 7 - count)` over the seven
+  anchor days, which for three columns is `{0, 3, 4}` (Sun, Wed, Thu), for five
+  `{0, 2}` and for six `{0, 1}`. #5437's `pagedWindowStart` restated that set as
+  a condition instead of reading it: `offset % visibleDayCount !== 0 && offset
+  !== lastPage` meant "not a page". That admits every multiple of the column
+  count, including the ones **past** `lastPage`, which are not pages. For those
+  the forward branch then clamps with `Math.min(offset + visibleDayCount,
+  lastPage)` and lands on an offset lower than the one it started from.
+
+  Reachable, and the symptom is that "next week" moves the calendar into the
+  past. `shiftViewByDay` sets the anchor to `start.add(days, "day")` with no
+  bound, and it is reached two ways: the Shift+J / Shift+K day-shift shortcuts
+  in `useWeekShortcutOwner`, and `onCrossed`, the Shift+Arrow nudge that carries
+  an event across the window edge. Six day-shifts forward from Sunday on a
+  six-column viewport puts the anchor at offset 6; pressing J then moved the
+  window from Sat..Thu to Mon..Sat, five days backwards, in the same week.
+  Enumerated over all seven widths and all seven offsets, five pairs regressed:
+  count 2 at offset 6 (-1d), count 3 at offset 6 (-2d), count 4 at offset 4
+  (-1d), count 5 at offset 5 (-3d) and count 6 at offset 6 (-5d). Before #5437
+  `pageWindow` was `start.add(direction * visibleDayCount, "day")` and none of
+  them could happen, so this is new.
+
+  Unguarded in every direction. #5437's four `pagedWindowStart` tests pin page
+  offsets and one hand-shifted offset (Monday at five columns, offset 1, which
+  is not a multiple of 5 and so takes the correct branch); none of the five
+  broken offsets is covered, and `useWeek.test.tsx` asserts paging only from
+  week-aligned anchors.
+
+  Closed by derivation rather than by correcting the condition, which is the
+  same choice the 2026-12-04 `journey.js` pin made for numbers that cannot be
+  imported: here they can be, so the duplicate is removed outright. A private
+  `weekPageOffsets` enumerates `computeVisibleWindowOffset` over the seven
+  anchor days and dedupes, and `pagedWindowStart` looks its offset up in that
+  list and steps to the neighbour, crossing weeks at the ends. There is no
+  second copy of the page arithmetic left to drift: change the owning formula
+  and paging follows it. Behavior is identical on every page offset, checked
+  against the old implementation for all seven widths, and the only change is
+  that the five non-page offsets now take the hand-shifted branch and move
+  forward by the column count, which is what the function's own doc comment
+  already said they should do. Two tests pin it: one asserts paging is monotonic
+  across all 49 width-and-offset pairs, and one pins the step between pages
+  against `computeVisibleWindowOffset`'s own image, so a future divergence
+  fails rather than silently inverting a direction. The monotonic test fails on
+  the pre-change implementation with exactly the five pairs above.
+
+  Churn guard: no `refactor` commit has touched `week-window.util.ts` or
+  `useWeek.ts` in 30 days. Their history is #5283, #5405 and #5437, a chore and
+  two fixes. The ledger's only prior entry on this file is the 2026-12-01
+  `weekViewDateString` entry (#5405), a different function, and it is not
+  re-opened.
+
+- **`computeVisibleWindowOffset`'s own change in #5437** (centred-and-clamped
+  to floor-paged). Examined as a behavior change rather than debt and kept: it
+  is the product decision #5437 exists to make, the e2e expectations moved with
+  it, and `anchorDateForWindowOffset` was deleted rather than left orphaned
+  (`knip` agrees).
+
+- **#5437's deletion of the round-trip test.** The old
+  `computeVisibleWindowOffset` / `anchorDateForWindowOffset` round-trip test
+  went with the function it exercised, correctly. The replacement pins the seven
+  offsets by literal, which is the right size for a one-expression function; the
+  gap it left was the paging direction, which is what the finding above closes.
+
+- **#5436** (`journey.js` / `landing-week-grid.test.ts`). The 2026-12-04
+  sweep's own output, so not a lead.
+
+- **#5427 and #5438.** Dependabot bumps of `msw` (2.15.0 to 3.0.8) and a
+  `dompurify` patch across `package.json` and `bun.lock`. Not leads. `msw` is a
+  major, so `bun test:web` was run over the whole Week view (243 tests, all
+  passing) as a smoke check rather than taken on trust.
+
+### A pattern in the sweep's own behavior
+
+The 2026-12-04 entry recommended leaving the seven-day prompt alone and moving
+the **schedule** to weekly, and that recommendation still stands and still
+needs a person. This run is the cost of not making the change yet: the calendar
+window held 50 merges, 46 of them already closed by earlier entries, leaving
+four, of which one was a prior sweep's output and two were dependency bumps.
+
+What is new is where the finding came from. Both of the last two findings are
+the same shape, and neither is a refactor: a number or a rule owned in one
+place and restated as a literal condition somewhere that has to agree with it
+(#5434's grid range, #5437's page set). That is the ledger's strongest class,
+and both arrived inside a same-day fix to a surface under active iteration,
+not in old code. The useful read is that the sweep's value here is **not**
+cleaning up old code, which is consistently judged fine; it is catching
+restated rules in last week's merges. A weekly schedule does not weaken that,
+since both findings would still have been in a weekly window.
+
 ## 2026-12-04
 
 One finding, shipped as the landing week-grid pin. The scheduled prompt asks

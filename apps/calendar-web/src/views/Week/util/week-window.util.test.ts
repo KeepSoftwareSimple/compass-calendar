@@ -151,6 +151,71 @@ describe("pagedWindowStart", () => {
     expect(page("2026-12-07", 1, 5)).toBe("2026-12-12");
     expect(page("2026-12-07", -1, 5)).toBe("2026-12-02");
   });
+
+  it("never pages a window backwards in time, at any width or offset", () => {
+    const sunday = dayjs("2026-12-06");
+    const regressions: string[] = [];
+    for (let visibleDayCount = 1; visibleDayCount <= 7; visibleDayCount++) {
+      for (let offset = 0; offset < WEEK_DAY_COUNT; offset++) {
+        const start = sunday.add(offset, "day");
+        const forward = pagedWindowStart(start, 1, visibleDayCount).diff(
+          start,
+          "day",
+        );
+        const backward = pagedWindowStart(start, -1, visibleDayCount).diff(
+          start,
+          "day",
+        );
+        if (forward <= 0) {
+          regressions.push(
+            `count=${visibleDayCount} offset=${offset} forward moved ${forward}d`,
+          );
+        }
+        if (backward >= 0) {
+          regressions.push(
+            `count=${visibleDayCount} offset=${offset} backward moved ${backward}d`,
+          );
+        }
+      }
+    }
+    expect(regressions).toEqual([]);
+  });
+
+  it("steps between the offsets the week view actually lands on", () => {
+    for (let visibleDayCount = 1; visibleDayCount <= 7; visibleDayCount++) {
+      const weekStart = dayjs("2026-12-06");
+      // The offsets currentWeekWindowStart can produce, which is what
+      // pagedWindowStart has to recognise as a page.
+      const pages = [
+        ...new Set(
+          Array.from({ length: WEEK_DAY_COUNT }, (_, anchorIndex) =>
+            computeVisibleWindowOffset({ anchorIndex, visibleDayCount }),
+          ),
+        ),
+      ];
+      pages.forEach((offset, index) => {
+        const start = weekStart.add(offset, "day");
+        const expectedForward =
+          index === pages.length - 1
+            ? weekStart.add(WEEK_DAY_COUNT, "day")
+            : weekStart.add(pages[index + 1] as number, "day");
+        expect(
+          pagedWindowStart(start, 1, visibleDayCount).format("YYYY-MM-DD"),
+        ).toBe(expectedForward.format("YYYY-MM-DD"));
+
+        const expectedBackward =
+          index === 0
+            ? weekStart.subtract(
+                WEEK_DAY_COUNT - (pages[pages.length - 1] as number),
+                "day",
+              )
+            : weekStart.add(pages[index - 1] as number, "day");
+        expect(
+          pagedWindowStart(start, -1, visibleDayCount).format("YYYY-MM-DD"),
+        ).toBe(expectedBackward.format("YYYY-MM-DD"));
+      });
+    }
+  });
 });
 
 describe("isTimedEventInVisibleDays", () => {
