@@ -40,6 +40,24 @@ describe("resolveQuickTimeStart", () => {
     expect(resolve("0")).toBe("00:00");
   });
 
+  it("reads a bare hour of 1 to 6 as afternoon", () => {
+    expect(resolve("2")).toBe("14:00");
+    expect(resolve("6")).toBe("18:00");
+    expect(resolve("245")).toBe("14:45");
+    expect(resolve("130")).toBe("13:30");
+  });
+
+  it("keeps a bare hour of 7 to 11 in the morning", () => {
+    expect(resolve("7")).toBe("07:00");
+    expect(resolve("1130")).toBe("11:30");
+  });
+
+  it("lets a or a leading zero force the morning", () => {
+    expect(resolve("245a")).toBe("02:45");
+    expect(resolve("0245")).toBe("02:45");
+    expect(resolve("245p")).toBe("14:45");
+  });
+
   it("expands one and two digits to the top of the hour", () => {
     expect(resolve("9")).toBe("09:00");
     expect(resolve("11")).toBe("11:00");
