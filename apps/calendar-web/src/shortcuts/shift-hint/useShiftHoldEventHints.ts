@@ -716,6 +716,28 @@ export function useShiftHoldEventHints({
           event.stopPropagation();
           return;
         }
+
+        // A second digit that indexes no event ("f" then 245) is a time, not
+        // another ordinal. Stop focusing events and commit after a pause, so
+        // the user never has to know about Enter.
+        const dayPrefix = bufferRef.current.replace(/\d+$/, "");
+        const isEventIndex = assignmentsRef.current.some((assignment) =>
+          assignment.hint.startsWith(`${dayPrefix}${burst}`),
+        );
+        if (burst.length >= 2 && !isEventIndex) {
+          focusedJumpEventIdRef.current = null;
+          event.preventDefault();
+          event.stopPropagation();
+          keyupSwallow.add(key);
+          clearAmbiguousCommitTimer();
+          ambiguousCommitTimerRef.current = setTimeout(() => {
+            ambiguousCommitTimerRef.current = null;
+            if (recentColumnTimeDigits() !== burst) return;
+            eventJumpActions.setQuickTimeDigits(burst);
+            commitQuickTime();
+          }, DIGIT_AMBIGUOUS_COMMIT_MS);
+          return;
+        }
       }
 
       // Swallow j/k and other unmatched printable shortcuts while jump is on.

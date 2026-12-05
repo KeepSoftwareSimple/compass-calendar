@@ -658,6 +658,29 @@ describe("typed-time deferred commit", () => {
       expect(createAt).not.toHaveBeenCalled();
     });
 
+    it("creates 245 at 2:45 PM on Friday after a pause, not on event f4", async () => {
+      const { createAt, openEvent, pressFriday } = mountFriday();
+
+      pressFriday();
+      dispatch(digit("2"));
+      dispatch(digit("4"));
+      dispatch(digit("5"));
+
+      await act(
+        () =>
+          new Promise<void>((resolve) => {
+            setTimeout(resolve, DIGIT_AMBIGUOUS_COMMIT_MS + 50);
+          }),
+      );
+
+      const start = createAt.mock.calls[0]?.[0] as Dayjs;
+      expect(createAt).toHaveBeenCalledTimes(1);
+      expect(start.format("YYYY-MM-DD HH:mm")).toBe(
+        `${FRIDAY.format("YYYY-MM-DD")} 14:45`,
+      );
+      expect(openEvent).not.toHaveBeenCalled();
+    });
+
     it("opens the fourth Friday event on f then 4 after the burst window, with no draft", async () => {
       const { createAt, openEvent, pressFriday } = mountFriday();
       const fourthId = fridayIds[3]!;

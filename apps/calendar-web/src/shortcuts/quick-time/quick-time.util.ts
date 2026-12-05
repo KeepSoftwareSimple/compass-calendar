@@ -12,6 +12,9 @@ export const QUICK_TIME_MAX_DIGITS = 4;
 /** Digits, optionally closed by `a` or `p` ("2a" is 2:00 AM, "215p" is 2:15 PM). */
 const TYPED_TIME = /^\d{1,4}[ap]?$/;
 
+/** A bare hour of 1 to 6, as H or H:MM: almost always meant as afternoon. */
+const LIKELY_AFTERNOON = /^[1-6](\d{2})?$/;
+
 export const isMeridiemKey = (key: string) => key === "a" || key === "p";
 
 /** False once the buffer is HHMM, which is when it can commit immediately. */
@@ -21,15 +24,14 @@ export const canQuickTimeBufferGrow = (digits: string) =>
 /**
  * Resolve a typed digit sequence to a start time on `targetDay`.
  *
- * Digits are 24-hour clock time:
- * "1100" is 11:00, "2300" is 23:00, "12" and "1200" are noon, "0000" is
- * midnight. Nothing is inherited from the current time, so the same keys
- * land on the same hour whatever the clock says and whichever day is
- * focused. (parseUserTime only infers AM/PM when handed a current value,
- * which the event form's time field does and this shortcut does not.)
+ * Bare digits land on the likely half of the day: an hour of 1 to 6 is
+ * afternoon ("2" is 14:00, "245" is 14:45), 7 to 11 is morning, 12 is noon,
+ * and 13 to 23 are 24-hour. A leading zero keeps it morning ("0245" is
+ * 2:45). Nothing is inherited from the current time, so the same keys land
+ * on the same hour whatever the clock says and whichever day is focused.
  *
- * A trailing `a` or `p` makes the time 12-hour, the notation the slot chips
- * advertise: "2a" is 2:00, "215p" is 14:15.
+ * A trailing `a` or `p` always wins, the notation the slot chips advertise:
+ * "2a" is 2:00, "215p" is 14:15.
  */
 export function resolveQuickTimeStart(
   digits: string,
@@ -37,7 +39,9 @@ export function resolveQuickTimeStart(
 ): Dayjs | null {
   if (!TYPED_TIME.test(digits)) return null;
 
-  const parsed = parseUserTime(digits);
+  const parsed = parseUserTime(
+    LIKELY_AFTERNOON.test(digits) ? `${digits}p` : digits,
+  );
   if (!parsed) return null;
 
   const time = getDayjsByTimeValue(parsed.value);
