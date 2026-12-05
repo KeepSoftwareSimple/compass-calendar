@@ -73,11 +73,26 @@ export const computeVisibleWindowOffset = ({
 export const sundayWeekViewStart = (day: Dayjs) => day.startOf("week");
 
 /**
- * First visible day after paging one window forward or back. Week-aligned
- * windows step through the pages of {@link computeVisibleWindowOffset} and
- * cross into the next or previous week at its Sunday or last page, so paging
- * never drifts off the week start. A window the user shifted by hand
- * (Shift+J/K) keeps its alignment and moves by the visible day count.
+ * The window offsets {@link computeVisibleWindowOffset} can produce for a
+ * width, ascending and deduplicated. Derived from that function rather than
+ * restated, so the page set cannot drift from the one the week view actually
+ * lands on: the last entry is always the page ending on Saturday.
+ */
+const weekPageOffsets = (visibleDayCount: number): number[] => [
+  ...new Set(
+    Array.from({ length: WEEK_DAY_COUNT }, (_, anchorIndex) =>
+      computeVisibleWindowOffset({ anchorIndex, visibleDayCount }),
+    ),
+  ),
+];
+
+/**
+ * First visible day after paging one window forward or back. A window sitting
+ * on one of {@link weekPageOffsets} steps to the neighbouring page and crosses
+ * into the next or previous week at the ends, so paging never drifts off the
+ * week start. Any other window is one the user shifted by hand (Shift+J/K, or
+ * an event carried across the edge); it keeps its alignment and moves by the
+ * visible day count.
  */
 export const pagedWindowStart = (
   start: Dayjs,
@@ -86,22 +101,20 @@ export const pagedWindowStart = (
 ): Dayjs => {
   const weekStart = sundayWeekViewStart(start);
   const offset = start.diff(weekStart, "day");
-  const lastPage = WEEK_DAY_COUNT - visibleDayCount;
-  if (offset % visibleDayCount !== 0 && offset !== lastPage) {
+  const pages = weekPageOffsets(visibleDayCount);
+  const pageIndex = pages.indexOf(offset);
+  if (pageIndex === -1) {
     return start.add(direction * visibleDayCount, "day");
   }
-  if (direction === 1) {
-    return offset === lastPage
-      ? weekStart.add(WEEK_DAY_COUNT, "day")
-      : weekStart.add(Math.min(offset + visibleDayCount, lastPage), "day");
+  const target = pageIndex + direction;
+  if (target >= pages.length) {
+    return weekStart.add(WEEK_DAY_COUNT, "day");
   }
-  if (offset === 0) {
-    return weekStart.subtract(visibleDayCount, "day");
+  if (target < 0) {
+    const lastPage = pages[pages.length - 1] ?? 0;
+    return weekStart.subtract(WEEK_DAY_COUNT - lastPage, "day");
   }
-  return weekStart.add(
-    computeVisibleWindowOffset({ anchorIndex: offset - 1, visibleDayCount }),
-    "day",
-  );
+  return weekStart.add(pages[target] ?? 0, "day");
 };
 
 /**
