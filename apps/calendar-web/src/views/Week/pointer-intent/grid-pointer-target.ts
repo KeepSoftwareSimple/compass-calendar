@@ -15,6 +15,7 @@ import {
   DAY_INTERACTION_EVENT_ID_ATTRIBUTE,
   WEEK_INTERACTION_EVENT_ID_ATTRIBUTE,
 } from "@web/grid/interaction/view-event-registry";
+import { quickTimeSequence } from "@web/shortcuts/quick-time/quick-time.util";
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 
 /** Event cards in either grid view, so day and week clicks teach the same. */
@@ -95,7 +96,7 @@ export const timedIntentAt = (
   const minutes = minute % 60;
   const hh = String(hour).padStart(2, "0");
   const mm = String(minutes).padStart(2, "0");
-  const timeKey = `${hh}${mm}`;
+  const timeKey = quickTimeSequence(hour, minutes);
   const timeLabel = new Intl.DateTimeFormat(undefined, {
     hour: "numeric",
     minute: "2-digit",
