@@ -315,6 +315,58 @@ describe("provider-linked recurring scopes (this / thisAndFollowing)", () => {
       ]);
     });
 
+    it("creates a content-only split's remainder at the split occurrence, not the series start", async () => {
+      const { principalId, calendar, master } = await seedMaster();
+      // A title-only edit omits schedule, as the web form sends it.
+      const command = (
+        await commands.submit({
+          tenantId: master.tenantId,
+          principalId: master.principalId,
+          idempotencyKey: `idem-${objectId()}` as IdempotencyKey,
+          eventId: master._id,
+          input: {
+            kind: "update",
+            invitation: "none",
+            content: content("Renamed"),
+            recurrence: { kind: "preserve" },
+            scope: "thisAndFollowing",
+            recurrenceId: SECOND_START,
+          } as unknown as SyncCommandInput,
+          expectedVersion: null,
+        })
+      ).record;
+      const writer = new FakeProviderEventWriter();
+      writer.fetchEventResult = providerSeries("Old", "etag-1", weekly3);
+      writer.createResult = {
+        providerEventId: "g-remainder-1" as ProviderEventId,
+        providerVersion: "etag-1",
+      };
+
+      const result = await executeProviderSeriesFollowingUpdate(
+        deps(writer),
+        command,
+        master,
+        calendar,
+        now,
+      );
+
+      expect(result.outcome.state).toBe("confirmed");
+      expect(await occurrenceStartsFor(master._id)).toEqual([
+        "2026-07-14T15:00:00.000Z",
+      ]);
+      expect(writer.createCalls[0]?.schedule).toMatchObject({
+        start: SECOND_START,
+        end: "2026-07-21T10:00:00-06:00",
+      });
+      const remainders = await otherSeriesMaster(principalId, master._id);
+      const remainderId = String(remainders[0]?.["_id"]) as EventId;
+      const remainderStarts = await occurrenceStartsFor(remainderId);
+      expect(remainderStarts[0]).toBe(SECOND_START_UTC);
+      expect(remainderStarts.every((start) => start >= SECOND_START_UTC)).toBe(
+        true,
+      );
+    });
+
     it("upserts a single remainder across two splits at the same point (idempotent retry)", async () => {
       // Two distinct commands (fresh idempotency keys), same split point —
       // mirrors the cloud path's own convergence test. The deterministic

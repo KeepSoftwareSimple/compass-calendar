@@ -6,6 +6,7 @@ import {
   resolveUpdateSchedule,
 } from "@sync/domain/merge-update-content";
 import {
+  occurrenceScheduleAt,
   stripRuleBounds,
   truncateRulesBefore,
 } from "@sync/domain/occurrence-projection";
@@ -147,9 +148,10 @@ export function truncatedSeriesMaster(
 }
 
 // Remainder series of a this-and-following edit: a fresh master at the
-// edit's schedule, carrying the edited content and recurrence, with a
-// deterministic id so a retry converges on one series. "preserve" continues
-// the original cadence (bounds stripped, so it runs open-ended from the split).
+// edit's schedule (or the split occurrence's slot when the edit omits one),
+// carrying the edited content and recurrence, with a deterministic id so a
+// retry converges on one series. "preserve" continues the original cadence
+// (bounds stripped, so it runs open-ended from the split).
 export function buildRemainderMaster(
   master: EventRecord,
   command: CommandRecord,
@@ -180,7 +182,13 @@ export function buildRemainderMaster(
       input.content,
       master.content,
     ),
-    schedule: resolveUpdateSchedule(input.schedule, master.schedule),
+    // A content-only edit omits schedule. Fall back to the split
+    // occurrence's own slot, never the master's first occurrence: that would
+    // start the remainder in the past and duplicate every earlier instance.
+    schedule: resolveUpdateSchedule(
+      input.schedule,
+      occurrenceScheduleAt(master.schedule, input.recurrenceId as DateTime),
+    ),
     recurrence,
     createdAt: now,
     updatedAt: now,
