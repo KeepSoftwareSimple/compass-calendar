@@ -222,6 +222,7 @@ export const CalendarList: FC = () => {
                       onToggle={handleToggle}
                       onToggleOnly={handleToggleOnly}
                       pickKey={standalonePick.pickKeyFor(index)}
+                      rowKey={standalonePick.rowKeyFor(index)}
                     />
                   ),
                 )}

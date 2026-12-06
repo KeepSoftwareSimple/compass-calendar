@@ -51,10 +51,11 @@ export function useCalendarDigitPick({
     },
   };
 
+  /** The row's digit whether or not the section has focus (for tooltips). */
+  const rowKeyFor = (index: number): string | undefined =>
+    PICK_KEY_LABELS[index];
   const pickKeyFor = (index: number) =>
-    focusedWithin && index < PICK_KEY_LABELS.length
-      ? PICK_KEY_LABELS[index]
-      : undefined;
+    focusedWithin ? rowKeyFor(index) : undefined;
 
-  return { focusedWithin, pickKeyFor, sectionProps };
+  return { focusedWithin, pickKeyFor, rowKeyFor, sectionProps };
 }

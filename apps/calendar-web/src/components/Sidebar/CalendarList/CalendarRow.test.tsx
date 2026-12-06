@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createMockCalendar } from "@web/__tests__/utils/factories/calendar.factory";
 import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
 import * as trackModule from "@web/auth/posthog/track";
@@ -101,6 +102,27 @@ describe("CalendarRow pointer teach", () => {
       "pointer_hint_shown",
       expect.objectContaining({ shortcut_id: "focus-calendar-only" }),
     );
+  });
+
+  it("names the row's own digit in the Only tooltip while the section is unfocused", async () => {
+    const user = userEvent.setup();
+    render(
+      <ul>
+        <CalendarRow
+          calendar={createMockCalendar({ name: "Work" })}
+          onToggle={mock()}
+          onToggleOnly={mock()}
+          rowKey="3"
+        />
+      </ul>,
+    );
+
+    await user.hover(
+      screen.getByRole("button", { name: /show only work calendar/i }),
+    );
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip).toHaveTextContent("3");
+    expect(tooltip).not.toHaveTextContent("1-9");
   });
 
   it("offers Show all on the row that is showing alone", () => {

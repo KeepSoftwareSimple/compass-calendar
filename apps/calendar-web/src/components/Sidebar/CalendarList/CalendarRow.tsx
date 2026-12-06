@@ -28,8 +28,19 @@ export const CalendarRow: FC<{
   onToggle: (calendar: Calendar, displayName: string) => void;
   /** Omit to hide the Only button (e.g. a lone calendar). */
   onToggleOnly?: (calendar: Calendar, displayName: string) => void;
+  /** Shown, and claimed in aria-keyshortcuts, only while the section has focus. */
   pickKey?: string;
-}> = ({ calendar, isOnly = false, label, onToggle, onToggleOnly, pickKey }) => {
+  /** This row's digit even when unfocused, so the Only tooltip names it. */
+  rowKey?: string;
+}> = ({
+  calendar,
+  isOnly = false,
+  label,
+  onToggle,
+  onToggleOnly,
+  pickKey,
+  rowKey,
+}) => {
   // If an explicit label is provided, use it (for ungrouped rows that have no
   // account heading). Otherwise, a primary calendar's row reads "primary"
   // instead of repeating the account name already in the section heading.
@@ -88,7 +99,7 @@ export const CalendarRow: FC<{
             }
             onToggleOnly(calendar, displayName);
           }}
-          shortcut={["Shift", pickKey ?? "1-9"]}
+          shortcut={["Shift", rowKey ?? pickKey ?? "1-9"]}
         >
           <button
             aria-keyshortcuts={pickKey ? `Shift+${pickKey}` : undefined}

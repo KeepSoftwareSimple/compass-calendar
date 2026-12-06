@@ -24,7 +24,11 @@ export function CalendarDigitListSection({
   onToggleOnly?: (calendar: Calendar, displayName: string) => void;
   rowLabel?: (calendar: Calendar) => string | undefined;
 } & Omit<ComponentProps<"section">, "onToggle">) {
-  const { pickKeyFor, sectionProps: digitProps } = useCalendarDigitPick({
+  const {
+    pickKeyFor,
+    rowKeyFor,
+    sectionProps: digitProps,
+  } = useCalendarDigitPick({
     calendars,
     onPick: (calendar, { only }) => {
       const displayName = calendarRowDisplayName(
@@ -50,6 +54,7 @@ export function CalendarDigitListSection({
               onToggle={onToggle}
               onToggleOnly={onToggleOnly}
               pickKey={pickKeyFor(index)}
+              rowKey={rowKeyFor(index)}
             />
           ))}
         </ul>
