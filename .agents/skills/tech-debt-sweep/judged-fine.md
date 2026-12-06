@@ -11,6 +11,100 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-06
+
+No finding, and no PR. The window the 2026-12-05 entry did not cover is two
+merges: #5440 and #5443. (#5439 is that sweep's own output and is excluded;
+#5441 and #5442 are issues, not PRs, so the numbering gap is not a gap.) Gate
+step 1 was clean on all three detectors: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule,
+and `bun type-check` passes. Deepened to 353 commits with `git fetch
+--deepen=300` before trusting the churn guard, per the 2026-11-28 note.
+`bun test:web` is green (836 pass, 0 fail) and CI on `f3105d1` is green
+(`verify` and `e2e` both success).
+
+- **#5443 (provider create onto an imported identity row).** Examined for the
+  duplication class and it is the opposite: the E11000 recovery was factored
+  into one `putCreatedProviderEvent` in `provider-command.internal.ts` and both
+  writers that need it (`executeProviderCreate` and
+  `executeProviderSeriesFollowingUpdate`) call it instead of `deps.events.put`,
+  and the duplicate-key test itself is the shared
+  `isDuplicateKeyError` from core rather than a re-read of the Mongo error
+  shape. Nothing restated, nothing to fold.
+
+- **#5440's `LIKELY_AFTERNOON` rule.** `^[1-6](\d{2})?$` is the kind of rule
+  that is usually restated somewhere, so it was chased: it has exactly one
+  owner and one production call site (`resolveQuickTimeStart`, used once in
+  `useShiftHoldEventHints`). The two places that could have carried a second
+  copy do not. `quickTimeSequenceForHour` always emits an explicit `a` or `p`,
+  so the slot chips force the half and never depend on the bare-digit rule, and
+  `QuickTimeIndicator` echoes the raw digits padded with `_` rather than
+  previewing a resolved time. So there is no second site that has to agree with
+  the regex, and the regex matches its own doc comment at every boundary
+  checked ("12" is noon, "16" is 16:00, "1245" is 12:45, "0245" stays morning).
+
+- **The event form's AM/PM inference vs quick-time's.** Two places now decide
+  the half of the day for a bare hour, which looks like the duplication class
+  but is not: `parseUserTime` infers from a current value, which the form field
+  has and this shortcut deliberately does not. Different inputs, different
+  intent, and they would diverge under the next requirement. Folding them would
+  couple the shortcut to the form's committed value. Keep.
+
+- **`isEventIndex` restating `filterHintsByPrefix`.** The block #5440 added to
+  `useShiftHoldEventHints` matches hints with a raw
+  `assignment.hint.startsWith(...)` while `assign-shift-hint-keys` owns
+  `filterHintsByPrefix`, which is the identical `startsWith`. Identical, so
+  there is nothing to diverge: swapping it in is taste. Traced the buffer/burst
+  pair anyway, since the check tests `${dayPrefix}${burst}` while the
+  `matchDayJumpKeystroke` call below it tests `${buffer}${key}`: those agree
+  because the buffer is the day prefix plus the digits already in the burst, and
+  the one case that desyncs them (a digit arriving after the 800 ms burst
+  window) shortens the burst below the `length >= 2` guard rather than
+  mismatching. Also off limits under the churn guard: a `refactor` commit
+  touched this file inside 30 days, and Gate step 1 is clean.
+
+- **A single digit that indexes no event waits for `Enter`, `a` or `p`.** The
+  `burst.length >= 2` guard means "f" then "7" on a one-event Friday commits
+  nothing on its own. That is the product decision #5440 is making about
+  ambiguity, not a gap.
+
+- **`microsoft-graph-request.test.ts` fails on this machine, and that is the
+  Bun pin, not `main`.** Worth writing down so the next sweep does not re-derive
+  it. "attaches HTTP status and content-type when the JSON body is not
+  parseable" asserts the message is `Failed to parse JSON`; Bun 1.4.4 throws
+  `JSON Parse error: Unrecognized token '<'`, while the repo pins
+  `bun@1.3.14`, which produced the former. The runner already prints
+  `warning: running bun 1.4.4, repo pins bun@1.3.14`, CI installs 1.3.14 in
+  every workflow, and CI is green, so this is an environment mismatch the repo
+  already self-documents and not a red `main`.
+
+  Two residuals a human may want, neither admissible here (both predate the
+  window by three weeks, in #5244 on 2026-11-12, and Gate step 1 is clean):
+  the assertion pins a string owned by Bun rather than by Compass, so a Bun
+  bump breaks it with a message that will not point at the cause; and the test
+  spends 1+2+4+8 = 15 s of real backoff, because a 502 is retryable and no
+  `sleep` is injected, which is 15 s on every `test:sync:fast` run for a test
+  that only means to assert the error's shape. Both are one-line fixes tied to
+  the Bun-pin decision, so they belong to a person, not to a sweep spending its
+  budget outside its window.
+
+### A pattern in the sweep's own behavior
+
+Third consecutive run to say this, so it is now the most useful thing the sweep
+has to report: **the daily schedule is producing degenerate windows and should
+move to weekly.** The 2026-12-04 entry recommended it, 2026-12-05 repeated it
+and called itself "the cost of not making the change yet", and today's window
+was two merges, of which one is a dependency-free sync fix and one a shortcuts
+fix. A seven-day calendar window now holds 50 merges of which 48 are closed by
+earlier entries. The change needs a person (the Routine's cron), which is why
+three ledger entries have not fixed it; it is being escalated to the user
+directly this time rather than recorded a fourth time.
+
+This run is also mild evidence for the 2026-12-05 read that the sweep's value
+is catching restated rules in last week's merges rather than cleaning old code.
+Both of #5440's candidate rules were chased on that theory and both turned out
+to be single-owner, which is the theory working, not failing.
+
 ## 2026-12-05
 
 One finding, shipped as the week-paging page-set derivation. The window the
