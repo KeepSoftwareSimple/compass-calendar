@@ -771,7 +771,7 @@ button {
   .masthead .mobile-brand .signal {
     animation: none;
   }
-  .site-footer a {
+  .site-footer a:not(.desktop-auth-link) {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
