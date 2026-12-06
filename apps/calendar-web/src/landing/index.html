@@ -95,6 +95,7 @@
         <header class="intro">
           <h1>COMPASS CALENDAR</h1>
           <p>A keyboard calendar that makes scheduling almost fun.</p>
+          <p class="tour-intro" id="tour-intro" hidden>Tap to see what the keys do.</p>
         </header>
 
         <section class="shell" aria-label="Interactive terminal demo">
@@ -123,6 +124,7 @@
           <div class="draft-actions" id="draft-actions" hidden>
             <p id="draft-hint"></p>
             <fieldset class="draft-keys"><legend class="sr-only">Demo controls</legend>
+              <button type="button" class="tour-next" id="tour-next" hidden><span id="tour-label"></span><kbd class="demo-keycap" id="tour-keys" aria-hidden="true"></kbd></button>
               <button type="button" class="demo-control" id="try-shortcut" aria-label="Run 1130" aria-keyshortcuts="Alt+1"><span>Draft at 11:30</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">1</span></kbd></button>
               <button type="button" class="demo-control" data-draft-key="ArrowUp" aria-label="Move draft 15 minutes earlier" aria-keyshortcuts="Shift+ArrowUp" hidden><span>Earlier</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">↑</span></kbd></button>
               <button type="button" class="demo-control" data-draft-key="ArrowDown" aria-label="Move draft 15 minutes later" aria-keyshortcuts="Shift+ArrowDown" hidden><span>Later</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">↓</span></kbd></button>
@@ -139,6 +141,18 @@
           <a class="open-calendar" data-calendar-link id="open-calendar" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span><kbd class="demo-keycap desktop-key" aria-hidden="true" id="open-keycap" hidden><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">O</span></kbd></a>
           <span class="dim">No signup required.</span>
         </div>
+
+        <details class="reminder" id="desktop-reminder" hidden>
+          <summary>Email me the desktop link</summary>
+          <form class="ph-no-capture" id="email-form">
+            <p class="dim">Compass is made for a keyboard. Send yourself the link and open it on your computer.</p>
+            <label for="email">Your email</label>
+            <input id="email" name="email_address" type="email" inputmode="email" enterkeyhint="send" autocomplete="email" placeholder="you@example.com" required />
+            <label class="reminder-updates"><input type="checkbox" name="updates" /> Also send me occasional Compass updates</label>
+            <button type="submit" id="send">Send me the link</button>
+            <p id="email-status" role="status"></p>
+          </form>
+        </details>
       </main>
       <footer class="site-footer">
         <div class="site-footer-inner">
@@ -148,16 +162,6 @@
             <a href="https://docs.compasscalendar.com/docs">Docs</a>
             <a href="https://github.com/KeepSoftwareSimple/compass-calendar" target="_blank" rel="noopener">Source on GitHub</a>
           </nav>
-          <details class="reminder" id="desktop-reminder" hidden>
-            <summary>Email me the desktop link</summary>
-            <form class="ph-no-capture" id="email-form">
-              <label for="email">Your email</label>
-              <input id="email" name="email_address" type="email" autocomplete="email" placeholder="you@example.com" required />
-              <label><input type="checkbox" name="updates" /> Also send me occasional Compass updates</label>
-              <button type="submit" id="send">Send me the link</button>
-              <p id="email-status" role="status"></p>
-            </form>
-          </details>
         </div>
       </footer>
     </div>

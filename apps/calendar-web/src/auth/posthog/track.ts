@@ -28,6 +28,7 @@ export type ProductEvent =
   | "homepage_viewed"
   | "homepage_calendar_opened"
   | "homepage_signup_clicked"
+  | "homepage_desktop_reminder_sent"
   | "welcome_modal_shown"
   | "welcome_modal_dismissed"
   | "welcome_step_viewed"
