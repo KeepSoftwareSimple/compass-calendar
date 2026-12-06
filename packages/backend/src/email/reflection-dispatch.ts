@@ -125,7 +125,6 @@ export async function dispatchReflection(
       await hiddenEventService.listHiddenEventIds(row.userId),
     );
     if (
-      !context.connectionsReady ||
       fresh.email !== recipient ||
       fresh.reflectionPreferences?.timeZone !== edition.timeZone ||
       JSON.stringify([...context.calendarIds].sort()) !==
@@ -188,7 +187,7 @@ export async function dispatchReflection(
     });
   } catch (error) {
     // Provider errors can contain submitted event titles. Do not retain/log
-    // them: only the two known, title-free causes get a specific reason.
+    // them: only known, title-free causes get a specific reason.
     const reason = failureReason(error);
     if (reason === "history_incomplete") {
       const user = await mongoService.user.findOne({ _id: row.userId });
@@ -213,8 +212,6 @@ export async function dispatchReflection(
 function failureReason(error: unknown) {
   const message = error instanceof Error ? error.message : "";
   if (message === "Calendar history incomplete") return "history_incomplete";
-  if (message === "Calendar connection needs attention")
-    return "calendar_needs_attention";
   return "failed";
 }
 

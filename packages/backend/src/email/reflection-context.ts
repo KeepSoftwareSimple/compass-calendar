@@ -49,17 +49,19 @@ export async function reflectionCalendarContext(user: WithId<Schema_User>) {
     (calendar) =>
       calendar.accessRole !== "busyOnly" && !excluded.has(calendar.id),
   );
-  const connectionsReady = selectedCalendars.every((calendar) =>
-    connections.value.connections.some(
-      (connection) =>
-        connection.id === calendar.connectionId &&
-        connection.state !== "actionRequired" &&
-        connection.state !== "disconnected",
-    ),
+  const availableConnections = new Set(
+    connections.value.connections
+      .filter(
+        (connection) =>
+          connection.state !== "actionRequired" &&
+          connection.state !== "disconnected",
+      )
+      .map((connection) => connection.id),
   );
-  const calendarIds: SyncEventCalendarId[] = selectedCalendars.map(
-    (calendar) => calendar.id,
-  );
+  const calendarIds: SyncEventCalendarId[] = selectedCalendars
+    .filter((calendar) => availableConnections.has(calendar.connectionId))
+    .map((calendar) => calendar.id);
+  const calendarsOmitted = calendarIds.length < selectedCalendars.length;
   // Holidays are common knowledge, so they never count as personal memories.
   const holidayCalendarIds = new Set<string>(
     remote.value.calendars
@@ -86,7 +88,7 @@ export async function reflectionCalendarContext(user: WithId<Schema_User>) {
     selfEmails,
     client,
     principal,
-    connectionsReady,
+    calendarsOmitted,
   };
 }
 
@@ -99,8 +101,6 @@ export async function prepareReflection(
   const edition = row.reflection;
   if (!edition) throw new Error("Missing reflection edition");
   const context = await reflectionCalendarContext(user);
-  if (!options.preview && !context.connectionsReady)
-    throw new Error("Calendar connection needs attention");
   const metadata = await context.client.readReflection(context.principal, {
     calendarIds: context.calendarIds,
     selfEmails: context.selfEmails,
@@ -218,6 +218,7 @@ export async function prepareReflection(
     upcomingStartDate: current[1]!.startDate,
     completedWeeks,
     historyComplete,
+    calendarsOmitted: context.calendarsOmitted,
     appUrl,
     hasMeetingPage: bookingPage !== null,
     unsubscribeUrl,

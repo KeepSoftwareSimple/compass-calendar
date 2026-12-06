@@ -17,9 +17,9 @@ day-5 email, or via the CLI.
   reflection checkbox focused.
 - **Operator CLI:** `bun cli reflection enable --user-id <id> --apply` (below).
 
-Enrolling needs no calendar history; it records consent. A review is only sent
-once history is complete and calendar connections are healthy, otherwise that
-Sunday's attempt retries until local noon and is then skipped.
+Enrolling needs no calendar history; it records consent. A review omits calendars
+whose connections are unavailable. If history for the remaining calendars is
+incomplete, the Sunday attempt retries until local noon and is then skipped.
 
 Turning reviews on from the in-app invite or Settings also queues a single
 confirmation email, once per account, from the standard sender address. It tells
@@ -75,9 +75,8 @@ birthday is saved, the Life View PDF to a temporary directory without sending
 anything. The real email uses the same PDF as a downloadable attachment.
 Every command omitting `--apply` is a dry run.
 
-An opted-in account whose history is incomplete or whose calendar connection
-needs attention is not sent a review. Verify a real
-received email and PDF in the inbox before treating presentation as validated.
+Verify a real received email and PDF in the inbox before treating presentation
+as validated.
 
 ## November 25 rollout review
 
@@ -89,7 +88,7 @@ received email and PDF in the inbox before treating presentation as validated.
   no pending, claimed, or failed repair or initial-import jobs at the time of
   review. The one confirmed subscriber had certified history for all 13
   selected remote calendars. One selected calendar lacked a healthy connection,
-  so its connection needs attention before that account can receive a review.
+  which blocked delivery under the policy in effect at the time.
   This snapshot measures current backlog and eligibility. Import load under
   broader adoption remains unmeasured.
 - **Queue and delivery.** The reflection queue had no jobs overdue by more
