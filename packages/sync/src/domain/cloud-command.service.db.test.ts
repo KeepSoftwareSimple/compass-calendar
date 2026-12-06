@@ -1559,6 +1559,68 @@ describe("submitCloudCommand provider dispatch", () => {
     expect(await otherSeriesMaster(principalId, masterId)).toHaveLength(1);
   });
 
+  it("starts a content-only split's remainder at the split occurrence, leaving earlier instances alone", async () => {
+    const tenantId = objectId() as TenantId;
+    const principalId = objectId() as PrincipalId;
+    const masterId = objectId() as EventId;
+    const master = await seriesMaster(tenantId, principalId, masterId);
+    // An override before the split must stay the only instance on its day.
+    const earlier = await seriesException(
+      tenantId,
+      principalId,
+      masterId,
+      EXCEPTED,
+    );
+    await reprojectOccurrences(occurrences, master, now, [EXCEPTED as never]);
+    await reprojectOccurrences(occurrences, earlier, now);
+
+    // A title-only edit omits schedule, as the web form sends it.
+    const split = splitFor(
+      tenantId,
+      principalId,
+      masterId,
+      "2026-07-28T09:00:00-06:00",
+      "Renamed",
+    );
+    const { schedule: _omitted, ...contentOnly } = split.input as Record<
+      string,
+      unknown
+    >;
+    const { command } = await submitCloudCommand(
+      deps(),
+      {
+        ...split,
+        input: {
+          ...contentOnly,
+          recurrence: { kind: "preserve" },
+        } as unknown as SyncCommandInput,
+      },
+      now,
+    );
+
+    expect(command.outcome.state).toBe("confirmed");
+    expect(await occurrenceStartsFor(masterId)).toEqual([
+      "2026-07-14T15:00:00.000Z",
+    ]);
+    expect(
+      await events.findById(tenantId, principalId, earlier._id),
+    ).not.toBeNull();
+    const remainders = await otherSeriesMaster(principalId, masterId);
+    expect(remainders).toHaveLength(1);
+    const remainder = remainders[0];
+    expect(remainder?.["schedule"]).toMatchObject({
+      start: "2026-07-28T09:00:00-06:00",
+      end: "2026-07-28T10:00:00-06:00",
+    });
+    const remainderStarts = await occurrenceStartsFor(
+      String(remainder?.["_id"]) as EventId,
+    );
+    expect(remainderStarts[0]).toBe("2026-07-28T15:00:00.000Z");
+    expect(
+      remainderStarts.every((start) => start >= "2026-07-28T15:00:00.000Z"),
+    ).toBe(true);
+  });
+
   it("collapses a thisAndFollowing edit at the first occurrence to editing the whole series", async () => {
     const tenantId = objectId() as TenantId;
     const principalId = objectId() as PrincipalId;

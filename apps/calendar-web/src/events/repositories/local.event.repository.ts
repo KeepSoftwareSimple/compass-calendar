@@ -1,4 +1,8 @@
-import { DateTimeSchema, type EventId } from "@core/types/domain-primitives";
+import {
+  DateOnlySchema,
+  DateTimeSchema,
+  type EventId,
+} from "@core/types/domain-primitives";
 import { type Event, type EventSchedule } from "@core/types/event.contracts";
 import {
   type CreateEventInput,
@@ -35,6 +39,31 @@ function resolveReplaceSchedule(
     throw new Error("replace requires a schedule when the event is not stored");
   }
   return schedule;
+}
+
+// The schedule one occurrence of a series has: the base schedule moved to the
+// occurrence's start, keeping its length (and zone, for timed events).
+function occurrenceScheduleAt(
+  base: EventSchedule,
+  occurrenceStart: string,
+): EventSchedule {
+  if (base.kind === "allDay") {
+    const start = dayjs(occurrenceStart).utc();
+    const days = dayjs(base.end).diff(base.start, "day");
+    return {
+      kind: "allDay",
+      start: DateOnlySchema.parse(start.format("YYYY-MM-DD")),
+      end: DateOnlySchema.parse(start.add(days, "day").format("YYYY-MM-DD")),
+    };
+  }
+  const start = dayjs(occurrenceStart).tz(base.timeZone);
+  const durationMs = dayjs(base.end).diff(base.start);
+  return {
+    kind: "timed",
+    start: DateTimeSchema.parse(start.format()),
+    end: DateTimeSchema.parse(start.add(durationMs, "millisecond").format()),
+    timeZone: base.timeZone,
+  };
 }
 
 /**
@@ -316,7 +345,12 @@ export class LocalEventRepository implements EventRepository {
       id,
       calendarId: input.calendarId ?? record.event.calendarId,
       content: detailsContent(input.content),
-      schedule: resolveReplaceSchedule(input.schedule, record.event.schedule),
+      // A content-only edit omits schedule: start the remainder at the split
+      // occurrence, not the series' first one, or it would repeat every
+      // earlier instance.
+      schedule:
+        input.schedule ??
+        occurrenceScheduleAt(record.event.schedule, occurrenceStart),
       recurrence,
       createdAt: nowDateTime(),
       updatedAt: null,

@@ -695,6 +695,53 @@ describe("LocalEventRepository", () => {
     });
   });
 
+  it("content-only thisAndFollowing replace starts the remainder at the split occurrence", async () => {
+    const record = seriesRecord();
+    getAllEvents.mockResolvedValue([record]);
+    const occurrenceStart = "2026-05-06T09:00:00.000Z";
+    const id = `${record.id}::${occurrenceStart}` as EventId;
+
+    // A title-only edit omits schedule, as the web form sends it.
+    await repository.replace(id, {
+      content: {
+        kind: "details",
+        title: "Renamed",
+        description: "",
+        location: "",
+      },
+      recurrence: { kind: "preserve" },
+      scope: "thisAndFollowing",
+    });
+
+    const [truncated, remainder] = putEvent.mock.calls.map(
+      ([stored]) => stored as LocalEventRecord,
+    );
+    expect(remainder?.event.schedule).toMatchObject({
+      kind: "timed",
+      start: "2026-05-06T09:00:00Z",
+      end: "2026-05-06T10:00:00Z",
+    });
+
+    // Earlier days keep exactly one instance, with the old title.
+    getAllEvents.mockResolvedValue([truncated, remainder]);
+    const instances = (await repository.list(rangeQuery as never)).filter(
+      (event) => event.recurrence.kind === "occurrence",
+    );
+    const byDay = instances.map((event) => [
+      new Date(event.schedule.start).toISOString().slice(0, 10),
+      event.content.kind === "details" ? event.content.title : "",
+    ]);
+    expect(byDay.filter(([day]) => day < "2026-05-06")).toEqual([
+      ["2026-05-04", record.event.content.title],
+      ["2026-05-05", record.event.content.title],
+    ]);
+    expect(
+      byDay
+        .filter(([day]) => day >= "2026-05-06")
+        .every(([, title]) => title === "Renamed"),
+    ).toBe(true);
+  });
+
   it("series-wide replace does not delete a thisAndFollowing remainder series", async () => {
     const head = seriesRecord();
     const remainderId = `${head.id}::2026-05-06T09:00:00.000Z` as EventId;
