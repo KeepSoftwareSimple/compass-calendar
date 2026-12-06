@@ -29,12 +29,19 @@
   const openCalendar = document.getElementById("open-calendar");
   const landingColumn = document.getElementById("week-success-column");
   const landingMark = document.getElementById("week-success-mark");
+  const reminder = document.getElementById("desktop-reminder");
+  const reminderSummary = reminder.querySelector("summary");
+  const tourButton = document.getElementById("tour-next");
+  const tourLabel = document.getElementById("tour-label");
+  const tourKeys = document.getElementById("tour-keys");
   for (const label of document.querySelectorAll("[data-alt-label]")) {
     label.textContent = /Mac/.test(navigator.platform) ? "⌥" : "Alt";
   }
-  const desktopPointer = window.matchMedia(
-    "(hover: hover) and (pointer: fine)",
-  );
+  // Phones and tablets get a tap-through tour instead of a prompt to type in.
+  // The calendar needs a keyboard, so the tour ends in an email reminder
+  // rather than a link into the app. crt.css uses the same media query.
+  const touch = !window.matchMedia("(hover: hover) and (pointer: fine)")
+    .matches;
   // The visible day columns, mirrored from crt.css. `.week-backdrop` owns
   // `--day-offset` and `--columns` and positions every card from them, so a
   // draft moved outside this range renders outside the grid. The stylesheet
@@ -81,6 +88,8 @@
       transcript.firstElementChild.remove();
     }
     transcript.scrollTop = transcript.scrollHeight;
+    // A new line moves everything below it, so keep the draft card clear.
+    panDraftOnMobile();
     return line;
   }
 
@@ -104,7 +113,7 @@
     if (!draft || !narrowGrid.matches) return;
     const card = weekDraft.getBoundingClientRect();
     const target = Math.min(
-      tryArea.getBoundingClientRect().bottom + 12,
+      (touch ? reminder : tryArea).getBoundingClientRect().bottom + 12,
       Math.min(window.innerHeight, footer.getBoundingClientRect().top) -
         card.height -
         10,
@@ -124,11 +133,15 @@
       if (index === stage) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     });
-    hint.hidden = stage !== 0;
-    example.hidden = stage !== 0;
-    replay.hidden = stage !== 3;
+    hint.hidden = touch || stage !== 0;
+    example.hidden = touch || stage !== 0;
+    replay.hidden = touch || stage !== 3;
     let nextKey;
-    if (stage === 0) {
+    if (touch) {
+      // The tour button names each step, so it needs no hint.
+      draftHint.textContent = "";
+      refreshTour();
+    } else if (stage === 0) {
       draftHint.textContent = "";
     } else if (stage === 1) {
       const distance = Math.abs(draft.time - noon) / step;
@@ -146,8 +159,57 @@
       const key = button.dataset.draftKey;
       const isNext = key === nextKey;
       button.hidden =
-        !isNext && !(key === "Escape" && (stage === 1 || stage === 2));
+        touch ||
+        (!isNext && !(key === "Escape" && (stage === 1 || stage === 2)));
       button.classList.toggle("is-next", isNext);
+    }
+  }
+
+  // One button per step, showing the keys a desktop visitor would press.
+  // Once the tour ends, the email reminder takes its place.
+  function refreshTour() {
+    draftActions.hidden = stage === 3;
+    reminderSummary.classList.toggle("is-next", stage === 3);
+    if (stage === 3) return;
+    const [label, keys] = [
+      ["Draft an event", "1130 ↵"],
+      ["Nudge it to noon", "⇧ ↓"],
+      [`Move it to ${days[(draft?.day ?? 0) + 1]}`, "⇧ →"],
+    ][stage];
+    tourLabel.textContent = label;
+    tourKeys.textContent = keys;
+  }
+
+  const pause = (ms) =>
+    new Promise((resolve) =>
+      setTimeout(resolve, reduceMotion.matches ? 0 : ms),
+    );
+  let touring = false;
+
+  async function tourStep() {
+    if (touring) return;
+    touring = true;
+    try {
+      if (stage === 0) {
+        input.value = "";
+        for (const char of "1130") {
+          input.value += char;
+          await pause(110);
+        }
+        await pause(200);
+        run(input.value);
+      } else if (stage === 1) {
+        const key = draft.time < noon ? "ArrowDown" : "ArrowUp";
+        for (let n = Math.abs(draft.time - noon) / step; n > 0; n--) {
+          act(key);
+          if (n > 1) await pause(350);
+        }
+      } else if (stage === 2) {
+        act("ArrowRight");
+        reminderSummary.focus({ preventScroll: true });
+      }
+    } finally {
+      touring = false;
     }
   }
 
@@ -236,7 +298,7 @@
       void landingColumn.offsetWidth;
     }
     const message = finished
-      ? `✓ Landed on ${days[day]}. Three shortcuts learned.`
+      ? `✓ Landed on ${days[day]}. ${touch ? "That's Compass." : "Three shortcuts learned."}`
       : reachedNoon
         ? "✓ Noon, right on time."
         : movedDay
@@ -294,8 +356,16 @@
   draftActions.hidden = false;
   document.getElementById("open-keycap").hidden = false;
   openCalendar.setAttribute("aria-keyshortcuts", "Alt+O");
+  if (touch) {
+    form.inert = true;
+    document.getElementById("tour-intro").hidden = false;
+    tourButton.hidden = false;
+    reminder.hidden = false;
+    tourButton.addEventListener("click", tourStep);
+    reminder.addEventListener("toggle", panDraftOnMobile);
+  }
   refreshDraft(false);
-  if (desktopPointer.matches && document.activeElement === document.body) {
+  if (!touch && document.activeElement === document.body) {
     input.focus({ preventScroll: true });
   }
   form.addEventListener("submit", (event) => {
@@ -305,17 +375,13 @@
   });
   example.addEventListener("click", () => {
     run("1130");
-    // Do not summon the phone's keyboard when someone chose the tap path.
-    if (desktopPointer.matches) {
-      input.focus({ preventScroll: true });
-    }
+    input.focus({ preventScroll: true });
   });
   function restartDemo() {
     resetDraft();
     transcript.replaceChildren();
     input.value = "";
-    if (desktopPointer.matches) input.focus({ preventScroll: true });
-    else example.focus({ preventScroll: true });
+    (touch ? tourButton : input).focus({ preventScroll: true });
   }
 
   replay.addEventListener("click", restartDemo);
@@ -367,15 +433,7 @@
       .draftKey;
     if (!key) return;
     act(key);
-    if (desktopPointer.matches) {
-      input.focus({ preventScroll: true });
-    } else if (key === "Escape") {
-      example.focus({ preventScroll: true });
-    } else if (stage === 3) {
-      replay.focus({ preventScroll: true });
-    } else {
-      draftActions.querySelector(".is-next")?.focus({ preventScroll: true });
-    }
+    input.focus({ preventScroll: true });
   });
   narrowGrid.addEventListener("change", () => {
     if (!draft) return;
@@ -418,12 +476,10 @@
     input.setSelectionRange(input.value.length, input.value.length);
   });
 
-  const reminder = document.getElementById("desktop-reminder");
   const emailForm = document.getElementById("email-form");
   const email = document.getElementById("email");
   const send = document.getElementById("send");
   const emailStatus = document.getElementById("email-status");
-  reminder.hidden = false;
   emailForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (send.disabled) return;
@@ -444,6 +500,7 @@
       if (!response.ok || !(await response.json()).ok) throw new Error();
       emailForm.reset();
       emailStatus.textContent = "Check your inbox for the Compass link.";
+      window.dispatchEvent(new Event("compass:homepage-reminder"));
     } catch {
       emailStatus.textContent = "Couldn’t send the link. Please try again.";
     } finally {

@@ -29,6 +29,7 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   );
   await expect(page.locator("#week-draft")).toBeHidden();
   await expect(page.getByRole("link", { name: "Open calendar" })).toBeVisible();
+  await expect(page.getByText("Email me the desktop link")).toBeHidden();
 
   await expect(prompt).toBeFocused();
   await expect(page.getByText("0/3 complete")).toBeVisible();
@@ -162,72 +163,62 @@ test("returning guests bypass first-visit practice from the homepage", async ({
   ).not.toBeVisible();
 });
 
-test("the demo can be run at 320px by touch without opening the keyboard", async ({
-  browser,
-}) => {
-  const context = await browser.newContext({
+test.describe("on a phone", () => {
+  test.use({
     viewport: { width: 320, height: 640 },
     hasTouch: true,
     isMobile: true,
   });
-  try {
-    const page = await context.newPage();
-    await page.goto("http://localhost:9150/");
+
+  test("a tap-through tour shows the keyboard flow without opening the keyboard", async ({
+    page,
+  }) => {
+    await page.goto("/");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
-    await page.getByRole("button", { name: "Run 1130" }).tap();
-    await expect(page.getByRole("log")).toContainText(
-      "Draft placed at 11:30 AM.",
-    );
-    const later = page.getByRole("button", {
-      name: "Move draft 15 minutes later",
-    });
-    await later.tap();
-    await later.tap();
-    await expect(page.getByRole("log")).toContainText("Noon, right on time.");
-    await page
-      .getByRole("button", { name: "Move draft to the next day" })
-      .tap();
-    await expect(page.getByText("3/3 complete")).toBeVisible();
-    await expect(page.locator("#week-success-mark")).toBeVisible();
-    await page.getByRole("button", { name: "Replay" }).tap();
-    await expect(page.locator("#week-draft")).toBeHidden();
-
-    await expect(
-      page.getByRole("textbox", { name: "Terminal command" }),
-    ).not.toBeFocused();
     await expect(
       page.getByRole("link", { name: "Open calendar" }),
-    ).toBeVisible();
-  } finally {
-    await context.close();
-  }
-});
+    ).toBeHidden();
 
-test("a visitor can request a desktop reminder without subscribing", async ({
-  page,
-}) => {
-  await page.route("**/api/landing/desktop-reminder", async (route) => {
-    expect(route.request().postDataJSON()).toEqual({
-      email: "visitor@example.com",
-      updates: false,
-    });
-    await route.fulfill({ json: { ok: true, updatesSubscribed: false } });
+    const log = page.getByRole("log");
+    await page.getByRole("button", { name: "Draft an event" }).tap();
+    await expect(log).toContainText("compass:~$ 1130");
+    await expect(log).toContainText("Draft placed at 11:30 AM.");
+    await page.getByRole("button", { name: "Nudge it to noon" }).tap();
+    await expect(log).toContainText("Noon, right on time.");
+    await page.getByRole("button", { name: "Move it to Fri" }).tap();
+    await expect(page.getByText("3/3 complete")).toBeVisible();
+    await expect(page.locator("#week-success-mark")).toBeVisible();
+    await expect(log).toContainText("Landed on Fri. That's Compass.");
+    await expect(page.getByRole("button", { name: /Move it to/ })).toBeHidden();
+    await expect(page.getByText("Email me the desktop link")).toBeFocused();
   });
 
-  await page.goto("/");
-  await page.getByText("Email me the desktop link", { exact: true }).click();
-  await expect(
-    page.getByRole("checkbox", { name: /Compass updates/ }),
-  ).not.toBeChecked();
-  await page
-    .getByRole("textbox", { name: "Your email" })
-    .fill("visitor@example.com");
-  await page.getByRole("button", { name: "Send me the link" }).click();
-  await expect(
-    page.getByText("Check your inbox for the Compass link."),
-  ).toBeVisible();
+  test("a visitor can email themselves the link without subscribing", async ({
+    page,
+  }) => {
+    await page.route("**/api/landing/desktop-reminder", async (route) => {
+      expect(route.request().postDataJSON()).toEqual({
+        email: "visitor@example.com",
+        updates: false,
+      });
+      await route.fulfill({ json: { ok: true, updatesSubscribed: false } });
+    });
+
+    await page.goto("/");
+    await page.getByText("Email me the desktop link", { exact: true }).tap();
+    await expect(
+      page.getByRole("checkbox", { name: /Compass updates/ }),
+    ).not.toBeChecked();
+    await page
+      .getByRole("textbox", { name: "Your email" })
+      .fill("visitor@example.com");
+    await page.getByRole("button", { name: "Send me the link" }).tap();
+    await expect(
+      page.getByText("Check your inbox for the Compass link."),
+    ).toBeVisible();
+  });
 });
 
 test("the promise, signup and guest entry work without page scripts", async ({
