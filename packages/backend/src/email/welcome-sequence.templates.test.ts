@@ -9,14 +9,16 @@ import {
 import { describe, expect, it } from "bun:test";
 
 describe("welcome sequence Resend templates", () => {
-  it("maps hosted steps to aliases and uses inline rendering for the review", () => {
+  it("maps every step to a hosted template alias", () => {
     // Driven off WELCOME_SEQUENCE, not a copy of it: a step added to the drip
     // without an alias or content has to fail here, not in production.
     expect(WELCOME_SEQUENCE.length).toBeGreaterThan(0);
-    expect(getWelcomeStepTemplateAlias("weekly-review")).toBeUndefined();
+    expect(getWelcomeStepTemplateAlias("weekly-review")).toBe(
+      "54-weekly-review",
+    );
     for (const step of WELCOME_SEQUENCE) {
       expect(getWelcomeStepTemplateAlias(step.key)).toBe(
-        WELCOME_STEP_TEMPLATE_ALIAS[step.key] ?? undefined,
+        WELCOME_STEP_TEMPLATE_ALIAS[step.key],
       );
       expect(getWelcomeStepCtaBaseHref(step.key)).toBeTruthy();
     }
