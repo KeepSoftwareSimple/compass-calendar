@@ -23,6 +23,10 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
     "target",
     "_blank",
   );
+  await expect(page.getByRole("link", { name: "Log in" })).toHaveAttribute(
+    "href",
+    /auth=login.*utm_campaign=launch-test/,
+  );
   const prompt = page.getByRole("textbox", { name: "Terminal command" });
   const output = page.getByRole("log", { name: "Terminal output" });
   await expect(page.getByRole("list", { name: "Thursday agenda" })).toHaveCount(
@@ -176,7 +180,7 @@ test.describe("on a phone", () => {
   test("the mobile landing shows the pitch and email action without a tutorial", async ({
     page,
   }) => {
-    await page.goto("/?utm_campaign=mobile-test");
+    await page.goto("/");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
@@ -195,13 +199,13 @@ test.describe("on a phone", () => {
     await expect(
       page.getByRole("button", { name: "Send me the desktop link" }),
     ).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("link", { name: "Log in" })).toHaveAttribute(
-      "href",
-      /utm_campaign=mobile-test/,
-    );
+    await expect(page.getByRole("link", { name: "Log in" })).toHaveCount(0);
     await expect(
       page.getByRole("link", { name: "Create an account" }),
-    ).toHaveAttribute("href", /auth=signup/);
+    ).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Pricing" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Docs" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "src" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2 })).toHaveText([
       "Give your mouse a vacation.",
       "Simple.",
