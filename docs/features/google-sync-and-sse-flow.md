@@ -243,7 +243,7 @@ events split reconnects from first connects.
 2. The SSE attention payload may carry `CONNECTION_REVOKED` (with
    `connectionId`) and the alias `CONNECTION_REVOKED` (see
    `revokedConnectionServerMessages`). Clients that only read `CONNECTION_REVOKED`
-   still work until milestone C.
+   still work for now.
 3. Web app marks the connection as revoked in session memory.
 4. User initiates re-consent via the OAuth flow (`POST /api/auth/connections/begin`,
    proxied to Sync).

@@ -1,15 +1,10 @@
-# Booking (v1.11 / v1.12)
+# Booking
 
-Manual and automated checks for milestone **Booking v1.11**: guest wizard
-hand-off, reschedule picker behaviour, host notices, guest RSVP notice, grid
-RSVP styling, event-form cancel/reschedule actions, and host delete freeing
-the reservation. v1.12 adds the bare `/meet` landing page.
-
-## Scope
-
-Use this guide to validate booking UX shipped in v1.11. Earlier booking
-milestones stay covered in `docs/features/booking.md` and the existing
-`e2e/booking/` guest specs.
+Manual and automated checks for guest wizard hand-off, reschedule picker
+behaviour, host notices, guest RSVP notice, grid RSVP styling, event-form
+cancel/reschedule actions, host delete freeing the reservation, and the
+bare `/meet` landing page. Other booking behavior is covered in
+`docs/features/booking.md` and the `e2e/booking/` guest specs.
 
 ## Setup
 
@@ -187,7 +182,7 @@ Pass when both are green.
 
 ## Accessibility
 
-Changed v1.11 surfaces are covered by:
+These surfaces are covered by:
 
 ```bash
 bunx playwright test e2e/accessibility/booking-a11y.spec.ts

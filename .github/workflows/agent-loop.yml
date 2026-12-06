@@ -1,7 +1,7 @@
 name: Agent loop
 
 # Autonomous manager loop for Compass GitHub issues across ordered milestones.
-# Contract: docs/CI-CD/agent-loop-routine.md
+# Contract: docs/internal/agent-loop-routine.md
 # Prompt: .github/prompts/agent-loop.md (or .github/prompts/<milestone-slug>.md)
 #
 # Kill switch: repo variable AGENT_LOOP_ENABLED (string "true"; default off).

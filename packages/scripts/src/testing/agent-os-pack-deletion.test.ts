@@ -15,8 +15,8 @@ describe("agent instruction surface", () => {
     expect(readFileSync("CLAUDE.md", "utf8").trim()).toBe("@AGENTS.md");
     const agents = readFileSync("AGENTS.md", "utf8");
     expect(agents).toContain(".agents/skills/README.md");
-    expect(agents).toContain("docs/CI-CD/agent-loop-routine.md");
-    expect(agents).toContain("docs/CI-CD/error-autofix-routine.md");
+    expect(agents).toContain("docs/internal/agent-loop-routine.md");
+    expect(agents).toContain("docs/internal/error-autofix-routine.md");
     expect(agents).toContain("3-agent-task.yml");
     expect(agents).not.toContain("wip/");
     expect(agents).not.toContain(".agents/handoffs");

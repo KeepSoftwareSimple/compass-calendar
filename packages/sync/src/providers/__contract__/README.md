@@ -31,4 +31,4 @@ Apple runs the full adapter contract from `fixtures/apple/` via
 fixtures cover REPORT and PUT/DELETE contract cases. Founder refresh:
 `bun run cli record-apple-contract` with `SMOKE_APPLE_EMAIL` and
 `SMOKE_APPLE_APP_PASSWORD`. Nightly live runs are documented in
-[`docs/CI-CD/live-provider-smoke.md`](../../../../docs/CI-CD/live-provider-smoke.md).
+[`docs/internal/live-provider-smoke.md`](../../../../docs/internal/live-provider-smoke.md).

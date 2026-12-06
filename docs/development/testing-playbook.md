@@ -134,7 +134,7 @@ Investigation target: enable `bun test --parallel` for `apps/calendar-web` witho
 bun test --preload apps/calendar-web/src/__tests__/web.preload.ts ./apps/calendar-web/src
 ```
 
-No `--parallel` flag. One process, files run sequentially. Typical wall time on Bun 1.3.14: **~15–17s** for ~1,319 tests across ~203 files (see `docs/development/performance-baselines.md`).
+No `--parallel` flag. One process, files run sequentially. Typical wall time on Bun 1.3.14: **~15–17s** for ~1,319 tests across ~203 files.
 
 Launcher gate: `packages/scripts/src/testing/test-parallel.ts` sets `parallelFlag = []` for the `web` profile.
 

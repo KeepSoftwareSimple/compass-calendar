@@ -2,9 +2,7 @@
 
 Weekly reflection emails are live for every account and opt-in. A user
 receives reviews only after enrolling from the in-app invite, Settings, the
-day-5 email, or via the CLI. See the
-[implementation plan](../features/weekly-reflection-plan.md) for the agreed
-email behavior.
+day-5 email, or via the CLI.
 
 ## How a user opts in
 

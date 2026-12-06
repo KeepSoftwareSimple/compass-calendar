@@ -68,7 +68,7 @@ Limits that stay in v1:
 - Once the next sync pull lands, even a later v2 snapshot would be stale
   against provider state Compass did not author.
 
-A later milestone that wants real series undo should start with a server
+A later change that wants real series undo should start with a server
 snapshot of master plus exceptions at the write, not with a client replay of
 the occurrence the user had focused. File that only after a product decision
 on reach (how long the snapshot lives, and whether cancelled occurrences
