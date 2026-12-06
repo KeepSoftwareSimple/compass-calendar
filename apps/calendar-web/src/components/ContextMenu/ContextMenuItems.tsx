@@ -304,7 +304,7 @@ export function ContextMenuItemsView({
                 ? nav.getItemProps({ onClick: select })
                 : { onClick: select };
               return (
-                <span key={label} className="group relative inline-flex">
+                <span key={label} className="group relative inline-flex w-fit">
                   <button
                     type="button"
                     role="menuitemradio"
