@@ -17,6 +17,7 @@ import {
   emailsSharedAcrossProviders,
   groupCalendarsByAccount,
 } from "@web/calendars/calendar.util";
+import { useOnlyCalendar } from "@web/calendars/calendar-only.store";
 import {
   accountCalendarListId,
   useCollapsedAccountKeys,
@@ -44,7 +45,12 @@ export const CalendarList: FC = () => {
   const availableProviders = useAvailableConnectProviders();
   const connections = useUserMetadataStore(selectSyncConnections);
   const { data, error, isPending, isError, refetch } = useCalendarsQuery();
-  const { toggleCalendarVisibility, announcement } = useCalendarVisibility();
+  const {
+    toggleCalendarVisibility,
+    toggleOnlyCalendarVisibility,
+    announcement,
+  } = useCalendarVisibility();
+  const onlyCalendarId = useOnlyCalendar()?.calendarId;
   const accountEmailOrder = useConnectedAccountEmails();
   const collapsedKeys = useCollapsedAccountKeys();
   const { skeletonHeight, measureRef } = useCalendarListHeight();
@@ -82,6 +88,13 @@ export const CalendarList: FC = () => {
     [toggleCalendarVisibility],
   );
 
+  // "Only" needs something to hide: a lone calendar gets no button or key.
+  const handleToggleOnly =
+    calendars.length > 1
+      ? (calendar: Calendar, displayName: string) =>
+          toggleOnlyCalendarVisibility(calendar.id, displayName)
+      : undefined;
+
   // No connected accounts: the single "Calendar list" page-jump target is
   // this outer section. Digit pick lives here so Mod+digit then 1..9 still
   // toggles after landing on that heading.
@@ -89,12 +102,13 @@ export const CalendarList: FC = () => {
     groups.length === 0 && !isAnonymous ? ungrouped : [];
   const standalonePick = useCalendarDigitPick({
     calendars: standaloneCalendars,
-    onPick: (calendar) => {
+    onPick: (calendar, { only }) => {
       const displayName =
         calendar.provider === "local"
           ? calendar.name
           : calendarRowDisplayName(calendar);
-      handleToggle(calendar, displayName);
+      if (only && handleToggleOnly) handleToggleOnly(calendar, displayName);
+      else handleToggle(calendar, displayName);
     },
   });
 
@@ -152,7 +166,9 @@ export const CalendarList: FC = () => {
                 calendars={rows}
                 key={key}
                 listId={collapsed ? undefined : accountCalendarListId(key)}
+                onlyCalendarId={onlyCalendarId}
                 onToggle={handleToggle}
+                onToggleOnly={handleToggleOnly}
                 {...pageJumpAttrs(calendarAccountJumpId(key))}
               >
                 <AccountSectionHeader
@@ -170,7 +186,9 @@ export const CalendarList: FC = () => {
               <CalendarDigitListSection
                 aria-label={`Calendars for ${email}`}
                 calendars={ungrouped}
+                onlyCalendarId={onlyCalendarId}
                 onToggle={handleToggle}
+                onToggleOnly={handleToggleOnly}
               >
                 <div className="mb-1.5">
                   <h2 className="mb-0.5 font-semibold text-sm leading-none">
@@ -194,6 +212,7 @@ export const CalendarList: FC = () => {
                   ) : (
                     <CalendarRow
                       calendar={calendar}
+                      isOnly={calendar.id === onlyCalendarId}
                       key={calendar.id}
                       label={
                         calendar.provider === "local"
@@ -201,6 +220,7 @@ export const CalendarList: FC = () => {
                           : undefined
                       }
                       onToggle={handleToggle}
+                      onToggleOnly={handleToggleOnly}
                       pickKey={standalonePick.pickKeyFor(index)}
                     />
                   ),

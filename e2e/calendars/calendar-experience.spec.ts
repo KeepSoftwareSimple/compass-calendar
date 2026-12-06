@@ -539,6 +539,40 @@ async function setupCalendarExperiencePage(
   return harness;
 }
 
+test("Shift+digit shows only one calendar and the same key restores the rest", async ({
+  page,
+}) => {
+  await setupCalendarExperiencePage(page);
+  await ensureSidebarOpen(page);
+  const sidebar = page.locator("#sidebar");
+  const grid = page.locator("#mainGrid");
+
+  const toggleB = sidebar.getByRole("button", {
+    name: new RegExp(`^(Show|Hide) ${CALENDAR_B_NAME} calendar$`),
+  });
+  await toggleB.focus();
+  const digit = await toggleB.getAttribute("aria-keyshortcuts");
+  expect(digit).toBeTruthy();
+
+  await page.keyboard.press(`Shift+Digit${digit}`);
+  await expect(grid.getByRole("button", { name: EVENT_A_TITLE })).toHaveCount(
+    0,
+  );
+  await expect(grid.getByRole("button", { name: EVENT_B_TITLE })).toBeVisible();
+  await expect(
+    sidebar.getByRole("button", { name: "Show all calendars" }),
+  ).toBeVisible();
+
+  await page.keyboard.press(`Shift+Digit${digit}`);
+  await expect(grid.getByRole("button", { name: EVENT_A_TITLE })).toBeVisible();
+  await expect(grid.getByRole("button", { name: EVENT_B_TITLE })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("compass.calendars.hidden-ids")),
+    )
+    .toBeNull();
+});
+
 test("sidebar lists calendars, toggles visibility in localStorage, and shows card identity", async ({
   page,
 }) => {

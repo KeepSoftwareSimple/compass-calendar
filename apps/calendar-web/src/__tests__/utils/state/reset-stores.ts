@@ -24,6 +24,7 @@ import {
 } from "@web/billing/checkout-panel.store";
 import { resetGuestRsvpNoticeForTests } from "@web/booking/useGuestRsvpNotice";
 import { resetNewMeetingsNoticeForTests } from "@web/booking/useNewMeetingsNotice";
+import { resetOnlyCalendarStoreForTests } from "@web/calendars/calendar-only.store";
 import { resetCalendarVisibilityStoreForTests } from "@web/calendars/calendar-visibility.store";
 import { resetCollapsedAccountsStoreForTests } from "@web/calendars/collapsed-accounts.store";
 import { resetDefaultCalendarStoreForTests } from "@web/calendars/default-calendar.store";
@@ -125,6 +126,7 @@ const storeResets: StoreReset[] = [
   resetMissingPermissionsStoreForTests,
   resetPendingShellToastForTests,
   resetCalendarVisibilityStoreForTests,
+  resetOnlyCalendarStoreForTests,
   resetDefaultCalendarStoreForTests,
   resetEffectiveTimeZoneStoreForTests,
   resetTimeTravelStoreForTests,

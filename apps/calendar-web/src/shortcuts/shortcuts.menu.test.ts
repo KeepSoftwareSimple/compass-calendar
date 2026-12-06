@@ -100,6 +100,10 @@ describe("shortcut menu sections", () => {
           label: "Show or hide a calendar by number (in the focused list)",
         },
         {
+          keys: ["Shift", "1-9"],
+          label: "Show only one calendar by number, again to show all",
+        },
+        {
           keys: ["Mod", "1-9"],
           label: "Jump to a page area (hold Mod for hints)",
         },
@@ -263,6 +267,10 @@ describe("shortcut menu sections", () => {
           label: "Show or hide a calendar by number (in the focused list)",
         },
         {
+          keys: ["Shift", "1-9"],
+          label: "Show only one calendar by number, again to show all",
+        },
+        {
           keys: ["Mod", "1-9"],
           label: "Jump to a page area (hold Mod for hints)",
         },
@@ -284,6 +292,10 @@ describe("shortcut menu sections", () => {
         {
           keys: ["1-9"],
           label: "Show or hide a calendar by number (in the focused list)",
+        },
+        {
+          keys: ["Shift", "1-9"],
+          label: "Show only one calendar by number, again to show all",
         },
         {
           keys: ["Mod", "1-9"],

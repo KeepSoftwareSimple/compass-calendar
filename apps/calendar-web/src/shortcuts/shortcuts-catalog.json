@@ -200,6 +200,12 @@
         "section": "focus"
       },
       {
+        "id": "focus-calendar-only",
+        "keys": ["Shift", "1-9"],
+        "label": "Show only one calendar by number, again to show all",
+        "section": "focus"
+      },
+      {
         "id": "focus-page-jump",
         "keys": ["Mod", "1-9"],
         "label": "Jump to a page area (hold Mod for hints)",

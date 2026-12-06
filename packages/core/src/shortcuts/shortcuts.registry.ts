@@ -255,6 +255,12 @@ export const SHORTCUTS_REGISTRY = [
     label: "Show or hide a calendar by number (in the focused list)",
     section: "focus",
   },
+  {
+    id: "focus-calendar-only",
+    keys: [...B.focusCalendarOnly.keycaps],
+    label: "Show only one calendar by number, again to show all",
+    section: "focus",
+  },
   // One row instead of one per target: the digit assignment lives in
   // page-jump.targets.ts, and in-the-moment discovery is the hold-Mod hint
   // overlay's job (mirrors edit-jump-field-digit below).

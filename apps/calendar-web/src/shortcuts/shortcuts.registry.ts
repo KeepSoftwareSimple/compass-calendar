@@ -81,7 +81,8 @@ export const filterShortcutsByContext = (
         return (
           shortcut.id === "focus-page-jump" ||
           shortcut.id === "focus-find-event" ||
-          shortcut.id === "focus-calendar-digit"
+          shortcut.id === "focus-calendar-digit" ||
+          shortcut.id === "focus-calendar-only"
         );
       }
       if (shortcut.section === "create" || shortcut.section === "edit") {
