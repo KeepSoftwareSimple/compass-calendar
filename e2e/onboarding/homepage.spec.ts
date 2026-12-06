@@ -19,9 +19,10 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "COMPASS CALENDAR",
   );
-  await expect(
-    page.getByRole("link", { name: "Source on GitHub" }),
-  ).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("link", { name: "src" })).toHaveAttribute(
+    "target",
+    "_blank",
+  );
   const prompt = page.getByRole("textbox", { name: "Terminal command" });
   const output = page.getByRole("log", { name: "Terminal output" });
   await expect(page.getByRole("list", { name: "Thursday agenda" })).toHaveCount(
