@@ -9,7 +9,7 @@ with Enter, page with the same keys that page weeks, Escape to back out.
 The second half of this doc is an audit of the palette with other
 improvements that fall out of the same page mechanism.
 
-Related: [Shortcut Commandments](./shortcut-commandments.md),
+Related: [Shortcut Commandments](../frontend/shortcut-commandments.md),
 [Booking](../features/booking.md), [Shortcuts acceptance](../acceptance/shortcuts.md).
 
 ## Today

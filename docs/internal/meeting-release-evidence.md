@@ -117,7 +117,7 @@ Focused unit / Mongo reruns on this branch:
 ## Live provider smoke (GitHub Actions)
 
 Nightly adapter contract, not Meeting invitation or conference proof.
-Contract: [Live provider smoke](../CI-CD/live-provider-smoke.md).
+Contract: [Live provider smoke](../internal/live-provider-smoke.md).
 Run [34743488032](https://github.com/KeepSoftwareSimple/compass-calendar/actions/runs/34743488032)
 on `main` at 2026-09-13T06:44Z: `passed=microsoft skipped=google apple failed=none`.
 

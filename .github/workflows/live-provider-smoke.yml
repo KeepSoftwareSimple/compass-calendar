@@ -2,7 +2,7 @@ name: Live provider smoke
 
 # Nightly and manual only. Never on pull requests. Secrets come from the
 # `provider-smoke` Environment, not from staging/production deploy secrets.
-# Contract: docs/CI-CD/live-provider-smoke.md
+# Contract: docs/internal/live-provider-smoke.md
 on:
   workflow_dispatch:
   schedule:

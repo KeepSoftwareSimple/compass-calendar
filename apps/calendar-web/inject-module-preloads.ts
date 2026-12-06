@@ -24,7 +24,7 @@ export interface BuildMetafile {
 // router.routes.tsx) - and both render on every page load, 404s included.
 // Not listed on purpose: views/Root.tsx and views/Week/WeekView.tsx. They
 // also render on every calendar load, but preloading them measured slower,
-// not faster (docs/development/week-initial-paint-audit.md, September 17
+// not faster (docs/internal/week-initial-paint-audit.md, September 17
 // 2026): a modulepreload is fetched and compiled on arrival, so under a
 // throttled CPU the week view's closure competes with the boot code the
 // first paint needs. Measure before adding a route chunk here.

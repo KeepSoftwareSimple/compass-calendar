@@ -80,7 +80,7 @@ every calendar read fails (HTTP 404, `MailboxNotEnabledForRESTAPI`).
 
 The nightly live smoke covers the adapters after that. To set it up, run
 `bun run microsoft:mint-token` as described in
-[`docs/CI-CD/live-provider-smoke.md`](../CI-CD/live-provider-smoke.md).
+`docs/internal/live-provider-smoke.md` in the repo.
 
 For `consentRequired`, reconnect and review the requested permissions. If
 the tenant requires administrator consent, its administrator must approve

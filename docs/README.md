@@ -1,6 +1,6 @@
 # Docs
 
-Internal documentation for engineers and agents working in the Compass repo.
+How Compass works, for anyone curious and for people building or self-hosting it.
 
 ## Start Here
 
@@ -16,23 +16,21 @@ Internal documentation for engineers and agents working in the Compass repo.
 - Attendees, contact suggestions, or RSVP: [Attendees, Contacts, And RSVP](./features/attendees.md), [Feature File Map](./development/feature-file-map.md#attendees-contacts-and-rsvp)
 - Event caching, reads, or optimistic writes: [Event Caching](./frontend/event-caching.md)
 - Keyboard shortcuts, event jump, or pointer hints: [Shortcut Commandments](./frontend/shortcut-commandments.md), [Shortcuts](./acceptance/shortcuts.md), [Shortcut Levels](./features/shortcut-levels.md), [Contextual Pointer Guidance](./frontend/contextual-pointer-guidance.md), [Feature File Map](./development/feature-file-map.md#keyboard-shortcuts)
-- Command palette rows or pages: [Command Palette Pages](./frontend/command-palette-pages.md)
 - Welcome, Shortcut Showcase, or the first-event handoff prompt: [Onboarding](./acceptance/onboarding.md), [Feature File Map](./development/feature-file-map.md#welcome-showcase-and-first-event-handoff), [Frontend Runtime Flow](./frontend/frontend-runtime-flow.md#welcome-showcase-and-first-event-handoff)
 - Breakpoints, sidebar collapse, or layout at different viewport sizes: [Responsive Layout](./frontend/responsive-layout.md)
 - Local-first or storage behavior: [Offline Storage And Migrations](./features/offline-storage-and-migrations.md)
 - Backend routes and API behavior: [Backend Route Map](./backend/README.md), [Backend Request Flow](./backend/backend-request-flow.md), [Backend Error Handling](./backend/backend-error-handling.md)
 - Trial, pricing, or Stripe: [Billing And Trial](./features/billing.md)
-- Public booking pages or availability rules: [Compass Calendar Booking (v1)](./features/booking.md)
+- Public booking pages or availability rules: [Compass Calendar Booking](./features/booking.md)
 - Hiding or showing an event on the grid: [Hidden Events](./features/hidden-events.md), [Feature File Map](./development/feature-file-map.md#hidden-events)
 - A new calendar integration or Google-sync behavior: [Calendar providers](./features/calendar-providers.md), [Google Sync And SSE Flow](./features/google-sync-and-sse-flow.md), the `packages/sync` domain code directly
 
 ## Features
 
-- [Weekly reflection email implementation plan](./features/weekly-reflection-plan.md)
 - [Weekly reflection runbook](./development/weekly-reflection.md)
 - [Attendees, Contacts, And RSVP](./features/attendees.md)
 - [Billing And Trial](./features/billing.md)
-- [Compass Calendar Booking (v1)](./features/booking.md)
+- [Compass Calendar Booking](./features/booking.md)
 - [Calendar providers](./features/calendar-providers.md)
 - [Google Sync And SSE Flow](./features/google-sync-and-sse-flow.md)
 - [Hidden Events](./features/hidden-events.md)
@@ -54,23 +52,13 @@ Internal documentation for engineers and agents working in the Compass repo.
 ## Development And Operations
 
 - [Local Development](./development/local-development.md)
-- [Cursor Cloud Environment](./development/cursor-cloud.md)
 - [Troubleshooting](./development/troubleshoot.md)
 - [Configuration](./Config/README.md)
 - [Hosting Modes](./development/hosting-modes.md)
 - [Self-Hosting](./self-hosting/README.md)
 - [Testing Playbook](./development/testing-playbook.md)
-- [Launch Ops Checklist](./development/launch-ops-checklist.md)
-- [Meeting monitoring](./development/meeting-monitoring.md)
-- [Welcome email staging verification](./development/email-staging-verification.md)
-- [Performance Baselines](./development/performance-baselines.md)
-- [Meeting release evidence](./development/meeting-release-evidence.md)
 - [Types And Validation](./development/types-and-validation.md)
 - [CI/CD Workflows](./CI-CD/workflows.md)
-- [CI audit, September 2026](./CI-CD/ci-audit-2026-09.md)
-- [Error Autofix Routine](./CI-CD/error-autofix-routine.md)
-- [Agent loop Routine](./CI-CD/agent-loop-routine.md)
-- [Tech-debt sweep Routine](./CI-CD/tech-debt-sweep-routine.md)
 - [CLI And Maintenance Commands](./development/cli.md)
 - [Versioning](./CI-CD/versioning.md)
 
@@ -79,7 +67,7 @@ Internal documentation for engineers and agents working in the Compass repo.
 User-visible behavior runbooks for manual verification and expected outcomes:
 
 - [Auth](./acceptance/auth.md)
-- [Booking (v1.11 / v1.12)](./acceptance/booking.md)
+- [Booking](./acceptance/booking.md)
 - [Events](./acceptance/events.md)
 - [Google Sync](./acceptance/google-sync.md)
 - [Recurring Events](./acceptance/recurring-events.md)
