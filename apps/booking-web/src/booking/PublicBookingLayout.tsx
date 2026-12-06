@@ -18,6 +18,8 @@ interface PublicBookingLayoutProps extends PropsWithChildren {
   wide?: boolean;
   /** Host booking pages show the footer CTA; the `/meet` landing does not. */
   showFooter?: boolean;
+  /** The signed-in owner is viewing their own page: footer links home. */
+  isOwner?: boolean;
 }
 
 /**
@@ -36,6 +38,7 @@ export function PublicBookingLayout({
   children,
   wide = false,
   showFooter = true,
+  isOwner = false,
 }: PublicBookingLayoutProps) {
   return (
     <div
@@ -48,7 +51,7 @@ export function PublicBookingLayout({
         } ${wide ? "max-w-3xl" : "max-w-lg"}`}
       >
         {children}
-        {showFooter ? <PublicBookingFooter /> : null}
+        {showFooter ? <PublicBookingFooter isOwner={isOwner} /> : null}
       </main>
     </div>
   );

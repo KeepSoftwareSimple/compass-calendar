@@ -46,4 +46,22 @@ describe("PublicBookingLayout", () => {
       }),
     ).toHaveAttribute("href", "/?meetingSetup=1");
   });
+
+  it("links the page owner back to their calendar instead of setup", () => {
+    render(
+      <PublicBookingLayout isOwner>
+        <p>Booking content</p>
+      </PublicBookingLayout>,
+    );
+
+    const footer = screen.getByRole("contentinfo");
+    expect(
+      within(footer).getByRole("link", { name: "Back to your calendar" }),
+    ).toHaveAttribute("href", "/");
+    expect(
+      within(footer).queryByRole("link", {
+        name: "Set up your own meeting page",
+      }),
+    ).toBeNull();
+  });
 });
