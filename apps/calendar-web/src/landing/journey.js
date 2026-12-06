@@ -181,7 +181,9 @@
   }
 
   const pause = (ms) =>
-    new Promise((resolve) => setTimeout(resolve, reduceMotion.matches ? 0 : ms));
+    new Promise((resolve) =>
+      setTimeout(resolve, reduceMotion.matches ? 0 : ms),
+    );
   let touring = false;
 
   async function tourStep() {

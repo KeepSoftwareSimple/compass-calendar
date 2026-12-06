@@ -29,9 +29,7 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   );
   await expect(page.locator("#week-draft")).toBeHidden();
   await expect(page.getByRole("link", { name: "Open calendar" })).toBeVisible();
-  await expect(
-    page.getByText("Email me the desktop link"),
-  ).toBeHidden();
+  await expect(page.getByText("Email me the desktop link")).toBeHidden();
 
   await expect(prompt).toBeFocused();
   await expect(page.getByText("0/3 complete")).toBeVisible();
@@ -194,9 +192,7 @@ test.describe("on a phone", () => {
     await expect(page.locator("#week-success-mark")).toBeVisible();
     await expect(log).toContainText("Landed on Fri. That's Compass.");
     await expect(page.getByRole("button", { name: /Move it to/ })).toBeHidden();
-    await expect(
-      page.getByText("Email me the desktop link"),
-    ).toBeFocused();
+    await expect(page.getByText("Email me the desktop link")).toBeFocused();
   });
 
   test("a visitor can email themselves the link without subscribing", async ({
@@ -211,9 +207,7 @@ test.describe("on a phone", () => {
     });
 
     await page.goto("/");
-    await page
-      .getByText("Email me the desktop link", { exact: true })
-      .tap();
+    await page.getByText("Email me the desktop link", { exact: true }).tap();
     await expect(
       page.getByRole("checkbox", { name: /Compass updates/ }),
     ).not.toBeChecked();

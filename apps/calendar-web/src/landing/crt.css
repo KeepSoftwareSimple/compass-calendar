@@ -768,7 +768,7 @@ button {
   gap: 10px;
   padding-block-start: 14px;
 }
-.reminder p {
+.reminder form > p {
   margin: 0;
   line-height: 1.35;
 }
