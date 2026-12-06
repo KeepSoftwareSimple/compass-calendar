@@ -1,3 +1,6 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
 import { LANDING_ASSET_DIR, LANDING_HTML } from "./landing-static-path";
 import path from "node:path";
 
@@ -46,6 +49,10 @@ export async function copyStaticAssets(
   // The homepage is served independently of the calendar bundle.
   const landingDir = path.resolve(import.meta.dir, "src/landing");
   let landingHtml = await Bun.file(path.join(landingDir, "index.html")).text();
+  landingHtml = landingHtml.replace(
+    "<!-- landing-pirate -->",
+    renderToStaticMarkup(createElement(PixelPirate)),
+  );
   if (analyticsDefine) {
     await Bun.build({
       entrypoints: [path.join(landingDir, "analytics.ts")],

@@ -718,86 +718,220 @@ button {
   }
 }
 
-/* Touch screens get a tap-through tour and an email reminder in place of the
- * calendar link. journey.js makes the same call with the same media query. */
-@media not all and (hover: hover) and (pointer: fine) {
-  .try-area {
-    display: none;
-  }
-}
-.intro .tour-intro {
-  color: var(--muted);
-}
-.tour-next,
-.reminder summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 12px;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-}
-/* Until the tour ends, the reminder is the quieter of the two buttons. */
-.reminder summary:not(.is-next) {
-  border-color: var(--border);
-  background: var(--surface);
-  color: var(--text);
-}
-.tour-next .demo-keycap {
-  font-size: 18px;
-}
-.reminder {
-  max-width: 454px;
-  margin-block-start: var(--session-space);
-}
-.reminder summary {
-  cursor: pointer;
-  list-style: none;
-}
-.reminder summary::-webkit-details-marker {
+.mobile-brand,
+.mobile-home {
   display: none;
 }
-.reminder form {
-  display: grid;
-  gap: 10px;
-  padding-block-start: 14px;
-}
-.reminder form > p {
-  margin: 0;
-  line-height: 1.35;
-}
-.reminder input[type="email"] {
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--background);
-  color: var(--text);
-}
-.reminder-updates {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--muted);
-  font-size: 18px;
-}
-.reminder-updates input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--accent);
-}
-.reminder button {
-  min-height: 48px;
-  border: 0;
-  border-radius: 4px;
-  background: var(--accent);
-  color: var(--on-accent);
+
+/* Match the desktop demo's input capabilities in journey.js. */
+@media not all and (hover: hover) and (pointer: fine) {
+  :root {
+    --gutter: clamp(20px, 5.5vw, 36px);
+    background-color: #f8f3e8;
+    background-image: radial-gradient(
+      rgb(94 88 71 / 7%) 0.7px,
+      transparent 0.9px
+    );
+    background-size: 12px 12px;
+    font:
+      16px / 1.5 system-ui,
+      sans-serif;
+  }
+  body::after,
+  .week-backdrop,
+  .desktop-brand,
+  .desktop-demo {
+    display: none;
+  }
+  .mobile-home,
+  .mobile-brand {
+    display: block;
+  }
+  .masthead,
+  .site-footer {
+    background: transparent;
+    border-color: var(--surface-panel);
+  }
+  .masthead-inner,
+  .site-footer-inner,
+  .terminal {
+    max-width: 34rem;
+  }
+  .masthead-inner {
+    align-items: center;
+    font-size: 1rem;
+    padding-block: 4px;
+  }
+  .mobile-brand {
+    color: var(--accent);
+    font: 1.375rem / 1 var(--font);
+  }
+  .masthead .mobile-brand .signal {
+    animation: none;
+  }
+  .masthead a,
+  .site-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .terminal {
+    padding-block: clamp(24px, 7vw, 40px) 32px;
+  }
+  .mobile-intro h1 {
+    max-width: 14ch;
+    margin: 0;
+    color: var(--accent);
+    font-size: clamp(2rem, 8.5vw, 3.5rem);
+    font-weight: 750;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+    text-wrap: balance;
+  }
+  .mobile-intro p {
+    margin: 12px 0 0;
+    max-width: 34ch;
+  }
+  .mobile-shortcut {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    margin: 20px 0;
+    padding: 10px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    color: var(--accent);
+    font-family: var(--font);
+  }
+  .mobile-shortcut figcaption {
+    color: var(--muted);
+    font-size: 1.125rem;
+    line-height: 1;
+  }
+  .mobile-keycaps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 1.625rem;
+    line-height: 1;
+  }
+  .mobile-keycaps kbd {
+    padding: 5px 10px;
+    border: 1px solid var(--accent);
+    border-radius: 5px;
+    background: var(--background);
+    box-shadow: 0 3px 0 var(--accent);
+    font: inherit;
+  }
+  .mobile-shortcut p {
+    margin: 4px 0 0;
+    padding: 3px 10px;
+    border-radius: 3px;
+    background: #efe8be;
+    font-size: 1.375rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .mobile-reminder {
+    display: grid;
+    gap: 8px;
+  }
+  .mobile-reminder input,
+  .mobile-reminder button {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 8px 12px;
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+  }
+  .mobile-reminder input {
+    background: var(--on-accent);
+    color: var(--accent);
+    font-size: 1rem;
+  }
+  .mobile-reminder input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .mobile-reminder button {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 650;
+  }
+  .mobile-reminder button:hover {
+    background: var(--accent-hover);
+  }
+  .mobile-reminder button:disabled,
+  .mobile-reminder button[aria-disabled="true"] {
+    background: var(--accent-hover);
+    cursor: default;
+  }
+  .mobile-email-help,
+  .mobile-feedback p {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+  .mobile-email-help {
+    color: var(--muted);
+    text-align: center;
+  }
+  .mobile-feedback:has(p:not(:empty)) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: var(--surface);
+  }
+  .mobile-feedback svg {
+    display: block;
+    width: 32px;
+    height: 32px;
+  }
+  .mobile-desktop-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 16px 0 0;
+    font-weight: 600;
+  }
+  .mobile-desktop-note svg {
+    flex: none;
+  }
+  .mobile-features {
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mobile-features li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding-block: 16px;
+    border-top: 1px solid var(--surface-panel);
+  }
+  .mobile-feature-icon {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    color: var(--accent);
+  }
+  .mobile-features h2 {
+    margin: 0 0 4px;
+    color: var(--accent);
+    font-size: 1.0625rem;
+    line-height: 1.3;
+  }
+  .mobile-features p {
+    margin: 0;
+  }
+  .site-footer {
+    font-size: 0.875rem;
+  }
+  .site-footer-inner {
+    padding-block: 4px;
+  }
 }
