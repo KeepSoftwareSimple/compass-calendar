@@ -504,7 +504,9 @@ describe("CalendarList", () => {
     });
     const pressed = (name: string) =>
       within(section)
-        .getByRole("button", { name: new RegExp(`^(Show|Hide) ${name} calendar$`) })
+        .getByRole("button", {
+          name: new RegExp(`^(Show|Hide) ${name} calendar$`),
+        })
         .getAttribute("aria-pressed");
 
     act(() => {

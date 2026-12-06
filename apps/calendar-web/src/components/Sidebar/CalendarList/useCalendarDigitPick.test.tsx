@@ -85,7 +85,8 @@ describe("useCalendarDigitPick", () => {
     function OnlyHarness() {
       const { sectionProps } = useCalendarDigitPick({
         calendars,
-        onPick: (calendar, { only }) => picks.push({ name: calendar.name, only }),
+        onPick: (calendar, { only }) =>
+          picks.push({ name: calendar.name, only }),
       });
       return <fieldset aria-label="Calendars" {...sectionProps} />;
     }

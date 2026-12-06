@@ -93,7 +93,9 @@ export const CalendarRow: FC<{
           <button
             aria-keyshortcuts={pickKey ? `Shift+${pickKey}` : undefined}
             aria-label={
-              isOnly ? "Show all calendars" : `Show only ${displayName} calendar`
+              isOnly
+                ? "Show all calendars"
+                : `Show only ${displayName} calendar`
             }
             className={classNames(
               "c-focus-ring shrink-0 rounded px-1 py-0.5 text-text-muted text-xs hover:bg-surface-panel hover:text-text",

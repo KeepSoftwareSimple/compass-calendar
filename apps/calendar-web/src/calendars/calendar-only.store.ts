@@ -16,8 +16,7 @@ const onlyCalendarStore = createExternalStore<OnlyCalendar>(null);
 
 /** Same id turns it off; another id switches to that calendar. */
 export function toggleOnlyCalendar(calendarId: CalendarId): boolean {
-  const isSameCalendar =
-    onlyCalendarStore.get()?.calendarId === calendarId;
+  const isSameCalendar = onlyCalendarStore.get()?.calendarId === calendarId;
   onlyCalendarStore.set(isSameCalendar ? null : { calendarId });
   return !isSameCalendar;
 }
