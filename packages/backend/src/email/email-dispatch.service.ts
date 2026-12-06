@@ -556,7 +556,7 @@ export class EmailDispatchService {
     const content = getWelcomeEmailContent(row.stepKey);
     const templateAlias = getWelcomeStepTemplateAlias(row.stepKey);
     const ctaBaseHref = getWelcomeStepCtaBaseHref(row.stepKey);
-    if (!content || !ctaBaseHref) {
+    if (!content || !templateAlias || !ctaBaseHref) {
       await skip("Missing email template");
       return;
     }
@@ -567,31 +567,20 @@ export class EmailDispatchService {
       row.stepKey === "weekly-review"
         ? buildUnsubscribeTokenForUser(userIdHex)
         : null;
-    const pitchContent = pitchToken
-      ? {
-          ...content,
-          cta: { ...content.cta, href: buildReflectionEnableUrl(pitchToken) },
-        }
-      : content;
-    // A step with no hosted template is rendered locally from its content.
-    const body = templateAlias
-      ? {
-          subject: content.subject,
-          template: {
-            id: templateAlias,
-            variables: buildWelcomeResendTemplateVariables({
-              ctaUrl: appendWelcomeEmailUtm(ctaBaseHref, row.stepKey),
-              unsubscribeUrl: unsubscribe?.httpsUrl ?? "",
-              firstName: user.firstName,
-            }),
-          },
-        }
-      : renderWelcomeEmail(
-          row.stepKey,
-          pitchContent,
-          unsubscribe,
-          user.firstName,
-        );
+    const ctaHref = pitchToken
+      ? buildReflectionEnableUrl(pitchToken)
+      : ctaBaseHref;
+    const body = {
+      subject: content.subject,
+      template: {
+        id: templateAlias,
+        variables: buildWelcomeResendTemplateVariables({
+          ctaUrl: appendWelcomeEmailUtm(ctaHref, row.stepKey),
+          unsubscribeUrl: unsubscribe?.httpsUrl ?? "",
+          firstName: user.firstName,
+        }),
+      },
+    };
 
     await this.#deliverRow(context, {
       stillSendable: async () => {

@@ -5,24 +5,20 @@ import {
 import { getWelcomeEmailContent } from "@backend/email/welcome-sequence.content";
 
 /** Resend published template alias per welcome drip step. */
-export const WELCOME_STEP_TEMPLATE_ALIAS: Record<
-  WelcomeStepKey,
-  string | null
-> = {
+export const WELCOME_STEP_TEMPLATE_ALIAS: Record<WelcomeStepKey, string> = {
   "cmd-k": "04-cmdk",
   "shortcut-list": "14-",
   "jump-around": "24-jump-around",
   "adjusting-times": "34-adjusting-times",
   roundup: "44-roundup",
-  // Rendered locally from the content file, not a hosted Resend template.
-  "weekly-review": null,
+  "weekly-review": "54-weekly-review",
   "trial-ending": "compass-trial-ending",
 };
 
 export function getWelcomeStepTemplateAlias(
   stepKey: string,
 ): string | undefined {
-  return welcomeStepValue(WELCOME_STEP_TEMPLATE_ALIAS, stepKey) ?? undefined;
+  return welcomeStepValue(WELCOME_STEP_TEMPLATE_ALIAS, stepKey);
 }
 
 export function buildWelcomeResendTemplateVariables(input: {
