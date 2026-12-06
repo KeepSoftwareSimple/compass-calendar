@@ -60,10 +60,22 @@ export function resolveQuickTimeStart(
  * typed "0000" still works, but there is no useful shortcut to teach.
  */
 export function quickTimeSequenceForHour(hour: number): string | null {
-  if (hour === 0) return null;
+  return hour === 0 ? null : quickTimeSequence(hour, 0);
+}
 
-  const meridiem = hour < 12 ? "a" : "p";
-  return `${hour % 12 || 12}${meridiem}`;
+/**
+ * The shortest sequence that types `hour:minute`, in the notation the slot
+ * chips teach: "3a", "330a", "215p". Four digits commit before a meridiem
+ * key can land, so 10:00 to 12:59 with minutes fall back to 24-hour HHMM
+ * ("1030", "2330").
+ */
+export function quickTimeSequence(hour: number, minute: number): string {
+  const mm = minute ? String(minute).padStart(2, "0") : "";
+  const short = `${hour % 12 || 12}${mm}`;
+  if (short.length === QUICK_TIME_MAX_DIGITS) {
+    return `${String(hour).padStart(2, "0")}${mm}`;
+  }
+  return `${short}${hour < 12 ? "a" : "p"}`;
 }
 
 const dayIsInView = (day: Dayjs, startOfView: Dayjs, endOfView: Dayjs) =>

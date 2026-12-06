@@ -12,11 +12,12 @@ import { join } from "node:path";
  * type-check, lint, and knip. `self-host/` is a suite here too, though it is
  * not a workspace package: its tests cover the runtime server and the
  * compose/deploy contracts. Independent checks run concurrently unless
- * `--serial` is passed. Web or e2e/ changes also select Playwright a11y and
- * e2e after that wave, unless Chromium is missing — in that case the helper
- * skips those checks and reports incomplete CI parity instead of a silent pass.
+ * `--serial` is passed. Web or e2e/ changes also select Playwright e2e
+ * (which includes e2e/accessibility) after that wave, streaming its progress
+ * live, unless Chromium is missing — in that case the helper skips it and
+ * reports incomplete CI parity instead of a silent pass.
  *
- * When test:web, test:a11y, or test:e2e fails, the failing files are rerun
+ * When test:web or test:e2e fails, the failing files are rerun
  * on the branch and on origin/main in a temporary git worktree (see
  * verify-baseline.ts). A check whose failures are all PRE-EXISTING (fail on
  * main too) or FLAKY (pass on the rerun) no longer fails the verdict; only
@@ -71,7 +72,8 @@ const PACKAGE_PREFIXES: Record<string, Package> = Object.fromEntries(
 const MERGE_BASE_REFS = ["origin/main", "main", "master"] as const;
 export const PLAYWRIGHT_INSTALL_COMMAND = "bunx playwright install chromium";
 const CHROMIUM_MISSING_REASON = `Playwright Chromium missing; install with: ${PLAYWRIGHT_INSTALL_COMMAND}`;
-const PLAYWRIGHT_CHECKS = ["test:a11y", "test:e2e"] as const;
+// test:e2e already runs e2e/accessibility; adding test:a11y ran those specs twice.
+const PLAYWRIGHT_CHECKS = ["test:e2e"] as const;
 const FAST_TEST_PACKAGES = new Set<Package>(["backend", "sync", "scripts"]);
 export const SERIAL_FLAG = "--serial";
 export const STRICT_FLAG = "--strict";
@@ -100,7 +102,8 @@ export type SpawnFn = (
   cmd: string[],
   options?: {
     env?: Record<string, string | undefined>;
-    stdio?: "inherit" | "pipe";
+    /** "tee" captures output and also streams it live. */
+    stdio?: "inherit" | "pipe" | "tee";
     cwd?: string;
   },
 ) => SpawnResult | Promise<SpawnResult>;
@@ -391,6 +394,7 @@ function defaultSpawn(): SpawnFn {
       };
     }
     // Concurrent checks need overlapping processes; spawnSync would serialize.
+    const tee = options?.stdio === "tee";
     const proc = Bun.spawn({
       cmd,
       cwd,
@@ -400,8 +404,12 @@ function defaultSpawn(): SpawnFn {
       stdout: "pipe",
     });
     return Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
+      tee
+        ? teeStream(proc.stdout, process.stdout)
+        : new Response(proc.stdout).text(),
+      tee
+        ? teeStream(proc.stderr, process.stderr)
+        : new Response(proc.stderr).text(),
       proc.exited,
     ]).then(([stdout, stderr, exitCode]) => ({
       exitCode,
@@ -409,6 +417,19 @@ function defaultSpawn(): SpawnFn {
       stderr,
     }));
   };
+}
+
+async function teeStream(
+  stream: ReadableStream<Uint8Array>,
+  sink: NodeJS.WriteStream,
+): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = "";
+  for await (const chunk of stream) {
+    sink.write(chunk);
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return text + decoder.decode();
 }
 
 function parseVerifyArgs(
@@ -580,13 +601,9 @@ export async function runVerify(
     const result = await Promise.resolve(
       spawn(check.cmd, {
         env: spawnEnvFor(check.id),
-        stdio: capturesOutput(check.id) ? "pipe" : "inherit",
+        stdio: capturesOutput(check.id) ? "tee" : "inherit",
       }),
     );
-    if (capturesOutput(check.id)) {
-      if (result.stdout) process.stdout.write(result.stdout);
-      if (result.stderr) process.stderr.write(result.stderr);
-    }
     return result;
   };
 
@@ -604,8 +621,9 @@ export async function runVerify(
     for (const { check, result } of independentResults) {
       recordResult(check, result);
     }
+    // Streamed: a buffered suite of several minutes reads as a hang.
     for (const check of playwright) {
-      recordResult(check, await runCaptured(check));
+      recordResult(check, await runInherited(check));
     }
   }
 

@@ -25,7 +25,6 @@ export type BaselineCheckKind = "bun" | "playwright";
 
 export const BASELINE_CHECKS: Record<string, BaselineCheckKind> = {
   "test:web": "bun",
-  "test:a11y": "playwright",
   "test:e2e": "playwright",
 };
 

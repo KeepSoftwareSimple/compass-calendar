@@ -260,11 +260,11 @@ describe("attachPointerIntentTracker", () => {
     });
 
     const attempt = usePointerHintStore.getState().latestAttempt;
-    const timeKey = attempt?.message?.match(/^Type (\d{4})/)?.[1];
+    const timeKey = attempt?.message?.match(/^Type (\S+) to create at /)?.[1];
     expect(timeKey).toBeDefined();
     if (!timeKey) return;
     expect(attempt?.shortcutKey).toEqual([timeKey]);
-    expect(attempt?.message).toMatch(/^Type \d{4} to create at /);
+    expect(attempt?.message).toMatch(/^Type \d{1,4}[ap]? to create at /);
     expect(
       track.mock.calls.some(
         ([event]) => event === "empty_grid_click_hint_shown",

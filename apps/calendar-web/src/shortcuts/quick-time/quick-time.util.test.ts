@@ -3,6 +3,7 @@ import {
   buildQuickTimeSlots,
   canQuickTimeBufferGrow,
   quickTimeFocusedColumnDay,
+  quickTimeSequence,
   quickTimeSequenceForHour,
   quickTimeTargetDay,
   resolveQuickTimeStart,
@@ -107,6 +108,24 @@ describe("quickTimeSequenceForHour", () => {
     expect(quickTimeSequenceForHour(12)).toBe("12p");
     expect(quickTimeSequenceForHour(17)).toBe("5p");
     expect(quickTimeSequenceForHour(0)).toBeNull();
+  });
+});
+
+describe("quickTimeSequence", () => {
+  it("teaches the short meridiem form", () => {
+    expect(quickTimeSequence(3, 0)).toBe("3a");
+    expect(quickTimeSequence(3, 30)).toBe("330a");
+    expect(quickTimeSequence(14, 15)).toBe("215p");
+    expect(quickTimeSequence(0, 0)).toBe("12a");
+    expect(quickTimeSequence(23, 30)).toBe("2330");
+  });
+
+  it("round-trips every grid step through the typed-time parser", () => {
+    for (let minute = 0; minute < 24 * 60; minute += 15) {
+      const hour = Math.floor(minute / 60);
+      const expected = `${String(hour).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+      expect(resolve(quickTimeSequence(hour, minute % 60))).toBe(expected);
+    }
   });
 });
 
