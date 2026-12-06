@@ -22,7 +22,7 @@
     "@tiptap/pm": "^3.35.1",
     "@tiptap/react": "^3.35.1",
     "@tiptap/starter-kit": "^3.35.1",
-    "bson": "^7.3.3",
+    "bson": "^7.3.4",
     "classnames": "^2.3.1",
     "date-fns": "^4.4.0",
     "dexie": "^4.4.7",
