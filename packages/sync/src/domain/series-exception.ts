@@ -148,9 +148,10 @@ export function truncatedSeriesMaster(
 }
 
 // Remainder series of a this-and-following edit: a fresh master at the
-// edit's schedule (or the split occurrence's slot when the edit omits one), carrying the edited content and recurrence, with a
-// deterministic id so a retry converges on one series. "preserve" continues
-// the original cadence (bounds stripped, so it runs open-ended from the split).
+// edit's schedule (or the split occurrence's slot when the edit omits one),
+// carrying the edited content and recurrence, with a deterministic id so a
+// retry converges on one series. "preserve" continues the original cadence
+// (bounds stripped, so it runs open-ended from the split).
 export function buildRemainderMaster(
   master: EventRecord,
   command: CommandRecord,
