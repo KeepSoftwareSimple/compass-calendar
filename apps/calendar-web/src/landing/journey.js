@@ -1,4 +1,3 @@
-// The browser demo only accepts its own commands. No command executes on a server.
 (() => {
   const params = new URLSearchParams(window.location.search);
   for (const link of document.querySelectorAll("[data-calendar-link]")) {
@@ -9,6 +8,82 @@
     link.href = url.href;
   }
 
+  const emailForm = document.getElementById("email-form");
+  const email = document.getElementById("email");
+  const send = document.getElementById("send");
+  const emailStatus = document.getElementById("email-status");
+  const pirate = document.getElementById("email-pirate");
+  let sending = false;
+  send.disabled = false;
+
+  function invalidEmail() {
+    email.setAttribute("aria-invalid", "true");
+    email.setAttribute("aria-describedby", "email-help email-status");
+    pirate.hidden = true;
+    emailStatus.textContent = "Enter a valid email address.";
+  }
+
+  email.addEventListener("invalid", (event) => {
+    event.preventDefault();
+    invalidEmail();
+    email.focus();
+  });
+  email.addEventListener("input", () => {
+    if (sending) return;
+    email.removeAttribute("aria-invalid");
+    email.setAttribute("aria-describedby", "email-help");
+    pirate.hidden = true;
+    emailStatus.textContent = "";
+  });
+
+  emailForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (sending) return;
+    sending = true;
+    send.setAttribute("aria-disabled", "true");
+    email.readOnly = true;
+    pirate.hidden = true;
+    emailStatus.textContent = "Sending…";
+    try {
+      const response = await fetch(
+        `${window.COMPASS_API_BASEURL ?? "/api"}/landing/desktop-reminder`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.value.trim(), updates: false }),
+        },
+      );
+      if (response.status === 400) {
+        invalidEmail();
+        return;
+      }
+      if (!response.ok || !(await response.json()).ok) throw new Error();
+      if (document.activeElement === email) email.blur();
+      emailForm.reset();
+      email.removeAttribute("aria-invalid");
+      email.setAttribute("aria-describedby", "email-help");
+      pirate.hidden = false;
+      emailStatus.textContent =
+        "See ye on desktop. Check your inbox for the Compass link.";
+      window.dispatchEvent(new Event("compass:homepage-reminder"));
+    } catch {
+      emailStatus.textContent = "Couldn’t send the link. Please try again.";
+    } finally {
+      sending = false;
+      send.removeAttribute("aria-disabled");
+      email.readOnly = false;
+    }
+  });
+})();
+
+// The browser demo only accepts its own commands. No command executes on a server.
+const desktopLanding = window.matchMedia("(hover: hover) and (pointer: fine)");
+if (desktopLanding.matches) startDesktopDemo();
+else
+  desktopLanding.addEventListener("change", startDesktopDemo, { once: true });
+
+function startDesktopDemo() {
+  if (!desktopLanding.matches) return;
   const form = document.getElementById("prompt");
   const input = document.getElementById("command");
   const transcript = document.getElementById("transcript");
@@ -29,19 +104,9 @@
   const openCalendar = document.getElementById("open-calendar");
   const landingColumn = document.getElementById("week-success-column");
   const landingMark = document.getElementById("week-success-mark");
-  const reminder = document.getElementById("desktop-reminder");
-  const reminderSummary = reminder.querySelector("summary");
-  const tourButton = document.getElementById("tour-next");
-  const tourLabel = document.getElementById("tour-label");
-  const tourKeys = document.getElementById("tour-keys");
   for (const label of document.querySelectorAll("[data-alt-label]")) {
     label.textContent = /Mac/.test(navigator.platform) ? "⌥" : "Alt";
   }
-  // Phones and tablets get a tap-through tour instead of a prompt to type in.
-  // The calendar needs a keyboard, so the tour ends in an email reminder
-  // rather than a link into the app. crt.css uses the same media query.
-  const touch = !window.matchMedia("(hover: hover) and (pointer: fine)")
-    .matches;
   // The visible day columns, mirrored from crt.css. `.week-backdrop` owns
   // `--day-offset` and `--columns` and positions every card from them, so a
   // draft moved outside this range renders outside the grid. The stylesheet
@@ -89,7 +154,7 @@
     }
     transcript.scrollTop = transcript.scrollHeight;
     // A new line moves everything below it, so keep the draft card clear.
-    panDraftOnMobile();
+    panDraftOnNarrowGrid();
     return line;
   }
 
@@ -108,12 +173,12 @@
       : WIDE_FIRST_DAY + WIDE_COLUMNS - 1;
   }
 
-  function panDraftOnMobile() {
+  function panDraftOnNarrowGrid() {
     weekBackdrop.style.removeProperty("--demo-pan");
     if (!draft || !narrowGrid.matches) return;
     const card = weekDraft.getBoundingClientRect();
     const target = Math.min(
-      (touch ? reminder : tryArea).getBoundingClientRect().bottom + 12,
+      tryArea.getBoundingClientRect().bottom + 12,
       Math.min(window.innerHeight, footer.getBoundingClientRect().top) -
         card.height -
         10,
@@ -133,15 +198,11 @@
       if (index === stage) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     });
-    hint.hidden = touch || stage !== 0;
-    example.hidden = touch || stage !== 0;
-    replay.hidden = touch || stage !== 3;
+    hint.hidden = stage !== 0;
+    example.hidden = stage !== 0;
+    replay.hidden = stage !== 3;
     let nextKey;
-    if (touch) {
-      // The tour button names each step, so it needs no hint.
-      draftHint.textContent = "";
-      refreshTour();
-    } else if (stage === 0) {
+    if (stage === 0) {
       draftHint.textContent = "";
     } else if (stage === 1) {
       const distance = Math.abs(draft.time - noon) / step;
@@ -159,57 +220,8 @@
       const key = button.dataset.draftKey;
       const isNext = key === nextKey;
       button.hidden =
-        touch ||
-        (!isNext && !(key === "Escape" && (stage === 1 || stage === 2)));
+        !isNext && !(key === "Escape" && (stage === 1 || stage === 2));
       button.classList.toggle("is-next", isNext);
-    }
-  }
-
-  // One button per step, showing the keys a desktop visitor would press.
-  // Once the tour ends, the email reminder takes its place.
-  function refreshTour() {
-    draftActions.hidden = stage === 3;
-    reminderSummary.classList.toggle("is-next", stage === 3);
-    if (stage === 3) return;
-    const [label, keys] = [
-      ["Draft an event", "1130 ↵"],
-      ["Nudge it to noon", "⇧ ↓"],
-      [`Move it to ${days[(draft?.day ?? 0) + 1]}`, "⇧ →"],
-    ][stage];
-    tourLabel.textContent = label;
-    tourKeys.textContent = keys;
-  }
-
-  const pause = (ms) =>
-    new Promise((resolve) =>
-      setTimeout(resolve, reduceMotion.matches ? 0 : ms),
-    );
-  let touring = false;
-
-  async function tourStep() {
-    if (touring) return;
-    touring = true;
-    try {
-      if (stage === 0) {
-        input.value = "";
-        for (const char of "1130") {
-          input.value += char;
-          await pause(110);
-        }
-        await pause(200);
-        run(input.value);
-      } else if (stage === 1) {
-        const key = draft.time < noon ? "ArrowDown" : "ArrowUp";
-        for (let n = Math.abs(draft.time - noon) / step; n > 0; n--) {
-          act(key);
-          if (n > 1) await pause(350);
-        }
-      } else if (stage === 2) {
-        act("ArrowRight");
-        reminderSummary.focus({ preventScroll: true });
-      }
-    } finally {
-      touring = false;
     }
   }
 
@@ -225,7 +237,7 @@
     weekDraft.toggleAttribute("data-landed", landedDay !== null);
     refreshGuide();
     if (!draft) {
-      panDraftOnMobile();
+      panDraftOnNarrowGrid();
       return;
     }
 
@@ -236,7 +248,7 @@
     if (landedDay !== null) {
       landingColumn.style.setProperty("--day", String(landedDay + 1));
     }
-    panDraftOnMobile();
+    panDraftOnNarrowGrid();
 
     if (before) {
       const after = weekDraft.getBoundingClientRect();
@@ -298,7 +310,7 @@
       void landingColumn.offsetWidth;
     }
     const message = finished
-      ? `✓ Landed on ${days[day]}. ${touch ? "That's Compass." : "Three shortcuts learned."}`
+      ? `✓ Landed on ${days[day]}. Three shortcuts learned.`
       : reachedNoon
         ? "✓ Noon, right on time."
         : movedDay
@@ -356,16 +368,8 @@
   draftActions.hidden = false;
   document.getElementById("open-keycap").hidden = false;
   openCalendar.setAttribute("aria-keyshortcuts", "Alt+O");
-  if (touch) {
-    form.inert = true;
-    document.getElementById("tour-intro").hidden = false;
-    tourButton.hidden = false;
-    reminder.hidden = false;
-    tourButton.addEventListener("click", tourStep);
-    reminder.addEventListener("toggle", panDraftOnMobile);
-  }
   refreshDraft(false);
-  if (!touch && document.activeElement === document.body) {
+  if (document.activeElement === document.body) {
     input.focus({ preventScroll: true });
   }
   form.addEventListener("submit", (event) => {
@@ -381,7 +385,7 @@
     resetDraft();
     transcript.replaceChildren();
     input.value = "";
-    (touch ? tourButton : input).focus({ preventScroll: true });
+    input.focus({ preventScroll: true });
   }
 
   replay.addEventListener("click", restartDemo);
@@ -444,7 +448,7 @@
     if (landedDay !== draft.day) landedDay = null;
     refreshDraft(false);
   });
-  window.addEventListener("resize", panDraftOnMobile);
+  window.addEventListener("resize", panDraftOnNarrowGrid);
   shell.addEventListener("keydown", (event) => {
     if (event.isComposing || event.defaultPrevented) return;
     if (
@@ -475,36 +479,4 @@
     input.value = history[cursor] ?? unfinished;
     input.setSelectionRange(input.value.length, input.value.length);
   });
-
-  const emailForm = document.getElementById("email-form");
-  const email = document.getElementById("email");
-  const send = document.getElementById("send");
-  const emailStatus = document.getElementById("email-status");
-  emailForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (send.disabled) return;
-    send.disabled = true;
-    emailStatus.textContent = "Sending…";
-    try {
-      const response = await fetch(
-        `${window.COMPASS_API_BASEURL ?? "/api"}/landing/desktop-reminder`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: email.value.trim(),
-            updates: new FormData(emailForm).has("updates"),
-          }),
-        },
-      );
-      if (!response.ok || !(await response.json()).ok) throw new Error();
-      emailForm.reset();
-      emailStatus.textContent = "Check your inbox for the Compass link.";
-      window.dispatchEvent(new Event("compass:homepage-reminder"));
-    } catch {
-      emailStatus.textContent = "Couldn’t send the link. Please try again.";
-    } finally {
-      send.disabled = false;
-    }
-  });
-})();
+}

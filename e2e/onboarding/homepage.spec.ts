@@ -29,7 +29,9 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   );
   await expect(page.locator("#week-draft")).toBeHidden();
   await expect(page.getByRole("link", { name: "Open calendar" })).toBeVisible();
-  await expect(page.getByText("Email me the desktop link")).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Send me the desktop link" }),
+  ).toBeHidden();
 
   await expect(prompt).toBeFocused();
   await expect(page.getByText("0/3 complete")).toBeVisible();
@@ -170,32 +172,43 @@ test.describe("on a phone", () => {
     isMobile: true,
   });
 
-  test("a tap-through tour shows the keyboard flow without opening the keyboard", async ({
+  test("the mobile landing shows the pitch and email action without a tutorial", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/?utm_campaign=mobile-test");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Your calendar. At the speed of thought.",
+    );
+    await expect(page.getByText("Draft at 11:30 AM")).toBeVisible();
+    await expect(page.getByRole("log")).toBeHidden();
+    await expect(page.getByText("Morning standup")).toBeHidden();
     await expect(
       page.getByRole("link", { name: "Open calendar" }),
     ).toBeHidden();
-
-    const log = page.getByRole("log");
-    await page.getByRole("button", { name: "Draft an event" }).tap();
-    await expect(log).toContainText("compass:~$ 1130");
-    await expect(log).toContainText("Draft placed at 11:30 AM.");
-    await page.getByRole("button", { name: "Nudge it to noon" }).tap();
-    await expect(log).toContainText("Noon, right on time.");
-    await page.getByRole("button", { name: "Move it to Fri" }).tap();
-    await expect(page.getByText("3/3 complete")).toBeVisible();
-    await expect(page.locator("#week-success-mark")).toBeVisible();
-    await expect(log).toContainText("Landed on Fri. That's Compass.");
-    await expect(page.getByRole("button", { name: /Move it to/ })).toBeHidden();
-    await expect(page.getByText("Email me the desktop link")).toBeFocused();
+    await expect(
+      page.getByRole("textbox", { name: "Your email" }),
+    ).not.toBeFocused();
+    await expect(
+      page.getByRole("button", { name: "Send me the desktop link" }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("link", { name: "Log in" })).toHaveAttribute(
+      "href",
+      /utm_campaign=mobile-test/,
+    );
+    await expect(
+      page.getByRole("link", { name: "Create an account" }),
+    ).toHaveAttribute("href", /auth=signup/);
+    await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+      "Give your mouse a vacation.",
+      "Simple.",
+      "Bonus: You can cancel Calendly now.",
+    ]);
   });
 
-  test("a visitor can email themselves the link without subscribing", async ({
+  test("a visitor can email themselves the link and reveal the Compass pirate", async ({
     page,
   }) => {
     await page.route("**/api/landing/desktop-reminder", async (route) => {
@@ -205,19 +218,75 @@ test.describe("on a phone", () => {
       });
       await route.fulfill({ json: { ok: true, updatesSubscribed: false } });
     });
-
     await page.goto("/");
-    await page.getByText("Email me the desktop link", { exact: true }).tap();
-    await expect(
-      page.getByRole("checkbox", { name: /Compass updates/ }),
-    ).not.toBeChecked();
-    await page
-      .getByRole("textbox", { name: "Your email" })
-      .fill("visitor@example.com");
-    await page.getByRole("button", { name: "Send me the link" }).tap();
-    await expect(
-      page.getByText("Check your inbox for the Compass link."),
-    ).toBeVisible();
+    const email = page.getByRole("textbox", { name: "Your email" });
+    const pirate = page.getByRole("img", {
+      name: "Pixel pirate cheering",
+      includeHidden: true,
+    });
+    await expect(pirate).toBeHidden();
+    await expect(email).toHaveAttribute("inputmode", "email");
+    await expect(email).toHaveAttribute("enterkeyhint", "send");
+
+    await email.fill("visitor@example.com");
+    await email.press("Enter");
+
+    await expect(page.getByRole("status")).toHaveText(
+      "See ye on desktop. Check your inbox for the Compass link.",
+    );
+    await expect(pirate).toBeVisible();
+    await expect(email).toBeEmpty();
+    await expect(email).not.toBeFocused();
+    await expect(page).toHaveURL("/");
+  });
+
+  test("validation and a retryable send failure are announced inline", async ({
+    page,
+  }) => {
+    let releaseResponse!: () => void;
+    const response = new Promise<void>((resolve) => {
+      releaseResponse = resolve;
+    });
+    let requests = 0;
+    await page.route("**/api/landing/desktop-reminder", async (route) => {
+      requests += 1;
+      if (requests === 1) {
+        await response;
+        await route.fulfill({ status: 502 });
+      } else {
+        await route.fulfill({ json: { ok: true } });
+      }
+    });
+    await page.goto("/");
+    const email = page.getByRole("textbox", { name: "Your email" });
+    const send = page.getByRole("button", { name: "Send me the desktop link" });
+    const status = page.getByRole("status");
+
+    await email.fill("invalid");
+    await send.tap();
+    await expect(email).toBeFocused();
+    await expect(email).toHaveAttribute("aria-invalid", "true");
+    await expect(status).toHaveText("Enter a valid email address.");
+    expect(requests).toBe(0);
+
+    await email.fill("visitor@example.com");
+    await send.tap();
+    try {
+      await expect(status).toHaveText("Sending…");
+      await expect(send).toBeDisabled();
+    } finally {
+      releaseResponse();
+    }
+    await expect(status).toHaveText(
+      "Couldn’t send the link. Please try again.",
+    );
+    await expect(email).toHaveValue("visitor@example.com");
+    await expect(send).toBeEnabled();
+    expect(requests).toBe(1);
+
+    await send.tap();
+    await expect(status).toContainText("See ye on desktop.");
+    expect(requests).toBe(2);
   });
 });
 

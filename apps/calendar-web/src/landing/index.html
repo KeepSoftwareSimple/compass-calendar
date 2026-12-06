@@ -87,72 +87,128 @@
     <div class="site">
       <header class="masthead">
         <div class="masthead-inner">
-          <span><span class="signal" aria-hidden="true"></span>COMPASS <span class="dim">/ LANDING PAGE</span></span>
+          <span class="desktop-brand"><span class="signal" aria-hidden="true"></span>COMPASS <span class="dim">/ LANDING PAGE</span></span>
+          <span class="mobile-brand"><span class="signal" aria-hidden="true"></span>COMPASS CALENDAR</span>
           <a data-calendar-link href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=homepage">Log in</a>
         </div>
       </header>
       <main class="terminal">
-        <header class="intro">
-          <h1>COMPASS CALENDAR</h1>
-          <p>A keyboard calendar that makes scheduling almost fun.</p>
-          <p class="tour-intro" id="tour-intro" hidden>Tap to see what the keys do.</p>
-        </header>
+        <div class="desktop-demo">
+          <header class="intro">
+            <h1>COMPASS CALENDAR</h1>
+            <p>A keyboard calendar that makes scheduling almost fun.</p>
+          </header>
 
-        <section class="shell" aria-label="Interactive terminal demo">
-          <div class="demo-progress" id="demo-progress" hidden>
-            <ol class="demo-steps" aria-label="Demo steps">
-              <li aria-current="step"><span class="step-mark" aria-hidden="true">1</span> Draft</li>
-              <li><span class="step-mark" aria-hidden="true">2</span> Nudge</li>
-              <li><span class="step-mark" aria-hidden="true">3</span> Move</li>
-            </ol>
-            <span id="demo-count" role="status">0/3 complete</span>
-          </div>
-          <p class="instructions" id="shell-hint">
-            Type <code>1130</code>, then press Enter.
-          </p>
-          <div class="transcript" id="transcript" role="log" aria-label="Terminal output"></div>
-          <form class="prompt" id="prompt" hidden>
-            <label for="command" class="prompt-label">
-              <span class="sr-only">Terminal command</span><span aria-hidden="true">compass:~$</span>
-            </label>
-            <div class="command-entry">
-              <input placeholder=" " id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-describedby="shell-hint draft-hint" maxlength="40" />
-              <span class="block-cursor" aria-hidden="true"></span>
+          <section class="shell" aria-label="Interactive terminal demo">
+            <div class="demo-progress" id="demo-progress" hidden>
+              <ol class="demo-steps" aria-label="Demo steps">
+                <li aria-current="step"><span class="step-mark" aria-hidden="true">1</span> Draft</li>
+                <li><span class="step-mark" aria-hidden="true">2</span> Nudge</li>
+                <li><span class="step-mark" aria-hidden="true">3</span> Move</li>
+              </ol>
+              <span id="demo-count" role="status">0/3 complete</span>
             </div>
-            <button type="submit" class="sr-only" tabindex="-1">Run command</button>
-          </form>
-          <div class="draft-actions" id="draft-actions" hidden>
-            <p id="draft-hint"></p>
-            <fieldset class="draft-keys"><legend class="sr-only">Demo controls</legend>
-              <button type="button" class="tour-next" id="tour-next" hidden><span id="tour-label"></span><kbd class="demo-keycap" id="tour-keys" aria-hidden="true"></kbd></button>
-              <button type="button" class="demo-control" id="try-shortcut" aria-label="Run 1130" aria-keyshortcuts="Alt+1"><span>Draft at 11:30</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">1</span></kbd></button>
-              <button type="button" class="demo-control" data-draft-key="ArrowUp" aria-label="Move draft 15 minutes earlier" aria-keyshortcuts="Shift+ArrowUp" hidden><span>Earlier</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">↑</span></kbd></button>
-              <button type="button" class="demo-control" data-draft-key="ArrowDown" aria-label="Move draft 15 minutes later" aria-keyshortcuts="Shift+ArrowDown" hidden><span>Later</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">↓</span></kbd></button>
-              <button type="button" class="demo-control" data-draft-key="ArrowLeft" aria-label="Move draft to the previous day" aria-keyshortcuts="Shift+ArrowLeft" hidden><span>Previous day</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">←</span></kbd></button>
-              <button type="button" class="demo-control" data-draft-key="ArrowRight" aria-label="Move draft to the next day" aria-keyshortcuts="Shift+ArrowRight" hidden><span>Next day</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">→</span></kbd></button>
-              <button type="button" class="demo-control" data-draft-key="Escape" aria-label="Discard draft" aria-keyshortcuts="Escape" hidden><span>Discard</span><kbd class="demo-keycap desktop-key" aria-hidden="true">Esc</kbd></button>
-              <button type="button" class="demo-control" id="replay-demo" aria-keyshortcuts="Alt+R" hidden><span>Replay</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">R</span></kbd></button>
-            </fieldset>
+            <p class="instructions" id="shell-hint">
+              Type <code>1130</code>, then press Enter.
+            </p>
+            <div class="transcript" id="transcript" role="log" aria-label="Terminal output"></div>
+            <form class="prompt" id="prompt" hidden>
+              <label for="command" class="prompt-label">
+                <span class="sr-only">Terminal command</span><span aria-hidden="true">compass:~$</span>
+              </label>
+              <div class="command-entry">
+                <input placeholder=" " id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-describedby="shell-hint draft-hint" maxlength="40" />
+                <span class="block-cursor" aria-hidden="true"></span>
+              </div>
+              <button type="submit" class="sr-only" tabindex="-1">Run command</button>
+            </form>
+            <div class="draft-actions" id="draft-actions" hidden>
+              <p id="draft-hint"></p>
+              <fieldset class="draft-keys"><legend class="sr-only">Demo controls</legend>
+                <button type="button" class="demo-control" id="try-shortcut" aria-label="Run 1130" aria-keyshortcuts="Alt+1"><span>Draft at 11:30</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">1</span></kbd></button>
+                <button type="button" class="demo-control" data-draft-key="ArrowUp" aria-label="Move draft 15 minutes earlier" aria-keyshortcuts="Shift+ArrowUp" hidden><span>Earlier</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">↑</span></kbd></button>
+                <button type="button" class="demo-control" data-draft-key="ArrowDown" aria-label="Move draft 15 minutes later" aria-keyshortcuts="Shift+ArrowDown" hidden><span>Later</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">↓</span></kbd></button>
+                <button type="button" class="demo-control" data-draft-key="ArrowLeft" aria-label="Move draft to the previous day" aria-keyshortcuts="Shift+ArrowLeft" hidden><span>Previous day</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">←</span></kbd></button>
+                <button type="button" class="demo-control" data-draft-key="ArrowRight" aria-label="Move draft to the next day" aria-keyshortcuts="Shift+ArrowRight" hidden><span>Next day</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">→</span></kbd></button>
+                <button type="button" class="demo-control" data-draft-key="Escape" aria-label="Discard draft" aria-keyshortcuts="Escape" hidden><span>Discard</span><kbd class="demo-keycap desktop-key" aria-hidden="true">Esc</kbd></button>
+                <button type="button" class="demo-control" id="replay-demo" aria-keyshortcuts="Alt+R" hidden><span>Replay</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">R</span></kbd></button>
+              </fieldset>
+            </div>
+            <noscript>This demo needs JavaScript. You can still open Compass below.</noscript>
+          </section>
+
+          <div class="try-area">
+            <a class="open-calendar" data-calendar-link id="open-calendar" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span><kbd class="demo-keycap desktop-key" aria-hidden="true" id="open-keycap" hidden><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">O</span></kbd></a>
+            <span class="dim">No signup required.</span>
           </div>
-          <noscript>This demo needs JavaScript. You can still open Compass below.</noscript>
-        </section>
-
-        <div class="try-area">
-          <a class="open-calendar" data-calendar-link id="open-calendar" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span><kbd class="demo-keycap desktop-key" aria-hidden="true" id="open-keycap" hidden><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">O</span></kbd></a>
-          <span class="dim">No signup required.</span>
         </div>
+        <div class="mobile-home">
+          <header class="mobile-intro">
+            <h1>Your calendar.<br /> At the speed of thought.</h1>
+            <p>A keyboard-first calendar for planning your week without the endless clicking.</p>
+          </header>
 
-        <details class="reminder" id="desktop-reminder" hidden>
-          <summary>Email me the desktop link</summary>
-          <form class="ph-no-capture" id="email-form">
-            <p class="dim">Compass is made for a keyboard. Send yourself the link and open it on your computer.</p>
-            <label for="email">Your email</label>
-            <input id="email" name="email_address" type="email" inputmode="email" enterkeyhint="send" autocomplete="email" placeholder="you@example.com" required />
-            <label class="reminder-updates"><input type="checkbox" name="updates" /> Also send me occasional Compass updates</label>
-            <button type="submit" id="send">Send me the link</button>
-            <p id="email-status" role="status"></p>
+          <figure class="mobile-shortcut">
+            <figcaption>In the desktop demo</figcaption>
+            <div class="mobile-keycaps">
+              <kbd>1130</kbd><span>+</span><kbd><span aria-hidden="true">↵</span> Enter</kbd>
+            </div>
+            <p><span aria-hidden="true">✓</span> Draft at 11:30 AM</p>
+          </figure>
+
+          <form class="mobile-reminder ph-no-capture" id="email-form" method="post">
+            <label for="email" class="sr-only">Your email</label>
+            <input id="email" name="email" type="email" inputmode="email" enterkeyhint="send" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Your email" maxlength="254" aria-describedby="email-help" required />
+            <button type="submit" id="send" disabled>Send me the desktop link <span aria-hidden="true">→</span></button>
+            <p class="mobile-email-help" id="email-help">One email with a link to try Compass.</p>
+            <div class="mobile-feedback">
+              <span id="email-pirate" aria-hidden="true" hidden><!-- landing-pirate --></span>
+              <p id="email-status" role="status" aria-atomic="true"></p>
+            </div>
+            <noscript>Enable JavaScript to email yourself the link.</noscript>
           </form>
-        </details>
+
+          <p class="mobile-desktop-note">
+            <svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
+              <path d="M1 2h14v10H9v2h3v1H4v-1h3v-2H1zm2 2v6h10V4z" fill-rule="evenodd" />
+            </svg>
+            Built for desktop web browsers.
+          </p>
+
+          <!-- biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics when markers are removed. -->
+          <ul class="mobile-features" role="list" aria-label="Compass features">
+            <li>
+              <svg class="mobile-feature-icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
+                <path d="M1 4h14v8H1zm1 1v6h12V5z" fill-rule="evenodd" />
+                <path d="M3 6h2v1H3zm3 0h2v1H6zm3 0h2v1H9zm3 0h1v1h-1zM3 9h2v1H3zm3 0h7v1H6z" />
+              </svg>
+              <div>
+                <h2>Give your mouse a vacation.</h2>
+                <p>Create and reschedule events without lifting your hands off the keyboard.</p>
+              </div>
+            </li>
+            <li>
+              <svg class="mobile-feature-icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
+                <path d="M2 3h12v11H2zm1 3v7h10V6z" fill-rule="evenodd" />
+                <path d="M4 1h2v3H4zm6 0h2v3h-2zM5 9h2v1H5zm1 1h2v1H6zm2-1h2v1H8zm1-1h2v1H9z" />
+              </svg>
+              <div>
+                <h2>Simple.</h2>
+                <p>Everything you need to plan your week, nothing you don’t.</p>
+              </div>
+            </li>
+            <li>
+              <svg class="mobile-feature-icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
+                <path d="M9 2h5v1h1v5h-1v1h-3V7h2V4h-3v2H8V3h1zM2 7h3v2H3v3h3v-2h2v3H7v1H2v-1H1V8h1z" />
+                <path d="M9 5h2v2H9zM7 7h2v2H7zM5 9h2v2H5z" />
+              </svg>
+              <div>
+                <h2>Bonus: You can cancel Calendly now.</h2>
+                <p>Share your availability and let people book time with you.</p>
+              </div>
+            </li>
+          </ul>
+        </div>
       </main>
       <footer class="site-footer">
         <div class="site-footer-inner">
