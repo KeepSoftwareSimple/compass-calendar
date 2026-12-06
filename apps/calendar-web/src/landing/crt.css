@@ -740,6 +740,7 @@ button {
   body::after,
   .week-backdrop,
   .desktop-brand,
+  .desktop-auth-link,
   .desktop-demo {
     display: none;
   }
@@ -758,6 +759,7 @@ button {
     max-width: 34rem;
   }
   .masthead-inner {
+    min-height: 52px;
     align-items: center;
     font-size: 1rem;
     padding-block: 4px;
@@ -769,8 +771,7 @@ button {
   .masthead .mobile-brand .signal {
     animation: none;
   }
-  .masthead a,
-  .site-footer a {
+  .site-footer a:not(.desktop-auth-link) {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
