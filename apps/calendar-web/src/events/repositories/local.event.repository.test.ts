@@ -5,6 +5,7 @@ import {
   type EventId,
   TimeZoneSchema,
 } from "@core/types/domain-primitives";
+import { type Event } from "@core/types/event.contracts";
 import { decodeOccurrenceId } from "@core/util/occurrence-id";
 import { createMockLocalEventRecord } from "@web/__tests__/utils/factories/event.factory";
 import {
@@ -727,13 +728,15 @@ describe("LocalEventRepository", () => {
     const instances = (await repository.list(rangeQuery as never)).filter(
       (event) => event.recurrence.kind === "occurrence",
     );
+    const titleOf = (event: Event) =>
+      event.content.kind === "details" ? event.content.title : "";
     const byDay = instances.map((event) => [
       new Date(event.schedule.start).toISOString().slice(0, 10),
-      event.content.kind === "details" ? event.content.title : "",
+      titleOf(event),
     ]);
     expect(byDay.filter(([day]) => day < "2026-05-06")).toEqual([
-      ["2026-05-04", record.event.content.title],
-      ["2026-05-05", record.event.content.title],
+      ["2026-05-04", titleOf(record.event)],
+      ["2026-05-05", titleOf(record.event)],
     ]);
     expect(
       byDay
