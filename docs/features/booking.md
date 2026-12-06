@@ -876,10 +876,6 @@ browser funnels and server operations as one population.
   latest guest action after `hostNoticedAt`, then stamps that cursor
   (including `_id` ties). The
   `booking_reservation_page_guest_action` index backs the scan.
-- **Removed host settings may linger on old Mongo documents.** Buffer,
-  max meetings per day, welcome text, and guest-invite permission were
-  removed. Zod strips those keys on read; they are not
-  in the wire contract or Settings UI.
 
 ## Related docs
 
