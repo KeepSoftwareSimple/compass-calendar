@@ -10,6 +10,8 @@ import { recordHandledShortcutInvocation } from "@web/shortcuts/tips/shortcut-te
 /**
  * Digit-pick for a focused calendar-account section: 1-9, 0, -, = map to
  * the first 12 rows. Chips and aria-keyshortcuts follow `focusedWithin`.
+ * Shift+digit asks for "only this calendar" (`only: true`); the same
+ * Shift+digit again shows all enabled calendars.
  *
  * The section is marked as the bare-digit owner so the grid's typed-time
  * creation (a capture-phase document listener that would otherwise win)
@@ -21,7 +23,7 @@ export function useCalendarDigitPick({
   onPick,
 }: {
   calendars: readonly Calendar[];
-  onPick: (calendar: Calendar) => void;
+  onPick: (calendar: Calendar, options: { only: boolean }) => void;
 }) {
   const [focusedWithin, setFocusedWithin] = useState(false);
 
@@ -41,8 +43,11 @@ export function useCalendarDigitPick({
 
       event.preventDefault();
       event.stopPropagation();
-      onPick(calendar);
-      recordHandledShortcutInvocation("focus-calendar-digit");
+      const only = event.shiftKey;
+      onPick(calendar, { only });
+      recordHandledShortcutInvocation(
+        only ? "focus-calendar-only" : "focus-calendar-digit",
+      );
     },
   };
 

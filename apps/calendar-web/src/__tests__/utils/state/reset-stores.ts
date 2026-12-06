@@ -26,6 +26,7 @@ import { resetGuestRsvpNoticeForTests } from "@web/booking/useGuestRsvpNotice";
 import { resetNewMeetingsNoticeForTests } from "@web/booking/useNewMeetingsNotice";
 import { resetCalendarVisibilityStoreForTests } from "@web/calendars/calendar-visibility.store";
 import { resetCollapsedAccountsStoreForTests } from "@web/calendars/collapsed-accounts.store";
+import { resetOnlyCalendarStoreForTests } from "@web/calendars/calendar-only.store";
 import { resetDefaultCalendarStoreForTests } from "@web/calendars/default-calendar.store";
 import { resetPendingShellToastForTests } from "@web/common/utils/toast/pending-shell-toast";
 import { bottomNoticeStackGateActions } from "@web/components/BottomNoticeStack/bottom-notice-stack-gate.store";
@@ -125,6 +126,7 @@ const storeResets: StoreReset[] = [
   resetMissingPermissionsStoreForTests,
   resetPendingShellToastForTests,
   resetCalendarVisibilityStoreForTests,
+  resetOnlyCalendarStoreForTests,
   resetDefaultCalendarStoreForTests,
   resetEffectiveTimeZoneStoreForTests,
   resetTimeTravelStoreForTests,

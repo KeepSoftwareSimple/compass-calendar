@@ -481,6 +481,71 @@ describe("CalendarList", () => {
     expect(within(section).queryByText("1")).not.toBeInTheDocument();
   });
 
+  it("shows only one calendar with Shift+digit and restores the enabled set", async () => {
+    const alpha = makeCalendar({
+      name: "Alpha",
+      accountEmail: "ahab@pequod.com",
+    });
+    const bravo = makeCalendar({
+      name: "Bravo",
+      accountEmail: "ahab@pequod.com",
+    });
+    const charlie = makeCalendar({
+      name: "Charlie",
+      accountEmail: "ahab@pequod.com",
+    });
+    const user = userEvent.setup({ delay: null });
+    renderCalendarList([alpha, bravo, charlie], {
+      connections: [makeConnection("ahab@pequod.com")],
+    });
+
+    const section = screen.getByRole("region", {
+      name: "Calendars for ahab@pequod.com (Google)",
+    });
+    const pressed = (name: string) =>
+      within(section)
+        .getByRole("button", { name: new RegExp(`^(Show|Hide) ${name} calendar$`) })
+        .getAttribute("aria-pressed");
+
+    act(() => {
+      within(section)
+        .getByRole("button", { name: "Hide Alpha calendar" })
+        .focus();
+    });
+    // Charlie starts hidden and must stay hidden after "only" ends.
+    await user.keyboard("3");
+    await waitFor(() => expect(pressed("Charlie")).toBe("false"));
+
+    await user.keyboard("{Shift>}2{/Shift}");
+    await waitFor(() => expect(pressed("Alpha")).toBe("false"));
+    expect(pressed("Bravo")).toBe("true");
+    expect(pressed("Charlie")).toBe("false");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Showing only Bravo calendar",
+    );
+    expect(
+      within(section).getByRole("button", { name: "Show all calendars" }),
+    ).toBeInTheDocument();
+    // A view filter only: the persisted hidden set is untouched.
+    expect(isCalendarHidden(alpha.id)).toBe(false);
+
+    await user.keyboard("{Shift>}2{/Shift}");
+    await waitFor(() => expect(pressed("Alpha")).toBe("true"));
+    expect(pressed("Bravo")).toBe("true");
+    expect(pressed("Charlie")).toBe("false");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Showing all calendars",
+    );
+
+    // A plain digit ends "only" and then toggles from what the dot showed.
+    await user.keyboard("{Shift>}1{/Shift}");
+    await waitFor(() => expect(pressed("Bravo")).toBe("false"));
+    await user.keyboard("2");
+    await waitFor(() => expect(pressed("Alpha")).toBe("true"));
+    expect(pressed("Bravo")).toBe("true");
+    expect(pressed("Charlie")).toBe("false");
+  });
+
   it("ignores digits when focus is outside the calendar list", async () => {
     const work = makeCalendar({ name: "Work" });
     const user = userEvent.setup({ delay: null });

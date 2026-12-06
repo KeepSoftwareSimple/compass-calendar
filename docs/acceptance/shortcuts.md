@@ -783,6 +783,27 @@ The sidebar footer, between the `?` legend button and Refresh, shows a small `LN
 
 ---
 
+## Scenario 29: Show Only One Calendar
+
+### UX
+
+With an account's calendar list focused (hold Mod and press the account's digit), `Shift` plus a row's digit shows only that calendar. The same `Shift`+digit again brings back every calendar that was enabled before. `Shift` plus another row's digit switches to that calendar. Any plain digit or click toggle ends "only" first, then toggles that row from what its dot showed. It is a view filter: the saved hidden set, reflection settings, and undo history are unchanged, and a reload shows all enabled calendars. Hovering a row reveals an "Only" button whose tooltip names `Shift`+digit. The row showing alone reads "All". A pointer click on "Only" teaches the key once, under the usual pointer-hint rules.
+
+### Steps
+
+1. With at least two calendars in one account, hold Mod and press that account's digit.
+2. Press `Shift+2`.
+3. Press `Shift+2` again.
+4. Hover the first row and click "Only".
+
+### Expected Results
+
+- Step 2: only the second calendar's dot is filled and only its events remain on the grid. The row's button reads "All".
+- Step 3: every calendar that was visible before step 2 is visible again. Calendars that were hidden stay hidden.
+- Step 4: the tooltip reads "Show only this calendar" with `Shift` keycaps. For a Newcomer, a pill says "Next time: hold Mod, press the account digit, then Shift 1-9."
+
+---
+
 ## Focused Regression Checks
 
 If time is limited, run these checks before shipping shortcut-related changes:

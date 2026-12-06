@@ -79,6 +79,35 @@ describe("useCalendarDigitPick", () => {
     track.mockRestore();
   });
 
+  it("asks for only that calendar and records focus-calendar-only on Shift+digit", () => {
+    const track = spyOn(Track, "track");
+    const picks: Array<{ name: string; only: boolean }> = [];
+    function OnlyHarness() {
+      const { sectionProps } = useCalendarDigitPick({
+        calendars,
+        onPick: (calendar, { only }) => picks.push({ name: calendar.name, only }),
+      });
+      return <fieldset aria-label="Calendars" {...sectionProps} />;
+    }
+    render(<OnlyHarness />);
+
+    fireEvent.keyDown(screen.getByRole("group"), {
+      key: "@",
+      code: "Digit2",
+      shiftKey: true,
+    });
+
+    expect(picks).toEqual([{ name: "Home", only: true }]);
+    const recorded = track.mock.calls.filter(
+      ([name, props]) =>
+        name === "shortcut_invoked" &&
+        (props as { shortcut_id?: string }).shortcut_id ===
+          "focus-calendar-only",
+    );
+    expect(recorded).toHaveLength(1);
+    track.mockRestore();
+  });
+
   it("does not record when the digit has no matching calendar", () => {
     const track = spyOn(Track, "track");
     render(<DigitPickHarness onPick={mock()} />);

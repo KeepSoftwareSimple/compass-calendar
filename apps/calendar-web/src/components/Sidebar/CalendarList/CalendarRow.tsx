@@ -1,6 +1,8 @@
+import classNames from "classnames";
 import { type FC, type MouseEvent } from "react";
 import { type Calendar } from "@core/types/calendar.contracts";
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
+import { TooltipWrapper } from "@web/components/Tooltip/TooltipWrapper";
 import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
 import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
 
@@ -20,17 +22,24 @@ export const calendarRowDisplayName = (
 
 export const CalendarRow: FC<{
   calendar: Calendar;
+  /** This row is the one calendar shown by "only this calendar". */
+  isOnly?: boolean;
   label?: string;
   onToggle: (calendar: Calendar, displayName: string) => void;
+  /** Omit to hide the Only button (e.g. a lone calendar). */
+  onToggleOnly?: (calendar: Calendar, displayName: string) => void;
   pickKey?: string;
-}> = ({ calendar, label, onToggle, pickKey }) => {
+}> = ({ calendar, isOnly = false, label, onToggle, onToggleOnly, pickKey }) => {
   // If an explicit label is provided, use it (for ungrouped rows that have no
   // account heading). Otherwise, a primary calendar's row reads "primary"
   // instead of repeating the account name already in the section heading.
   const displayName = calendarRowDisplayName(calendar, label);
+  const onlyDescription = isOnly
+    ? "Show all calendars"
+    : "Show only this calendar";
 
   return (
-    <li className="flex min-w-0 items-center gap-1">
+    <li className="group flex min-w-0 items-center gap-1">
       <button
         aria-keyshortcuts={pickKey}
         aria-label={`${calendar.isVisible ? "Hide" : "Show"} ${displayName} calendar`}
@@ -64,6 +73,39 @@ export const CalendarRow: FC<{
           <ShortcutHint className="shrink-0">{pickKey}</ShortcutHint>
         ) : null}
       </button>
+      {onToggleOnly ? (
+        <TooltipWrapper
+          asChild
+          description={onlyDescription}
+          onClick={(event) => {
+            if (isRealMouseClick(event)) {
+              pulseClickTaughtShortcut("focus-calendar-only", {
+                message:
+                  "Next time: hold {0}, press the account digit, then {1}.",
+                keys: [["Mod"], ["Shift", "1-9"]],
+                shortcutKey: ["Shift", "1-9"],
+              });
+            }
+            onToggleOnly(calendar, displayName);
+          }}
+          shortcut={["Shift", pickKey ?? "1-9"]}
+        >
+          <button
+            aria-keyshortcuts={pickKey ? `Shift+${pickKey}` : undefined}
+            aria-label={
+              isOnly ? "Show all calendars" : `Show only ${displayName} calendar`
+            }
+            className={classNames(
+              "c-focus-ring shrink-0 rounded px-1 py-0.5 text-text-muted text-xs hover:bg-surface-panel hover:text-text",
+              !isOnly &&
+                "opacity-0 focus-visible:opacity-100 group-hover:opacity-100",
+            )}
+            type="button"
+          >
+            {isOnly ? "All" : "Only"}
+          </button>
+        </TooltipWrapper>
+      ) : null}
     </li>
   );
 };
