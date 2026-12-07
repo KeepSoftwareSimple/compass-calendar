@@ -40,7 +40,9 @@ export function CalendarNowLine({
         top: `${topPercent}%`,
         left: `calc(${columnIndex} * 100% / ${columnCount})`,
         width: `calc(100% / ${columnCount})`,
-        zIndex: ZIndex.LAYER_2,
+        // Rise over event cards while pulsing so the cue is never hidden.
+        // Rendered after the events layer, so MAX ties resolve in its favor.
+        zIndex: pulseNowLine ? ZIndex.MAX : ZIndex.LAYER_2,
       }}
     >
       {showWeekPill ? (
