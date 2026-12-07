@@ -1,12 +1,12 @@
 import { type DateTime } from "@core/types/domain-primitives";
 import { type SyncEventRecurrence } from "@core/types/sync/event.contracts";
+import { occurrenceScheduleAt } from "@core/util/event/occurrence-schedule";
 import { remainderMasterId } from "@core/util/series-split";
 import {
   resolveUpdateContent,
   resolveUpdateSchedule,
 } from "@sync/domain/merge-update-content";
 import {
-  occurrenceScheduleAt,
   stripRuleBounds,
   truncateRulesBefore,
 } from "@sync/domain/occurrence-projection";

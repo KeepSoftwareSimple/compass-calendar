@@ -8,12 +8,12 @@ import {
   type ConnectionId,
   type ProviderEventId,
 } from "@core/types/sync/identity.contracts";
+import { occurrenceScheduleAt } from "@core/util/event/occurrence-schedule";
 import { providerColorOnlyPatchFlags } from "@sync/domain/color-only-update";
 import {
   resolveUpdateContent,
   resolveUpdateSchedule,
 } from "@sync/domain/merge-update-content";
-import { occurrenceScheduleAt } from "@sync/domain/occurrence-projection";
 import { type ProviderMutationDeps } from "@sync/domain/provider-command.deps";
 import { matchesIntendedEdit } from "@sync/domain/provider-command.intent-match";
 import {
