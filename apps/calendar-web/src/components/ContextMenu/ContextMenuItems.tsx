@@ -132,7 +132,7 @@ export function ContextMenuItemsView({
     },
     {
       id: "hide",
-      label: isHidden ? "Show event" : "Hide event",
+      label: isHidden ? "Show" : "Hide",
       keys: [HIDE_EVENT_LETTER],
       onClick: actions.toggleHidden,
       keyboardOnly: true,

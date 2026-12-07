@@ -348,7 +348,7 @@ async function hideFocusedEventViaMenu(page: Page) {
   await page.keyboard.press(".");
   const hideItem = page
     .getByRole("menu")
-    .getByRole("menuitem", { name: "Hide event", exact: true });
+    .getByRole("menuitem", { name: "Hide", exact: true });
   await expect(hideItem).toBeVisible();
   // Enter, not click: a pointer click on the item can fall through to the
   // grid after the menu unmounts and open a draft overlay on the same slot.
@@ -848,7 +848,7 @@ test("a read-only event's context menu offers view, duplicate, and hide but not 
   await expect(menu.getByRole("menuitem", { name: "View" })).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Duplicate" })).toBeVisible();
   await expect(
-    menu.getByRole("menuitem", { name: "Hide event", exact: true }),
+    menu.getByRole("menuitem", { name: "Hide", exact: true }),
   ).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
 });

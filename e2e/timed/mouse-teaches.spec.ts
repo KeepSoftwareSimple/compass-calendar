@@ -241,7 +241,7 @@ test("pointer-click Hide shows the keyboard-only toast and keeps the event", asy
   await eventButton.click({ button: "right" });
 
   const hideItem = page.getByRole("menuitem", {
-    name: "Hide event",
+    name: "Hide",
     exact: true,
   });
   await expect(hideItem).toBeVisible();
