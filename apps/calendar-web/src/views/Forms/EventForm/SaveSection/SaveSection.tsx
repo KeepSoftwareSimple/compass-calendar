@@ -12,6 +12,8 @@ interface Props {
   cancelText?: string;
   onSubmit: () => void;
   onCancel?: () => void;
+  /** Recurring occurrences only: save without the "Apply to series?" ask. */
+  onSaveThisEventOnly?: () => void;
 }
 
 export const SaveSection: React.FC<Props> = ({
@@ -19,6 +21,7 @@ export const SaveSection: React.FC<Props> = ({
   cancelText = "Cancel",
   onSubmit,
   onCancel,
+  onSaveThisEventOnly,
 }) => {
   const onSaveClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -58,6 +61,18 @@ export const SaveSection: React.FC<Props> = ({
           keys={["Mod", "Enter"]}
         />
       </Btn>
+      {onSaveThisEventOnly && (
+        <TooltipWrapper
+          asChild
+          description="Changes just this one. Skips the series prompt."
+          onClick={onSaveThisEventOnly}
+          placement="bottom"
+        >
+          <Btn className="c-focus-ring -mt-1.5 self-center rounded-xs px-2 py-0.5 text-text-muted text-xs underline-offset-2 hover:text-text hover:underline">
+            Save only this event
+          </Btn>
+        </TooltipWrapper>
+      )}
       <EventFormFooterTips />
     </div>
   );

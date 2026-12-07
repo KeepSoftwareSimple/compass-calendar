@@ -98,10 +98,23 @@ mockModuleForFile(
   "@web/views/Forms/EventForm/SaveSection/SaveSection",
   realSavesection,
   {
-    SaveSection: ({ onSubmit }: { onSubmit: () => void }) => (
-      <button type="button" onClick={onSubmit}>
-        Save
-      </button>
+    SaveSection: ({
+      onSubmit,
+      onSaveThisEventOnly,
+    }: {
+      onSubmit: () => void;
+      onSaveThisEventOnly?: () => void;
+    }) => (
+      <>
+        <button type="button" onClick={onSubmit}>
+          Save
+        </button>
+        {onSaveThisEventOnly && (
+          <button type="button" onClick={onSaveThisEventOnly}>
+            Save only this event
+          </button>
+        )}
+      </>
     ),
   },
 );
@@ -1209,6 +1222,7 @@ describe("EventForm", () => {
           schedule: expect.objectContaining({ kind: "allDay" }),
         }),
       }),
+      undefined,
     );
   });
 
@@ -1503,6 +1517,7 @@ describe("EventForm", () => {
       expect.objectContaining({
         values: expect.objectContaining({ title: "Plan" }),
       }),
+      undefined,
     );
   });
 
@@ -1648,6 +1663,17 @@ describe("EventForm", () => {
           recurrence: { kind: "preserve" },
         }),
       }),
+      undefined,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Save only this event" }),
+    );
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        values: expect.objectContaining({ title: "Standup (moved)" }),
+      }),
+      "skip",
     );
   });
 
