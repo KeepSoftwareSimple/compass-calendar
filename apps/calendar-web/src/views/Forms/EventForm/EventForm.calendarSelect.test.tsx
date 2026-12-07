@@ -108,6 +108,7 @@ describe("EventForm calendar selection", () => {
       expect.objectContaining({
         values: expect.objectContaining({ calendarId: team.id }),
       }),
+      undefined,
     );
   });
 

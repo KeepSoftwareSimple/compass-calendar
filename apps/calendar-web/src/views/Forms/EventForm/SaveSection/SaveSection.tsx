@@ -64,8 +64,9 @@ export const SaveSection: React.FC<Props> = ({
       {onSaveThisEventOnly && (
         <TooltipWrapper
           asChild
-          description="Change only this occurrence, with no prompt to apply it to following or all events."
+          description="Changes just this one. Skips the series prompt."
           onClick={onSaveThisEventOnly}
+          placement="bottom"
         >
           <Btn className="c-focus-ring -mt-1.5 self-center rounded-xs px-2 py-0.5 text-text-muted text-xs underline-offset-2 hover:text-text hover:underline">
             Save only this event
