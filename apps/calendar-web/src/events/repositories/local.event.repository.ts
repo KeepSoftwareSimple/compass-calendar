@@ -1,8 +1,4 @@
-import {
-  DateOnlySchema,
-  DateTimeSchema,
-  type EventId,
-} from "@core/types/domain-primitives";
+import { DateTimeSchema, type EventId } from "@core/types/domain-primitives";
 import { type Event, type EventSchedule } from "@core/types/event.contracts";
 import {
   type CreateEventInput,
@@ -12,6 +8,7 @@ import {
 } from "@core/types/event-command.contracts";
 import dayjs from "@core/util/date/dayjs";
 import { getCompassEventDateFormat } from "@core/util/event/event.util";
+import { occurrenceScheduleAt } from "@core/util/event/occurrence-schedule";
 import { shiftSeriesScheduleByOccurrenceEdit } from "@core/util/event/shift-series-schedule-by-occurrence-edit";
 import { throwIfAborted } from "@web/api/util/api.util";
 import { getLocalCalendarSentinelId } from "@web/calendars/local-calendar.sentinel";
@@ -39,31 +36,6 @@ function resolveReplaceSchedule(
     throw new Error("replace requires a schedule when the event is not stored");
   }
   return schedule;
-}
-
-// The schedule one occurrence of a series has: the base schedule moved to the
-// occurrence's start, keeping its length (and zone, for timed events).
-function occurrenceScheduleAt(
-  base: EventSchedule,
-  occurrenceStart: string,
-): EventSchedule {
-  if (base.kind === "allDay") {
-    const start = dayjs(occurrenceStart).utc();
-    const days = dayjs(base.end).diff(base.start, "day");
-    return {
-      kind: "allDay",
-      start: DateOnlySchema.parse(start.format("YYYY-MM-DD")),
-      end: DateOnlySchema.parse(start.add(days, "day").format("YYYY-MM-DD")),
-    };
-  }
-  const start = dayjs(occurrenceStart).tz(base.timeZone);
-  const durationMs = dayjs(base.end).diff(base.start);
-  return {
-    kind: "timed",
-    start: DateTimeSchema.parse(start.format()),
-    end: DateTimeSchema.parse(start.add(durationMs, "millisecond").format()),
-    timeZone: base.timeZone,
-  };
 }
 
 /**

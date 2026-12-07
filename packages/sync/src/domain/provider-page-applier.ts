@@ -5,8 +5,8 @@ import {
   type SyncEventRecurrence,
 } from "@core/types/sync/event.contracts";
 import { type ProviderEventId } from "@core/types/sync/identity.contracts";
+import { occurrenceScheduleAt } from "@core/util/event/occurrence-schedule";
 import { recordHostGuestRsvpObservations } from "@sync/domain/host-guest-rsvp-observation-recorder";
-import { occurrenceScheduleAt } from "@sync/domain/occurrence-projection";
 import { providerManagedMetadataEntry } from "@sync/domain/provider-managed-metadata";
 import {
   type ReprojectBatchEntry,
