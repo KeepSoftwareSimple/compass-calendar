@@ -11,6 +11,94 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-07
+
+One finding, one PR: the occurrence-schedule rule had two implementations
+(see below). The window the 2026-12-06 entry did not cover is #5444 and
+#5446 to #5460 (#5445 is that sweep's own output and is excluded; #5447 is
+docs, #5446 and #5457 are dependency bumps). Gate step 1 was clean on all
+three detectors before the finding: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every
+rule, `bun type-check` passes. Deepened to 370 commits with `git fetch
+--deepen=300` before trusting the churn guard, per the 2026-11-28 note.
+
+**The finding.** `occurrenceScheduleAt` existed twice: sync's private
+`shiftSchedule` in `occurrence-projection.ts` (five call sites) and a
+same-named copy #5454 added to `local.event.repository.ts`. #5454 fixed the
+same thisAndFollowing fallback in both halves of one commit, which is the
+evidence that the rule has one intent and no home. Moved to
+`packages/core/src/util/event/occurrence-schedule.ts`, beside its sibling
+`shift-series-schedule-by-occurrence-edit.ts`. The copies had already
+drifted on the all-day length: sync compared two UTC-pinned instants, so
+dayjs applied the pair's UTC-offset delta and a span crossing a DST
+boundary came back a day short, while the web copy compared local midnights
+where the offsets cancel. Neither engine changes behavior today (sync runs
+under UTC, browsers hit the cancelling path), so this is the drift class,
+not a live bug.
+
+Areas examined and deliberately kept:
+
+- **#5455 and #5459, the calendar digit and only-calendar feature.** The
+  largest diff in the window and the one most likely to carry a restated
+  rule, so it was chased hardest. It is the opposite: `KEY_FALLBACK_INDEX`
+  in `digit-pick.util.ts` is explicitly *derived* from `PICK_KEY_LABELS`
+  with a comment saying why, `PICK_KEY_LABELS` itself is owned in
+  `@core/shortcuts/digit-pick.constants`, and `applyClientVisibility`
+  validates `onlyCalendarId` against the list rather than blanking the grid.
+  `rowKeyFor`/`pickKeyFor` share one lookup instead of two.
+
+- **`"1-9"` in `shortcuts-catalog.json` vs the 12-key pick engine.** The
+  catalog advertises `['1-9']` for `focus-calendar-digit` and
+  `['Shift','1-9']` for `focus-calendar-only`, while the engine maps twelve
+  physical keys (`1-9`, `0`, `-`, `=`) to the first twelve rows, and
+  `edit-pick-by-number` in the same file spells all four groups out. This
+  looks like the drift class and was chased, but it is not one to fix here:
+  the catalog is user-facing help copy, "1-9" is its abbreviation
+  convention for a digit range, and how much of the range to advertise is a
+  copy decision rather than a correctness one. Deriving JSON keycaps from a
+  TS constant would also be a fix larger than the problem.
+
+- **`shortcutKey` overrides in `CalendarRow`'s `pulseClickTaughtShortcut`
+  calls.** `["Mod", "1-9"]` is passed where the catalog entry says
+  `["1-9"]`, which reads like a disagreement. It is not:
+  `PulseClickTaughtShortcutOptions.shortcutKey` is documented as
+  "Overrides registry keycaps for the pill", and the two-step teach
+  (Mod+digit to reach the account list, then the row digit) is what the
+  pill is meant to say.
+
+- **#5449, the weekly-review Resend template.** A simplification, not debt:
+  it removed the local-render branch and made
+  `WELCOME_STEP_TEMPLATE_ALIAS` total (`Record<WelcomeStepKey, string>`),
+  dropping a `| null` and its `?? undefined`. Checked whether
+  `renderWelcomeEmail` was stranded by it; it is not, with two live callers
+  in `email-dispatch.service.ts` and the `email-preview` script.
+
+- **#5460, reflections with available calendars.** Replaced a
+  `connectionsReady` gate with a per-calendar filter. Checked for the dead
+  path this kind of change leaves behind: `calendar_needs_attention` and
+  `connectionsReady` have no remaining references anywhere in the repo, so
+  the failure reason was removed cleanly rather than stranded.
+
+- **#5458, the booking footer owner link.** Added an `isOwner` branch and
+  hoisted the shared Tailwind string into `FOOTER_LINK_CLASS` in the same
+  change. Already factored.
+
+- **#5450's `verify.ts` change.** Audited because it touches the
+  verification harness, where loosening is an anti-pattern. It removes a
+  genuine duplicate: `test:a11y` re-ran the `e2e/accessibility` specs that
+  `test:e2e` already covers, about 74 specs twice. Coverage is unchanged.
+
+- **#5444 (sidebar month picker) and #5448, #5451, #5452, #5456 (mobile
+  homepage).** Off limits under the churn guard: #5338 refactored
+  `Sidebar/MonthPicker/` on 2026-11-22 and #5436 refactored
+  `src/landing/` on 2026-12-04, both inside 30 days. Not examined for the
+  taste classes, by rule.
+
+- **Repo-wide.** `bun knip` reports no unused files or exports; `bun lint`
+  passes every rule, including the Tailwind semantic-color, barrel, and
+  locator checks; `bun type-check` passes. `bun test:web` is green (837
+  pass, 0 fail).
+
 ## 2026-12-06
 
 No finding, and no PR. The window the 2026-12-05 entry did not cover is two
