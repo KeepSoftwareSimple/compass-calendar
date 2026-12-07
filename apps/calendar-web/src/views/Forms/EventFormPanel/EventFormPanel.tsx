@@ -11,7 +11,7 @@ import { LazyEventForm as EventForm } from "@web/views/Forms/EventForm/EventForm
 
 export type EventFormPanelConfirmation = {
   onDelete: () => void;
-  onSubmit: (draft: GridEventDraft) => void | Promise<void>;
+  onSubmit: (draft: GridEventDraft, scopeAsk?: "skip") => void | Promise<void>;
 };
 
 export type EventFormPanelProps = {
@@ -65,8 +65,8 @@ export function EventFormPanel({
         onClose={onClose}
         onDelete={confirmation.onDelete}
         onDuplicate={onDuplicate}
-        onSubmit={(nextDraft) => {
-          if (nextDraft) void confirmation.onSubmit(nextDraft);
+        onSubmit={(nextDraft, scopeAsk) => {
+          if (nextDraft) void confirmation.onSubmit(nextDraft, scopeAsk);
         }}
         setDraft={setDraft}
       />

@@ -18,6 +18,10 @@ import { RecurringEventUpdateScope } from "@web/common/types/web.event.types";
 import { createInMemoryLocalEventStack } from "@web/events/characterization/in-memory-local-store.harness";
 import { editGridEventDraft } from "@web/events/grid-event-draft.adapter";
 import { eventQueryKeys } from "@web/events/queries/event.query.keys";
+import {
+  recurrenceScopeOpportunityActions,
+  useRecurrenceScopeOpportunityStore,
+} from "@web/events/recurrence/recurrence-scope-opportunity.store";
 import { draftActions } from "@web/events/stores/draft.store";
 import { useSaveEventForm } from "@web/views/Forms/hooks/useSaveEventForm";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -79,10 +83,11 @@ describe("characterization: EventForm save funnel (useSaveEventForm)", () => {
 
   afterEach(() => {
     draftActions.discard();
+    recurrenceScopeOpportunityActions.reset();
     resetOfflineDataStoreForTests();
   });
 
-  test("maps THIS_EVENT to replace scope this and persists a single occurrence", async () => {
+  const setUpOccurrenceSave = async () => {
     const { repository, store } = createInMemoryLocalEventStack();
     resetOfflineDataStoreForTests(store);
 
@@ -120,6 +125,38 @@ describe("characterization: EventForm save funnel (useSaveEventForm)", () => {
       ids: listed.map((entry) => entry.id),
       entities: Object.fromEntries(listed.map((entry) => [entry.id, entry])),
     });
+
+    return { draft, queryClient, repository };
+  };
+
+  test.each([
+    { scopeAsk: undefined, asks: true },
+    { scopeAsk: "skip" as const, asks: false },
+  ])(
+    "an occurrence save with scopeAsk $scopeAsk asks about the series: $asks",
+    async ({ scopeAsk, asks }) => {
+      const { draft, queryClient } = await setUpOccurrenceSave();
+      const { result } = renderSaveHarness(queryClient);
+
+      act(() => {
+        result.current.saveEventForm(
+          draft,
+          RecurringEventUpdateScope.THIS_EVENT,
+          scopeAsk,
+        );
+      });
+
+      await waitFor(() =>
+        expect(latestReplaceVariables(queryClient)?.input.scope).toBe("this"),
+      );
+      expect(
+        useRecurrenceScopeOpportunityStore.getState().opportunity !== null,
+      ).toBe(asks);
+    },
+  );
+
+  test("maps THIS_EVENT to replace scope this and persists a single occurrence", async () => {
+    const { draft, queryClient, repository } = await setUpOccurrenceSave();
 
     const { result } = renderSaveHarness(queryClient);
 
