@@ -656,7 +656,7 @@ describe("DayCalendarGrid", () => {
       screen.getByRole("menuitem", { name: "Duplicate" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Hide event" }),
+      screen.getByRole("menuitem", { name: "Hide" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("menuitem", { name: "Delete" }),

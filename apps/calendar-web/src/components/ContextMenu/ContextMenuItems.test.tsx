@@ -138,7 +138,7 @@ describe("ContextMenuItems", () => {
       screen.getByRole("menuitem", { name: "Duplicate" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Hide event" }),
+      screen.getByRole("menuitem", { name: "Hide" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("menuitem", { name: "Delete" }),
@@ -607,7 +607,7 @@ describe("ContextMenuItems read-only gate", () => {
       screen.getByRole("menuitem", { name: "Duplicate" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Hide event" }),
+      screen.getByRole("menuitem", { name: "Hide" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("menuitem", { name: "Delete" }),
@@ -635,7 +635,7 @@ describe("ContextMenuItems read-only gate", () => {
 
     expect(screen.getByRole("menuitem", { name: "View" })).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Hide event" }),
+      screen.getByRole("menuitem", { name: "Hide" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("menuitem", { name: "Delete" }),
@@ -659,7 +659,7 @@ describe("ContextMenuItems read-only gate", () => {
 
     expect(screen.getByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Hide event" }),
+      screen.getByRole("menuitem", { name: "Hide" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("menuitem", { name: "Delete" }),
@@ -710,7 +710,7 @@ describe("ContextMenuItems hide event", () => {
       screen.getByRole("menuitem", { name: "Duplicate" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("menuitem", { name: "Hide event" }),
+      screen.getByRole("menuitem", { name: "Hide" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("menuitem", { name: "Delete" }),
@@ -726,10 +726,10 @@ describe("ContextMenuItems hide event", () => {
     });
 
     expect(
-      screen.getByRole("menuitem", { name: "Show event" }),
+      screen.getByRole("menuitem", { name: "Show" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("menuitem", { name: "Hide event" }),
+      screen.queryByRole("menuitem", { name: "Hide" }),
     ).not.toBeInTheDocument();
   });
 
@@ -738,7 +738,7 @@ describe("ContextMenuItems hide event", () => {
     const event = createMockGridEvent({ title: "Test Event" });
     renderView(event);
 
-    await user.click(screen.getByRole("menuitem", { name: "Hide event" }));
+    await user.click(screen.getByRole("menuitem", { name: "Hide" }));
     expect(mockToggleHidden).not.toHaveBeenCalled();
     expect(hideToastMocks.toast).toHaveBeenCalledWith(
       expect.anything(),
@@ -753,7 +753,7 @@ describe("ContextMenuItems hide event", () => {
     const event = createMockGridEvent({ title: "Test Event" });
     renderView(event);
 
-    const hideButton = screen.getByRole("menuitem", { name: "Hide event" });
+    const hideButton = screen.getByRole("menuitem", { name: "Hide" });
     fireEvent.click(hideButton, { detail: 0 });
     expect(mockToggleHidden).toHaveBeenCalledTimes(1);
     expect(mockClose).toHaveBeenCalledTimes(1);
@@ -779,7 +779,7 @@ describe("ContextMenuItems hide event", () => {
       event,
     });
 
-    fireEvent.click(screen.getByRole("menuitem", { name: "Hide event" }), {
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hide" }), {
       detail: 0,
     });
     expect(useDraftStore.getState().gridDraft).toBeNull();

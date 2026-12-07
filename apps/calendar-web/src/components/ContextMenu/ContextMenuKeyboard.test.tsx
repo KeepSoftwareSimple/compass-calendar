@@ -115,13 +115,13 @@ describe("ContextMenu keyboard operability", () => {
     expect(screen.getByRole("menuitem", { name: "Duplicate" })).toHaveFocus();
 
     fireEvent.keyDown(menu, { key: "ArrowDown" });
-    expect(screen.getByRole("menuitem", { name: "Hide event" })).toHaveFocus();
+    expect(screen.getByRole("menuitem", { name: "Hide" })).toHaveFocus();
 
     fireEvent.keyDown(menu, { key: "ArrowDown" });
     expect(screen.getByRole("menuitem", { name: "Delete" })).toHaveFocus();
 
     fireEvent.keyDown(menu, { key: "ArrowUp" });
-    expect(screen.getByRole("menuitem", { name: "Hide event" })).toHaveFocus();
+    expect(screen.getByRole("menuitem", { name: "Hide" })).toHaveFocus();
   });
 
   it("exposes the menu with valid menu -> menuitem semantics", () => {
