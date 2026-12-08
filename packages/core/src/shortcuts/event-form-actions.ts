@@ -10,6 +10,7 @@ export type EventFormActionEntry = {
 };
 
 export type EventFormActionListOptions = {
+  canSaveThisEventOnly: boolean;
   hasMeetingLink: boolean;
   isExistingEvent: boolean;
   isReadOnly: boolean;
@@ -30,12 +31,21 @@ export function listEventFormActions(
       label: "Save",
       keys: APP_SHORTCUT_BINDINGS.editSave.keycaps,
     },
-    {
-      id: "edit-form-actions",
-      label: "Jump to header actions",
-      keys: APP_SHORTCUT_BINDINGS.editFormActions.keycaps,
-    },
   ];
+
+  if (options.canSaveThisEventOnly) {
+    rows.push({
+      id: "edit-save-this-only",
+      label: "Save only this event",
+      keys: APP_SHORTCUT_BINDINGS.editSaveThisOnly.keycaps,
+    });
+  }
+
+  rows.push({
+    id: "edit-form-actions",
+    label: "Jump to header actions",
+    keys: APP_SHORTCUT_BINDINGS.editFormActions.keycaps,
+  });
 
   if (!options.isReadOnly && !options.isScheduleLocked) {
     rows.push({

@@ -32,9 +32,14 @@ describe("SaveSection save only this event", () => {
       />,
     );
 
-    fireEvent.click(
-      screen.getByRole("button", { name: "Save only this event" }),
+    const saveThisOnly = screen.getByRole("button", {
+      name: "Save only this event",
+    });
+    expect(saveThisOnly).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Meta+Alt+Enter Control+Alt+Enter",
     );
+    fireEvent.click(saveThisOnly);
 
     expect(onSaveThisEventOnly).toHaveBeenCalledTimes(1);
     expect(onSubmit).not.toHaveBeenCalled();

@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { isEventFormFocusFieldVisible } from "@core/event/event-form-field-visibility";
+import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { EVENT_FORM_TOGGLE_ALL_DAY_HOTKEY } from "@core/shortcuts/binding-keycaps.constants";
 import { type EventFormFocusField } from "@core/shortcuts/event-form-focus-field";
 import { KEYMAP } from "@core/shortcuts/keymap";
@@ -818,6 +819,20 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
     );
 
     useAppShortcut(
+      APP_SHORTCUT_BINDINGS.editSaveThisOnly.hotkey,
+      (e) => {
+        e.preventDefault();
+        commitFocusedTimePickerDraft(document.activeElement);
+        onSubmitForm("keyboard", "skip");
+      },
+      {
+        ...EVENT_FORM_PLAIN_HOTKEY_OPTIONS,
+        shortcutId: "edit-save-this-only",
+        enabled: canSaveThisEventOnly,
+      },
+    );
+
+    useAppShortcut(
       EVENT_FORM_TOGGLE_ALL_DAY_HOTKEY,
       (event) => {
         event.preventDefault();
@@ -853,6 +868,8 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
       eventFormCmdActions.register({
         handlers: {
           onSave: () => onSubmitFormRef.current("keyboard"),
+          onSaveThisEventOnly: () =>
+            onSubmitFormRef.current("keyboard", "skip"),
           onDuplicate: onDuplicateEvent,
           onDelete: onDeleteEvent,
           onClose: requestClose,
@@ -875,6 +892,7 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
             formActionsRef.current?.triggerRescheduleShortcut();
           },
         },
+        canSaveThisEventOnly,
         hasMeetingLink: Boolean(meetingLinkUrl),
         isExistingEvent,
         isReadOnly,
@@ -886,6 +904,7 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
         eventFormCmdActions.clear();
       };
     }, [
+      canSaveThisEventOnly,
       isExistingEvent,
       isReadOnly,
       isScheduleLocked,
