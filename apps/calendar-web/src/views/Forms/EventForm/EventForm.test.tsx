@@ -140,7 +140,7 @@ const { EventForm } = require("./EventForm") as typeof import("./EventForm");
 function dispatchModKey(
   target: HTMLElement,
   key: string,
-  { shift = false }: { shift?: boolean } = {},
+  { shift = false, alt = false }: { shift?: boolean; alt?: boolean } = {},
 ) {
   const modifierKey = resolveModifier("Mod");
   const isControl = modifierKey === "Control";
@@ -154,6 +154,7 @@ function dispatchModKey(
       key,
       metaKey: !isControl,
       shiftKey: shift,
+      altKey: alt,
     }),
   );
 }
@@ -1675,6 +1676,14 @@ describe("EventForm", () => {
       }),
       "skip",
     );
+
+    // Same save from the keyboard: Mod+Alt+Enter, no click needed.
+    onSubmit.mockClear();
+    dispatchModKey(titleField, "Enter", { alt: true });
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.anything(), "skip");
   });
 
   it("wires field errors to controls with aria-invalid and describedby", () => {

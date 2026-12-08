@@ -101,6 +101,11 @@ export const APP_SHORTCUT_BINDINGS = {
   editMenuPointerKeycaps: [...EVENT_MENU_POINTER_KEYCAPS],
   editHide: { keycaps: [HIDE_EVENT_LETTER] },
   editSave: { hotkey: "Mod+Enter", keycaps: hotkeyKeycaps("Mod+Enter") },
+  // Mod+Shift+Enter opens a description link, so this-only adds Alt instead.
+  editSaveThisOnly: {
+    hotkey: "Mod+Alt+Enter",
+    keycaps: hotkeyKeycaps("Mod+Alt+Enter"),
+  },
   editCancelMeeting: {
     hotkey: "Mod+Shift+X",
     keycaps: hotkeyKeycaps("Mod+Shift+X"),
@@ -186,6 +191,7 @@ export const REGISTRY_RUNTIME_KEY_SOURCES: Record<string, readonly string[]> = {
   "edit-menu": APP_SHORTCUT_BINDINGS.editMenu.keycaps,
   "edit-hide": APP_SHORTCUT_BINDINGS.editHide.keycaps,
   "edit-save": APP_SHORTCUT_BINDINGS.editSave.keycaps,
+  "edit-save-this-only": APP_SHORTCUT_BINDINGS.editSaveThisOnly.keycaps,
   "edit-cancel-meeting": APP_SHORTCUT_BINDINGS.editCancelMeeting.keycaps,
   "edit-reschedule-meeting":
     APP_SHORTCUT_BINDINGS.editRescheduleMeeting.keycaps,

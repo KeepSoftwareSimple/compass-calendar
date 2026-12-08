@@ -363,6 +363,14 @@ export const SHORTCUTS_REGISTRY = [
     when: { isFormOpen: true },
     requiresWrite: true,
   },
+  {
+    id: "edit-save-this-only",
+    keys: [...B.editSaveThisOnly.keycaps],
+    label: "Save only this occurrence, no series prompt",
+    section: "edit",
+    when: { isFormOpen: true },
+    requiresWrite: true,
+  },
   // One row instead of seven duplicates of the rows above: `Mod+E` is the same
   // leader, for when the caret is already in a field and a bare `e` would type.
   {

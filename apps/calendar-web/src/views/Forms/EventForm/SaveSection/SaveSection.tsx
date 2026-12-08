@@ -1,5 +1,6 @@
 import type React from "react";
 import { type MouseEvent, useCallback } from "react";
+import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { Btn } from "@web/components/Button/Button";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import { TooltipWrapper } from "@web/components/Tooltip/TooltipWrapper";
@@ -67,9 +68,18 @@ export const SaveSection: React.FC<Props> = ({
           description="Changes just this one. Skips the series prompt."
           onClick={onSaveThisEventOnly}
           placement="bottom"
+          shortcutId="edit-save-this-only"
         >
-          <Btn className="c-focus-ring -mt-1.5 self-center rounded-xs px-2 py-0.5 text-text-muted text-xs underline-offset-2 hover:text-text hover:underline">
-            Save only this event
+          <Btn
+            aria-keyshortcuts="Meta+Alt+Enter Control+Alt+Enter"
+            aria-label="Save only this event"
+            className="c-focus-ring -mt-1.5 flex h-8 w-full items-center justify-between rounded-xs px-5 text-text-muted text-xs hover:bg-surface-panel hover:text-text"
+          >
+            <span>Save only this event</span>
+            <ShortcutKeys
+              className="shrink-0"
+              keys={[...APP_SHORTCUT_BINDINGS.editSaveThisOnly.keycaps]}
+            />
           </Btn>
         </TooltipWrapper>
       )}

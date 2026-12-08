@@ -4,6 +4,7 @@ import { IS_DEV } from "@web/common/constants/env.constants";
 
 export type EventFormCmdHandlers = {
   onSave: () => void;
+  onSaveThisEventOnly: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
   onClose: () => void;
@@ -16,6 +17,7 @@ export type EventFormCmdHandlers = {
 
 type State = {
   handlers: EventFormCmdHandlers | null;
+  canSaveThisEventOnly: boolean;
   hasMeetingLink: boolean;
   isExistingEvent: boolean;
   isReadOnly: boolean;
@@ -25,6 +27,7 @@ type State = {
 
 export const initialEventFormCmdState: State = {
   handlers: null,
+  canSaveThisEventOnly: false,
   hasMeetingLink: false,
   isExistingEvent: false,
   isReadOnly: false,

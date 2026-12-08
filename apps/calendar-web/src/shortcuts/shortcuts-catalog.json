@@ -536,6 +536,16 @@
         "requiresWrite": true
       },
       {
+        "id": "edit-save-this-only",
+        "keys": ["Mod", "Alt", "Enter"],
+        "label": "Save only this occurrence, no series prompt",
+        "section": "edit",
+        "when": {
+          "isFormOpen": true
+        },
+        "requiresWrite": true
+      },
+      {
         "id": "edit-field-leader-in-form",
         "keys": ["Mod+E"],
         "label": "Same field jumps while typing",
