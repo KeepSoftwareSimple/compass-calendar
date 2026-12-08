@@ -11,6 +11,72 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-08
+
+No finding, and no code PR. The window the 2026-12-07 entry did not cover is
+four merges: #5462, #5463, #5464 and #5465 (#5461 is that sweep's own output
+and is excluded; #5463 is a dependency bump). Gate step 1 was clean on all
+three detectors: `bun knip` reports no unused files or exports (the same three
+standing config hints), `bun lint` passes every rule, and `bun type-check`
+passes. Deepened to 350 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note.
+
+- **#5464's `canSaveThisEventOnly` (`EventForm.tsx`).** The one candidate in
+  the window, chased hardest because it reads like the drift class: the
+  component re-derives, as four inline conditions, the question
+  `resolveRecurrenceScopeDecision` already answers ("will this save end in the
+  'Apply to series?' ask"). Traced both sides branch by branch and they agree
+  everywhere that matters. `getSaveContext` in `SidebarEventDetails.tsx`
+  derives `isInstance` and `isRecurring` from
+  `editDraft.source.recurrence.kind === "occurrence"`, which is the same test
+  the component makes; a guest change widens to `ALL_EVENTS` in the resolver's
+  second branch, which is what the component's `!gridDraftGuestsChanged` skips;
+  a repeat-rule change leaves `preserve` and lands on
+  `THIS_AND_FOLLOWING_EVENTS`, which the component's `preserve` check excludes.
+  There is no input where the button renders and the save widens, and none
+  where the ask fires while the button is hidden.
+
+  The single residual divergence: the mutation gate in `useEventMutations.ts`
+  also requires `!isRecurrenceScopeEditAskDeclined(original.id)`, which the
+  component does not consult. After the user has declined the ask for that
+  instance, the button still renders and offers to skip a prompt that would
+  not have appeared. Clicking it is indistinguishable from Save, so nothing
+  behaves wrongly; the cost is one redundant affordance. Closing it means
+  threading the save context or the opportunity store into `EventForm`, which
+  is a fix larger than the problem: real coupling from the form to a Zustand
+  store, bought for a cosmetic case. Keep. Revisit only if the resolver's
+  branch conditions change, which is what would make the copy diverge for
+  real.
+
+- **#5462 (now line over events while pulsing).** Four lines: `zIndex` becomes
+  `pulseNowLine ? ZIndex.MAX : ZIndex.LAYER_2`, with a comment explaining that
+  MAX ties resolve in the cue's favor because it renders after the events
+  layer. Uses the shared `ZIndex` scale rather than a literal. Nothing to own.
+
+- **#5465 (shortened hide/show menu label).** Copy change, `"Hide event"` to
+  `"Hide"`. Audited the 14 deleted test lines for weakened coverage, since
+  that is an anti-pattern: every one is the same assertion reflowed onto one
+  line after the shorter name fit. Assertion count and intent unchanged.
+
+- **The sweep's own cadence and bar (reported to the owner).** Not a code
+  finding, and the thing most worth recording from this run. The sweep has
+  touched `judged-fine.md` 12 times between 2026-11-26 and 2026-12-08, against
+  96 first-parent merges: an eighth of everything landing on `main` is sweep
+  output, and 10 of those 12 changed code. Most changed very little of it:
+  #5389 was one line in `life-math.ts`, #5369 three lines in
+  `LifeWeekEvents.tsx`, #5381 nine lines in `plain-text-description.ts`, each
+  carrying a 50-150 line test file and a ledger entry. The skill's own
+  standard is that one finding is a normal *week* and none is equally normal;
+  this is closer to one per day. That is the churn failure the skill was
+  written to stop, re-emerging in a different shape: not repeat edits to one
+  cluster, but a daily quota of small "own the X" refactors on code that was
+  already correct. `tech-debt-sweep-routine.md` predicted the cause (a daily
+  trigger over a window that never holds a day's worth of debt) and names the
+  remedy as an owner action, since the trigger lives in the Claude app and not
+  in this repo. Today's window, four merges of which one was a dependency
+  bump, is the evidence. No code PR today is the correct result, not a quiet
+  one.
+
 ## 2026-12-07
 
 One finding, one PR: the occurrence-schedule rule had two implementations
