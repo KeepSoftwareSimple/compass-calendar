@@ -3,11 +3,13 @@ import { type FC, type ReactNode } from "react";
 import { track } from "@web/auth/posthog/track";
 import { Z_INDEX_TOOLTIP } from "@web/common/constants/web.constants";
 import IconButton from "@web/components/IconButton/IconButton";
+import { EventJumpCoach } from "@web/components/PointerHint/EventJumpCoach";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import { writePointerHintDismissedPermanently } from "@web/shortcuts/keyboard-only/pointer-hint.storage";
 import {
   pointerHintActions,
   selectPointerHintAttempt,
+  selectPointerHintPulse,
   selectPointerHintVisible,
   usePointerHintStore,
 } from "@web/shortcuts/keyboard-only/pointer-hint.store";
@@ -39,19 +41,22 @@ const formatTeachingMessage = (
 export const PointerHint: FC = () => {
   const isVisible = usePointerHintStore(selectPointerHintVisible);
   const attempt = usePointerHintStore(selectPointerHintAttempt);
+  const pulse = usePointerHintStore(selectPointerHintPulse);
 
   if (!isVisible || !attempt) return null;
 
-  const body =
-    attempt.message && attempt.keys ? (
-      formatTeachingMessage(attempt.message, attempt.keys)
-    ) : attempt.message ? (
-      attempt.message
-    ) : attempt.shortcutKey ? (
-      <>
-        Next time, press <ShortcutKeys keys={attempt.shortcutKey} />.
-      </>
-    ) : null;
+  const body = attempt.coach ? (
+    // Keyed by pulse so each event click starts the steps over.
+    <EventJumpCoach key={pulse} />
+  ) : attempt.message && attempt.keys ? (
+    formatTeachingMessage(attempt.message, attempt.keys)
+  ) : attempt.message ? (
+    attempt.message
+  ) : attempt.shortcutKey ? (
+    <>
+      Next time, press <ShortcutKeys keys={attempt.shortcutKey} />.
+    </>
+  ) : null;
 
   if (!body) return null;
 

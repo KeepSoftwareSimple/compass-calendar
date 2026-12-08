@@ -10,7 +10,15 @@ export const writePointerHintDismissedPermanently = () => {
   store.set(STORAGE_KEYS.POINTER_HINT_DISMISSED_PERMANENTLY, "true");
 };
 
-/** Test-only reset for the persisted "tips off" flag. */
+export const readEventJumpCoachLearned = (): boolean =>
+  store.get(STORAGE_KEYS.EVENT_JUMP_COACH_LEARNED) === "true";
+
+export const writeEventJumpCoachLearned = () => {
+  store.set(STORAGE_KEYS.EVENT_JUMP_COACH_LEARNED, "true");
+};
+
+/** Test-only reset for the persisted pointer hint flags. */
 export const resetPointerHintPersistenceForTests = () => {
   store.remove(STORAGE_KEYS.POINTER_HINT_DISMISSED_PERMANENTLY);
+  store.remove(STORAGE_KEYS.EVENT_JUMP_COACH_LEARNED);
 };

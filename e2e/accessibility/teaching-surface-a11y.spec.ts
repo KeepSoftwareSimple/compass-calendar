@@ -107,7 +107,7 @@ test("a pointer-sourced teaching pill exposes status semantics without axe viola
   await expect(pill).toHaveAttribute("role", "status");
   await expect(pill).toHaveAttribute("aria-live", "polite");
   await expect(pill).not.toHaveAttribute("data-pointer-hint-grid-slot", "");
-  await expect(pill).toContainText("Press");
+  await expect(pill).toContainText("to open it.");
 
   await expectNoAxeViolations(page, {
     checkpoint: "pointer intent pill",
