@@ -105,6 +105,7 @@ export type ProductEvent =
   | "shortcut_level_badge_toggled"
   | "pointer_hint_shown"
   | "pointer_hint_dismissed"
+  | "event_jump_coach_completed"
   | "empty_grid_click_hint_shown"
   | "life_view_intro_shown"
   | "life_view_intro_dismissed"

@@ -108,6 +108,8 @@ export const STORAGE_KEYS = {
   // The X on the keyboard hint turns tips off for this browser.
   POINTER_HINT_DISMISSED_PERMANENTLY:
     "compass.pointer-hint.dismissed-permanently",
+  // "true" once the user opened a clicked event by typing its jump label.
+  EVENT_JUMP_COACH_LEARNED: "compass.shortcuts.event-jump-coach-learned",
   /** Session-only dismiss for the awaiting_checkout explore banner. */
   AWAITING_CHECKOUT_BANNER_DISMISSED:
     "compass.billing.awaiting-checkout-banner-dismissed-session",

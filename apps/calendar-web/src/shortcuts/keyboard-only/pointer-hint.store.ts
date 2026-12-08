@@ -15,6 +15,9 @@ export type PointerHintAttempt = {
   keys?: string[][];
   /** Quiet, small pill used for empty-grid click teaching. */
   tone?: "soft";
+  /** Interactive "type the label, then Enter" coach after an event click.
+   * Stays up until the user finishes, leaves jump mode, or dismisses it. */
+  coach?: true;
 };
 
 export type PointerHintState = {
@@ -56,6 +59,21 @@ export const pointerHintActions = {
         type: "hide",
       });
     }, HINT_VISIBLE_MS);
+  },
+  showEventJumpCoach: () => {
+    if (hideTimer !== undefined) {
+      globalThis.clearTimeout(hideTimer);
+      hideTimer = undefined;
+    }
+    usePointerHintStore.setState(
+      (state) => ({
+        pulse: state.pulse + 1,
+        latestAttempt: { source: "pointer", shortcutKey: "Enter", coach: true },
+        isVisible: true,
+      }),
+      false,
+      { type: "showEventJumpCoach" },
+    );
   },
   hide: () => {
     if (hideTimer !== undefined) {

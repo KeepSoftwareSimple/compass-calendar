@@ -1,12 +1,16 @@
 import { getPosthogClient } from "@web/auth/posthog/posthog.bootstrap";
 import { track } from "@web/auth/posthog/track";
 import { isEventFormOpen } from "@web/events/stores/draft.store";
+import { readEventJumpCoachLearned } from "@web/shortcuts/keyboard-only/pointer-hint.storage";
 import {
   pointerHintActions,
   selectPointerHintVisible,
   usePointerHintStore,
 } from "@web/shortcuts/keyboard-only/pointer-hint.store";
+import { hasReachedExplorerShortcutLevel } from "@web/shortcuts/level/read-browser-shortcut-level";
 import { pageJumpHintActions } from "@web/shortcuts/page-jump/page-jump.store";
+import { arePointerHintEnvironmentGatesClosed } from "@web/shortcuts/pointer-intent/pointer-hint.teach-policy";
+import { useEventJumpStore } from "@web/shortcuts/shift-hint/event-jump.store";
 import { viewFromPathname } from "@web/shortcuts/tips/shortcut-telemetry";
 import { trackEmptyGridClickHintShown } from "@web/views/Week/pointer-intent/empty-grid-click-hint.telemetry";
 import {
@@ -49,6 +53,19 @@ export function resetPageJumpChipDemoForTests(): void {
   pageJumpHintActions.reset();
 }
 
+/**
+ * Until the user has opened a clicked event by typing its label, every event
+ * click shows the interactive coach instead of the once-per-session pill.
+ * Mute, permanent dismiss and app lock still apply; a pill already on screen
+ * does not block it, because the coach replaces it.
+ */
+function shouldCoachEventJump(): boolean {
+  if (readEventJumpCoachLearned()) return false;
+  if (hasReachedExplorerShortcutLevel()) return false;
+  if (arePointerHintEnvironmentGatesClosed()) return false;
+  return useEventJumpStore.getState().pointerHintKey !== null;
+}
+
 export const pointerIntentActions = {
   notify(intent: PointerIntent, ctx: IntentMessageContext = {}): void {
     recordPointerIntentDetection(intent);
@@ -56,10 +73,24 @@ export const pointerIntentActions = {
 
     getPosthogClient()?.capture("pointer_intent_detected", { intent, view });
 
+    if (intent === "card-click" && shouldCoachEventJump()) {
+      pointerHintActions.showEventJumpCoach();
+      track("pointer_hint_shown", {
+        intent,
+        shortcut_id: "edit-open",
+        coach: true,
+        view,
+        source: "pointer",
+      });
+      return;
+    }
+
     const session = getPointerIntentSessionSnapshot();
-    const pillVisible = selectPointerHintVisible(
-      usePointerHintStore.getState(),
-    );
+    const pillState = usePointerHintStore.getState();
+    // The coach stays up until finished, so any other pointer intent replaces
+    // it rather than waiting behind it.
+    const pillVisible =
+      selectPointerHintVisible(pillState) && !pillState.latestAttempt?.coach;
     if (!shouldTeachPointerIntent({ intent, session, pillVisible })) {
       return;
     }

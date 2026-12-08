@@ -395,7 +395,9 @@ taught shortcut retires that intent for the profile.
 
 1. Navigate to `/week` with welcome and showcase flags set and at least one
    timed event visible.
-2. Click an event card once, read the pill, then press Enter to open it.
+2. Click an event card once. The pill coaches its jump label: type it, then
+   press Enter to open it. The keys light up as you type and a check confirms
+   the first success.
 3. Click an empty timed slot; read the digit keycaps, type that time, and
    confirm a create form opens at that time (or press `C` after the pill).
 4. Drag an event card at least 8px and read the move shortcuts in the pill.

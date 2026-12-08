@@ -24,7 +24,12 @@ import {
 } from "@web/grid/interaction/view-event-registry";
 import { POINTER_EVENT_JUMP_REQUEST } from "@web/shortcuts/keyboard-only/pointer-grid-bridge";
 import {
+  resetPointerHintPersistenceForTests,
+  writeEventJumpCoachLearned,
+} from "@web/shortcuts/keyboard-only/pointer-hint.storage";
+import {
   initialPointerHintState,
+  pointerHintActions,
   usePointerHintStore,
 } from "@web/shortcuts/keyboard-only/pointer-hint.store";
 import {
@@ -32,6 +37,11 @@ import {
   selectPageJumpHintsVisible,
   usePageJumpHintStore,
 } from "@web/shortcuts/page-jump/page-jump.store";
+import {
+  eventJumpActions,
+  initialEventJumpState,
+  useEventJumpStore,
+} from "@web/shortcuts/shift-hint/event-jump.store";
 import { writeShortcutUsageProfile } from "@web/shortcuts/tips/shortcut-personalization.storage";
 import { setTipsMuted } from "@web/shortcuts/tips/shortcut-tips-muted.store";
 import { attachPointerIntentTracker } from "@web/views/Week/pointer-intent/attachPointerIntentTracker";
@@ -105,6 +115,8 @@ describe("attachPointerIntentTracker", () => {
     usePointerHintStore.setState(initialPointerHintState, true);
     usePageJumpHintStore.setState(initialPageJumpHintState, true);
     useDraftStore.setState(initialDraftState, true);
+    useEventJumpStore.setState(initialEventJumpState, true);
+    resetPointerHintPersistenceForTests();
     mountGridDom();
     detach = attachPointerIntentTracker();
   });
@@ -118,6 +130,75 @@ describe("attachPointerIntentTracker", () => {
     usePointerHintStore.setState(initialPointerHintState, true);
     usePageJumpHintStore.setState(initialPageJumpHintState, true);
     useDraftStore.setState(initialDraftState, true);
+    useEventJumpStore.setState(initialEventJumpState, true);
+    resetPointerHintPersistenceForTests();
+  });
+
+  describe("event jump coach", () => {
+    let card: HTMLDivElement;
+    const labelClickedCard = () =>
+      eventJumpActions.setPointerHint({ eventId: "evt-card", key: "t2" });
+
+    beforeEach(() => {
+      card = document.createElement("div");
+      card.setAttribute(WEEK_INTERACTION_EVENT_ID_ATTRIBUTE, "evt-card");
+      document.body.appendChild(card);
+      // Stands in for the jump hook, which labels the clicked card.
+      document.addEventListener(POINTER_EVENT_JUMP_REQUEST, labelClickedCard);
+    });
+
+    afterEach(() => {
+      document.removeEventListener(
+        POINTER_EVENT_JUMP_REQUEST,
+        labelClickedCard,
+      );
+    });
+
+    const clickCard = async () => {
+      const user = userEvent.setup();
+      await user.pointer({ keys: "[MouseLeft>]", target: card });
+      await user.pointer({ keys: "[/MouseLeft]", target: card });
+    };
+
+    it("coaches on every card click until learned", async () => {
+      await clickCard();
+      expect(usePointerHintStore.getState().latestAttempt?.coach).toBe(true);
+
+      pointerHintActions.hide();
+      await clickCard();
+      const state = usePointerHintStore.getState();
+      expect(state.isVisible).toBe(true);
+      expect(state.latestAttempt?.coach).toBe(true);
+    });
+
+    it("falls back to the Enter pill once learned", async () => {
+      writeEventJumpCoachLearned();
+      await clickCard();
+      const attempt = usePointerHintStore.getState().latestAttempt;
+      expect(attempt?.coach).toBeUndefined();
+      expect(attempt?.shortcutKey).toEqual(["Enter"]);
+    });
+
+    it("lets an empty slot click replace the coach", async () => {
+      await clickCard();
+      const user = userEvent.setup();
+      const column = document.getElementById(ID_GRID_COLUMNS_TIMED)!
+        .firstElementChild as HTMLElement;
+      await user.pointer({
+        keys: "[MouseLeft>]",
+        target: column,
+        coords: { clientY: 720 },
+      });
+      const state = usePointerHintStore.getState();
+      expect(state.isVisible).toBe(true);
+      expect(state.latestAttempt?.coach).toBeUndefined();
+    });
+
+    it("respects muted tips", async () => {
+      setTipsMuted(true);
+      await clickCard();
+      expect(usePointerHintStore.getState().isVisible).toBe(false);
+    });
   });
 
   it("pulses the card-click hint and requests event jump on pointerup", async () => {
