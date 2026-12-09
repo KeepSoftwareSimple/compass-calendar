@@ -20,6 +20,9 @@ import { ProviderCalendarRepository } from "@sync/storage/repositories/provider-
 import { SyncResourceRepository } from "@sync/storage/repositories/sync-resource.repository";
 import { describe, expect, it } from "bun:test";
 
+// Pagination cases use a small page so they stay small fixtures.
+const SMALL_PAGE = 25;
+
 describe("reflection historical reads", () => {
   const storage = setupSyncStorage(import.meta.url);
   it("prunes unrelated history while retaining old singles, series and empty cursor pages", async () => {
@@ -117,7 +120,7 @@ describe("reflection historical reads", () => {
         ...(cursor ? { cursor } : {}),
       });
       expect(page.truncated).toBe(false);
-      expect(page.oldestYear).toBe(2010);
+      expect(page.oldestYear).toBeNull();
       expect(page.nextCursor).not.toBe(cursor);
       events.push(...page.events);
       if (!page.events.length) emptyPages++;
@@ -175,10 +178,15 @@ describe("reflection historical reads", () => {
     let staleCursor: string | undefined = "stale-";
     let stalePages = 0;
     do {
-      const page = await readReflectionPage(db, calendar, {
-        ...input,
-        cursor: staleCursor,
-      });
+      const page = await readReflectionPage(
+        db,
+        calendar,
+        {
+          ...input,
+          cursor: staleCursor,
+        },
+        SMALL_PAGE,
+      );
       expect(page.events).toEqual([]);
       expect(page.nextCursor).not.toBe(staleCursor);
       staleCursor = page.nextCursor ?? undefined;
@@ -247,10 +255,15 @@ describe("reflection historical reads", () => {
       let cursor: string | undefined;
       let pages = 0;
       do {
-        const page = await readReflectionPage(db, calendar, {
-          ...input,
-          ...(cursor ? { cursor } : {}),
-        });
+        const page = await readReflectionPage(
+          db,
+          calendar,
+          {
+            ...input,
+            ...(cursor ? { cursor } : {}),
+          },
+          SMALL_PAGE,
+        );
         expect(page.truncated).toBe(false);
         expect(page.events.length).toBeLessThanOrEqual(mixed ? 25 : 24);
         for (const event of page.events) {
@@ -323,10 +336,15 @@ describe("reflection historical reads", () => {
     let cursor: string | undefined;
     let pages = 0;
     do {
-      const page = await readReflectionPage(db, calendar, {
-        ...input,
-        ...(cursor ? { cursor } : {}),
-      });
+      const page = await readReflectionPage(
+        db,
+        calendar,
+        {
+          ...input,
+          ...(cursor ? { cursor } : {}),
+        },
+        SMALL_PAGE,
+      );
       expect(page.events.length).toBeLessThanOrEqual(25);
       expect(page.nextCursor).not.toBe(cursor);
       ids.push(...page.events.map((event) => event.eventId));
@@ -487,7 +505,12 @@ describe("reflection historical reads", () => {
     });
     const read = await readReflectionPage(db, calendar, input);
     expect(read.historyComplete).toBe(true);
-    expect(read.oldestYear).toBe(2018);
+    // Only the window-less metadata read scans for the oldest event.
+    expect(read.oldestYear).toBeNull();
+    expect(
+      (await readReflectionPage(db, calendar, { ...input, windows: [] }))
+        .oldestYear,
+    ).toBe(2018);
     for (const frequency of ["MONTHLY", "YEARLY"]) {
       expect(
         read.events.find((event) => event.title === `${frequency} occasion`)
