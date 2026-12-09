@@ -178,10 +178,15 @@ describe("reflection historical reads", () => {
     let staleCursor: string | undefined = "stale-";
     let stalePages = 0;
     do {
-      const page = await readReflectionPage(db, calendar, {
-        ...input,
-        cursor: staleCursor,
-      }, SMALL_PAGE);
+      const page = await readReflectionPage(
+        db,
+        calendar,
+        {
+          ...input,
+          cursor: staleCursor,
+        },
+        SMALL_PAGE,
+      );
       expect(page.events).toEqual([]);
       expect(page.nextCursor).not.toBe(staleCursor);
       staleCursor = page.nextCursor ?? undefined;
@@ -250,10 +255,15 @@ describe("reflection historical reads", () => {
       let cursor: string | undefined;
       let pages = 0;
       do {
-        const page = await readReflectionPage(db, calendar, {
-          ...input,
-          ...(cursor ? { cursor } : {}),
-        }, SMALL_PAGE);
+        const page = await readReflectionPage(
+          db,
+          calendar,
+          {
+            ...input,
+            ...(cursor ? { cursor } : {}),
+          },
+          SMALL_PAGE,
+        );
         expect(page.truncated).toBe(false);
         expect(page.events.length).toBeLessThanOrEqual(mixed ? 25 : 24);
         for (const event of page.events) {
@@ -326,10 +336,15 @@ describe("reflection historical reads", () => {
     let cursor: string | undefined;
     let pages = 0;
     do {
-      const page = await readReflectionPage(db, calendar, {
-        ...input,
-        ...(cursor ? { cursor } : {}),
-      }, SMALL_PAGE);
+      const page = await readReflectionPage(
+        db,
+        calendar,
+        {
+          ...input,
+          ...(cursor ? { cursor } : {}),
+        },
+        SMALL_PAGE,
+      );
       expect(page.events.length).toBeLessThanOrEqual(25);
       expect(page.nextCursor).not.toBe(cursor);
       ids.push(...page.events.map((event) => event.eventId));

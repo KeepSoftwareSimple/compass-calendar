@@ -142,9 +142,7 @@ export async function readReflectionPage(
         })
         .hint("reflection_principal_kind_start")
         .sort({ _id: 1 })
-        .limit(
-          (index === 0 ? Math.floor(pageSize / seriesWork) : pageSize) + 1,
-        )
+        .limit((index === 0 ? Math.floor(pageSize / seriesWork) : pageSize) + 1)
         .toArray(),
     ),
   ]);
