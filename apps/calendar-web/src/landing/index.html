@@ -87,9 +87,9 @@
     <div class="site">
       <header class="masthead">
         <div class="masthead-inner">
-          <span class="desktop-brand"><span class="signal" aria-hidden="true"></span>COMPASS <span class="dim">/ LANDING PAGE</span></span>
-          <span class="mobile-brand"><span class="signal" aria-hidden="true"></span>COMPASS CALENDAR</span>
-          <a class="desktop-auth-link" data-calendar-link href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=homepage">Log in</a>
+          <span class="desktop-brand"><svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M5 0h6v1H5zM3 1h2v1H3zm8 0h2v1h-2zM2 2h1v1H2zm11 0h1v1h-1zM1 3h1v2H1zm13 0h1v2h-1zM0 5h1v6H0zm15 0h1v6h-1zM1 11h1v2H1zm13 0h1v2h-1zM2 13h1v1H2zm11 0h1v1h-1zM3 14h2v1H3zm8 0h2v1h-2zM5 15h6v1H5zM7 3h2v2H7zM6 5h4v3H6z" /><path d="M6 8h4v2H6zm1 2h2v3H7z" opacity="0.4" /></svg>COMPASS <span class="dim">/ LANDING PAGE</span></span>
+          <span class="mobile-brand"><svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M5 0h6v1H5zM3 1h2v1H3zm8 0h2v1h-2zM2 2h1v1H2zm11 0h1v1h-1zM1 3h1v2H1zm13 0h1v2h-1zM0 5h1v6H0zm15 0h1v6h-1zM1 11h1v2H1zm13 0h1v2h-1zM2 13h1v1H2zm11 0h1v1h-1zM3 14h2v1H3zm8 0h2v1h-2zM5 15h6v1H5zM7 3h2v2H7zM6 5h4v3H6z" /><path d="M6 8h4v2H6zm1 2h2v3H7z" opacity="0.4" /></svg>COMPASS CALENDAR</span>
+          <a class="desktop-auth-link" data-calendar-link href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=homepage" id="login-link">Log in<kbd class="demo-keycap desktop-key" aria-hidden="true" data-command-keycap hidden>login</kbd></a>
         </div>
       </header>
       <main class="terminal">
@@ -100,16 +100,26 @@
           </header>
 
           <section class="shell" aria-label="Interactive terminal demo">
+            <div class="start-menu" id="start-menu" hidden>
+              <p id="start-menu-title">Choose your adventure</p>
+              <!-- biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics when markers are removed. -->
+              <ol role="list" aria-labelledby="start-menu-title">
+                <li><button type="button" class="menu-option" data-menu-command="about"><kbd class="demo-keycap" aria-hidden="true">1</kbd> What is this?</button></li>
+                <li><button type="button" class="menu-option" data-menu-command="demo"><kbd class="demo-keycap" aria-hidden="true">2</kbd> Interactive demo</button></li>
+                <li><button type="button" class="menu-option" data-menu-command="pricing"><kbd class="demo-keycap" aria-hidden="true">3</kbd> Pricing</button></li>
+              </ol>
+              <p class="instructions" id="menu-hint">Type a number, then press Enter.</p>
+            </div>
             <div class="demo-progress" id="demo-progress" hidden>
               <ol class="demo-steps" aria-label="Demo steps">
                 <li aria-current="step"><span class="step-mark" aria-hidden="true">1</span> Draft</li>
-                <li><span class="step-mark" aria-hidden="true">2</span> Nudge</li>
+                <li><span class="step-mark" aria-hidden="true">2</span> Reschedule v0</li>
                 <li><span class="step-mark" aria-hidden="true">3</span> Move</li>
               </ol>
               <span id="demo-count" role="status">0/3 complete</span>
             </div>
-            <p class="instructions" id="shell-hint">
-              Type <code>1130</code>, then press Enter.
+            <p class="instructions" id="shell-hint" hidden>
+              Type <code>11a</code>, then press Enter.
             </p>
             <div class="transcript" id="transcript" role="log" aria-label="Terminal output"></div>
             <form class="prompt" id="prompt" hidden>
@@ -117,7 +127,7 @@
                 <span class="sr-only">Terminal command</span><span aria-hidden="true">compass:~$</span>
               </label>
               <div class="command-entry">
-                <input placeholder=" " id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-describedby="shell-hint draft-hint" maxlength="40" />
+                <input placeholder=" " id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-describedby="menu-hint shell-hint draft-hint" maxlength="40" />
                 <span class="block-cursor" aria-hidden="true"></span>
               </div>
               <button type="submit" class="sr-only" tabindex="-1">Run command</button>
@@ -125,20 +135,19 @@
             <div class="draft-actions" id="draft-actions" hidden>
               <p id="draft-hint"></p>
               <fieldset class="draft-keys"><legend class="sr-only">Demo controls</legend>
-                <button type="button" class="demo-control" id="try-shortcut" aria-label="Run 1130" aria-keyshortcuts="Alt+1"><span>Draft at 11:30</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">1</span></kbd></button>
+                <button type="button" class="demo-control" id="try-shortcut" aria-label="Run 11a"><span>Draft at 11 AM</span><kbd class="demo-keycap desktop-key" aria-hidden="true">11a</kbd></button>
                 <button type="button" class="demo-control" data-draft-key="ArrowUp" aria-label="Move draft 15 minutes earlier" aria-keyshortcuts="Shift+ArrowUp" hidden><span>Earlier</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">↑</span></kbd></button>
                 <button type="button" class="demo-control" data-draft-key="ArrowDown" aria-label="Move draft 15 minutes later" aria-keyshortcuts="Shift+ArrowDown" hidden><span>Later</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">↓</span></kbd></button>
                 <button type="button" class="demo-control" data-draft-key="ArrowLeft" aria-label="Move draft to the previous day" aria-keyshortcuts="Shift+ArrowLeft" hidden><span>Previous day</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">←</span></kbd></button>
                 <button type="button" class="demo-control" data-draft-key="ArrowRight" aria-label="Move draft to the next day" aria-keyshortcuts="Shift+ArrowRight" hidden><span>Next day</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">→</span></kbd></button>
-                <button type="button" class="demo-control" data-draft-key="Escape" aria-label="Discard draft" aria-keyshortcuts="Escape" hidden><span>Discard</span><kbd class="demo-keycap desktop-key" aria-hidden="true">Esc</kbd></button>
-                <button type="button" class="demo-control" id="replay-demo" aria-keyshortcuts="Alt+R" hidden><span>Replay</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">R</span></kbd></button>
+                <button type="button" class="demo-control" id="replay-demo" hidden><span>Replay</span><kbd class="demo-keycap desktop-key" aria-hidden="true">replay</kbd></button>
               </fieldset>
             </div>
             <noscript>This demo needs JavaScript. You can still open Compass below.</noscript>
           </section>
 
           <div class="try-area">
-            <a class="open-calendar" data-calendar-link id="open-calendar" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span><kbd class="demo-keycap desktop-key" aria-hidden="true" id="open-keycap" hidden><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">O</span></kbd></a>
+            <a class="open-calendar" data-calendar-link id="open-calendar" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span><kbd class="demo-keycap desktop-key" aria-hidden="true" data-command-keycap hidden>open</kbd></a>
             <span class="dim">No signup required.</span>
           </div>
         </div>
@@ -151,9 +160,9 @@
           <figure class="mobile-shortcut">
             <figcaption>In the desktop demo</figcaption>
             <div class="mobile-keycaps">
-              <kbd>1130</kbd><span>+</span><kbd><span aria-hidden="true">↵</span> Enter</kbd>
+              <kbd>11a</kbd><span>+</span><kbd><span aria-hidden="true">↵</span> Enter</kbd>
             </div>
-            <p><span aria-hidden="true">✓</span> Draft at 11:30 AM</p>
+            <p><span aria-hidden="true">✓</span> Draft at 11:00 AM</p>
           </figure>
 
           <form class="mobile-reminder ph-no-capture" id="email-form" method="post">
@@ -217,6 +226,10 @@
             <a href="/pricing">Pricing</a>
             <a href="https://docs.compasscalendar.com/docs">Docs</a>
             <a href="https://github.com/KeepSoftwareSimple/compass-calendar" target="_blank" rel="noopener">src</a>
+          </nav>
+          <nav aria-label="Legal">
+            <a href="https://www.compasscalendar.com/privacy">Privacy</a>
+            <a href="https://www.compasscalendar.com/terms">Terms</a>
           </nav>
         </div>
       </footer>

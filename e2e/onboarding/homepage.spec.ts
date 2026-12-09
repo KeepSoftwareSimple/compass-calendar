@@ -39,20 +39,37 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   ).toBeHidden();
 
   await expect(prompt).toBeFocused();
-  await expect(page.getByText("0/3 complete")).toBeVisible();
   await expect(page.getByText("COMPASS / LANDING PAGE")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Terms" })).toBeVisible();
   const terminal = page.getByRole("main");
-  await page.keyboard.down("Alt");
-  await expect(terminal).toHaveAttribute("data-held-modifier", "alt");
+  const menu = page.getByRole("list", { name: "Choose your adventure" });
+  await expect(menu).toBeVisible();
+  await expect(page.getByText("0/3 complete")).toBeHidden();
+
+  await prompt.fill("1");
+  await prompt.press("Enter");
+  await expect(output).toContainText("compass - a keyboard calendar");
+  await expect(output).toContainText("Microsoft Calendar");
+  await page.getByRole("button", { name: "Pricing" }).click();
+  await expect(output).toContainText("$7.99/mo");
   await expect(
-    page.locator('#try-shortcut [data-modifier-token="alt"]'),
-  ).toHaveCSS("color", "rgb(246, 243, 234)");
-  await page.keyboard.up("Alt");
-  await expect(terminal).not.toHaveAttribute("data-held-modifier", "alt");
-  await expect(page.getByRole("button", { name: "Run 1130" })).toHaveAttribute(
-    "aria-keyshortcuts",
-    "Alt+1",
+    output.getByRole("link", { name: "compasscalendar.com/pricing" }),
+  ).toHaveAttribute("href", "/pricing");
+  await prompt.fill("opne");
+  await prompt.press("Enter");
+  await expect(output).toContainText(
+    "compass: opne: command not found. Did you mean open?",
   );
+  await prompt.fill("whoami");
+  await prompt.press("Enter");
+  await expect(output.getByText("guest", { exact: true })).toBeVisible();
+
+  await prompt.fill("2");
+  await prompt.press("Enter");
+  await expect(menu).toBeHidden();
+  await expect(page.getByText("0/3 complete")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Run 11a" })).toBeVisible();
   await expect(page.locator(".block-cursor")).toBeVisible();
   expect(
     await page.evaluate(
@@ -68,10 +85,9 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
     "background-color",
     "rgb(243, 238, 226)",
   );
-  await page.keyboard.type("1130");
+  await page.keyboard.type("11a");
   await prompt.press("Enter");
-  await expect(output).toContainText("compass:~$ 1130");
-  await expect(output).toContainText("Draft placed at 11:30 AM.");
+  await expect(output).toContainText("Draft placed at 11:00 AM.");
   await expect(page.locator("#week-draft")).toBeVisible();
   await expect(page.getByText("1/3 complete")).toBeVisible();
   await expect(
@@ -89,11 +105,15 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   ).toHaveCSS("color", "rgb(246, 243, 234)");
   await page.keyboard.up("Shift");
   await prompt.press("Shift+ArrowDown");
-  await expect(output).toContainText("Thu 11:45 AM.");
+  await expect(output).toContainText("Thu 11:15 AM.");
+  await expect(page.getByText("Get it to noon. 3 more nudges.")).toBeVisible();
   const after = await slot.boundingBox();
   expect(after?.y).toBeGreaterThan(before!.y);
   await prompt.press("Shift+ArrowDown");
-  await expect(output).toContainText("Noon, right on time.");
+  await prompt.press("Shift+ArrowDown");
+  await expect(page.getByText("Get it to noon. 1 more nudge.")).toBeVisible();
+  await prompt.press("Shift+ArrowDown");
+  await expect(output).toContainText("Pushed back to noon.");
   await expect(page.getByText("2/3 complete")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Move draft 15 minutes later" }),
@@ -102,7 +122,7 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
     page.getByRole("button", { name: "Move draft to the next day" }),
   ).toBeVisible();
   await prompt.press("Shift+ArrowRight");
-  await expect(output).toContainText("Landed on Fri. Three shortcuts learned.");
+  await expect(output).toContainText("Scheduled for Fri. Fun!");
   expect((await slot.boundingBox())?.x).toBeGreaterThan(before!.x);
   await expect(page.getByText("3/3 complete")).toBeVisible();
   await expect(page.getByText("Demo complete.", { exact: true })).toBeVisible();
@@ -110,18 +130,19 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await expect(page.locator("#week-success-column")).toBeVisible();
   await expect(page.locator("#week-success-mark")).toBeVisible();
   await expect(page.getByRole("button", { name: "Replay" })).toBeVisible();
-  await prompt.press("Alt+r");
+  await expect(page.getByRole("button", { name: "Discard draft" })).toHaveCount(
+    0,
+  );
+  await prompt.fill("replay");
+  await prompt.press("Enter");
   await expect(page.getByText("0/3 complete")).toBeVisible();
   await expect(page.locator("#week-success-column")).toBeHidden();
-  await prompt.press("Alt+1");
+  await page.getByRole("button", { name: "Run 11a" }).click();
   await expect(page.getByText("1/3 complete")).toBeVisible();
-  await expect(output).not.toContainText("Three shortcuts learned");
-  await prompt.press("Escape");
-  await expect(output).toContainText("Draft discarded.");
-  await expect(slot).toBeHidden();
+  await expect(output).not.toContainText("Fun!");
 
   await prompt.press("ArrowUp");
-  await expect(prompt).toHaveValue("1130");
+  await expect(prompt).toHaveValue("11a");
   await prompt.press("ArrowDown");
   await expect(prompt).toHaveValue("");
   await prompt.fill("clear");
@@ -130,15 +151,13 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await expect(page.locator("#week-draft")).toBeHidden();
   await prompt.fill("coffee");
   await prompt.press("Enter");
-  await expect(output).toContainText("compass: unknown command: coffee");
+  await expect(output).toContainText("compass: coffee: command not found");
   await prompt.fill("help");
   await prompt.press("Enter");
   await expect(output).toContainText("open Compass Calendar");
 
-  await expect(
-    page.getByRole("link", { name: "Open calendar" }),
-  ).toHaveAttribute("aria-keyshortcuts", "Alt+O");
-  await prompt.press("Alt+o");
+  await prompt.fill("open");
+  await prompt.press("Enter");
   await expect(page).toHaveURL(/\/week\?.*utm_campaign=launch-test/);
   const practice = page.getByRole("region", { name: "Shortcut practice" });
   await expect(practice).toBeVisible();
@@ -187,7 +206,7 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Your calendar. At the speed of thought.",
     );
-    await expect(page.getByText("Draft at 11:30 AM")).toBeVisible();
+    await expect(page.getByText("Draft at 11:00 AM")).toBeVisible();
     await expect(page.getByRole("log")).toBeHidden();
     await expect(page.getByText("Morning standup")).toBeHidden();
     await expect(
