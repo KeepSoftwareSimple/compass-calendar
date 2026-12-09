@@ -520,6 +520,8 @@ function startDesktopDemo() {
   function printPricing() {
     const link = document.createElement("a");
     link.href = "/pricing";
+    link.target = "_blank";
+    link.rel = "noopener";
     link.textContent = "compasscalendar.com/pricing";
     print([PRICING, link]);
   }
@@ -601,6 +603,9 @@ function startDesktopDemo() {
   for (const keycap of document.querySelectorAll("[data-command-keycap]")) {
     keycap.hidden = false;
   }
+  for (const label of document.querySelectorAll("[data-alt-label]")) {
+    label.textContent = /Mac/.test(navigator.platform) ? "⌥" : "Alt";
+  }
   refreshDraft(false);
   if (document.activeElement === document.body) {
     input.focus({ preventScroll: true });
@@ -631,13 +636,12 @@ function startDesktopDemo() {
   const clearHeldModifier = () =>
     terminal.removeAttribute("data-held-modifier");
   const showHeldModifier = (event) => {
-    if (
-      event.shiftKey &&
-      !event.altKey &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.getModifierState("AltGraph")
-    )
+    if (event.metaKey || event.ctrlKey || event.getModifierState("AltGraph")) {
+      clearHeldModifier();
+      return;
+    }
+    if (event.altKey && !event.shiftKey) terminal.dataset.heldModifier = "alt";
+    else if (event.shiftKey && !event.altKey)
       terminal.dataset.heldModifier = "shift";
     else clearHeldModifier();
   };
@@ -646,6 +650,23 @@ function startDesktopDemo() {
   window.addEventListener("blur", clearHeldModifier);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) clearHeldModifier();
+  });
+
+  // Alt chords use event.code, since Option+letter types a symbol on a Mac.
+  document.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.defaultPrevented || event.repeat) return;
+    const target = event.target;
+    if (target !== document.body && !shell.contains(target)) return;
+    if (!event.altKey || event.shiftKey || event.ctrlKey || event.metaKey)
+      return;
+    const link = { KeyC: openCalendar, KeyL: loginLink }[event.code];
+    if (link) {
+      event.preventDefault();
+      link.click();
+    } else if (event.code === "KeyR" && stage === 3) {
+      event.preventDefault();
+      replay.click();
+    }
   });
 
   draftActions.addEventListener("click", (event) => {
