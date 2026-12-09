@@ -121,10 +121,12 @@ DESCRIPTION
 CALENDARS
      Connect Google Calendar or Microsoft Calendar
      (personal, work, or school). Your events import,
-     and edits sync both ways. New events can carry
-     a Google Meet or Microsoft Teams link. Booking
-     pages check every connected calendar for
-     conflicts.
+     and edits sync both ways.
+
+     Add a Google Meet link without leaving the
+     keyboard. Share a booking page that only offers
+     times you are actually free, across every
+     connected calendar.
 
      Without an account, events stay in this browser.
 
