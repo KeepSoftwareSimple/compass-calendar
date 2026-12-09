@@ -30,6 +30,8 @@ import {
   calendarRowDisplayName,
 } from "@web/components/Sidebar/CalendarList/CalendarRow";
 import { useCalendarDigitPick } from "@web/components/Sidebar/CalendarList/useCalendarDigitPick";
+import { useCalendarOnlyShortcut } from "@web/components/Sidebar/CalendarList/useCalendarOnlyShortcut";
+import { PICK_KEY_LABELS } from "@web/shortcuts/digit-pick.util";
 import {
   calendarAccountJumpId,
   pageJumpAttrs,
@@ -95,6 +97,30 @@ export const CalendarList: FC = () => {
           toggleOnlyCalendarVisibility(calendar.id, displayName)
       : undefined;
 
+  const rowDisplayName = (calendar: Calendar) =>
+    calendar.provider === "local"
+      ? calendar.name
+      : calendarRowDisplayName(calendar);
+
+  // Shift+digit numbers every listed row top to bottom across accounts, so
+  // one key always means one calendar.
+  const onlyOrder = isAnonymous
+    ? []
+    : [
+        ...groups.flatMap((group) =>
+          collapsedKeys.has(accountKey(group)) ? [] : group.calendars,
+        ),
+        ...ungrouped,
+      ];
+  const onlyKeyFor = (calendar: Calendar) =>
+    PICK_KEY_LABELS[onlyOrder.indexOf(calendar)];
+  const { areOnlyKeysVisible } = useCalendarOnlyShortcut({
+    calendars: onlyOrder,
+    enabled: handleToggleOnly !== undefined && !hideCalendarsBody,
+    onPick: (calendar) =>
+      handleToggleOnly?.(calendar, rowDisplayName(calendar)),
+  });
+
   // No connected accounts: the single "Calendar list" page-jump target is
   // this outer section. Digit pick lives here so Mod+digit then 1..9 still
   // toggles after landing on that heading.
@@ -102,14 +128,7 @@ export const CalendarList: FC = () => {
     groups.length === 0 && !isAnonymous ? ungrouped : [];
   const standalonePick = useCalendarDigitPick({
     calendars: standaloneCalendars,
-    onPick: (calendar, { only }) => {
-      const displayName =
-        calendar.provider === "local"
-          ? calendar.name
-          : calendarRowDisplayName(calendar);
-      if (only && handleToggleOnly) handleToggleOnly(calendar, displayName);
-      else handleToggle(calendar, displayName);
-    },
+    onPick: (calendar) => handleToggle(calendar, rowDisplayName(calendar)),
   });
 
   return (
@@ -167,8 +186,10 @@ export const CalendarList: FC = () => {
                 key={key}
                 listId={collapsed ? undefined : accountCalendarListId(key)}
                 onlyCalendarId={onlyCalendarId}
+                onlyKeyFor={onlyKeyFor}
                 onToggle={handleToggle}
                 onToggleOnly={handleToggleOnly}
+                showOnlyKeys={areOnlyKeysVisible}
                 {...pageJumpAttrs(calendarAccountJumpId(key))}
               >
                 <AccountSectionHeader
@@ -187,8 +208,10 @@ export const CalendarList: FC = () => {
                 aria-label={`Calendars for ${email}`}
                 calendars={ungrouped}
                 onlyCalendarId={onlyCalendarId}
+                onlyKeyFor={onlyKeyFor}
                 onToggle={handleToggle}
                 onToggleOnly={handleToggleOnly}
+                showOnlyKeys={areOnlyKeysVisible}
               >
                 <div className="mb-1.5">
                   <h2 className="mb-0.5 font-semibold text-sm leading-none">
@@ -219,10 +242,11 @@ export const CalendarList: FC = () => {
                           ? calendar.name
                           : undefined
                       }
+                      onlyKey={onlyKeyFor(calendar)}
                       onToggle={handleToggle}
                       onToggleOnly={handleToggleOnly}
                       pickKey={standalonePick.pickKeyFor(index)}
-                      rowKey={standalonePick.rowKeyFor(index)}
+                      showOnlyKey={areOnlyKeysVisible}
                     />
                   ),
                 )}

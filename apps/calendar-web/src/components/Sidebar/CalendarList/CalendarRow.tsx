@@ -26,20 +26,23 @@ export const CalendarRow: FC<{
   isOnly?: boolean;
   label?: string;
   onToggle: (calendar: Calendar, displayName: string) => void;
+  /** This row's sidebar-wide Shift+digit key for the Only button. */
+  onlyKey?: string;
   /** Omit to hide the Only button (e.g. a lone calendar). */
   onToggleOnly?: (calendar: Calendar, displayName: string) => void;
   /** Shown, and claimed in aria-keyshortcuts, only while the section has focus. */
   pickKey?: string;
-  /** This row's digit even when unfocused, so the Only tooltip names it. */
-  rowKey?: string;
+  /** Shift is held: reveal the Only button with its key. */
+  showOnlyKey?: boolean;
 }> = ({
   calendar,
   isOnly = false,
   label,
+  onlyKey,
   onToggle,
   onToggleOnly,
   pickKey,
-  rowKey,
+  showOnlyKey = false,
 }) => {
   // If an explicit label is provided, use it (for ungrouped rows that have no
   // account heading). Otherwise, a primary calendar's row reads "primary"
@@ -80,7 +83,7 @@ export const CalendarRow: FC<{
           }}
         />
         <span className="min-w-0 flex-1 truncate">{displayName}</span>
-        {pickKey ? (
+        {pickKey && !(showOnlyKey && onToggleOnly) ? (
           <ShortcutHint className="shrink-0">{pickKey}</ShortcutHint>
         ) : null}
       </button>
@@ -91,31 +94,34 @@ export const CalendarRow: FC<{
           onClick={(event) => {
             if (isRealMouseClick(event)) {
               pulseClickTaughtShortcut("focus-calendar-only", {
-                message:
-                  "Next time: hold {0}, press the account digit, then {1}.",
-                keys: [["Mod"], ["Shift", "1-9"]],
+                message: "Next time: press {0}. Hold {1} to see every key.",
+                keys: [["Shift", onlyKey ?? "1-9"], ["Shift"]],
                 shortcutKey: ["Shift", "1-9"],
               });
             }
             onToggleOnly(calendar, displayName);
           }}
-          shortcut={["Shift", rowKey ?? pickKey ?? "1-9"]}
+          shortcut={["Shift", onlyKey ?? "1-9"]}
         >
           <button
-            aria-keyshortcuts={pickKey ? `Shift+${pickKey}` : undefined}
+            aria-keyshortcuts={onlyKey ? `Shift+${onlyKey}` : undefined}
             aria-label={
               isOnly
                 ? "Show all calendars"
                 : `Show only ${displayName} calendar`
             }
             className={classNames(
-              "c-focus-ring shrink-0 rounded px-1 py-0.5 text-text-muted text-xs hover:bg-surface-panel hover:text-text",
+              "c-focus-ring flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-text-muted text-xs hover:bg-surface-panel hover:text-text",
               !isOnly &&
+                !showOnlyKey &&
                 "opacity-0 focus-visible:opacity-100 group-hover:opacity-100",
             )}
             type="button"
           >
             {isOnly ? "All" : "Only"}
+            {showOnlyKey && onlyKey ? (
+              <ShortcutHint>{onlyKey}</ShortcutHint>
+            ) : null}
           </button>
         </TooltipWrapper>
       ) : null}

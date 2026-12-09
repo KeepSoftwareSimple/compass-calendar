@@ -84,8 +84,8 @@ describe("CalendarRow pointer teach", () => {
         <CalendarRow
           calendar={calendar}
           onToggle={onToggle}
+          onlyKey="2"
           onToggleOnly={onToggleOnly}
-          pickKey="2"
         />
       </ul>,
     );
@@ -104,15 +104,15 @@ describe("CalendarRow pointer teach", () => {
     );
   });
 
-  it("names the row's own digit in the Only tooltip while the section is unfocused", async () => {
+  it("names the row's Shift key in the Only tooltip", async () => {
     const user = userEvent.setup();
     render(
       <ul>
         <CalendarRow
           calendar={createMockCalendar({ name: "Work" })}
           onToggle={mock()}
+          onlyKey="3"
           onToggleOnly={mock()}
-          rowKey="3"
         />
       </ul>,
     );

@@ -6,14 +6,12 @@ import {
   PICK_KEY_LABELS,
 } from "@web/shortcuts/digit-pick.util";
 import { recordHandledShortcutInvocation } from "@web/shortcuts/tips/shortcut-telemetry";
-import { useHoverShiftDigitPick } from "@web/shortcuts/useHoverShiftDigitPick";
 
 /**
- * Digit-pick for a calendar-account section: 1-9, 0, -, = map to the first
- * 12 rows. Chips and aria-keyshortcuts follow `focusedWithin`.
- * Shift+digit asks for "only this calendar" (`only: true`); the same
- * Shift+digit again shows all enabled calendars. Shift+digit also works while
- * the pointer is over the section, where the Only tooltip teaches it.
+ * Digit-pick for a focused calendar-account section: 1-9, 0, -, = toggle
+ * the first 12 rows. Chips and aria-keyshortcuts follow `focusedWithin`.
+ * Shift+digit is not handled here: it is the sidebar-wide "only this
+ * calendar" key (useCalendarOnlyShortcut).
  *
  * The section is marked as the bare-digit owner so the grid's typed-time
  * creation (a capture-phase document listener that would otherwise win)
@@ -25,24 +23,9 @@ export function useCalendarDigitPick({
   onPick,
 }: {
   calendars: readonly Calendar[];
-  onPick: (calendar: Calendar, options: { only: boolean }) => void;
+  onPick: (calendar: Calendar) => void;
 }) {
   const [focusedWithin, setFocusedWithin] = useState(false);
-  const [hovered, setHovered] = useState(false);
-
-  const pick = (index: number, only: boolean): boolean => {
-    const calendar = calendars[index];
-    if (!calendar) return false;
-    onPick(calendar, { only });
-    recordHandledShortcutInvocation(
-      only ? "focus-calendar-only" : "focus-calendar-digit",
-    );
-    return true;
-  };
-
-  useHoverShiftDigitPick(hovered && !focusedWithin, (index) =>
-    pick(index, true),
-  );
 
   const sectionProps = {
     ...digitPickOwnerAttrs(),
@@ -52,21 +35,22 @@ export function useCalendarDigitPick({
       if (next instanceof Node && event.currentTarget.contains(next)) return;
       setFocusedWithin(false);
     },
-    onPointerEnter: () => setHovered(true),
-    onPointerLeave: () => setHovered(false),
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      if (event.shiftKey) return;
       const index = digitPickIndex(event);
-      if (index === null || !pick(index, event.shiftKey)) return;
+      if (index === null) return;
+      const calendar = calendars[index];
+      if (!calendar) return;
+
       event.preventDefault();
       event.stopPropagation();
+      onPick(calendar);
+      recordHandledShortcutInvocation("focus-calendar-digit");
     },
   };
 
-  /** The row's digit whether or not the section has focus (for tooltips). */
-  const rowKeyFor = (index: number): string | undefined =>
-    PICK_KEY_LABELS[index];
   const pickKeyFor = (index: number) =>
-    focusedWithin ? rowKeyFor(index) : undefined;
+    focusedWithin ? PICK_KEY_LABELS[index] : undefined;
 
-  return { focusedWithin, pickKeyFor, rowKeyFor, sectionProps };
+  return { focusedWithin, pickKeyFor, sectionProps };
 }

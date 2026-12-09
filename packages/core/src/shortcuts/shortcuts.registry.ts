@@ -258,7 +258,7 @@ export const SHORTCUTS_REGISTRY = [
   {
     id: "focus-calendar-only",
     keys: [...B.focusCalendarOnly.keycaps],
-    label: "Show only one calendar by number, again to show all",
+    label: "Show only one calendar (hold Shift to see keys), again to show all",
     section: "focus",
   },
   // One row instead of one per target: the digit assignment lives in

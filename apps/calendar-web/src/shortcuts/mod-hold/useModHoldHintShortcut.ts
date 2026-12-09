@@ -1,5 +1,6 @@
 import { resolveModifier } from "@tanstack/react-hotkeys";
 import { useEffect, useRef, useState } from "react";
+import { isEditableKeyboardTarget } from "@web/common/utils/form/form.util";
 import { isAppLocked } from "@web/shortcuts/app-lock";
 import { normalizedKeyboardKey } from "@web/shortcuts/is-bare-letter-key";
 import { createKeyupSwallow } from "@web/shortcuts/swallow-next-keyup";
@@ -26,9 +27,14 @@ export const MOD_HOLD_HINT_MS = 600;
  *
  * Safari may still switch tabs for some Cmd+digit combos despite
  * preventDefault; Chromium and Firefox honor it.
+ *
+ * `modifier: "Shift"` runs the same gesture on Shift (the sidebar's "only
+ * this calendar" keys). Shift also types capitals, so presses in an editable
+ * field never arm the hold or dispatch a chord.
  */
 export function useModHoldHintShortcut({
   enabled = true,
+  modifier = "Mod",
   ignoreAppLock = false,
   holdMs = MOD_HOLD_HINT_MS,
   onModChord,
@@ -36,6 +42,8 @@ export function useModHoldHintShortcut({
   onVisibilityChange,
 }: {
   enabled?: boolean;
+  /** The held key. Defaults to the platform Mod key. */
+  modifier?: "Mod" | "Shift";
   /**
    * Settings (and other app-lock overlays) still want hold-Mod chips. Page
    * jump and form-field jump must keep the default, which hides the gesture
@@ -70,7 +78,8 @@ export function useModHoldHintShortcut({
     }
 
     const isMac = resolveModifier("Mod") === "Meta";
-    const modKey = isMac ? "Meta" : "Control";
+    const isShift = modifier === "Shift";
+    const modKey = isShift ? "Shift" : isMac ? "Meta" : "Control";
     let holdTimeoutId: ReturnType<typeof setTimeout> | null = null;
     let hintsVisible = false;
     const keyupSwallow = createKeyupSwallow();
@@ -105,13 +114,18 @@ export function useModHoldHintShortcut({
     };
 
     const isModOnly = (event: KeyboardEvent) =>
-      isMac
-        ? event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
-        : event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+      isShift
+        ? event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey
+        : isMac
+          ? event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
+          : event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
-      if (!ignoreAppLock && isAppLocked()) {
+      if (
+        (!ignoreAppLock && isAppLocked()) ||
+        (isShift && isEditableKeyboardTarget(event))
+      ) {
         hideHints();
         return;
       }
@@ -175,7 +189,7 @@ export function useModHoldHintShortcut({
       window.removeEventListener("blur", onWindowBlur);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [enabled, holdMs, ignoreAppLock]);
+  }, [enabled, holdMs, ignoreAppLock, modifier]);
 
   return { areHintsVisible };
 }
