@@ -112,22 +112,59 @@ button {
 .masthead-inner {
   font-size: 19px;
 }
-.signal {
+.brand-mark {
   display: inline-block;
-  width: 0.48em;
-  height: 0.48em;
-  margin-inline-end: 0.44em;
-  background: var(--accent);
-  vertical-align: 0.02em;
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline-end: 0.4em;
+  color: var(--accent);
+  vertical-align: -0.08em;
 }
 .terminal {
   flex: 1;
   padding-block: clamp(76px, 20vh, 172px) 36px;
 }
 .intro,
-.shell,
 .try-area {
   max-width: 454px;
+}
+/* An opaque panel, so the week grid never shows through the terminal. */
+.shell {
+  max-width: 560px;
+  padding: 12px 16px 8px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  box-shadow: 4px 4px 0 rgb(64 58 47 / 12%);
+}
+.start-menu p {
+  margin: 0;
+}
+.start-menu ol {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  margin: 6px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.menu-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+}
+.menu-option:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.transcript .today {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .intro h1 {
   margin: 0;
@@ -142,7 +179,8 @@ button {
   color: var(--muted);
 }
 .transcript {
-  max-height: 6.6em;
+  max-height: min(12em, 36vh);
+  position: relative;
   overflow: auto;
   overflow-wrap: anywhere;
   scrollbar-color: var(--border) transparent;
@@ -537,6 +575,10 @@ button {
 .open-calendar .demo-keycap {
   border-color: var(--muted);
 }
+.desktop-auth-link .demo-keycap {
+  margin-inline-start: 8px;
+  font-size: 15px;
+}
 .draft-keys {
   gap: 6px;
   margin-top: 5px;
@@ -650,20 +692,16 @@ button {
 .demo-keycap span {
   display: inline-block;
 }
-.terminal[data-held-modifier="alt"] [data-modifier-token="alt"],
 .terminal[data-held-modifier="shift"] [data-modifier-token="shift"] {
   background: var(--accent);
   color: var(--on-accent);
   box-shadow: 0 0 0 2px var(--accent);
   border-radius: 1px;
 }
-.terminal[data-held-modifier="alt"]
-  .demo-keycap:has([data-modifier-token="alt"]),
 .terminal[data-held-modifier="shift"]
   .demo-keycap:has([data-modifier-token="shift"]) {
   border-color: var(--accent);
 }
-.terminal[data-held-modifier="alt"] [data-modifier-token="alt"] + .chord-end,
 .terminal[data-held-modifier="shift"]
   [data-modifier-token="shift"]
   + .chord-end {
@@ -685,7 +723,7 @@ button {
       opacity: 0;
     }
   }
-  .masthead .signal {
+  .masthead .brand-mark {
     animation: terminal-ready 600ms steps(3, end);
   }
   @keyframes terminal-ready {
@@ -768,7 +806,7 @@ button {
     color: var(--accent);
     font: 1.375rem / 1 var(--font);
   }
-  .masthead .mobile-brand .signal {
+  .masthead .mobile-brand .brand-mark {
     animation: none;
   }
   .site-footer a:not(.desktop-auth-link) {

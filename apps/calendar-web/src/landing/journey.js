@@ -76,11 +76,122 @@
   });
 })();
 
+console.log(`
+            ▄▄▄█▀▀▀▀▀▀█▄▄▄
+         ▄█▀▀     ▄▄     ▀▀█▄
+       ▄█▀        ██        ▀█▄
+     ▄█▀          ██          ▀█▄
+    ▄█           ▄██▄           █▄
+    █        ▀▄  ████  ▄▀        █
+   █▀          ████████          ▀█
+   █  ▄▄▄▄▄▄██████▀▀██████▄▄▄▄▄▄  █
+   █  ▀▀▀▀▀▀██████▄▄██████▀▀▀▀▀▀  █
+   █▄          ████████          ▄█
+    █        ▄▀  ████  ▀▄        █
+    ▀█           ▀██▀           █▀
+     ▀█▄          ██          ▄█▀
+       ▀█▄        ██        ▄█▀
+         ▀█▄▄     ▀▀     ▄▄█▀
+            ▀▀▀█▄▄▄▄▄▄█▀▀▀
+
+   "It is not down on any map; true places never are."
+
+NAME
+     compass - a keyboard calendar
+
+SOURCE
+     https://github.com/KeepSoftwareSimple/compass-calendar
+`);
+
 // The browser demo only accepts its own commands. No command executes on a server.
 const desktopLanding = window.matchMedia("(hover: hover) and (pointer: fine)");
 if (desktopLanding.matches) startDesktopDemo();
 else
   desktopLanding.addEventListener("change", startDesktopDemo, { once: true });
+
+const ABOUT = `NAME
+     compass - a keyboard calendar
+
+DESCRIPTION
+     Plan your week from the keyboard. Type a time
+     to draft an event. Move it with the arrow keys.
+     Share your availability and let people book
+     time with you.
+
+CALENDARS
+     Connect Google Calendar or Microsoft Calendar
+     (personal, work, or school). Your events import,
+     and edits sync both ways. New events can carry
+     a Google Meet or Microsoft Teams link. Booking
+     pages check every connected calendar for
+     conflicts.
+
+     Without an account, events stay in this browser.
+
+SEE ALSO
+     demo, pricing, open`;
+
+const PRICING = `PRICING
+     Guest      $0         This browser only.
+     Compass    $7.99/mo   Google and Microsoft sync.
+                           7-day free trial.
+                           Cancel anytime.
+     Self-host  $0         MIT source on GitHub.
+
+     Full pricing: `;
+
+const HELP = `COMMANDS
+     11a          draft an event at 11 AM
+     Shift+↑/↓    move the draft 15 min
+     Shift+←/→    move the draft a day
+     menu         show the start menu
+     about        what Compass is
+     pricing      what it costs
+     open         open Compass Calendar
+     login        log in
+     replay       restart the demo
+     clear        clear the screen`;
+
+// Listed in help, so a near miss gets a suggestion. Easter eggs are not.
+const KNOWN_COMMANDS = [
+  "help",
+  "menu",
+  "about",
+  "pricing",
+  "demo",
+  "open",
+  "login",
+  "replay",
+  "clear",
+];
+
+/** True when `a` becomes `b` with one insert, delete, substitution or swap. */
+function oneEditApart(a, b) {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  const rest = (x, y) => a.slice(i + x) === b.slice(i + y);
+  return (
+    rest(1, 1) ||
+    rest(1, 0) ||
+    rest(0, 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(2, 2))
+  );
+}
+
+/** Minutes after midnight for inputs like 11a, 1130, 2:15pm; otherwise null. */
+function parseTime(command) {
+  const match = command.match(/^(\d{1,2}):?(\d{2})?\s*(a|am|p|pm)?$/);
+  if (!match) return null;
+  let hours = Number(match[1]);
+  const minutes = Number(match[2] ?? 0);
+  const suffix = match[3];
+  if (minutes > 59 || hours > 23 || (suffix && (hours < 1 || hours > 12)))
+    return null;
+  if (suffix?.startsWith("p") && hours < 12) hours += 12;
+  if (suffix?.startsWith("a") && hours === 12) hours = 0;
+  return hours * 60 + minutes;
+}
 
 function startDesktopDemo() {
   if (!desktopLanding.matches) return;
@@ -94,6 +205,7 @@ function startDesktopDemo() {
   const weekBackdrop = document.querySelector(".week-backdrop");
   const tryArea = document.querySelector(".try-area");
   const footer = document.querySelector(".site-footer");
+  const startMenu = document.getElementById("start-menu");
   const draftActions = document.getElementById("draft-actions");
   const draftHint = document.getElementById("draft-hint");
   const progress = document.getElementById("demo-progress");
@@ -102,11 +214,9 @@ function startDesktopDemo() {
   const controls = [...draftActions.querySelectorAll("[data-draft-key]")];
   const replay = document.getElementById("replay-demo");
   const openCalendar = document.getElementById("open-calendar");
+  const loginLink = document.getElementById("login-link");
   const landingColumn = document.getElementById("week-success-column");
   const landingMark = document.getElementById("week-success-mark");
-  for (const label of document.querySelectorAll("[data-alt-label]")) {
-    label.textContent = /Mac/.test(navigator.platform) ? "⌥" : "Alt";
-  }
   // The visible day columns, mirrored from crt.css. `.week-backdrop` owns
   // `--day-offset` and `--columns` and positions every card from them, so a
   // draft moved outside this range renders outside the grid. The stylesheet
@@ -123,17 +233,33 @@ function startDesktopDemo() {
   );
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const months = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
   const step = 15;
   const visibleStart = 8 * 60;
   const visibleEnd = 21 * 60;
   const duration = 60;
   const noon = 12 * 60;
+  const draftTimes = [11 * 60, 11 * 60 + 30];
   const moves = {
     ArrowUp: { minutes: -step, days: 0 },
     ArrowDown: { minutes: step, days: 0 },
     ArrowLeft: { minutes: 0, days: -1 },
     ArrowRight: { minutes: 0, days: 1 },
   };
+  let inMenu = true;
   let draft = null;
   let stage = 0; // ready, drafted, nudged to noon, moved to a new day
   let landedDay = null;
@@ -147,12 +273,18 @@ function startDesktopDemo() {
   function print(value, className = "") {
     const line = document.createElement("p");
     line.className = className;
-    line.textContent = value;
+    line.append(...(Array.isArray(value) ? value : [value]));
     transcript.append(line);
     while (transcript.childElementCount > 18) {
       transcript.firstElementChild.remove();
     }
-    transcript.scrollTop = transcript.scrollHeight;
+    // Long output, like the man page, starts at its top, not its last line.
+    const previous = line.previousElementSibling;
+    const start = previous?.classList.contains("echo") ? previous : line;
+    transcript.scrollTop =
+      transcript.scrollHeight - start.offsetTop > transcript.clientHeight
+        ? start.offsetTop
+        : transcript.scrollHeight;
     // A new line moves everything below it, so keep the draft card clear.
     panDraftOnNarrowGrid();
     return line;
@@ -189,6 +321,9 @@ function startDesktopDemo() {
   }
 
   function refreshGuide() {
+    startMenu.hidden = !inMenu;
+    progress.hidden = inMenu;
+    draftActions.hidden = inMenu;
     const count = `${stage}/3 complete`;
     if (counter.textContent !== count) counter.textContent = count;
     milestones.forEach((item, index) => {
@@ -198,7 +333,7 @@ function startDesktopDemo() {
       if (index === stage) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     });
-    hint.hidden = stage !== 0;
+    hint.hidden = inMenu || stage !== 0;
     example.hidden = stage !== 0;
     replay.hidden = stage !== 3;
     let nextKey;
@@ -206,21 +341,18 @@ function startDesktopDemo() {
       draftHint.textContent = "";
     } else if (stage === 1) {
       const distance = Math.abs(draft.time - noon) / step;
-      const later = draft.time < noon;
-      nextKey = later ? "ArrowDown" : "ArrowUp";
-      draftHint.textContent = `Get it to noon. ${distance} ${distance === 1 ? "nudge" : "nudges"} ${later ? "later" : "earlier"}.`;
+      nextKey = draft.time < noon ? "ArrowDown" : "ArrowUp";
+      draftHint.textContent = `Get it to noon. ${distance} more ${distance === 1 ? "nudge" : "nudges"}.`;
     } else if (stage === 2) {
       const right = draft.day < lastVisibleDay();
       nextKey = right ? "ArrowRight" : "ArrowLeft";
-      draftHint.textContent = `Move the draft to ${days[draft.day + (right ? 1 : -1)]}. Either direction counts.`;
+      draftHint.textContent = `Move the draft to ${days[draft.day + (right ? 1 : -1)]}.`;
     } else {
       draftHint.textContent = "Demo complete.";
     }
     for (const button of controls) {
-      const key = button.dataset.draftKey;
-      const isNext = key === nextKey;
-      button.hidden =
-        !isNext && !(key === "Escape" && (stage === 1 || stage === 2));
+      const isNext = button.dataset.draftKey === nextKey;
+      button.hidden = !isNext;
       button.classList.toggle("is-next", isNext);
     }
   }
@@ -274,12 +406,6 @@ function startDesktopDemo() {
 
   function act(key) {
     if (!draft) return;
-    if (key === "Escape") {
-      resetDraft();
-      transcript.replaceChildren();
-      print("Draft discarded.");
-      return;
-    }
     const movement = moves[key];
     if (!movement) return;
     const day = draft.day + movement.days;
@@ -310,9 +436,9 @@ function startDesktopDemo() {
       void landingColumn.offsetWidth;
     }
     const message = finished
-      ? `✓ Landed on ${days[day]}. Three shortcuts learned.`
+      ? `✓ Scheduled for ${days[day]}. Fun!`
       : reachedNoon
-        ? "✓ Noon, right on time."
+        ? "✓ Pushed back to noon."
         : movedDay
           ? `✓ Moved to ${days[day]}, ${formatTime(time)}.`
           : `${days[day]} ${formatTime(time)}.`;
@@ -322,52 +448,159 @@ function startDesktopDemo() {
     refreshDraft(true);
   }
 
+  function showMenu() {
+    inMenu = true;
+    resetDraft();
+    transcript.replaceChildren();
+  }
+
+  function startDemo() {
+    inMenu = false;
+    resetDraft();
+    transcript.replaceChildren();
+  }
+
+  function placeDraft(time) {
+    inMenu = false;
+    transcript.replaceChildren();
+    draft = { day: 4, time };
+    stage = 1;
+    landedDay = null;
+    moveLine = null;
+    refreshDraft(false);
+    print(`✓ Draft placed at ${formatTime(time)}.`, "ok");
+  }
+
+  function printCalendar() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const title = `${months[month]} ${year}`;
+    const nodes = [
+      `${" ".repeat(Math.floor((20 - title.length) / 2))}${title}\nSu Mo Tu We Th Fr Sa\n`,
+    ];
+    const lastDate = new Date(year, month + 1, 0).getDate();
+    let line = "   ".repeat(new Date(year, month, 1).getDay());
+    for (let date = 1; date <= lastDate; date += 1) {
+      const label = String(date).padStart(2, " ");
+      if (date === now.getDate()) {
+        nodes.push(line);
+        const today = document.createElement("span");
+        today.className = "today";
+        today.textContent = label;
+        nodes.push(today);
+        line = "";
+      } else {
+        line += label;
+      }
+      if (new Date(year, month, date).getDay() === 6 || date === lastDate) {
+        nodes.push(`${line}\n`);
+        line = "";
+      } else {
+        line += " ";
+      }
+    }
+    print(nodes);
+  }
+
+  function printDate() {
+    const now = new Date();
+    const zone =
+      new Intl.DateTimeFormat("en-US", { timeZoneName: "short" })
+        .formatToParts(now)
+        .find((part) => part.type === "timeZoneName")?.value ?? "";
+    const clock = [now.getHours(), now.getMinutes(), now.getSeconds()]
+      .map((part) => String(part).padStart(2, "0"))
+      .join(":");
+    print(
+      `${days[now.getDay()]} ${months[now.getMonth()].slice(0, 3)} ${String(now.getDate()).padStart(2, " ")} ${clock} ${zone} ${now.getFullYear()}`,
+    );
+  }
+
+  function printPricing() {
+    const link = document.createElement("a");
+    link.href = "/pricing";
+    link.textContent = "compasscalendar.com/pricing";
+    print([PRICING, link]);
+  }
+
   function run(raw) {
-    const command = raw.trim().toLowerCase();
+    const trimmed = raw.trim();
+    const command = trimmed.toLowerCase().replace(/\s+/g, " ");
     if (!command) return;
-    if (history.at(-1) !== raw) history.push(raw);
+    if (history.at(-1) !== trimmed) history.push(trimmed);
     if (history.length > 20) history.shift();
     cursor = history.length;
     unfinished = "";
     input.value = "";
 
-    if (command === "clear") {
-      resetDraft();
+    const menuChoice = inMenu ? { 1: "about", 2: "demo", 3: "pricing" } : {};
+    const name = menuChoice[command] ?? command;
+    const time = name === command ? parseTime(command) : null;
+
+    if (name === "clear") {
       transcript.replaceChildren();
+      if (!inMenu) resetDraft();
       return;
     }
-    if (command === "1130") transcript.replaceChildren();
-    print(`compass:~$ ${raw}`, "echo");
-    switch (command) {
-      case "1130":
-        draft = { day: 4, time: 11 * 60 + 30 };
-        stage = 1;
-        landedDay = null;
-        moveLine = null;
-        refreshDraft(false);
-        print("✓ Draft placed at 11:30 AM.", "ok");
-        break;
-      case "?":
-      case "help":
-        print(
-          "1130   draft an event\nShift+↑/↓   move 15 min\nShift+←/→   move a day\nEsc    discard the draft\nclear  reset the demo\nopen   open Compass Calendar",
-        );
-        break;
-      case "open":
-        document.getElementById("open-calendar").click();
-        break;
-      default:
-        print(
-          `compass: unknown command: ${raw}\nType help for available commands.`,
-        );
+    if (name === "menu") return showMenu();
+    if (name === "demo" || name === "replay") return startDemo();
+    if (draftTimes.includes(time) && !draft) return placeDraft(time);
+
+    print(`compass:~$ ${trimmed}`, "echo");
+    const [verb] = command.split(" ");
+    if (["1", "2", "3"].includes(name)) {
+      print(`compass: ${name}: command not found. Type menu for options.`);
+    } else if (time !== null && draft) {
+      print(
+        `compass: draft exists at ${days[draft.day]} ${formatTime(draft.time)}. Type clear to start over.`,
+      );
+    } else if (time !== null) {
+      print("compass: demo drafts at 11a only. The calendar takes any time.");
+    } else if (name === "about" || command === "man compass") {
+      print(ABOUT);
+    } else if (name === "pricing") {
+      printPricing();
+    } else if (name === "help" || name === "?" || name === "man") {
+      print(HELP);
+    } else if (name === "open") {
+      openCalendar.click();
+    } else if (name === "login") {
+      loginLink.click();
+    } else if (name === "cal") {
+      printCalendar();
+    } else if (name === "date") {
+      printDate();
+    } else if (name === "whoami") {
+      print("guest");
+    } else if (name === "history") {
+      print(
+        history
+          .map((entry, index) => `${String(index + 1).padStart(5)}  ${entry}`)
+          .join("\n"),
+      );
+    } else if (verb === "echo") {
+      print(trimmed.slice(5));
+    } else if (verb === "sudo") {
+      print(
+        "guest is not in the sudoers file. This incident will be reported.",
+      );
+    } else {
+      const guess = KNOWN_COMMANDS.find((known) =>
+        oneEditApart(command, known),
+      );
+      print(
+        guess
+          ? `compass: ${trimmed}: command not found. Did you mean ${guess}?`
+          : `compass: ${trimmed}: command not found\nType help for commands.`,
+      );
     }
   }
 
   form.hidden = false;
-  progress.hidden = false;
-  draftActions.hidden = false;
-  document.getElementById("open-keycap").hidden = false;
-  openCalendar.setAttribute("aria-keyshortcuts", "Alt+O");
+  for (const keycap of document.querySelectorAll("[data-command-keycap]")) {
+    keycap.hidden = false;
+  }
   refreshDraft(false);
   if (document.activeElement === document.body) {
     input.focus({ preventScroll: true });
@@ -377,29 +610,34 @@ function startDesktopDemo() {
     run(input.value);
     input.focus({ preventScroll: true });
   });
-  example.addEventListener("click", () => {
-    run("1130");
+  startMenu.addEventListener("click", (event) => {
+    const command = event.target.closest("button[data-menu-command]")?.dataset
+      .menuCommand;
+    if (!command) return;
+    run(command);
     input.focus({ preventScroll: true });
   });
-  function restartDemo() {
-    resetDraft();
-    transcript.replaceChildren();
+  example.addEventListener("click", () => {
+    run("11a");
+    input.focus({ preventScroll: true });
+  });
+  replay.addEventListener("click", () => {
+    run("replay");
     input.value = "";
     input.focus({ preventScroll: true });
-  }
-
-  replay.addEventListener("click", restartDemo);
+  });
   const shell = form.closest(".shell");
   const terminal = shell.closest(".terminal");
   const clearHeldModifier = () =>
     terminal.removeAttribute("data-held-modifier");
   const showHeldModifier = (event) => {
-    if (event.metaKey || event.ctrlKey || event.getModifierState("AltGraph")) {
-      clearHeldModifier();
-      return;
-    }
-    if (event.altKey && !event.shiftKey) terminal.dataset.heldModifier = "alt";
-    else if (event.shiftKey && !event.altKey)
+    if (
+      event.shiftKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.getModifierState("AltGraph")
+    )
       terminal.dataset.heldModifier = "shift";
     else clearHeldModifier();
   };
@@ -408,28 +646,6 @@ function startDesktopDemo() {
   window.addEventListener("blur", clearHeldModifier);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) clearHeldModifier();
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.isComposing || event.defaultPrevented || event.repeat) return;
-    const target = event.target;
-    if (
-      target !== document.body &&
-      !shell.contains(target) &&
-      target !== openCalendar
-    )
-      return;
-    if (!event.altKey || event.shiftKey || event.ctrlKey || event.metaKey)
-      return;
-    if (event.code === "Digit1" && stage === 0) {
-      event.preventDefault();
-      example.click();
-    } else if (event.code === "KeyO") {
-      event.preventDefault();
-      openCalendar.click();
-    } else if (event.code === "KeyR" && stage === 3) {
-      event.preventDefault();
-      restartDemo();
-    }
   });
 
   draftActions.addEventListener("click", (event) => {
@@ -453,12 +669,11 @@ function startDesktopDemo() {
     if (event.isComposing || event.defaultPrevented) return;
     if (
       draft &&
-      (event.key === "Escape" ||
-        (event.shiftKey &&
-          !event.metaKey &&
-          !event.ctrlKey &&
-          !event.altKey &&
-          moves[event.key]))
+      event.shiftKey &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      moves[event.key]
     ) {
       event.preventDefault();
       act(event.key);
