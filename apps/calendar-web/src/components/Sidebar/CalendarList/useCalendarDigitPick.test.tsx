@@ -79,34 +79,21 @@ describe("useCalendarDigitPick", () => {
     track.mockRestore();
   });
 
-  it("asks for only that calendar and records focus-calendar-only on Shift+digit", () => {
-    const track = spyOn(Track, "track");
-    const picks: Array<{ name: string; only: boolean }> = [];
-    function OnlyHarness() {
-      const { sectionProps } = useCalendarDigitPick({
-        calendars,
-        onPick: (calendar, { only }) =>
-          picks.push({ name: calendar.name, only }),
-      });
-      return <fieldset aria-label="Calendars" {...sectionProps} />;
-    }
-    render(<OnlyHarness />);
+  it("leaves Shift+digit to the sidebar-wide only shortcut", () => {
+    const onPick = mock();
+    render(<DigitPickHarness onPick={onPick} />);
 
-    fireEvent.keyDown(screen.getByRole("group"), {
-      key: "@",
+    const event = new KeyboardEvent("keydown", {
+      bubbles: true,
+      cancelable: true,
       code: "Digit2",
+      key: "@",
       shiftKey: true,
     });
+    screen.getByRole("group").dispatchEvent(event);
 
-    expect(picks).toEqual([{ name: "Home", only: true }]);
-    const recorded = track.mock.calls.filter(
-      ([name, props]) =>
-        name === "shortcut_invoked" &&
-        (props as { shortcut_id?: string }).shortcut_id ===
-          "focus-calendar-only",
-    );
-    expect(recorded).toHaveLength(1);
-    track.mockRestore();
+    expect(onPick).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
   });
 
   it("does not record when the digit has no matching calendar", () => {
@@ -159,41 +146,5 @@ describe("useCalendarDigitPick with the grid's typed-time listener mounted", () 
     expect(onPick).toHaveBeenCalledWith("Work");
     expect(useEventJumpStore.getState().quickTimeDigits).toBe("");
     expect(createAtTime).not.toHaveBeenCalled();
-  });
-  it("shows only that calendar on Shift+digit while hovered, without focus", async () => {
-    const user = userEvent.setup();
-    const picks: Array<{ name: string; only: boolean }> = [];
-    const createAtTime = mock();
-    renderHook(() =>
-      useShiftHoldEventHints({
-        createAtTime,
-        focus: () => {},
-        getQuickTimeDay: () => dayjs("2026-08-05"),
-        listVisible: () => [],
-        timedEvents: [],
-        visibleDays: [dayjs("2026-08-05")],
-      }),
-    );
-    function OnlyHarness() {
-      const { sectionProps } = useCalendarDigitPick({
-        calendars,
-        onPick: (calendar, { only }) =>
-          picks.push({ name: calendar.name, only }),
-      });
-      return <fieldset aria-label="Calendars" {...sectionProps} />;
-    }
-    render(<OnlyHarness />);
-
-    await user.hover(screen.getByRole("group"));
-    // Bare digits stay with typed-time creation while only hovering.
-    await user.keyboard("1");
-    expect(picks).toEqual([]);
-    await user.keyboard("{Escape}{Shift>}2{/Shift}");
-
-    expect(picks).toEqual([{ name: "Home", only: true }]);
-
-    await user.unhover(screen.getByRole("group"));
-    await user.keyboard("{Shift>}2{/Shift}");
-    expect(picks).toHaveLength(1);
   });
 });

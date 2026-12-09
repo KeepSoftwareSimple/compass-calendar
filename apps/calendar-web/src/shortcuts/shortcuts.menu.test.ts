@@ -101,7 +101,8 @@ describe("shortcut menu sections", () => {
         },
         {
           keys: ["Shift", "1-9"],
-          label: "Show only one calendar by number, again to show all",
+          label:
+            "Show only one calendar (hold Shift to see keys), again to show all",
         },
         {
           keys: ["Mod", "1-9"],
@@ -268,7 +269,8 @@ describe("shortcut menu sections", () => {
         },
         {
           keys: ["Shift", "1-9"],
-          label: "Show only one calendar by number, again to show all",
+          label:
+            "Show only one calendar (hold Shift to see keys), again to show all",
         },
         {
           keys: ["Mod", "1-9"],
@@ -295,7 +297,8 @@ describe("shortcut menu sections", () => {
         },
         {
           keys: ["Shift", "1-9"],
-          label: "Show only one calendar by number, again to show all",
+          label:
+            "Show only one calendar (hold Shift to see keys), again to show all",
         },
         {
           keys: ["Mod", "1-9"],

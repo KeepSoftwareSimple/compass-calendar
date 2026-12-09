@@ -11,33 +11,32 @@ export function CalendarDigitListSection({
   children,
   listId,
   onlyCalendarId,
+  onlyKeyFor,
   onToggle,
   onToggleOnly,
   rowLabel,
+  showOnlyKeys = false,
   ...sectionProps
 }: {
   calendars: Calendar[];
   children?: ReactNode;
   listId?: string;
   onlyCalendarId?: string;
+  /** The row's sidebar-wide Shift+digit key. */
+  onlyKeyFor?: (calendar: Calendar) => string | undefined;
   onToggle: (calendar: Calendar, displayName: string) => void;
   onToggleOnly?: (calendar: Calendar, displayName: string) => void;
   rowLabel?: (calendar: Calendar) => string | undefined;
+  /** Shift is held: every row shows its Only key. */
+  showOnlyKeys?: boolean;
 } & Omit<ComponentProps<"section">, "onToggle">) {
-  const {
-    pickKeyFor,
-    rowKeyFor,
-    sectionProps: digitProps,
-  } = useCalendarDigitPick({
+  const { pickKeyFor, sectionProps: digitProps } = useCalendarDigitPick({
     calendars,
-    onPick: (calendar, { only }) => {
-      const displayName = calendarRowDisplayName(
+    onPick: (calendar) =>
+      onToggle(
         calendar,
-        rowLabel?.(calendar),
-      );
-      if (only && onToggleOnly) onToggleOnly(calendar, displayName);
-      else onToggle(calendar, displayName);
-    },
+        calendarRowDisplayName(calendar, rowLabel?.(calendar)),
+      ),
   });
 
   return (
@@ -51,10 +50,11 @@ export function CalendarDigitListSection({
               isOnly={calendar.id === onlyCalendarId}
               key={calendar.id}
               label={rowLabel?.(calendar)}
+              onlyKey={onlyKeyFor?.(calendar)}
               onToggle={onToggle}
               onToggleOnly={onToggleOnly}
               pickKey={pickKeyFor(index)}
-              rowKey={rowKeyFor(index)}
+              showOnlyKey={showOnlyKeys}
             />
           ))}
         </ul>

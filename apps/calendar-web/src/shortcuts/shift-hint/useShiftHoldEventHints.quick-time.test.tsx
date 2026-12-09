@@ -265,6 +265,16 @@ describe("typed-time ownership", () => {
     expect(useEventJumpStore.getState().quickTimeDigits).toBe("1");
   });
 
+  it("never types a time from Shift+digit, which shows only a calendar", () => {
+    const { createAt } = mountOwner();
+
+    const event = dispatch(keydown("#", { code: "Digit3", shiftKey: true }));
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(useEventJumpStore.getState().quickTimeDigits).toBe("");
+    expect(createAt).not.toHaveBeenCalled();
+  });
+
   it("stands down while the app is locked", () => {
     mountOwner();
 

@@ -99,6 +99,9 @@ const focusedColumnDay = (): Dayjs | null => {
  * Day columns are entered with Shift so they never race the bare-letter
  * commands they used to lose to (`t` today, `p` notice focus, `.` event menu).
  */
+const isShiftedDigit = (event: KeyboardEvent) =>
+  event.shiftKey && digitPickIndex(event) !== null;
+
 const isShiftedSingleChar = (event: KeyboardEvent) => {
   const key = keyboardKey(event);
   return key.length === 1 && event.shiftKey && !hasCommandModifier(event);
@@ -586,6 +589,11 @@ export function useShiftHoldEventHints({
             eventJumpActions.setPointerDraftIntent(null);
           }
         }
+
+        // Shift+digit is "only this calendar" (useCalendarOnlyShortcut), never
+        // a typed time, whichever capture listener runs first. Digits still
+        // type a time on any layout: the match is by physical key, unshifted.
+        if (isShiftedDigit(event)) return;
 
         if (tryQuickTimeKey(event)) {
           event.preventDefault();

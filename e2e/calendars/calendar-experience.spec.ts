@@ -551,7 +551,11 @@ test("Shift+digit shows only one calendar and the same key restores the rest", a
     name: new RegExp(`^(Show|Hide) ${CALENDAR_B_NAME} calendar$`),
   });
   await toggleB.focus();
-  const digit = await toggleB.getAttribute("aria-keyshortcuts");
+  const digit = (
+    await sidebar
+      .getByRole("button", { name: `Show only ${CALENDAR_B_NAME} calendar` })
+      .getAttribute("aria-keyshortcuts")
+  )?.replace("Shift+", "");
   expect(digit).toBeTruthy();
 
   await page.keyboard.press(`Shift+Digit${digit}`);
@@ -573,28 +577,36 @@ test("Shift+digit shows only one calendar and the same key restores the rest", a
     .toBeNull();
 });
 
-test("hovering Only teaches Shift+digit, and pressing it there works", async ({
+test("holding Shift shows Only keys, and Shift+digit never creates an event", async ({
   page,
 }) => {
   await setupCalendarExperiencePage(page);
   await ensureSidebarOpen(page);
   const sidebar = page.locator("#sidebar");
   const grid = page.locator("#mainGrid");
-
-  // Pointer only: focus stays outside the calendar list.
-  await sidebar
-    .getByRole("button", { name: `Show only ${CALENDAR_B_NAME} calendar` })
-    .hover();
-  const tooltip = page.getByRole("tooltip");
-  await expect(tooltip).toContainText("Show only this calendar");
-  const digit = (await tooltip.textContent())?.match(/(\d)\s*$/)?.[1];
+  const onlyB = sidebar.getByRole("button", {
+    name: `Show only ${CALENDAR_B_NAME} calendar`,
+  });
+  const digit = (await onlyB.getAttribute("aria-keyshortcuts"))?.replace(
+    "Shift+",
+    "",
+  );
   expect(digit).toBeTruthy();
 
-  await page.keyboard.press(`Shift+Digit${digit}`);
+  // Focus and pointer stay away from the sidebar: the keys are global.
+  await page.keyboard.down("Shift");
+  await expect(onlyB).toBeVisible();
+  await expect(onlyB).toHaveText(`Only${digit}`);
+  await page.keyboard.press(`Digit${digit}`);
+  await page.keyboard.up("Shift");
+
   await expect(grid.getByRole("button", { name: EVENT_A_TITLE })).toHaveCount(
     0,
   );
   await expect(grid.getByRole("button", { name: EVENT_B_TITLE })).toBeVisible();
+  // Typed-time creation would open a draft form after its commit delay.
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole("form")).toHaveCount(0);
 
   await page.keyboard.press(`Shift+Digit${digit}`);
   await expect(grid.getByRole("button", { name: EVENT_A_TITLE })).toBeVisible();
