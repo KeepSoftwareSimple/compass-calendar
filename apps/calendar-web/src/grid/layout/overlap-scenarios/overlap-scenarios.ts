@@ -126,6 +126,26 @@ export const OVERLAP_SCENARIOS: readonly OverlapScenario[] = [
     },
   },
   {
+    // Each start cascades over the last until the indent runs off the
+    // column; the shifts after that must still land inside it.
+    id: "cascade past the column edge",
+    events: [
+      ["Morning support", "08:30", "12:30"],
+      ["Front desk", "09:00", "13:15"],
+      ["Phones", "09:00", "13:00"],
+      ["Lunch cover", "12:00", "16:00"],
+      ["Afternoon cover", "15:00", "19:00"],
+      ["Evening shift", "16:00", "20:00"],
+      ["Can't make it tonight, have finals", "16:00", "20:00"],
+    ],
+    // At 140px the fourth indent leaves "Lunch cover" too narrow to read.
+    floors: {
+      140: { good: 2, poor: 1 },
+      220: { good: 2, poor: 0 },
+      600: { good: 7, poor: 0 },
+    },
+  },
+  {
     id: "audit demo day",
     events: [
       ["Gym", "07:30", "08:30"],
