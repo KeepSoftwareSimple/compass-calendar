@@ -215,6 +215,7 @@ function startDesktopDemo() {
   const milestones = [...progress.querySelectorAll("li")];
   const controls = [...draftActions.querySelectorAll("[data-draft-key]")];
   const replay = document.getElementById("replay-demo");
+  const demoVideo = document.getElementById("demo-video");
   const openCalendar = document.getElementById("open-calendar");
   const loginLink = document.getElementById("login-link");
   const landingColumn = document.getElementById("week-success-column");
@@ -338,6 +339,7 @@ function startDesktopDemo() {
     hint.hidden = inMenu || stage !== 0;
     example.hidden = stage !== 0;
     replay.hidden = stage !== 3;
+    demoVideo.hidden = stage !== 3;
     let nextKey;
     if (stage === 0) {
       draftHint.textContent = "";

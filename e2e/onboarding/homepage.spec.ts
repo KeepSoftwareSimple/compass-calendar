@@ -142,6 +142,12 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await expect(page.locator("#week-success-column")).toBeVisible();
   await expect(page.locator("#week-success-mark")).toBeVisible();
   await expect(page.getByRole("button", { name: "Replay" })).toBeVisible();
+  const video = page.getByTitle("Compass Calendar demo video");
+  await expect(video).toBeVisible();
+  await expect(video).toHaveAttribute(
+    "src",
+    /youtube-nocookie\.com\/embed\/o0zWOazrpHw/,
+  );
   await expect(page.getByRole("button", { name: "Discard draft" })).toHaveCount(
     0,
   );
@@ -152,6 +158,7 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await prompt.press("Alt+r");
   await expect(page.getByText("0/3 complete")).toBeVisible();
   await expect(page.locator("#week-success-column")).toBeHidden();
+  await expect(video).toBeHidden();
   await page.getByRole("button", { name: "Run 11a" }).click();
   await expect(page.getByText("1/3 complete")).toBeVisible();
   await expect(output).not.toContainText("Fun!");

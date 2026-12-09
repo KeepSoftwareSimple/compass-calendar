@@ -162,6 +162,19 @@ button {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.demo-video {
+  margin: 14px 0 4px;
+}
+.demo-video figcaption {
+  margin-block-end: 6px;
+  color: var(--muted);
+}
+.demo-video iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border);
+}
 .transcript .today {
   background: var(--accent);
   color: var(--on-accent);
