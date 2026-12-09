@@ -318,6 +318,27 @@ describe("projectOccurrences", () => {
       expect(occ).toHaveLength(10);
     });
 
+    it.each(["Pacific/Kiritimati", "Etc/GMT+12"])(
+      "keeps the exact horizon edges for an old series in %s",
+      (timeZone) => {
+        const e = event(
+          timed("2025-12-01T00:00:00Z", "2025-12-01T00:30:00Z", timeZone),
+          { kind: "seriesMaster", rules: ["RRULE:FREQ=HOURLY"] },
+        );
+        const narrow: ProjectionHorizon = {
+          start: new Date("2026-03-01T00:00:00.000Z"),
+          end: new Date("2026-03-01T03:00:00.000Z"),
+        };
+        expect(
+          projectOccurrences(e, narrow).map((o) => o.startAt.toISOString()),
+        ).toEqual([
+          "2026-03-01T00:00:00.000Z",
+          "2026-03-01T01:00:00.000Z",
+          "2026-03-01T02:00:00.000Z",
+        ]);
+      },
+    );
+
     it("honors a UTC UNTIL west of UTC without a phantom trailing occurrence", () => {
       // Google encodes "ends June 9 (America/Denver)" as UNTIL=20260610T055959Z.
       // A real-UTC UNTIL compared against floating candidates would leak one

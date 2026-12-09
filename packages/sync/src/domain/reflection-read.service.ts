@@ -22,15 +22,18 @@ import { SyncResourceRepository } from "@sync/storage/repositories/sync-resource
 
 /**
  * Bound recurrence work per page. A series consumes one unit per requested
- * window; single/exception facts consume one unit each.
+ * window; single/exception facts consume one unit each. Each page rescans the
+ * candidate series, so small pages make a week read quadratic in the number of
+ * series: 25 took 30 sequential pages for 1,000 series.
  */
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 500;
 
-// Read canonical history in small pages; never widen the interactive horizon.
+// Read canonical history in pages; never widen the interactive horizon.
 export async function readReflectionPage(
   db: Db,
   scope: { tenantId: TenantId; principalId: PrincipalId },
   input: ReflectionReadRequest,
+  pageSize = PAGE_SIZE,
 ): Promise<ReflectionReadResponse> {
   const seriesWork = Math.max(1, input.windows.length);
   const [calendars, resources] = await Promise.all([
@@ -74,11 +77,18 @@ export async function readReflectionPage(
     calendarId: { $in: calendarIds },
     lifecycleState: "active" as const,
   };
-  const oldestQuery = collection
-    .find(filter)
-    .sort({ "schedule.start": 1 })
-    .limit(1)
-    .project<Pick<EventRecord, "schedule">>({ _id: 0, "schedule.start": 1 });
+  // Only the window-less metadata read uses oldestYear, and this sort scans the
+  // whole archive, so skip it for window reads.
+  const oldestQuery = input.windows.length
+    ? null
+    : collection
+        .find(filter)
+        .sort({ "schedule.start": 1 })
+        .limit(1)
+        .project<Pick<EventRecord, "schedule">>({
+          _id: 0,
+          "schedule.start": 1,
+        });
   // Canonical history can contain decades of unrelated single events. Keep
   // masters for historical recurrence expansion, but only read single/exception
   // schedules that could overlap a requested window. Two days of padding keep
@@ -120,7 +130,7 @@ export async function readReflectionPage(
       ]
     : [];
   const [oldest, ...pages] = await Promise.all([
-    oldestQuery.next(),
+    oldestQuery?.next() ?? null,
     ...candidates.map((candidate, index) =>
       collection
         .find({
@@ -133,7 +143,7 @@ export async function readReflectionPage(
         .hint("reflection_principal_kind_start")
         .sort({ _id: 1 })
         .limit(
-          (index === 0 ? Math.floor(PAGE_SIZE / seriesWork) : PAGE_SIZE) + 1,
+          (index === 0 ? Math.floor(pageSize / seriesWork) : pageSize) + 1,
         )
         .toArray(),
     ),
@@ -144,7 +154,7 @@ export async function readReflectionPage(
     .flat()
     .sort((a, b) => Buffer.compare(Buffer.from(a._id), Buffer.from(b._id)));
   const rows: EventRecord[] = [];
-  let remaining = PAGE_SIZE;
+  let remaining = pageSize;
   for (const row of merged) {
     const work = row.recurrence.kind === "seriesMaster" ? seriesWork : 1;
     if (work > remaining) break;

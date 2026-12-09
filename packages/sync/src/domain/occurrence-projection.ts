@@ -144,11 +144,16 @@ function expandInstants(
 
   const wallInstants: Date[] = [];
   let iterations = 0;
+  // A wall time is never a day away from its real instant, so dates well
+  // before the horizon skip localizeInstant. Its time zone math dominated
+  // projecting old series into a past week.
+  const skipBeforeMs = horizon.start.getTime() - 86_400_000;
   rule.all((date) => {
     if (++iterations > maxIterations)
       throw new RangeError(
         "Recurrence expansion needs a smaller preparation batch",
       );
+    if (date.getTime() < skipBeforeMs) return true;
     const instant = localizeInstant(date, schedule);
     if (instant.getTime() >= horizon.end.getTime()) return false;
     if (instant.getTime() >= horizon.start.getTime()) wallInstants.push(date);
