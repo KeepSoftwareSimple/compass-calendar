@@ -11,6 +11,89 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-09
+
+One finding, one PR: the event jump coach taught `f` with the legend's
+description (see below). The window the 2026-12-08 entry did not cover is four
+merges: #5466 (that sweep's own output, excluded), #5467 (a dependency bump),
+#5468 and #5469. Gate step 1 was clean on all three detectors before the
+finding: `bun knip` reports no unused files or exports (the same three standing
+config hints), `bun lint` passes every rule, `bun type-check` passes. Deepened
+to 300 commits with `git fetch --deepen=300` before trusting the churn guard,
+per the 2026-11-28 note.
+
+**The finding.** #5468's `EventJumpCoach.tsx` closed with a hardcoded
+`<ShortcutKeycap keyToken="f" />` and the copy "shows every shortcut", in both
+the visual line and the `sr-only` line. Two things were wrong with one string.
+`f` is `KEYMAP.eventJump.bareLetter`, whose registry entry `focus-shift-hold`
+is labeled "Flash jump keys"; the thing that shows every shortcut is
+`other-shortcuts`, labeled "Toggle shortcuts" and bound to `?` and `/` in
+`useSidebarShortcuts.ts`. "Every shortcut" is this repo's settled phrase for
+that legend, not for the jump keys: the demo seed says "press ? for every
+shortcut" and `game.tasks.ts` says "The legend lists every shortcut". So the
+coach's one "anytime" lesson, shown to every first-time clicker who has not yet
+reached Explorer, named a real key and attached the wrong effect to it. A user
+who followed it pressed `f` expecting the searchable legend and got a flash of
+jump keys.
+
+The literal was also the drift class in its own right: the keycap restated a
+constant that `KEYMAP` owns, so retyping the jump key would have left the pill
+advertising `f` with no warning. Fixed both at once. The copy now reads "shows
+every event's jump key" and the keycap derives from `KEYMAP.eventJump`, so the
+rendered key and the bound key cannot disagree. Behavior preserving: no
+binding, gate, telemetry or storage key changed. The same string lived in three
+more places, each updated: the component's `sr-only` line, the
+`EventJumpCoach.test.tsx` assertion, and the `mouse-teaches.spec.ts` e2e
+assertion, plus the pill-copy table in
+`docs/frontend/contextual-pointer-guidance.md`. That an e2e spec asserted the
+wrong sentence is why the error survived review: the tests pinned the copy
+without checking it against the binding.
+
+Areas examined and deliberately kept:
+
+- **`aria-keyshortcuts` as a hardcoded string, repo-wide.** #5469's new button
+  carries `aria-keyshortcuts="Meta+Alt+Enter Control+Alt+Enter"` next to
+  keycaps that derive from `APP_SHORTCUT_BINDINGS.editSaveThisOnly`, which
+  reads like the same drift the finding above fixes. Chased it and left it:
+  this is the convention at every one of ~10 call sites, including the sibling
+  Save button four lines up, which predates this window, and the two sites that
+  do compute it (`CopyButton`, `LifeGridRow`) build it from props rather than
+  from a shared helper. There is no owner to drift from, so closing it means
+  introducing a hotkey-to-ARIA helper and converting ten call sites across two
+  apps: a repo-wide convention change, outside a sweep's one-PR budget and not
+  a correctness defect today. Worth a human's decision, not a sweep's.
+
+- **#5469's `canSaveThisEventOnly` threading.** The 2026-12-08 entry closed the
+  question of this flag's derivation and declined to thread the save context
+  into `EventForm`. #5469 changed that code, which re-opens the entry on its
+  own terms, so it was re-read: the component still derives the flag exactly
+  once and now passes the same value to three consumers (the button, the new
+  `useAppShortcut` gate, and the cmd store for the palette row). That is one
+  owner with three readers, which is the shape the entry wanted. The residual
+  it named, that the flag ignores `isRecurrenceScopeEditAskDeclined`, is
+  unchanged and still cosmetic.
+
+- **#5469's shortcut plumbing.** The new binding lands in
+  `APP_SHORTCUT_BINDINGS` with its keycaps derived via `hotkeyKeycaps`, is
+  registered in `REGISTRY_RUNTIME_KEY_SOURCES`, and appears in both
+  `shortcuts.registry.ts` (via `B.editSaveThisOnly.keycaps`) and
+  `shortcuts-catalog.json`. The catalog's `["Mod","Alt","Enter"]` is the JSON
+  mirror the 2026-12-07 entry already judged to be help copy rather than a
+  derived value. `listEventFormActions` pushes the row conditionally instead of
+  filtering a literal list afterward. Nothing to own.
+
+- **#5468's remaining surface.** `useEventJumpLabelProgress` is a new 34-line
+  hook, but it observes keys only and documents why it captures on `window`
+  ahead of the jump hook's `document` listener; it duplicates no existing
+  matcher. `PointerHint.tsx` keys the coach by `pulse` so each click restarts
+  the steps, and the `coach` flag on `latestAttempt` is what lets other intents
+  replace a coach that otherwise stays up. `shouldCoachEventJump` composes the
+  three existing gates (`readEventJumpCoachLearned`,
+  `hasReachedExplorerShortcutLevel`, `arePointerHintEnvironmentGatesClosed`)
+  rather than restating any of them. The new storage key and `ProductEvent`
+  member are registered in the owning constant files, and the test reset helper
+  was widened to clear both pointer-hint keys.
+
 ## 2026-12-08
 
 No finding, and no code PR. The window the 2026-12-07 entry did not cover is

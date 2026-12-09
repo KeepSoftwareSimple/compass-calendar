@@ -69,7 +69,7 @@ test("a card click coaches the event's label, then Enter, and celebrates", async
 
   const hint = pointerHint(page);
   await expect(hint).toContainText("to open it.");
-  await expect(hint).toContainText("shows every shortcut");
+  await expect(hint).toContainText("shows every event's jump key");
   const spoken = await hint.textContent();
   const label = /Type (.+?), then Enter/.exec(spoken ?? "")?.[1];
   expect(label).toBeTruthy();

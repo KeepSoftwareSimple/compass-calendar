@@ -12,7 +12,7 @@ the working click. `/life` and mobile skip the tracker entirely.
 
 | Signal | Taught registry ids | Pill copy (placeholders become keycaps) |
 | --- | --- | --- |
-| Event card click (no drag), first-time coach | the card's jump label, then Enter | Type {label} then {Enter} to open it. Anytime: {f} shows every shortcut, {Esc} hides them. |
+| Event card click (no drag), first-time coach | the card's jump label, then Enter | Type {label} then {Enter} to open it. Anytime: {f} shows every event's jump key, {Esc} hides them. |
 | Event card click (no drag), after the coach | `edit-open`, `edit-menu` | Press {0} to open, {1} for the menu. |
 | Timed slot click | `create-typed-time`, `create-timed` | Type HHMM for that slot, or press {1}. |
 | All-day slot click | `create-allday` | Press {0} for an all-day event. |
