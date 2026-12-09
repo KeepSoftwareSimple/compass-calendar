@@ -64,7 +64,7 @@ describe("EventJumpCoach", () => {
     const hint = screen.getByRole("status");
     expect(hint).toHaveTextContent("Type t 2, then Enter, to open it.");
     expect(hint).toHaveTextContent(
-      "press f to show every shortcut and Escape to hide them",
+      "press f to show every event's jump key and Escape to hide them",
     );
   });
 
