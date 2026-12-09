@@ -53,9 +53,21 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await expect(output).toContainText("Microsoft Calendar");
   await page.getByRole("button", { name: "Pricing" }).click();
   await expect(output).toContainText("$7.99/mo");
-  await expect(
-    output.getByRole("link", { name: "compasscalendar.com/pricing" }),
-  ).toHaveAttribute("href", "/pricing");
+  const pricingLink = output.getByRole("link", {
+    name: "compasscalendar.com/pricing",
+  });
+  await expect(pricingLink).toHaveAttribute("href", "/pricing");
+  await expect(pricingLink).toHaveAttribute("target", "_blank");
+  await expect(page.getByRole("link", { name: "Log in" })).toHaveAttribute(
+    "aria-keyshortcuts",
+    "Alt+L",
+  );
+  await page.keyboard.down("Alt");
+  await expect(page.getByRole("main")).toHaveAttribute(
+    "data-held-modifier",
+    "alt",
+  );
+  await page.keyboard.up("Alt");
   await prompt.fill("opne");
   await prompt.press("Enter");
   await expect(output).toContainText(
@@ -133,8 +145,11 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await expect(page.getByRole("button", { name: "Discard draft" })).toHaveCount(
     0,
   );
-  await prompt.fill("replay");
-  await prompt.press("Enter");
+  await expect(page.getByRole("button", { name: "Replay" })).toHaveAttribute(
+    "aria-keyshortcuts",
+    "Alt+R",
+  );
+  await prompt.press("Alt+r");
   await expect(page.getByText("0/3 complete")).toBeVisible();
   await expect(page.locator("#week-success-column")).toBeHidden();
   await page.getByRole("button", { name: "Run 11a" }).click();
@@ -156,8 +171,10 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await prompt.press("Enter");
   await expect(output).toContainText("open Compass Calendar");
 
-  await prompt.fill("open");
-  await prompt.press("Enter");
+  await expect(
+    page.getByRole("link", { name: "Open calendar" }),
+  ).toHaveAttribute("aria-keyshortcuts", "Alt+C");
+  await prompt.press("Alt+c");
   await expect(page).toHaveURL(/\/week\?.*utm_campaign=launch-test/);
   const practice = page.getByRole("region", { name: "Shortcut practice" });
   await expect(practice).toBeVisible();

@@ -692,18 +692,24 @@ button {
 .demo-keycap span {
   display: inline-block;
 }
-.terminal[data-held-modifier="shift"] [data-modifier-token="shift"] {
+.terminal[data-held-modifier="shift"] [data-modifier-token="shift"],
+:root:has(.terminal[data-held-modifier="alt"]) [data-modifier-token="alt"] {
   background: var(--accent);
   color: var(--on-accent);
   box-shadow: 0 0 0 2px var(--accent);
   border-radius: 1px;
 }
 .terminal[data-held-modifier="shift"]
-  .demo-keycap:has([data-modifier-token="shift"]) {
+  .demo-keycap:has([data-modifier-token="shift"]),
+:root:has(.terminal[data-held-modifier="alt"])
+  .demo-keycap:has([data-modifier-token="alt"]) {
   border-color: var(--accent);
 }
 .terminal[data-held-modifier="shift"]
   [data-modifier-token="shift"]
+  + .chord-end,
+:root:has(.terminal[data-held-modifier="alt"])
+  [data-modifier-token="alt"]
   + .chord-end {
   text-decoration: underline;
   text-underline-offset: 2px;

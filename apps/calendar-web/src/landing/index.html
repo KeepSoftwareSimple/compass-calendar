@@ -89,7 +89,7 @@
         <div class="masthead-inner">
           <span class="desktop-brand"><svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M5 0h6v1H5zM3 1h2v1H3zm8 0h2v1h-2zM2 2h1v1H2zm11 0h1v1h-1zM1 3h1v2H1zm13 0h1v2h-1zM0 5h1v6H0zm15 0h1v6h-1zM1 11h1v2H1zm13 0h1v2h-1zM2 13h1v1H2zm11 0h1v1h-1zM3 14h2v1H3zm8 0h2v1h-2zM5 15h6v1H5zM7 3h2v2H7zM6 5h4v3H6z" /><path d="M6 8h4v2H6zm1 2h2v3H7z" opacity="0.4" /></svg>COMPASS <span class="dim">/ LANDING PAGE</span></span>
           <span class="mobile-brand"><svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M5 0h6v1H5zM3 1h2v1H3zm8 0h2v1h-2zM2 2h1v1H2zm11 0h1v1h-1zM1 3h1v2H1zm13 0h1v2h-1zM0 5h1v6H0zm15 0h1v6h-1zM1 11h1v2H1zm13 0h1v2h-1zM2 13h1v1H2zm11 0h1v1h-1zM3 14h2v1H3zm8 0h2v1h-2zM5 15h6v1H5zM7 3h2v2H7zM6 5h4v3H6z" /><path d="M6 8h4v2H6zm1 2h2v3H7z" opacity="0.4" /></svg>COMPASS CALENDAR</span>
-          <a class="desktop-auth-link" data-calendar-link href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=homepage" id="login-link">Log in<kbd class="demo-keycap desktop-key" aria-hidden="true" data-command-keycap hidden>login</kbd></a>
+          <a class="desktop-auth-link" data-calendar-link href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=homepage" id="login-link" aria-keyshortcuts="Alt+L">Log in<kbd class="demo-keycap desktop-key" aria-hidden="true" data-command-keycap hidden><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">L</span></kbd></a>
         </div>
       </header>
       <main class="terminal">
@@ -140,14 +140,14 @@
                 <button type="button" class="demo-control" data-draft-key="ArrowDown" aria-label="Move draft 15 minutes later" aria-keyshortcuts="Shift+ArrowDown" hidden><span>Later</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">↓</span></kbd></button>
                 <button type="button" class="demo-control" data-draft-key="ArrowLeft" aria-label="Move draft to the previous day" aria-keyshortcuts="Shift+ArrowLeft" hidden><span>Previous day</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">←</span></kbd></button>
                 <button type="button" class="demo-control" data-draft-key="ArrowRight" aria-label="Move draft to the next day" aria-keyshortcuts="Shift+ArrowRight" hidden><span>Next day</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">→</span></kbd></button>
-                <button type="button" class="demo-control" id="replay-demo" hidden><span>Replay</span><kbd class="demo-keycap desktop-key" aria-hidden="true">replay</kbd></button>
+                <button type="button" class="demo-control" id="replay-demo" aria-keyshortcuts="Alt+R" hidden><span>Replay</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">R</span></kbd></button>
               </fieldset>
             </div>
             <noscript>This demo needs JavaScript. You can still open Compass below.</noscript>
           </section>
 
           <div class="try-area">
-            <a class="open-calendar" data-calendar-link id="open-calendar" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span><kbd class="demo-keycap desktop-key" aria-hidden="true" data-command-keycap hidden>open</kbd></a>
+            <a class="open-calendar" data-calendar-link id="open-calendar" aria-keyshortcuts="Alt+C" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span><kbd class="demo-keycap desktop-key" aria-hidden="true" data-command-keycap hidden><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">C</span></kbd></a>
             <span class="dim">No signup required.</span>
           </div>
         </div>
@@ -223,7 +223,7 @@
         <div class="site-footer-inner">
           <nav aria-label="More about Compass">
             <a class="desktop-auth-link" data-signup data-calendar-link href="/week?auth=signup&amp;utm_source=landing&amp;utm_campaign=homepage">Create an account</a>
-            <a href="/pricing">Pricing</a>
+            <a href="/pricing" target="_blank" rel="noopener">Pricing</a>
             <a href="https://docs.compasscalendar.com/docs">Docs</a>
             <a href="https://github.com/KeepSoftwareSimple/compass-calendar" target="_blank" rel="noopener">src</a>
           </nav>
