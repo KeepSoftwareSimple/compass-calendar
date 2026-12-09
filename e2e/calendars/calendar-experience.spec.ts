@@ -573,6 +573,33 @@ test("Shift+digit shows only one calendar and the same key restores the rest", a
     .toBeNull();
 });
 
+test("hovering Only teaches Shift+digit, and pressing it there works", async ({
+  page,
+}) => {
+  await setupCalendarExperiencePage(page);
+  await ensureSidebarOpen(page);
+  const sidebar = page.locator("#sidebar");
+  const grid = page.locator("#mainGrid");
+
+  // Pointer only: focus stays outside the calendar list.
+  await sidebar
+    .getByRole("button", { name: `Show only ${CALENDAR_B_NAME} calendar` })
+    .hover();
+  const tooltip = page.getByRole("tooltip");
+  await expect(tooltip).toContainText("Show only this calendar");
+  const digit = (await tooltip.textContent())?.match(/(\d)\s*$/)?.[1];
+  expect(digit).toBeTruthy();
+
+  await page.keyboard.press(`Shift+Digit${digit}`);
+  await expect(grid.getByRole("button", { name: EVENT_A_TITLE })).toHaveCount(
+    0,
+  );
+  await expect(grid.getByRole("button", { name: EVENT_B_TITLE })).toBeVisible();
+
+  await page.keyboard.press(`Shift+Digit${digit}`);
+  await expect(grid.getByRole("button", { name: EVENT_A_TITLE })).toBeVisible();
+});
+
 test("sidebar lists calendars, toggles visibility in localStorage, and shows card identity", async ({
   page,
 }) => {

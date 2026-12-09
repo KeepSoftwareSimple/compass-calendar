@@ -160,4 +160,40 @@ describe("useCalendarDigitPick with the grid's typed-time listener mounted", () 
     expect(useEventJumpStore.getState().quickTimeDigits).toBe("");
     expect(createAtTime).not.toHaveBeenCalled();
   });
+  it("shows only that calendar on Shift+digit while hovered, without focus", async () => {
+    const user = userEvent.setup();
+    const picks: Array<{ name: string; only: boolean }> = [];
+    const createAtTime = mock();
+    renderHook(() =>
+      useShiftHoldEventHints({
+        createAtTime,
+        focus: () => {},
+        getQuickTimeDay: () => dayjs("2026-08-05"),
+        listVisible: () => [],
+        timedEvents: [],
+        visibleDays: [dayjs("2026-08-05")],
+      }),
+    );
+    function OnlyHarness() {
+      const { sectionProps } = useCalendarDigitPick({
+        calendars,
+        onPick: (calendar, { only }) =>
+          picks.push({ name: calendar.name, only }),
+      });
+      return <fieldset aria-label="Calendars" {...sectionProps} />;
+    }
+    render(<OnlyHarness />);
+
+    await user.hover(screen.getByRole("group"));
+    // Bare digits stay with typed-time creation while only hovering.
+    await user.keyboard("1");
+    expect(picks).toEqual([]);
+    await user.keyboard("{Escape}{Shift>}2{/Shift}");
+
+    expect(picks).toEqual([{ name: "Home", only: true }]);
+
+    await user.unhover(screen.getByRole("group"));
+    await user.keyboard("{Shift>}2{/Shift}");
+    expect(picks).toHaveLength(1);
+  });
 });
