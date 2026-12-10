@@ -424,7 +424,7 @@ describe("LifeView", () => {
       picker.getByRole("button", { name: "Previous month" }),
     ).toBeVisible();
     await user.click(
-      picker.getByRole("button", { name: "Choose month and year" }),
+      picker.getByRole("button", { name: /choose month and year/i }),
     );
 
     expect(picker.getByText("Years 1981 to 2000")).toBeVisible();

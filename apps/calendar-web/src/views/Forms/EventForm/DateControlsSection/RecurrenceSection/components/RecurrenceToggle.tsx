@@ -24,7 +24,7 @@ export const RecurrenceToggle = ({
     <button
       className="c-recurrence-toggle"
       aria-disabled={disabled || undefined}
-      aria-label={hasRecurrence || disabled ? "Repeat" : "Edit recurrence"}
+      aria-label="Repeat"
       data-repeat={hasRecurrence}
       data-disabled={disabled}
       onClick={onToggle}

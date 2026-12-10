@@ -51,7 +51,6 @@ export const SaveSection: React.FC<Props> = ({
 
       <Btn
         aria-keyshortcuts="Meta+Enter Control+Enter"
-        aria-label={saveText}
         className="c-button-save-bar"
         onClick={onSaveClick}
         type="button"
@@ -72,7 +71,6 @@ export const SaveSection: React.FC<Props> = ({
         >
           <Btn
             aria-keyshortcuts="Meta+Alt+Enter Control+Alt+Enter"
-            aria-label="Save only this event"
             className="c-focus-ring -mt-1.5 flex h-8 w-full items-center justify-between rounded-xs px-5 text-text-muted text-xs hover:bg-surface-panel hover:text-text"
           >
             <span>Save only this event</span>

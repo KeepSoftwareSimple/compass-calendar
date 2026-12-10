@@ -64,7 +64,7 @@ const FIELD_SELECTORS: Record<EventFormFocusField, string[]> = {
     `${EVENT_FORM_SELECTOR} #endTimePicker`,
   ],
   recurrence: [
-    `${EVENT_FORM_SELECTOR} #event-form-recurrence button[aria-label="Edit recurrence"]`,
+    `${EVENT_FORM_SELECTOR} #event-form-recurrence button[aria-label="Repeat"]`,
     `${EVENT_FORM_SELECTOR} #event-form-recurrence button[aria-label="Repeat"]`,
   ],
   calendar: [`#event-form-calendar`],

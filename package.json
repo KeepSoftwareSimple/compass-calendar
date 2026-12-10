@@ -55,7 +55,7 @@
     "@compass/core": "*"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.13.0",
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "^2.5.15",
     "@playwright/test": "^1.65.2",
     "@types/express": "^5.0.6",
