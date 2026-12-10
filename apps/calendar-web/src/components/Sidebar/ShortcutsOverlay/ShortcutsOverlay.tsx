@@ -1,6 +1,12 @@
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import classNames from "classnames";
-import { useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { ROOT_ROUTES } from "@web/common/constants/routes";
 import { ZIndex } from "@web/common/constants/web.constants";
 import { ShortcutSection } from "@web/components/Shortcuts/ShortcutOverlay/ShortcutSection";
@@ -43,23 +49,32 @@ export function ShortcutsOverlay({ sections, viewLabel }: Props) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const dismissOrClearSearchOnEscape = useCallback(() => {
+    if (searchQuery) {
+      setSearchQuery("");
+      return;
+    }
+    viewActions.closeShortcuts();
+  }, [searchQuery]);
+
   // App-lock is held by useSidebarShortcuts; ignoreAppLock keeps Escape able
   // to clear search / dismiss while that lock is active. ignoreInputs: false
   // so Escape still works while the search field is focused.
-  useAppShortcut(
-    "Escape",
-    () => {
-      if (searchQuery) {
-        setSearchQuery("");
-      } else {
-        viewActions.closeShortcuts();
+  useAppShortcut("Escape", dismissOrClearSearchOnEscape, {
+    enabled: isOpen,
+    ignoreInputs: false,
+    ignoreAppLock: true,
+  });
+
+  const onOverlayKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== "Escape" || event.defaultPrevented || !isOpen) {
+        return;
       }
+      event.preventDefault();
+      dismissOrClearSearchOnEscape();
     },
-    {
-      enabled: isOpen,
-      ignoreInputs: false,
-      ignoreAppLock: true,
-    },
+    [dismissOrClearSearchOnEscape, isOpen],
   );
 
   // Prefer `inert` over permanently mounting an `aria-hidden` dialog: inert
@@ -125,6 +140,7 @@ export function ShortcutsOverlay({ sections, viewLabel }: Props) {
         "absolute inset-0 overflow-hidden",
         !isOpen && "pointer-events-none",
       )}
+      onKeyDown={onOverlayKeyDown}
       role="dialog"
       style={{ zIndex: ZIndex.MAX }}
     >

@@ -144,7 +144,72 @@ describe("PublicBookingOwnerInbox", () => {
     });
   });
 
-  it("dismisses cancel confirmation on Escape", async () => {
+  it("confirms cancel on Enter when focus is outside the dialog", async () => {
+    const user = userEvent.setup({ delay: null });
+    let cancelCalls = 0;
+
+    server.use(
+      pageHandler(),
+      http.get(ownerUpcomingUrl, () =>
+        HttpResponse.json(
+          { reservations: upcomingBookings },
+          { status: Status.OK },
+        ),
+      ),
+      http.post(ownerCancelUrl(upcomingBookings[0]!.reservationId), () => {
+        cancelCalls += 1;
+        return HttpResponse.json({ ok: true }, { status: Status.OK });
+      }),
+      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/slots`, () =>
+        HttpResponse.json({ slots: [], bookable: true }, { status: Status.OK }),
+      ),
+    );
+
+    renderMeetPage();
+    await screen.findByText("Ada Lovelace · ada@example.com");
+    await user.click(screen.getAllByRole("button", { name: "Cancel" })[0]!);
+    await screen.findByRole("alertdialog", { name: "Cancel this booking?" });
+    await user.click(screen.getByText("Grace Hopper · grace@example.com"));
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => {
+      expect(cancelCalls).toBe(1);
+    });
+  });
+
+  it("keeps cancel confirmation open on Escape when a higher layer owns Escape", async () => {
+    const user = userEvent.setup({ delay: null });
+    document.body.dataset.appLocked = "true";
+
+    server.use(
+      pageHandler(),
+      http.get(ownerUpcomingUrl, () =>
+        HttpResponse.json(
+          { reservations: upcomingBookings },
+          { status: Status.OK },
+        ),
+      ),
+      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/slots`, () =>
+        HttpResponse.json({ slots: [], bookable: true }, { status: Status.OK }),
+      ),
+    );
+
+    renderMeetPage();
+    await screen.findByText("Ada Lovelace · ada@example.com");
+    await user.click(screen.getAllByRole("button", { name: "Cancel" })[0]!);
+    await screen.findByRole("alertdialog", { name: "Cancel this booking?" });
+    expect(
+      screen.getByRole("button", { name: "Confirm cancel" }),
+    ).toHaveFocus();
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.getByRole("alertdialog", { name: "Cancel this booking?" }),
+    ).toBeInTheDocument();
+    delete document.body.dataset.appLocked;
+  });
+
+  it("dismisses cancel confirmation on Escape when focus is on Confirm cancel", async () => {
     const user = userEvent.setup({ delay: null });
 
     server.use(
@@ -164,12 +229,98 @@ describe("PublicBookingOwnerInbox", () => {
     await screen.findByText("Ada Lovelace · ada@example.com");
     await user.click(screen.getAllByRole("button", { name: "Cancel" })[0]!);
     await screen.findByRole("alertdialog", { name: "Cancel this booking?" });
+    expect(
+      screen.getByRole("button", { name: "Confirm cancel" }),
+    ).toHaveFocus();
     await user.keyboard("{Escape}");
     expect(
       screen.queryByRole("alertdialog", { name: "Cancel this booking?" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("dismisses cancel confirmation on Escape when focus is on Keep booking", async () => {
+    const user = userEvent.setup({ delay: null });
+
+    server.use(
+      pageHandler(),
+      http.get(ownerUpcomingUrl, () =>
+        HttpResponse.json(
+          { reservations: upcomingBookings },
+          { status: Status.OK },
+        ),
+      ),
+      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/slots`, () =>
+        HttpResponse.json({ slots: [], bookable: true }, { status: Status.OK }),
+      ),
+    );
+
+    renderMeetPage();
+    await screen.findByText("Ada Lovelace · ada@example.com");
+    await user.click(screen.getAllByRole("button", { name: "Cancel" })[0]!);
+    await screen.findByRole("alertdialog", { name: "Cancel this booking?" });
+    await user.click(screen.getByRole("button", { name: "Keep booking" }));
+    await user.keyboard("{Escape}");
     expect(
-      screen.getByText("Ada Lovelace · ada@example.com"),
-    ).toBeInTheDocument();
+      screen.queryByRole("alertdialog", { name: "Cancel this booking?" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("confirms cancel on Enter when focus is on Confirm cancel", async () => {
+    const user = userEvent.setup({ delay: null });
+    let cancelCalls = 0;
+
+    server.use(
+      pageHandler(),
+      http.get(ownerUpcomingUrl, () =>
+        HttpResponse.json(
+          { reservations: upcomingBookings },
+          { status: Status.OK },
+        ),
+      ),
+      http.post(ownerCancelUrl(upcomingBookings[0]!.reservationId), () => {
+        cancelCalls += 1;
+        return HttpResponse.json({ ok: true }, { status: Status.OK });
+      }),
+      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/slots`, () =>
+        HttpResponse.json({ slots: [], bookable: true }, { status: Status.OK }),
+      ),
+    );
+
+    renderMeetPage();
+    await screen.findByText("Ada Lovelace · ada@example.com");
+    await user.click(screen.getAllByRole("button", { name: "Cancel" })[0]!);
+    await screen.findByRole("alertdialog", { name: "Cancel this booking?" });
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => {
+      expect(cancelCalls).toBe(1);
+    });
+  });
+
+  it("dismisses cancel confirmation on Escape when focus is outside the dialog", async () => {
+    const user = userEvent.setup({ delay: null });
+
+    server.use(
+      pageHandler(),
+      http.get(ownerUpcomingUrl, () =>
+        HttpResponse.json(
+          { reservations: upcomingBookings },
+          { status: Status.OK },
+        ),
+      ),
+      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/slots`, () =>
+        HttpResponse.json({ slots: [], bookable: true }, { status: Status.OK }),
+      ),
+    );
+
+    renderMeetPage();
+    await screen.findByText("Ada Lovelace · ada@example.com");
+    await user.click(screen.getAllByRole("button", { name: "Cancel" })[0]!);
+    await screen.findByRole("alertdialog", { name: "Cancel this booking?" });
+    await user.click(screen.getByText("Grace Hopper · grace@example.com"));
+    await user.keyboard("{Escape}");
+    expect(
+      screen.queryByRole("alertdialog", { name: "Cancel this booking?" }),
+    ).not.toBeInTheDocument();
   });
 });
