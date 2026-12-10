@@ -238,7 +238,7 @@ describeRecurrence("RecurrenceSection", () => {
     act(() => {
       fireEvent.click(screen.getByRole("textbox"));
     });
-    const [day] = screen.getAllByLabelText(/, Choose /);
+    const [day] = screen.getAllByLabelText((name) => /choose /i.test(name));
     act(() => {
       fireEvent.click(day);
     });
