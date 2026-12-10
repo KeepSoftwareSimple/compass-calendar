@@ -1,5 +1,6 @@
 import { MICROSOFT_REQUEST_TIMEOUT_MS } from "@sync/providers/microsoft/microsoft-http.constants";
 import {
+  isRetryableProviderHttpStatus,
   parseRetryAfterMs,
   withRetryableProviderHttp,
 } from "@sync/providers/provider-http-retry.util";
@@ -28,6 +29,16 @@ export async function microsoftGraphRequest<T>(
         parseRetryAfterMs(
           (error as { retryAfter?: string | null })?.retryAfter ?? undefined,
         ),
+      isRetryable: (error) => {
+        // HTML or other non-JSON error bodies throw before Graph error shaping;
+        // retrying on response.status alone just burns the inline budget.
+        if (error instanceof SyntaxError) {
+          return false;
+        }
+        const status = (error as { response?: { status?: number } })?.response
+          ?.status;
+        return isRetryableProviderHttpStatus(status);
+      },
     },
   );
 }
