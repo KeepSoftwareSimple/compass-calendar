@@ -230,4 +230,31 @@ describe("DatePicker captionPicker", () => {
     expect(visiblePickerYears().at(-1)).toBe(1980);
     expect(screen.getByText("Years 1961 to 1980")).toBeInTheDocument();
   });
+
+  it("keeps the visible-day prefix on day aria labels after month navigation", async () => {
+    render(
+      <DatePicker
+        captionPicker
+        isOpen
+        onCalendarClose={() => {}}
+        onChange={() => {}}
+        selected={new Date(2000, 0, 15)}
+        view="grid"
+        withTodayButton={false}
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByLabelText(/^15, /)).toBeInTheDocument();
+
+    act(() => {
+      pressGridMonthPrev();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("Dec 1999")).toBeInTheDocument();
+    });
+
+    expect(screen.getByLabelText(/^10, /)).toBeInTheDocument();
+  });
 });

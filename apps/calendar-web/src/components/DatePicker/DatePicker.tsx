@@ -166,6 +166,9 @@ export const DatePicker: React.FC<Props> = (datePickerProps) => {
   const [yearPageBounds, setYearPageBounds] = useState<YearPageBounds | null>(
     null,
   );
+  const [visibleCalendarMonth, setVisibleCalendarMonth] = useState<Date | null>(
+    null,
+  );
   useEffect(() => {
     if (isOpen) return;
     commitCaptionView("day");
@@ -283,12 +286,16 @@ export const DatePicker: React.FC<Props> = (datePickerProps) => {
     datePickerProps.onCalendarClose?.();
   };
 
-  useLayoutEffect(() => {
-    if (captionView !== "day") return;
+  const syncDatepickerDayAriaLabels = useCallback(() => {
+    if (captionView !== "day" || !isOpen) return;
     const calendar = calendarRef.current;
     if (!calendar) return;
     prefixDatepickerDayAriaLabels(calendar);
-  }, [captionView]);
+  }, [captionView, isOpen]);
+
+  useLayoutEffect(() => {
+    syncDatepickerDayAriaLabels();
+  }, [syncDatepickerDayAriaLabels, props.selected, visibleCalendarMonth]);
 
   const openCaptionPicker = () => {
     const selectedDate = datePickerProps.selected;
@@ -402,6 +409,10 @@ export const DatePicker: React.FC<Props> = (datePickerProps) => {
       }
       openToDate={captionFocusDate ?? props.openToDate}
       onCalendarClose={handleCalendarClose}
+      onMonthChange={(date) => {
+        setVisibleCalendarMonth(date);
+        props.onMonthChange?.(date);
+      }}
       onChange={handleChange}
       onSelect={handleSelect}
       shouldCloseOnSelect={

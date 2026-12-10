@@ -94,7 +94,7 @@ describe("EventCard", () => {
     expect(screen.getByText("12 - 1:30 PM")).toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "Timed event: Monthly Ritual 12 - 1:30 PM",
+        name: "Timed event: Monthly Ritual, 12 - 1:30 PM",
       }),
     ).toBeInTheDocument();
   });
@@ -117,7 +117,7 @@ describe("EventCard", () => {
     );
 
     const card = screen.getByRole("button", {
-      name: "Timed event: Planning block 9 - 10 AM",
+      name: "Timed event: Planning block, 9 - 10 AM",
     });
     expect(card).not.toHaveAttribute("aria-disabled");
     expect(card).toHaveAttribute("data-week-interaction-event-id", "event-1");
@@ -192,7 +192,7 @@ describe("EventCard", () => {
     );
 
     const card = screen.getByRole("button", {
-      name: "Timed event: Planning block 9 - 10 AM",
+      name: "Timed event: Planning block, 9 - 10 AM",
     });
 
     expect(card).toHaveClass("bg-(--event-bg)");
@@ -221,7 +221,7 @@ describe("EventCard", () => {
     );
 
     const card = screen.getByRole("button", {
-      name: "Timed event: Planning block 9 - 10 AM",
+      name: "Timed event: Planning block, 9 - 10 AM",
     });
     expect(card.style.getPropertyValue("--event-bg")).toBe("#c4b5fd");
     expect(card.style.boxShadow).toContain(
@@ -262,7 +262,7 @@ describe("EventCard", () => {
     );
 
     const card = screen.getByRole("button", {
-      name: "Timed event: Planning block 9 - 10 AM",
+      name: "Timed event: Planning block, 9 - 10 AM",
     });
     expect(card.style.getPropertyValue("--event-bg")).toBe(
       getEventPalette("blue").base,
@@ -284,7 +284,7 @@ describe("EventCard", () => {
     );
 
     const card = screen.getByRole("button", {
-      name: "Timed event: Planning block 9 - 10 AM",
+      name: "Timed event: Planning block, 9 - 10 AM",
     });
     expect(card.style.getPropertyValue("--event-bg")).toBe(
       getEventPalette("red").base,
@@ -317,7 +317,7 @@ describe("EventCard", () => {
     );
 
     const card = screen.getByRole("button", {
-      name: /Timed event: Planning block 9 - 10 AM.*Work calendar.*ahab@gmail\.com/,
+      name: "Timed event: Planning block, 9 - 10 AM, Work calendar, also on ahab@gmail.com",
     });
     expect(card.style.getPropertyValue("--event-bg-image")).toBe(
       "linear-gradient(135deg, #3b82f6, #ef4444)",
@@ -326,7 +326,8 @@ describe("EventCard", () => {
     // The gradient replaces the event's own color slot fill, and the flat
     // fallback underneath is the first stop rather than a stale neutral.
     expect(card.style.getPropertyValue("--event-bg")).toBe("#3b82f6");
-    expect(card).toHaveTextContent("Planning block");
+    // No separate accent strip: the content wrapper is the card's first child.
+    expect(card.firstElementChild).toHaveTextContent("Planning block");
   });
 
   it("keeps the flat accent strip on an ordinary timed card", () => {
@@ -344,18 +345,16 @@ describe("EventCard", () => {
     );
 
     const card = screen.getByRole("button", {
-      name: /Timed event: Planning block 9 - 10 AM.*Work calendar/,
+      name: "Timed event: Planning block, 9 - 10 AM, Work calendar",
     });
     expect(card.style.getPropertyValue("--event-bg-image")).toBe("");
     expect(card).not.toHaveClass("bg-(image:--event-bg-image)");
     expect(card.style.getPropertyValue("--event-bg")).toBe(
       getEventPalette().base,
     );
-    const strip = card.querySelector<HTMLElement>(
-      "[aria-hidden='true'].absolute.inset-y-0",
-    );
+    const strip = card.firstElementChild as HTMLElement;
     expect(strip).toHaveAttribute("aria-hidden", "true");
-    expect(strip?.style.backgroundColor).toBe("rgb(59, 130, 246)");
+    expect(strip.style.backgroundColor).toBe("rgb(59, 130, 246)");
   });
 
   it("dims every stop of a merged timed card once it is in the past", () => {
@@ -379,7 +378,7 @@ describe("EventCard", () => {
     );
 
     const card = screen.getByRole("button", {
-      name: /Timed event: Planning block.*Work calendar.*ahab@gmail\.com/,
+      name: "Timed event: Planning block, 9 - 10 AM, Work calendar, also on ahab@gmail.com",
     });
     expect(card.style.getPropertyValue("--event-bg-image")).toBe(
       `linear-gradient(135deg, ${pastEventFill("#3b82f6")}, ${pastEventFill("#ef4444")})`,
@@ -604,8 +603,6 @@ describe("EventCard", () => {
             eventId: "series-1",
             rule: ["RRULE:FREQ=WEEKLY"],
           },
-          startDate: "2099-01-15T09:00:00.000Z",
-          endDate: "2099-01-15T10:00:00.000Z",
         })}
         motionMode="idle"
         position={position}
@@ -614,7 +611,7 @@ describe("EventCard", () => {
 
     expect(
       screen.getByRole("button", {
-        name: "Recurring Timed event: Planning block 9 - 10 AM",
+        name: "Recurring Timed event: Planning block, 9 - 10 AM",
       }),
     ).toBeInTheDocument();
   });
@@ -933,7 +930,7 @@ describe("EventCard", () => {
     );
 
     const card = screen.getByRole("button", {
-      name: "Timed event: Planning block 9 - 10 AM",
+      name: "Timed event: Planning block, 9 - 10 AM",
     });
     expect(card.style.getPropertyValue("--event-focus-color")).toBe(
       resolveEventFocusIndicatorColor("#616161", getEventPalette().base),
@@ -1201,7 +1198,7 @@ describe("EventCard", () => {
       );
 
       const card = screen.getByRole("button", {
-        name: "Timed event: Planning block 9 - 10 AM",
+        name: "Timed event: Planning block, 9 - 10 AM",
       });
       expect(card.className).not.toContain("outline-dashed");
       expect(card.style.opacity).toBe("");
@@ -1224,7 +1221,7 @@ describe("EventCard", () => {
       );
 
       const card = screen.getByRole("button", {
-        name: "Timed event: Planning block 9 - 10 AM",
+        name: "Timed event: Planning block, 9 - 10 AM",
       });
       expect(card.className).not.toContain("outline-dashed");
     });

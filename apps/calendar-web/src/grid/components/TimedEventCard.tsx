@@ -277,19 +277,30 @@ const TimedEventCardBase = (
           style={{ color: contentColor }}
           {...{ [EVENT_CONTENT_ATTRIBUTE]: "true" }}
         >
-          <span style={titleStyle}>{eventTitle}</span>
-          {!event.isAllDay && showTimeLabel && (
+          <span style={titleStyle}>
+            {eventTitle}
+            {!event.isAllDay && timeRange && showTimeLabel ? (
+              <span className="sr-only">, </span>
+            ) : null}
+            {!event.isAllDay && timeRange && !showTimeLabel ? (
+              <span className="sr-only">{`, ${timeRange}${labelSuffix}`}</span>
+            ) : null}
+          </span>
+          {!event.isAllDay && timeRange && showTimeLabel ? (
             <span
               className="relative"
               {...{ [EVENT_TIME_LABEL_ATTRIBUTE]: "true" }}
               style={{ ...timeLabelStyle, zIndex: ZIndex.LAYER_3 }}
             >
               {timeRange}
+              {labelSuffix ? (
+                <span className="sr-only">{labelSuffix}</span>
+              ) : null}
             </span>
-          )}
+          ) : null}
         </div>
       )}
-      {!isHidden && labelSuffix ? (
+      {!isHidden && labelSuffix && !timeRange ? (
         <span className="sr-only">{labelSuffix}</span>
       ) : null}
       {showLocationIcon && (
