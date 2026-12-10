@@ -1,5 +1,4 @@
 import { formatOwnerInboxScheduleLine } from "@booking-web/booking/public-booking.format";
-import { useBookingShortcut } from "@booking-web/shortcuts/useBookingShortcut";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { type HostUpcomingBookingReservation } from "@core/types/booking.contracts";
@@ -19,7 +18,6 @@ export function PublicBookingOwnerInboxRow({
 }: PublicBookingOwnerInboxRowProps) {
   const [confirming, setConfirming] = useState(false);
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
-  const confirmDialogRef = useRef<HTMLDivElement>(null);
   const dialogHeadingId = useId();
   const dialogDescriptionId = useId();
 
@@ -46,7 +44,7 @@ export function PublicBookingOwnerInboxRow({
     }
   }, [confirming]);
 
-  useBookingShortcut(
+  useHotkey(
     "Escape",
     (event) => {
       if (!confirming || cancelPending) {
@@ -58,7 +56,6 @@ export function PublicBookingOwnerInboxRow({
     {
       enabled: confirming && !cancelPending,
       ignoreInputs: false,
-      target: confirmDialogRef,
     },
   );
 
@@ -74,7 +71,6 @@ export function PublicBookingOwnerInboxRow({
     {
       enabled: confirming && !cancelPending,
       ignoreInputs: false,
-      target: confirmDialogRef,
     },
   );
 
@@ -89,7 +85,6 @@ export function PublicBookingOwnerInboxRow({
     return (
       <li className="rounded-lg border border-border bg-surface p-3">
         <div
-          ref={confirmDialogRef}
           aria-describedby={dialogDescriptionId}
           aria-labelledby={dialogHeadingId}
           aria-modal="true"

@@ -1,6 +1,12 @@
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import classNames from "classnames";
-import { useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { ROOT_ROUTES } from "@web/common/constants/routes";
 import { ZIndex } from "@web/common/constants/web.constants";
 import { ShortcutSection } from "@web/components/Shortcuts/ShortcutOverlay/ShortcutSection";
@@ -43,24 +49,32 @@ export function ShortcutsOverlay({ sections, viewLabel }: Props) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const dismissOrClearSearchOnEscape = useCallback(() => {
+    if (searchQuery) {
+      setSearchQuery("");
+      return;
+    }
+    viewActions.closeShortcuts();
+  }, [searchQuery]);
+
   // App-lock is held by useSidebarShortcuts; ignoreAppLock keeps Escape able
   // to clear search / dismiss while that lock is active. ignoreInputs: false
   // so Escape still works while the search field is focused.
-  useAppShortcut(
-    "Escape",
-    () => {
-      if (searchQuery) {
-        setSearchQuery("");
-      } else {
-        viewActions.closeShortcuts();
+  useAppShortcut("Escape", dismissOrClearSearchOnEscape, {
+    enabled: isOpen,
+    ignoreInputs: false,
+    ignoreAppLock: true,
+  });
+
+  const onSearchKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key !== "Escape" || event.defaultPrevented) {
+        return;
       }
+      event.preventDefault();
+      dismissOrClearSearchOnEscape();
     },
-    {
-      enabled: isOpen,
-      ignoreInputs: false,
-      ignoreAppLock: true,
-      target: overlayRef,
-    },
+    [dismissOrClearSearchOnEscape],
   );
 
   // Prefer `inert` over permanently mounting an `aria-hidden` dialog: inert
@@ -165,6 +179,7 @@ export function ShortcutsOverlay({ sections, viewLabel }: Props) {
           placeholder="Search shortcuts..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={onSearchKeyDown}
           className="mb-4 rounded-default bg-surface-panel px-3 py-2 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent"
         />
 

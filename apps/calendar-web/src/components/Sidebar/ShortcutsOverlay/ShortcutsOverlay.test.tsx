@@ -38,12 +38,6 @@ function wrapper({ children }: PropsWithChildren) {
   return <HotkeysProvider>{children}</HotkeysProvider>;
 }
 
-/** Match a focused control: scoped hotkeys only see keys on the event path. */
-function pressEscape() {
-  const target = document.activeElement ?? document;
-  pressKey("Escape", {}, target);
-}
-
 describe("ShortcutsOverlay", () => {
   beforeEach(() => {
     HotkeyManager.resetInstance();
@@ -78,18 +72,36 @@ describe("ShortcutsOverlay", () => {
     ).toHaveAttribute("href", "/shortcuts");
   });
 
+  it("closes when Escape is pressed with focus outside the overlay", async () => {
+    const user = userEvent.setup();
+    viewActions.setSidebarOpen(true);
+    viewActions.toggleShortcuts();
+
+    render(
+      <>
+        <button type="button">Outside control</button>
+        <ShortcutsOverlay sections={sections} />
+      </>,
+      { wrapper },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Outside control" }));
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(selectIsShortcutsOpen(useViewStore.getState())).toBe(false);
+    });
+  });
+
   it("closes when Escape is pressed", async () => {
     viewActions.setSidebarOpen(true);
     viewActions.toggleShortcuts();
 
     render(<ShortcutsOverlay sections={sections} />, { wrapper });
 
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText("Search shortcuts...")).toHaveFocus();
-    });
-
     act(() => {
-      pressEscape();
+      pressKey("Escape");
     });
 
     await waitFor(() => {
@@ -104,28 +116,22 @@ describe("ShortcutsOverlay", () => {
 
     render(<ShortcutsOverlay sections={sections} />, { wrapper });
 
-    await user.type(
-      screen.getByPlaceholderText("Search shortcuts..."),
-      "previous",
-    );
+    const searchInput = screen.getByPlaceholderText("Search shortcuts...");
+    await user.type(searchInput, "previous");
+    await waitFor(() => {
+      expect(searchInput).toHaveValue("previous");
+    });
     expect(screen.getByText("Previous day")).toBeInTheDocument();
     expect(screen.queryByText("Next day")).not.toBeInTheDocument();
-
-    act(() => {
-      pressEscape();
-    });
+    await user.keyboard("{Escape}");
 
     await waitFor(() => {
       expect(selectIsShortcutsOpen(useViewStore.getState())).toBe(true);
-      expect(screen.getByPlaceholderText("Search shortcuts...")).toHaveValue(
-        "",
-      );
+      expect(searchInput).toHaveValue("");
       expect(screen.getByText("Next day")).toBeInTheDocument();
     });
 
-    act(() => {
-      pressEscape();
-    });
+    await user.keyboard("{Escape}");
 
     await waitFor(() => {
       expect(selectIsShortcutsOpen(useViewStore.getState())).toBe(false);
@@ -139,12 +145,8 @@ describe("ShortcutsOverlay", () => {
 
     render(<ShortcutsOverlay sections={sections} />, { wrapper });
 
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText("Search shortcuts...")).toHaveFocus();
-    });
-
     act(() => {
-      pressEscape();
+      pressKey("Escape");
     });
 
     await waitFor(() => {
