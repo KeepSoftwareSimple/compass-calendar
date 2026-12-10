@@ -228,25 +228,25 @@ const TimedEventCardBase = (
       ? getGridCardTimesLabel(event.startDate, event.endDate, event.timeZone)
       : null;
   const recurringPrefix = isRecurring ? "Recurring " : "";
-  const baseAccessibleLabel = event.isAllDay
-    ? `${recurringPrefix}All-day event: ${eventTitle}`
-    : `${recurringPrefix}Timed event: ${eventTitle}, ${timeRange ?? "time not set"}`;
   const samplePrefix = event.isDemo ? "Sample " : "";
   const hiddenPrefix = isHidden ? "Hidden " : "";
   const guestResponsePrefix = guestResponseAccessiblePrefix(guestResponse);
-  // Fill stays a flat neutral color except on a merged card, whose gradient
-  // paints its calendars; the accent or gradient + the label suffix are the
-  // only calendar signal, and the name (never color alone) is what makes it
-  // accessible (A9).
-  const accessibleLabel = `${hiddenPrefix}${guestResponsePrefix}${samplePrefix}${baseAccessibleLabel}${gridEventCardLabelSuffix(
-    { calendarIdentity, edgeNoun: "time", focusedEdge },
-  )}`;
+  const labelSuffix = gridEventCardLabelSuffix({
+    calendarIdentity,
+    edgeNoun: "time",
+    focusedEdge,
+  });
+  const baseAccessibleLabel = event.isAllDay
+    ? `${recurringPrefix}All-day event: ${eventTitle}`
+    : `${recurringPrefix}Timed event: ${eventTitle}, ${timeRange ?? "time not set"}`;
+  const accessibleLabel = `${hiddenPrefix}${guestResponsePrefix}${samplePrefix}${baseAccessibleLabel}${labelSuffix}`;
+  const screenReaderPrefix = `${guestResponsePrefix}${samplePrefix}${recurringPrefix}Timed event: `;
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: Grid events are draggable/resizable blocks, not native buttons.
     <div
       {...interactionAttributes}
-      aria-label={accessibleLabel}
+      aria-label={isHidden ? accessibleLabel : undefined}
       data-edge-focus={focusedEdge ?? undefined}
       ref={ref}
       role="button"
@@ -276,18 +276,33 @@ const TimedEventCardBase = (
           style={{ color: contentColor }}
           {...{ [EVENT_CONTENT_ATTRIBUTE]: "true" }}
         >
-          <span style={titleStyle}>{event.title}</span>
-          {!event.isAllDay && showTimeLabel && (
+          <span className="sr-only">{screenReaderPrefix}</span>
+          <span style={titleStyle}>
+            {eventTitle}
+            {!event.isAllDay && timeRange && showTimeLabel ? (
+              <span className="sr-only">, </span>
+            ) : null}
+            {!event.isAllDay && timeRange && !showTimeLabel ? (
+              <span className="sr-only">{`, ${timeRange}${labelSuffix}`}</span>
+            ) : null}
+          </span>
+          {!event.isAllDay && timeRange && showTimeLabel ? (
             <span
               className="relative"
               {...{ [EVENT_TIME_LABEL_ATTRIBUTE]: "true" }}
               style={{ ...timeLabelStyle, zIndex: ZIndex.LAYER_3 }}
             >
               {timeRange}
+              {labelSuffix ? (
+                <span className="sr-only">{labelSuffix}</span>
+              ) : null}
             </span>
-          )}
+          ) : null}
         </div>
       )}
+      {!isHidden && labelSuffix && !timeRange ? (
+        <span className="sr-only">{labelSuffix}</span>
+      ) : null}
       {showLocationIcon && (
         <MapPinIcon
           aria-hidden="true"

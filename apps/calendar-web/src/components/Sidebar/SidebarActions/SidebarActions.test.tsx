@@ -135,7 +135,7 @@ describe("SidebarActions", () => {
     render(<SidebarActions sections={[]} />, { wrapper });
 
     expect(
-      screen.getByRole("button", { name: /^Shortcut level 1, / }),
+      screen.getByRole("button", { name: /^L1, Shortcut level 1, / }),
     ).toHaveTextContent("L1");
   });
 
@@ -156,7 +156,7 @@ describe("SidebarActions", () => {
       "Open shortcuts",
       "Open settings",
       "Open command palette",
-      expect.stringMatching(/^Shortcut level 1,/),
+      expect.stringMatching(/^L1, Shortcut level 1,/),
     ]);
   });
 });

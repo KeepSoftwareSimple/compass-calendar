@@ -7,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -24,6 +25,7 @@ import {
   type YearPageBounds,
   yearRangeCaptionFromBounds,
 } from "@web/components/DatePicker/caption-picker-year-page";
+import { prefixDatepickerDayAriaLabels } from "@web/components/DatePicker/datepicker-day-aria";
 import { MonthNavButton } from "@web/components/DatePicker/MonthNavButton";
 import { ChevronLeftIcon } from "@web/components/Icons/ChevronLeftIcon";
 import { ChevronRightIcon } from "@web/components/Icons/ChevronRightIcon";
@@ -164,6 +166,9 @@ export const DatePicker: React.FC<Props> = (datePickerProps) => {
   const [yearPageBounds, setYearPageBounds] = useState<YearPageBounds | null>(
     null,
   );
+  const [visibleCalendarMonth, setVisibleCalendarMonth] = useState<Date | null>(
+    null,
+  );
   useEffect(() => {
     if (isOpen) return;
     commitCaptionView("day");
@@ -281,6 +286,19 @@ export const DatePicker: React.FC<Props> = (datePickerProps) => {
     datePickerProps.onCalendarClose?.();
   };
 
+  const syncDatepickerDayAriaLabels = useCallback(() => {
+    if (captionView !== "day" || !isOpen) return;
+    const calendar = calendarRef.current;
+    if (!calendar) return;
+    void props.selected;
+    void visibleCalendarMonth;
+    prefixDatepickerDayAriaLabels(calendar);
+  }, [captionView, isOpen, props.selected, visibleCalendarMonth]);
+
+  useLayoutEffect(() => {
+    syncDatepickerDayAriaLabels();
+  }, [syncDatepickerDayAriaLabels]);
+
   const openCaptionPicker = () => {
     const selectedDate = datePickerProps.selected;
     const anchor =
@@ -393,6 +411,10 @@ export const DatePicker: React.FC<Props> = (datePickerProps) => {
       }
       openToDate={captionFocusDate ?? props.openToDate}
       onCalendarClose={handleCalendarClose}
+      onMonthChange={(date) => {
+        setVisibleCalendarMonth(date);
+        props.onMonthChange?.(date);
+      }}
       onChange={handleChange}
       onSelect={handleSelect}
       shouldCloseOnSelect={
@@ -472,7 +494,7 @@ export const DatePicker: React.FC<Props> = (datePickerProps) => {
             {captionPicker && captionView === "day" ? (
               <button
                 type="button"
-                aria-label="Choose month and year"
+                aria-label={`${selectedMonth}, choose month and year`}
                 className={classNames(
                   "relative inline-flex cursor-pointer items-center gap-0.5 rounded-sm border border-text/15 bg-text/5 px-1.5 py-0.5 text-left font-medium transition-colors hover:border-text/25 hover:bg-text/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   monthTextClassName,

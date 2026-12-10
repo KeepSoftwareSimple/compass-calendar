@@ -136,7 +136,7 @@ export function ShortcutLevelBadge({ sections }: Props) {
     <Tooltip interactive placement="bottom">
       <TooltipTrigger asChild>
         <button
-          aria-label={`Shortcut level ${level.level}, ${level.name}. ${level.used} of ${level.total} shortcuts used. Open shortcuts.`}
+          aria-label={`${formatShortcutLevelBadgeLabel(level.level)}, Shortcut level ${level.level}, ${level.name}. ${level.used} of ${level.total} shortcuts used. Open shortcuts.`}
           className={classNames(
             FOOTER_ICON_BUTTON_CLASS,
             "text-xs tabular-nums",

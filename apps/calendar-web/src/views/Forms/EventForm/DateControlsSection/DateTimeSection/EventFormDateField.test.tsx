@@ -364,11 +364,11 @@ describe("EventFormDateField", () => {
     input.focus();
     await user.keyboard("{ArrowDown}");
 
-    const highlighted = document.querySelector(
-      ".react-datepicker__day--keyboard-selected",
-    );
-    expect(highlighted?.textContent?.trim()).toBe("13");
     await waitFor(() => {
+      const highlighted = document.querySelector(
+        ".react-datepicker__day--keyboard-selected",
+      );
+      expect(highlighted?.textContent?.trim()).toBe("13");
       expect(highlighted).toHaveFocus();
     });
 

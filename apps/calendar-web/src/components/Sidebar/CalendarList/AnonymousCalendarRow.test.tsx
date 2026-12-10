@@ -101,7 +101,7 @@ describe("AnonymousCalendarRow", () => {
     );
     screen
       .getByRole("button", {
-        name: "Start your free trial to save this calendar",
+        name: "On this device only. Start your free trial to save this calendar",
       })
       .focus();
     await waitFor(() => {
@@ -165,7 +165,7 @@ describe("AnonymousCalendarRow", () => {
 
     screen
       .getByRole("button", {
-        name: "Start your free trial to save this calendar",
+        name: "On this device only. Start your free trial to save this calendar",
       })
       .focus();
     await waitFor(() => {
@@ -180,7 +180,7 @@ describe("AnonymousCalendarRow", () => {
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
     const button = screen.getByRole("button", {
-      name: "Start your free trial to save this calendar",
+      name: "On this device only. Start your free trial to save this calendar",
     });
     await user.click(button);
 
@@ -195,7 +195,7 @@ describe("AnonymousCalendarRow", () => {
 
     screen
       .getByRole("button", {
-        name: "Start your free trial to save this calendar",
+        name: "On this device only. Start your free trial to save this calendar",
       })
       .focus();
     await waitFor(() => {
@@ -214,7 +214,7 @@ describe("AnonymousCalendarRow", () => {
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
     const button = screen.getByRole("button", {
-      name: "Start your free trial to save this calendar",
+      name: "On this device only. Start your free trial to save this calendar",
     });
     button.focus();
     await user.keyboard("{Enter}");
@@ -228,7 +228,7 @@ describe("AnonymousCalendarRow", () => {
 
     const dot = screen
       .getByRole("button", {
-        name: "Start your free trial to save this calendar",
+        name: "On this device only. Start your free trial to save this calendar",
       })
       .querySelector("span[aria-hidden]");
 

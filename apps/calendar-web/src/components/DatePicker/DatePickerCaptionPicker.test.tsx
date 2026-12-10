@@ -90,7 +90,7 @@ describe("DatePicker captionPicker", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Choose month and year" }),
+      screen.getByRole("button", { name: /choose month and year/i }),
     );
     await user.click(screen.getByText("1995"));
 
@@ -122,7 +122,7 @@ describe("DatePicker captionPicker", () => {
     );
 
     const captionButton = screen.getByRole("button", {
-      name: "Choose month and year",
+      name: /choose month and year/i,
     });
     expect(captionButton.className).toMatch(/border/);
 
@@ -186,7 +186,7 @@ describe("DatePicker captionPicker", () => {
         .filter((y) => Number.isFinite(y));
 
     await user.click(
-      screen.getByRole("button", { name: "Choose month and year" }),
+      screen.getByRole("button", { name: /choose month and year/i }),
     );
     const years = visiblePickerYears();
     expect(years[0]).toBe(1981);
@@ -213,7 +213,7 @@ describe("DatePicker captionPicker", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Choose month and year" }),
+      screen.getByRole("button", { name: /choose month and year/i }),
     );
     expect(screen.getByText("Years 1981 to 2000")).toBeInTheDocument();
     const visiblePickerYears = () =>
@@ -229,5 +229,32 @@ describe("DatePicker captionPicker", () => {
     expect(visiblePickerYears()[0]).toBe(1961);
     expect(visiblePickerYears().at(-1)).toBe(1980);
     expect(screen.getByText("Years 1961 to 1980")).toBeInTheDocument();
+  });
+
+  it("keeps the visible-day prefix on day aria labels after month navigation", async () => {
+    render(
+      <DatePicker
+        captionPicker
+        isOpen
+        onCalendarClose={() => {}}
+        onChange={() => {}}
+        selected={new Date(2000, 0, 15)}
+        view="grid"
+        withTodayButton={false}
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByLabelText(/^15, /)).toBeInTheDocument();
+
+    act(() => {
+      pressGridMonthPrev();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("Dec 1999")).toBeInTheDocument();
+    });
+
+    expect(screen.getByLabelText(/^10, /)).toBeInTheDocument();
   });
 });

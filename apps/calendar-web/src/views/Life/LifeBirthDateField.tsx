@@ -37,7 +37,7 @@ const LIFE_BIRTH_INPUT_CLASSNAME =
 /** `calendarClassName` for this field's popover; the only picker that uses it. */
 const LIFE_BIRTH_PICKER_CLASSNAME = "lifeBirthDatePicker";
 
-const calendarMonthCaptionSelector = `.${LIFE_BIRTH_PICKER_CLASSNAME} [aria-label="Choose month and year"]`;
+const calendarMonthCaptionSelector = `.${LIFE_BIRTH_PICKER_CLASSNAME} [aria-label*="choose month and year"]`;
 
 const readOpenCalendarMonthLabel = (): string | null =>
   document.querySelector(calendarMonthCaptionSelector)?.textContent?.trim() ??

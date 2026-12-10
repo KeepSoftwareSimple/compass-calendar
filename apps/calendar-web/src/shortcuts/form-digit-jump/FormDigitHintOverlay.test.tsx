@@ -54,7 +54,7 @@ const buildForm = () => {
   const recurrence = document.createElement("div");
   recurrence.id = "event-form-recurrence";
   const recurrenceButton = document.createElement("button");
-  recurrenceButton.setAttribute("aria-label", "Edit recurrence");
+  recurrenceButton.setAttribute("aria-label", "Repeat");
   recurrence.append(recurrenceButton);
   form.append(recurrence);
 
