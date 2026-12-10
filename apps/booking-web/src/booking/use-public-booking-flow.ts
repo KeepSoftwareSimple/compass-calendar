@@ -100,8 +100,13 @@ export function usePublicBookingFlow() {
   );
   const createReservation = useCreatePublicBookingReservationMutation(slug);
 
-  const [guestDetails, setGuestDetails] =
-    useState<PublicBookingGuestDetails>(EMPTY_GUEST_DETAILS);
+  const [guestDetails, setGuestDetails] = useState<PublicBookingGuestDetails>(
+    () => ({
+      ...EMPTY_GUEST_DETAILS,
+      guestName: search.name ?? "",
+      guestEmail: search.email ?? "",
+    }),
+  );
   // "Change time" shows the picker with the chosen slot still highlighted, so
   // the slot stays in the URL and only this local flag flips the view.
   const [changingTime, setChangingTime] = useState(false);

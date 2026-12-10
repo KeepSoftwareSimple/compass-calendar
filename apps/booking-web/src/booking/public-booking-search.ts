@@ -12,11 +12,22 @@ export interface PublicBookingSearch {
   tz?: string;
   /** Meeting type id. Unknown ids fall back to type #1 on the page. */
   type?: string;
+  /** Pre-fills the guest's name on the details step. */
+  name?: string;
+  /** Pre-fills the guest's email on the details step. */
+  email?: string;
 }
+
+const prefillParam = (value: unknown, maxLength: number) => {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed && trimmed.length <= maxLength ? trimmed : undefined;
+};
 
 /**
  * Search params are the guest's shareable selection state (month in view,
- * picked day, picked slot, timezone override). Garbage never throws - an
+ * picked day, picked slot, timezone override), plus optional `name` and
+ * `email` that pre-fill the details step. Garbage never throws - an
  * invalid value drops to undefined and the page falls back to its defaults.
  */
 export function validatePublicBookingSearch(
@@ -44,7 +55,17 @@ export function validatePublicBookingSearch(
     BookingMeetingTypeIdSchema.safeParse(search["type"]).success
       ? search["type"]
       : undefined;
-  return { month, date, slot, tz, ...(type ? { type } : {}) };
+  const name = prefillParam(search["name"], 256);
+  const email = prefillParam(search["email"], 320);
+  return {
+    month,
+    date,
+    slot,
+    tz,
+    ...(type ? { type } : {}),
+    ...(name ? { name } : {}),
+    ...(email ? { email } : {}),
+  };
 }
 
 /**

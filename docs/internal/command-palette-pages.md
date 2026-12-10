@@ -113,7 +113,7 @@ Presets cover most hosts with one Enter. The per-day editor with Start and
 End menus is the one control in this form that is not a list, and it is
 better served in Settings than reproduced in a palette page.
 
-**3. Duration.** 15, 30, 45, 60 minutes. Saved value or 30 preselected.
+**3. Duration.** 15, 30, 45, 60, 90 minutes. Saved value or 30 preselected.
 
 **4. Destination.** One row per writable calendar, labelled by
 `formatBookingDestinationOptionLabel` so the video kind is visible

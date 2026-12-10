@@ -6,8 +6,10 @@ calendar, and shares a `/meet/:username` link. Guests pick an open time,
 confirm, and can later cancel, edit their details, or reschedule from the
 links in the invite.
 
-Compass never sends email itself. Google emails the guest when Compass
-creates the calendar event with `invitation: "all"`.
+Compass never emails the guest. The calendar provider emails the guest
+when Compass creates the calendar event with `invitation: "all"`. The
+host gets a short alert email from Compass when a guest books, cancels,
+or reschedules (see Host notice).
 
 ## Status
 
@@ -39,6 +41,11 @@ The guest's selection lives in `/meet/:slug` search params
 (`?month=&date=&slot=&tz=`): Back returns from the details step to the
 picker, refresh keeps the selection, and the link is shareable. Invalid
 params drop to defaults; they never error.
+
+Hosts can pre-fill the details step by adding `?name=` and `?email=` to
+the link (for example
+`/meet/tyler-dane?name=Ada%20Lovelace&email=ada%40example.com`). The guest
+can still edit both. Telemetry drops these params from booking URLs.
 
 Confirmation permalink: `/meet/confirmed/:reservationId?token=…`.
 The cancel (and post-confirm edit) capability is that unguessable token,
@@ -107,8 +114,8 @@ Store the slug on a booking-owned profile row keyed by Compass user id
 
 ## Product shape
 
-v1 is **one Meeting page per Compass user**, with one duration. Multiple
-appointment types are a later collection, not a v1 field.
+v1 is **one Meeting page per Compass user**, offering one to three
+meeting types (see Meeting types).
 
 ### Host
 
@@ -148,7 +155,9 @@ Latest: Bob moved a meeting to Fri, Sep 25, 1:00 PM`. Show moves the week
 view to that meeting's `slotStart` (for a cancel, the slot that was freed).
 Times use the host's effective timezone. Claim scans `lastGuestActionAt`
 (create, cancel, and reschedule success) after `hostNoticedAt`; rows that
-predate the cursor are never announced. Compass does not send email.
+predate the cursor are never announced. The same guest actions also send
+the host an alert email (`packages/backend/src/email/booking-host-email.*`),
+with a footer link to turn those emails off.
 
 Guest RSVP replies on events the host organizes are recorded during calendar
 sync (first observed time per guest response change), then claimed like new
@@ -285,14 +294,15 @@ One booking-page record per user.
 
 | Input | v1 rule |
 | --- | --- |
-| Duration | `15` / `30` / `45` / `60` minutes. Default `30`. Custom minutes later. |
+| Duration | `15` / `30` / `45` / `60` / `90` minutes. Default `30`. Custom minutes later. |
 | Destination calendar | Writable calendar (`canWriteEvents`) on a healthy connection. Receives the created event. |
 | Blocking calendars | Calendars whose busy intervals occupy slots. Any calendar the host can read availability for, including `freeBusyReader`. Default: every imported calendar on the destination account. |
 | General availability | Weekly intervals in the **host booking timezone**. Empty weekday = unavailable. Default Mon-Fri 09:00-17:00 as one block per weekday on the per-day list. Turning on requires at least one window (`AVAILABILITY_REQUIRED`). Default timezone: the timezone currently in the host's calendar view when they first enable booking, not UTC. An unconfigured admin GET uses the host's primary calendar timezone. |
 | Scheduling window | Minimum notice default **4 hours**, capped at **1440 hours** (the 60-day horizon in hours). Maximum horizon default **60 days**. The 60-day cap matches Sync's busy-query bound (`BUSY_QUERY_MAX_WINDOW_MS` in `packages/core/src/types/sync/availability.contracts.ts`). |
 
-**Slot grid:** 15-minute starts in the host timezone, filtered so a slot
-of `duration` fits inside an availability interval after busy blocks.
+**Slot grid:** starts in the host timezone step by the meeting length,
+capped at 30 minutes (15-minute meetings every 15 minutes, longer ones on
+the hour and half hour), filtered so a slot of `duration` fits inside an availability interval after busy blocks.
 Back-to-back meetings are allowed.
 
 ### Host Settings controls
@@ -415,7 +425,7 @@ scrolls, so the first wheel tick does not re-rasterize the backdrop.
 ## Meeting types
 
 A page offers one to three meeting types (`meetingTypes`: `id`, `label`,
-`durationMinutes` of 15, 30, 45 or 60). `durationMinutes` stays on the page
+`durationMinutes` of 15, 30, 45, 60 or 90). `durationMinutes` stays on the page
 and always mirrors type #1. Pages saved before meeting types derive one
 `default` type named `<n> min meeting` at read time; a PUT without
 `meetingTypes` (older clients) keeps the stored types and moves type #1 to
@@ -506,7 +516,8 @@ decides whether a busy interval occupies a slot
 ## Guest reschedule
 
 Guest-only. Hosts keep editing or deleting the calendar event in Compass.
-There is no host reservation inbox.
+A signed-in host who opens their own `/meet/:slug` page also sees their
+upcoming bookings there and can cancel one.
 
 - Reuses `cancelTokenHash` / `?token=`. No second secret.
 - Confirmation shows a **Meeting actions** group with **Cancel this
@@ -653,17 +664,20 @@ Authenticated (host session + writable billing, same as event writes):
 
 ## Not supported
 
-- Multiple event types / appointment types
+- More than three meeting types, or durations other than 15, 30, 45, 60
+  and 90 minutes
+- Buffers between meetings, a daily meeting cap, date overrides, welcome
+  text, and guests inviting others (removed on purpose in Booking v1.8 to
+  keep the page simple)
 - Custom intake questions
 - Paid booking
 - Team pages and round-robin
-- Compass-sent email or SMS
+- Compass-sent email or SMS to guests
 - `guestsCanModify`
 - Standalone booking brand or domain (guest `/meet` SPA already ships in
   `apps/booking-web` on shared infra)
 - Production billing packaging specific to booking (uses the existing
   calendar write gate)
-- Host reservation inbox
 - Meet URL on the confirmation screen (Google creates conference
   asynchronously; the invite email already has it once
   `conferenceDataVersion` is forwarded on insert)
