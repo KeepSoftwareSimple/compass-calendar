@@ -41,7 +41,7 @@ describe("mergeBookingBusyIntervals", () => {
 });
 
 describe("computeBookingSlots", () => {
-  it("returns 15-minute starts that fit before noon on Mon/Wed", () => {
+  it("returns half-hour starts for a 30-minute meeting on Mon/Wed", () => {
     const slots = computeBookingSlots(baseInput());
 
     const mondayStarts = slots.filter((slot) => slot.startsWith("2026-09-07"));
@@ -51,20 +51,48 @@ describe("computeBookingSlots", () => {
 
     expect(mondayStarts).toEqual([
       "2026-09-07T15:00:00Z",
-      "2026-09-07T15:15:00Z",
       "2026-09-07T15:30:00Z",
-      "2026-09-07T15:45:00Z",
       "2026-09-07T16:00:00Z",
-      "2026-09-07T16:15:00Z",
       "2026-09-07T16:30:00Z",
-      "2026-09-07T16:45:00Z",
       "2026-09-07T17:00:00Z",
-      "2026-09-07T17:15:00Z",
       "2026-09-07T17:30:00Z",
     ]);
     expect(wednesdayStarts).toEqual(
       mondayStarts.map((slot) => slot.replace("2026-09-07", "2026-09-09")),
     );
+  });
+
+  it("steps by 15 minutes for a 15-minute meeting", () => {
+    const slots = computeBookingSlots(
+      baseInput({
+        durationMinutes: 15,
+        windowEnd: new Date("2026-09-08T06:00:00.000Z"),
+        weeklyAvailability: [{ weekday: 1, start: "09:00", end: "10:00" }],
+      }),
+    );
+
+    expect(slots).toEqual([
+      "2026-09-07T15:00:00Z",
+      "2026-09-07T15:15:00Z",
+      "2026-09-07T15:30:00Z",
+      "2026-09-07T15:45:00Z",
+    ]);
+  });
+
+  it("caps the step at 30 minutes for a 60-minute meeting", () => {
+    const slots = computeBookingSlots(
+      baseInput({
+        durationMinutes: 60,
+        windowEnd: new Date("2026-09-08T06:00:00.000Z"),
+        weeklyAvailability: [{ weekday: 1, start: "09:00", end: "11:00" }],
+      }),
+    );
+
+    expect(slots).toEqual([
+      "2026-09-07T15:00:00Z",
+      "2026-09-07T15:30:00Z",
+      "2026-09-07T16:00:00Z",
+    ]);
   });
 
   it("returns no slots when weekly availability is empty", () => {
@@ -141,17 +169,13 @@ describe("computeBookingSlots", () => {
       }),
     );
 
-    // Ambiguous 01:00-01:45 use the earlier EDT offset. The repeated EST hour
+    // Ambiguous 01:00-01:30 use the earlier EDT offset. The repeated EST hour
     // is not a second grid; 02:00 is the first unique post-fold wall time.
     expect(slots).toEqual([
       "2026-11-01T05:00:00Z",
-      "2026-11-01T05:15:00Z",
       "2026-11-01T05:30:00Z",
-      "2026-11-01T05:45:00Z",
       "2026-11-01T07:00:00Z",
-      "2026-11-01T07:15:00Z",
       "2026-11-01T07:30:00Z",
-      "2026-11-01T07:45:00Z",
       "2026-11-01T08:00:00Z",
     ]);
     expect(new Set(slots).size).toBe(slots.length);
@@ -186,11 +210,8 @@ describe("computeBookingSlots", () => {
 
     expect(slots).toEqual([
       "2026-03-08T06:00:00Z",
-      "2026-03-08T06:15:00Z",
       "2026-03-08T06:30:00Z",
-      "2026-03-08T06:45:00Z",
       "2026-03-08T07:00:00Z",
-      "2026-03-08T07:15:00Z",
       "2026-03-08T07:30:00Z",
     ]);
   });

@@ -5,7 +5,11 @@ import {
 } from "@core/types/booking.contracts";
 import dayjs from "@core/util/date/dayjs";
 
-const SLOT_GRID_MINUTES = 15;
+/**
+ * Start times step by the meeting length, capped at half an hour: 15-minute
+ * meetings start every 15 minutes, longer ones on the hour and half hour.
+ */
+const MAX_SLOT_STEP_MINUTES = 30;
 
 /** Half-open [start, end) busy interval on the UTC instant axis. */
 export interface BookingBusyInterval {
@@ -152,6 +156,7 @@ export const computeBookingSlots = (
     return [];
   }
 
+  const slotStepMinutes = Math.min(durationMinutes, MAX_SLOT_STEP_MINUTES);
   const durationMs = durationMinutes * 60_000;
   const minNoticeMs = minNoticeHours * 60 * 60_000;
   const horizonEnd = dayjs(now).add(maxHorizonDays, "day").toDate();
@@ -180,7 +185,7 @@ export const computeBookingSlots = (
         const wallStart = `${localDate} ${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
         const localStart = localWallInstant(wallStart, timeZone);
         if (!localStart) {
-          minuteCursor += SLOT_GRID_MINUTES;
+          minuteCursor += slotStepMinutes;
           continue;
         }
 
@@ -192,7 +197,7 @@ export const computeBookingSlots = (
           localEnd.format("YYYY-MM-DD") !== localDate ||
           endMinutes > intervalEndMinutes
         ) {
-          minuteCursor += SLOT_GRID_MINUTES;
+          minuteCursor += slotStepMinutes;
           continue;
         }
 
@@ -210,7 +215,7 @@ export const computeBookingSlots = (
           slots.push(localStart.utc().format());
         }
 
-        minuteCursor += SLOT_GRID_MINUTES;
+        minuteCursor += slotStepMinutes;
       }
     }
 

@@ -291,8 +291,9 @@ One booking-page record per user.
 | General availability | Weekly intervals in the **host booking timezone**. Empty weekday = unavailable. Default Mon-Fri 09:00-17:00 as one block per weekday on the per-day list. Turning on requires at least one window (`AVAILABILITY_REQUIRED`). Default timezone: the timezone currently in the host's calendar view when they first enable booking, not UTC. An unconfigured admin GET uses the host's primary calendar timezone. |
 | Scheduling window | Minimum notice default **4 hours**, capped at **1440 hours** (the 60-day horizon in hours). Maximum horizon default **60 days**. The 60-day cap matches Sync's busy-query bound (`BUSY_QUERY_MAX_WINDOW_MS` in `packages/core/src/types/sync/availability.contracts.ts`). |
 
-**Slot grid:** 15-minute starts in the host timezone, filtered so a slot
-of `duration` fits inside an availability interval after busy blocks.
+**Slot grid:** starts in the host timezone step by the meeting length,
+capped at 30 minutes (15-minute meetings every 15 minutes, longer ones on
+the hour and half hour), filtered so a slot of `duration` fits inside an availability interval after busy blocks.
 Back-to-back meetings are allowed.
 
 ### Host Settings controls

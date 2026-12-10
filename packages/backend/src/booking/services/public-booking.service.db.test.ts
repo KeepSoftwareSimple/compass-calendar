@@ -1717,11 +1717,8 @@ describe("PublicBookingService", () => {
       });
       expect(listed.slots.map((slot) => slot.slotStart)).toEqual([
         "2026-03-08T06:00:00Z",
-        "2026-03-08T06:15:00Z",
         "2026-03-08T06:30:00Z",
-        "2026-03-08T06:45:00Z",
         "2026-03-08T07:00:00Z",
-        "2026-03-08T07:15:00Z",
         "2026-03-08T07:30:00Z",
       ] as DateTime[]);
 
@@ -2800,20 +2797,24 @@ describe("PublicBookingService", () => {
   });
 
   it("accepts at most one of two concurrent adjacent overlapping reschedules", async () => {
-    const { slug } = await enableBookingPage();
+    // 45-minute meetings start every 30 minutes, so neighbouring grid
+    // starts overlap.
+    const { slug } = await enableBookingPage("Host User", {
+      durationMinutes: 45,
+    });
     const first = await service.createReservation(slug, {
       slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
       guestName: "Ada Lovelace",
       guestEmail: "ada@example.com",
       guestTimeZone: "Europe/London",
-      durationMinutes: 30,
+      durationMinutes: 45,
     });
     const second = await service.createReservation(slug, {
-      slotStart: `${BOOKING_MONDAY}T11:00:00.000Z`,
+      slotStart: `${BOOKING_MONDAY}T11:30:00.000Z`,
       guestName: "Grace Hopper",
       guestEmail: "grace@example.com",
       guestTimeZone: "Europe/London",
-      durationMinutes: 30,
+      durationMinutes: 45,
     });
     const firstToken = new URL(first.cancelUrl).searchParams.get("token");
     const secondToken = new URL(second.cancelUrl).searchParams.get("token");
@@ -2826,15 +2827,15 @@ describe("PublicBookingService", () => {
     const results = await Promise.allSettled([
       racing.rescheduleReservation(new ObjectId(first.reservationId), {
         token: firstToken,
-        slotStart: `${BOOKING_MONDAY}T10:15:00.000Z`,
+        slotStart: `${BOOKING_MONDAY}T10:30:00.000Z`,
         guestTimeZone: "Europe/London",
-        durationMinutes: 30,
+        durationMinutes: 45,
       }),
       racing.rescheduleReservation(new ObjectId(second.reservationId), {
         token: secondToken,
-        slotStart: `${BOOKING_MONDAY}T10:30:00.000Z`,
+        slotStart: `${BOOKING_MONDAY}T11:00:00.000Z`,
         guestTimeZone: "Europe/London",
-        durationMinutes: 30,
+        durationMinutes: 45,
       }),
     ]);
 
