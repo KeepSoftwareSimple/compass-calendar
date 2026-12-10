@@ -66,7 +66,7 @@ export const AnonymousCalendarRow: FC<AnonymousCalendarRowProps> = ({
   }, [openModal]);
 
   const rowAriaLabel = showTrialPrompt
-    ? ANONYMOUS_ROW_TRIAL_ARIA_LABEL
+    ? `${LOCAL_DEVICE_ONLY_LABEL}. ${ANONYMOUS_ROW_TRIAL_ARIA_LABEL}`
     : `${LOCAL_DEVICE_ONLY_LABEL} calendar`;
 
   const rowButton = (

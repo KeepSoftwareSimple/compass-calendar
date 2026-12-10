@@ -90,7 +90,7 @@ describe("DatePicker captionPicker", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Choose month and year" }),
+      screen.getByRole("button", { name: /choose month and year/i }),
     );
     await user.click(screen.getByText("1995"));
 
@@ -122,7 +122,7 @@ describe("DatePicker captionPicker", () => {
     );
 
     const captionButton = screen.getByRole("button", {
-      name: "Choose month and year",
+      name: /choose month and year/i,
     });
     expect(captionButton.className).toMatch(/border/);
 
@@ -186,7 +186,7 @@ describe("DatePicker captionPicker", () => {
         .filter((y) => Number.isFinite(y));
 
     await user.click(
-      screen.getByRole("button", { name: "Choose month and year" }),
+      screen.getByRole("button", { name: /choose month and year/i }),
     );
     const years = visiblePickerYears();
     expect(years[0]).toBe(1981);
@@ -213,7 +213,7 @@ describe("DatePicker captionPicker", () => {
     );
 
     await user.click(
-      screen.getByRole("button", { name: "Choose month and year" }),
+      screen.getByRole("button", { name: /choose month and year/i }),
     );
     expect(screen.getByText("Years 1981 to 2000")).toBeInTheDocument();
     const visiblePickerYears = () =>
