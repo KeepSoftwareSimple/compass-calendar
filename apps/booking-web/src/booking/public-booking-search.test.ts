@@ -42,6 +42,21 @@ describe("validatePublicBookingSearch", () => {
     });
   });
 
+  it("keeps trimmed name and email for pre-filling the details step", () => {
+    expect(
+      validatePublicBookingSearch({
+        name: "  Ada Lovelace ",
+        email: "ada@example.com",
+      }),
+    ).toMatchObject({ name: "Ada Lovelace", email: "ada@example.com" });
+  });
+
+  it("drops empty or non-string name and email", () => {
+    const search = validatePublicBookingSearch({ name: "   ", email: 42 });
+    expect(search).not.toHaveProperty("name");
+    expect(search).not.toHaveProperty("email");
+  });
+
   it("handles an empty search", () => {
     expect(validatePublicBookingSearch({})).toEqual({
       month: undefined,

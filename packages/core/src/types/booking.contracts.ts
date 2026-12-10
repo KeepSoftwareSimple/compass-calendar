@@ -76,13 +76,14 @@ export const BookingDurationMinutesSchema = z.union([
   z.literal(30),
   z.literal(45),
   z.literal(60),
+  z.literal(90),
 ]);
 export type BookingDurationMinutes = z.infer<
   typeof BookingDurationMinutesSchema
 >;
 
 /** Longest meeting a page can offer; bounds reservation overlap scans. */
-export const BOOKING_MAX_DURATION_MINUTES = 60;
+export const BOOKING_MAX_DURATION_MINUTES = 90;
 
 /** A page offers one to three meeting types. */
 export const BOOKING_MAX_MEETING_TYPES = 3;

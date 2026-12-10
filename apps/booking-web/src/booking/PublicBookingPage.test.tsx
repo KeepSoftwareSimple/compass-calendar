@@ -375,6 +375,25 @@ describe("PublicBookingPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("pre-fills name and email from the link", async () => {
+    const user = userEvent.setup();
+    server.use(pageHandler(), slotsInWindow([currentSlot]));
+
+    renderBookingRoute(
+      "/meet/tylerdane?name=Ada%20Lovelace&email=ada%40example.com",
+    );
+
+    await screen.findByRole("heading", { name: "Meet with Tyler Dane" });
+    await user.click(
+      await screen.findByRole("button", {
+        name: slotButtonName(currentSlot.slotStart),
+      }),
+    );
+
+    expect(screen.getByLabelText("Name")).toHaveValue("Ada Lovelace");
+    expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com");
+  });
+
   it("names Teams on the duration line when the destination conference is teams", async () => {
     server.use(
       pageHandler({ conference: "teams" }),

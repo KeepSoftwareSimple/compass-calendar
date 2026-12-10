@@ -129,6 +129,15 @@ describe("BookingPageSchema", () => {
     expect(BookingPageSchema.safeParse(fullAdminPage()).success).toBe(true);
   });
 
+  it("accepts a 90-minute duration", () => {
+    expect(
+      BookingPageSchema.safeParse({
+        ...fullAdminPage(),
+        durationMinutes: 90,
+      }).success,
+    ).toBe(true);
+  });
+
   it("rejects duration 20", () => {
     expect(
       BookingPageSchema.safeParse({
