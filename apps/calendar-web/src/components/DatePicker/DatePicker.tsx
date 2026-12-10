@@ -290,12 +290,14 @@ export const DatePicker: React.FC<Props> = (datePickerProps) => {
     if (captionView !== "day" || !isOpen) return;
     const calendar = calendarRef.current;
     if (!calendar) return;
+    void props.selected;
+    void visibleCalendarMonth;
     prefixDatepickerDayAriaLabels(calendar);
-  }, [captionView, isOpen]);
+  }, [captionView, isOpen, props.selected, visibleCalendarMonth]);
 
   useLayoutEffect(() => {
     syncDatepickerDayAriaLabels();
-  }, [syncDatepickerDayAriaLabels, props.selected, visibleCalendarMonth]);
+  }, [syncDatepickerDayAriaLabels]);
 
   const openCaptionPicker = () => {
     const selectedDate = datePickerProps.selected;
