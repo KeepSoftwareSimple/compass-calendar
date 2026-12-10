@@ -67,7 +67,7 @@ jobs:
           file: .github/docker/Dockerfile.web
           push: true
           build-args: |
-            COMPASS_STATUS_PAGE_URL=${{ vars.COMPASS_STATUS_PAGE_URL }}
+            COMPASS_STATUS_PAGE_URL=${{ vars.COMPASS_STATUS_PAGE_URL || (inputs.environment == 'production' && 'https://compass-calendar.betteruptime.com') || '' }}
             BASEURL=${{ vars.BACKEND_API_URL }}
             GOOGLE_CLIENT_ID=${{ vars.GOOGLE_CLIENT_ID }}
             MICROSOFT_CLIENT_ID=${{ vars.MICROSOFT_CLIENT_ID }}

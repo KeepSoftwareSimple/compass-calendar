@@ -8,11 +8,12 @@ terraform {
 }
 
 variable "meet_slug" {
-  description = "Dedicated, enabled Google booking fixture"
+  description = "Optional profile for the read-only availability check. Defaults to the public Meet link."
   type        = string
+  default     = null
   validation {
-    condition     = can(regex("^[a-z0-9][a-z0-9-]+$", var.meet_slug)) && var.meet_slug != "tyler"
-    error_message = "Use a dedicated booking host."
+    condition     = var.meet_slug == null || can(regex("^[a-z0-9][a-z0-9-]*$", var.meet_slug))
+    error_message = "Use an enabled booking slug."
   }
 }
 
@@ -24,6 +25,18 @@ variable "public_meet_slug" {
     condition     = can(regex("^[a-z0-9][a-z0-9-]*$", var.public_meet_slug))
     error_message = "Use a booking slug."
   }
+}
+
+variable "monitor_pricing" {
+  description = "Add a separate pricing page check when a monitor slot is available."
+  type        = bool
+  default     = false
+}
+
+variable "publish_heartbeats" {
+  description = "Display background jobs after the workers and daily booking test send live samples."
+  type        = bool
+  default     = false
 }
 
 variable "status_subdomain" {
@@ -42,7 +55,7 @@ locals {
     Calendar       = ["${local.www}/week", "src=\"/index.js\""]
     Homepage       = ["${local.www}/", "id=\"open-calendar\""]
     Meet           = ["https://compasscalendar.com/meet/${var.public_meet_slug}", "src=\"/meet/index.js\""]
-    "Meet profile" = ["${local.www}/api/booking/pages/${var.meet_slug}", "\"enabled\":true"]
+    "Meet profile" = ["${local.www}/api/booking/pages/${coalesce(var.meet_slug, var.public_meet_slug)}", "\"enabled\":true"]
     API            = ["${local.www}/api/health", "\"status\":\"ok\""]
     "Sign-in"      = ["${local.www}/api/emailpassword/email/exists?email=compass-uptime%40example.invalid", "\"exists\":false"]
     Pricing        = ["${local.www}/pricing", "Pricing"]
@@ -61,7 +74,7 @@ locals {
 }
 
 resource "betterstack_monitor" "page" {
-  for_each           = local.pages
+  for_each           = { for name, page in local.pages : name => page if name != "Pricing" || var.monitor_pricing }
   pronounceable_name = "Compass / ${each.key}"
   monitor_type       = "keyword"
   url                = each.value[0]
@@ -103,7 +116,7 @@ resource "betterstack_status_page" "compass" {
       }],
       [for name, job in betterstack_heartbeat.job : {
         public_name = name, resource_type = "Heartbeat", resource_id = job.id, widget_type = "history"
-      }]
+      } if var.publish_heartbeats]
     )
   }]
 }
