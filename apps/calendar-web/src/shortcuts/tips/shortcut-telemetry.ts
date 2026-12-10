@@ -1,7 +1,9 @@
 import {
-  formatHotkey,
-  parseHotkey,
+  isHotkeySequence,
+  normalizeHotkey,
   type RegisterableHotkey,
+  type RegisterableHotkeyChord,
+  resolvePlatformHotkey,
 } from "@tanstack/react-hotkeys";
 import { noteAnonymousShortcutEngagementIfEligible } from "@web/auth/posthog/note-anonymous-explorer-engagement";
 import { track } from "@web/auth/posthog/track";
@@ -312,12 +314,20 @@ function lockContext(): string {
   return [...names].sort().join("+") || "unknown";
 }
 
+function chordRegistrationLabel(chord: RegisterableHotkeyChord): string {
+  return normalizeHotkey(chord);
+}
+
 /** Static registration string for a hotkey (e.g. "Shift+ArrowLeft"). */
 function registeredHotkeyLabel(hotkey: RegisterableHotkey): string {
   if (typeof hotkey === "string") return hotkey;
-  const parsed = parseHotkey(hotkey);
-  const formatted = formatHotkey(parsed);
-  return Array.isArray(formatted) ? formatted.join(", ") : formatted;
+
+  const resolved = resolvePlatformHotkey(hotkey);
+  if (resolved == null) return "unknown";
+  if (isHotkeySequence(resolved)) {
+    return resolved.map((step) => chordRegistrationLabel(step)).join(", ");
+  }
+  return chordRegistrationLabel(resolved);
 }
 
 export type ShortcutUnavailableAttempt = {

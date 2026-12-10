@@ -693,13 +693,7 @@ describe("MonthPicker", () => {
     });
 
     act(() => {
-      document.dispatchEvent(
-        new KeyboardEvent("keyup", {
-          bubbles: true,
-          cancelable: true,
-          key: "t",
-        }),
-      );
+      pressKey("t");
     });
 
     await waitFor(() => {

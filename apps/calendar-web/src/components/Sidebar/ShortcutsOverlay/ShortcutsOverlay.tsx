@@ -59,6 +59,7 @@ export function ShortcutsOverlay({ sections, viewLabel }: Props) {
       enabled: isOpen,
       ignoreInputs: false,
       ignoreAppLock: true,
+      target: overlayRef,
     },
   );
 

@@ -19,6 +19,7 @@ export function PublicBookingOwnerInboxRow({
 }: PublicBookingOwnerInboxRowProps) {
   const [confirming, setConfirming] = useState(false);
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const confirmDialogRef = useRef<HTMLDivElement>(null);
   const dialogHeadingId = useId();
   const dialogDescriptionId = useId();
 
@@ -54,7 +55,11 @@ export function PublicBookingOwnerInboxRow({
       event.preventDefault();
       revertConfirm();
     },
-    { enabled: confirming && !cancelPending, ignoreInputs: false },
+    {
+      enabled: confirming && !cancelPending,
+      ignoreInputs: false,
+      target: confirmDialogRef,
+    },
   );
 
   useHotkey(
@@ -66,7 +71,11 @@ export function PublicBookingOwnerInboxRow({
       event.preventDefault();
       executeCancel();
     },
-    { enabled: confirming && !cancelPending, ignoreInputs: false },
+    {
+      enabled: confirming && !cancelPending,
+      ignoreInputs: false,
+      target: confirmDialogRef,
+    },
   );
 
   const scheduleLine = formatOwnerInboxScheduleLine(
@@ -80,6 +89,7 @@ export function PublicBookingOwnerInboxRow({
     return (
       <li className="rounded-lg border border-border bg-surface p-3">
         <div
+          ref={confirmDialogRef}
           aria-describedby={dialogDescriptionId}
           aria-labelledby={dialogHeadingId}
           aria-modal="true"

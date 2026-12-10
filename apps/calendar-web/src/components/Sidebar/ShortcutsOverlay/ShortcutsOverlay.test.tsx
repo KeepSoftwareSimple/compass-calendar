@@ -38,6 +38,12 @@ function wrapper({ children }: PropsWithChildren) {
   return <HotkeysProvider>{children}</HotkeysProvider>;
 }
 
+/** Match a focused control: scoped hotkeys only see keys on the event path. */
+function pressEscape() {
+  const target = document.activeElement ?? document;
+  pressKey("Escape", {}, target);
+}
+
 describe("ShortcutsOverlay", () => {
   beforeEach(() => {
     HotkeyManager.resetInstance();
@@ -78,8 +84,12 @@ describe("ShortcutsOverlay", () => {
 
     render(<ShortcutsOverlay sections={sections} />, { wrapper });
 
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText("Search shortcuts...")).toHaveFocus();
+    });
+
     act(() => {
-      pressKey("Escape");
+      pressEscape();
     });
 
     await waitFor(() => {
@@ -102,7 +112,7 @@ describe("ShortcutsOverlay", () => {
     expect(screen.queryByText("Next day")).not.toBeInTheDocument();
 
     act(() => {
-      pressKey("Escape");
+      pressEscape();
     });
 
     await waitFor(() => {
@@ -114,7 +124,7 @@ describe("ShortcutsOverlay", () => {
     });
 
     act(() => {
-      pressKey("Escape");
+      pressEscape();
     });
 
     await waitFor(() => {
@@ -129,8 +139,12 @@ describe("ShortcutsOverlay", () => {
 
     render(<ShortcutsOverlay sections={sections} />, { wrapper });
 
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText("Search shortcuts...")).toHaveFocus();
+    });
+
     act(() => {
-      pressKey("Escape");
+      pressEscape();
     });
 
     await waitFor(() => {
