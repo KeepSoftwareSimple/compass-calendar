@@ -40,6 +40,11 @@ The guest's selection lives in `/meet/:slug` search params
 picker, refresh keeps the selection, and the link is shareable. Invalid
 params drop to defaults; they never error.
 
+Hosts can pre-fill the details step by adding `?name=` and `?email=` to
+the link (for example
+`/meet/tyler-dane?name=Ada%20Lovelace&email=ada%40example.com`). The guest
+can still edit both. Telemetry drops these params from booking URLs.
+
 Confirmation permalink: `/meet/confirmed/:reservationId?token=…`.
 The cancel (and post-confirm edit) capability is that unguessable token,
 not the reservation id. Just-confirmed navigation writes `?token=` into
