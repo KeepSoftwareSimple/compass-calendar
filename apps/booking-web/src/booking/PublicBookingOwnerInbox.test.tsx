@@ -177,6 +177,38 @@ describe("PublicBookingOwnerInbox", () => {
     });
   });
 
+  it("keeps cancel confirmation open on Escape when a higher layer owns Escape", async () => {
+    const user = userEvent.setup({ delay: null });
+    document.body.dataset.appLocked = "true";
+
+    server.use(
+      pageHandler(),
+      http.get(ownerUpcomingUrl, () =>
+        HttpResponse.json(
+          { reservations: upcomingBookings },
+          { status: Status.OK },
+        ),
+      ),
+      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/slots`, () =>
+        HttpResponse.json({ slots: [], bookable: true }, { status: Status.OK }),
+      ),
+    );
+
+    renderMeetPage();
+    await screen.findByText("Ada Lovelace · ada@example.com");
+    await user.click(screen.getAllByRole("button", { name: "Cancel" })[0]!);
+    await screen.findByRole("alertdialog", { name: "Cancel this booking?" });
+    expect(
+      screen.getByRole("button", { name: "Confirm cancel" }),
+    ).toHaveFocus();
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.getByRole("alertdialog", { name: "Cancel this booking?" }),
+    ).toBeInTheDocument();
+    delete document.body.dataset.appLocked;
+  });
+
   it("dismisses cancel confirmation on Escape when focus is on Confirm cancel", async () => {
     const user = userEvent.setup({ delay: null });
 

@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { type HostUpcomingBookingReservation } from "@core/types/booking.contracts";
+import { isHigherEscapeOwner } from "@web/shortcuts/escape-ownership";
 
 interface PublicBookingOwnerInboxRowProps {
   booking: HostUpcomingBookingReservation;
@@ -58,6 +59,9 @@ export function PublicBookingOwnerInboxRow({
         return;
       }
       if (event.key === "Escape") {
+        if (isHigherEscapeOwner()) {
+          return;
+        }
         event.preventDefault();
         revertConfirm();
       }
