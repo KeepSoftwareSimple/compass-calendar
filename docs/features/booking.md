@@ -285,7 +285,7 @@ One booking-page record per user.
 
 | Input | v1 rule |
 | --- | --- |
-| Duration | `15` / `30` / `45` / `60` minutes. Default `30`. Custom minutes later. |
+| Duration | `15` / `30` / `45` / `60` / `90` minutes. Default `30`. Custom minutes later. |
 | Destination calendar | Writable calendar (`canWriteEvents`) on a healthy connection. Receives the created event. |
 | Blocking calendars | Calendars whose busy intervals occupy slots. Any calendar the host can read availability for, including `freeBusyReader`. Default: every imported calendar on the destination account. |
 | General availability | Weekly intervals in the **host booking timezone**. Empty weekday = unavailable. Default Mon-Fri 09:00-17:00 as one block per weekday on the per-day list. Turning on requires at least one window (`AVAILABILITY_REQUIRED`). Default timezone: the timezone currently in the host's calendar view when they first enable booking, not UTC. An unconfigured admin GET uses the host's primary calendar timezone. |
@@ -416,7 +416,7 @@ scrolls, so the first wheel tick does not re-rasterize the backdrop.
 ## Meeting types
 
 A page offers one to three meeting types (`meetingTypes`: `id`, `label`,
-`durationMinutes` of 15, 30, 45 or 60). `durationMinutes` stays on the page
+`durationMinutes` of 15, 30, 45, 60 or 90). `durationMinutes` stays on the page
 and always mirrors type #1. Pages saved before meeting types derive one
 `default` type named `<n> min meeting` at read time; a PUT without
 `meetingTypes` (older clients) keeps the stored types and moves type #1 to
