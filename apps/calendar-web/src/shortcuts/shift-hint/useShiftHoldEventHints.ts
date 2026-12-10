@@ -34,6 +34,7 @@ import {
 } from "@web/shortcuts/keyboard-only/pointer-grid-bridge";
 import {
   canQuickTimeBufferGrow,
+  isMeridiemKey,
   quickTimeFocusedColumnDay,
   resolveQuickTimeStart,
 } from "@web/shortcuts/quick-time/quick-time.util";
@@ -98,6 +99,9 @@ const focusedColumnDay = (): Dayjs | null => {
  * Day columns are entered with Shift so they never race the bare-letter
  * commands they used to lose to (`t` today, `p` notice focus, `.` event menu).
  */
+const isShiftedDigit = (event: KeyboardEvent) =>
+  event.shiftKey && digitPickIndex(event) !== null;
+
 const isShiftedSingleChar = (event: KeyboardEvent) => {
   const key = keyboardKey(event);
   return key.length === 1 && event.shiftKey && !hasCommandModifier(event);
@@ -281,8 +285,12 @@ export function useShiftHoldEventHints({
       return columnTimeBurstRef.current.map((entry) => entry.digit).join("");
     };
 
-    const commitQuickTime = () => {
-      const digits = useEventJumpStore.getState().quickTimeDigits;
+    /**
+     * `typed` closes a sequence the buffer never has to hold, so a meridiem
+     * key commits without a store write the indicator would race to render.
+     */
+    const commitQuickTime = (typed?: string) => {
+      const digits = typed ?? useEventJumpStore.getState().quickTimeDigits;
       resetQuickTime();
       resetColumnTimeBurst();
       focusedJumpEventIdRef.current = null;
@@ -334,6 +342,15 @@ export function useShiftHoldEventHints({
       if (event.key === "Enter") {
         if (!buffered) return false;
         commitQuickTime();
+        return true;
+      }
+
+      // `a` or `p` ends a typed time, so "2a" and "215p" commit right away.
+      const letter = event.key.toLowerCase();
+      if (buffered && !hasCommandModifier(event) && isMeridiemKey(letter)) {
+        commitQuickTime(
+          `${useEventJumpStore.getState().quickTimeDigits}${letter}`,
+        );
         return true;
       }
 
@@ -573,6 +590,11 @@ export function useShiftHoldEventHints({
           }
         }
 
+        // Shift+digit is "only this calendar" (useCalendarOnlyShortcut), never
+        // a typed time, whichever capture listener runs first. Digits still
+        // type a time on any layout: the match is by physical key, unshifted.
+        if (isShiftedDigit(event)) return;
+
         if (tryQuickTimeKey(event)) {
           event.preventDefault();
           event.stopPropagation();
@@ -644,6 +666,20 @@ export function useShiftHoldEventHints({
         }
       }
 
+      // `a` or `p` closes a time typed on the selected column ("r" then "8a").
+      const meridiem = event.key.toLowerCase();
+      if (
+        !hasCommandModifier(event) &&
+        isMeridiemKey(meridiem) &&
+        recentColumnTimeDigits()
+      ) {
+        commitQuickTime(`${recentColumnTimeDigits()}${meridiem}`);
+        event.preventDefault();
+        event.stopPropagation();
+        keyupSwallow.add(meridiem);
+        return;
+      }
+
       if (event.key === "Escape") {
         if (isHigherEscapeOwner()) return;
         event.preventDefault();
@@ -686,6 +722,28 @@ export function useShiftHoldEventHints({
           commitQuickTime();
           event.preventDefault();
           event.stopPropagation();
+          return;
+        }
+
+        // A second digit that indexes no event ("f" then 245) is a time, not
+        // another ordinal. Stop focusing events and commit after a pause, so
+        // the user never has to know about Enter.
+        const dayPrefix = bufferRef.current.replace(/\d+$/, "");
+        const isEventIndex = assignmentsRef.current.some((assignment) =>
+          assignment.hint.startsWith(`${dayPrefix}${burst}`),
+        );
+        if (burst.length >= 2 && !isEventIndex) {
+          focusedJumpEventIdRef.current = null;
+          event.preventDefault();
+          event.stopPropagation();
+          keyupSwallow.add(key);
+          clearAmbiguousCommitTimer();
+          ambiguousCommitTimerRef.current = setTimeout(() => {
+            ambiguousCommitTimerRef.current = null;
+            if (recentColumnTimeDigits() !== burst) return;
+            eventJumpActions.setQuickTimeDigits(burst);
+            commitQuickTime();
+          }, DIGIT_AMBIGUOUS_COMMIT_MS);
           return;
         }
       }

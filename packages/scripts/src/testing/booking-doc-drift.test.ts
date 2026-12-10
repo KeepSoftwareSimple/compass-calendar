@@ -22,50 +22,9 @@ const STALE_V110_BOOKING_TERMS =
 
 const STALE_MEETING_MOD_CHORDS = /\bMod\+(?:[4-9]|U)\b/;
 
-const REMOVED_IN_V18 = /removed in Booking v1\.8/i;
-const REMOVED_IN_V19 =
-  /removed or reversed in v1\.9|reversed in v1\.9|removed in Booking v1\.9/i;
-const REMOVED_IN_V110 =
-  /removed or reversed in v1\.10|reversed in v1\.10|dropped in v1\.10|no longer show a timezone line|v1\.10 moved timezone/i;
-
-function inChangelogSection(lines: string[], index: number): boolean {
-  for (let cursor = index; cursor >= 0; cursor -= 1) {
-    const line = lines[cursor] ?? "";
-    if (/^## Changelog\b/.test(line)) return true;
-    if (/^## /.test(line)) return false;
-  }
-  return false;
-}
-
-function lineAllowedInBookingSpec(line: string, nearby: string[]): boolean {
-  if (
-    REMOVED_IN_V18.test(line) ||
-    REMOVED_IN_V19.test(line) ||
-    REMOVED_IN_V110.test(line)
-  ) {
-    return true;
-  }
-  if (
-    nearby.some(
-      (other) =>
-        REMOVED_IN_V18.test(other) ||
-        REMOVED_IN_V19.test(other) ||
-        REMOVED_IN_V110.test(other),
-    )
-  ) {
-    return true;
-  }
-  return false;
-}
-
 function staleLines(
   content: string,
-  options: {
-    includeMeetingModChords: boolean;
-    allowV18RemovalBlock?: boolean;
-    allowV19Changelog?: boolean;
-    allowV110Changelog?: boolean;
-  },
+  options: { includeMeetingModChords: boolean },
 ): string[] {
   const lines = content.split("\n");
   return lines.flatMap((line, index) => {
@@ -83,39 +42,14 @@ function staleLines(
       return [];
     }
 
-    if (options.allowV19Changelog && matchesV19Term && !matchesV18Term) {
-      if (inChangelogSection(lines, index)) return [];
-    }
-
-    if (
-      options.allowV110Changelog &&
-      matchesV110Term &&
-      !matchesV18Term &&
-      !matchesV19Term
-    ) {
-      if (inChangelogSection(lines, index)) return [];
-    }
-
-    if (options.allowV18RemovalBlock) {
-      const nearby = lines.slice(Math.max(0, index - 2), index + 3);
-      if (lineAllowedInBookingSpec(line, nearby)) return [];
-    }
-
     return [`${index + 1}: ${line.trim()}`];
   });
 }
 
 describe("booking doc drift", () => {
-  it("docs/features/booking.md has no stale terms outside the removal wart and v1.9/v1.10 changelog", () => {
+  it("docs/features/booking.md has no stale booking terms", () => {
     const content = readFileSync(BOOKING_SPEC_PATH, "utf8");
-    expect(
-      staleLines(content, {
-        includeMeetingModChords: true,
-        allowV18RemovalBlock: true,
-        allowV19Changelog: true,
-        allowV110Changelog: true,
-      }),
-    ).toEqual([]);
+    expect(staleLines(content, { includeMeetingModChords: true })).toEqual([]);
   });
 
   for (const path of BOOKING_SUPPORT_DOC_PATHS) {

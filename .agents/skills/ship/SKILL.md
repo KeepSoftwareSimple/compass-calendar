@@ -20,8 +20,8 @@ the repo records it.
    `bunx playwright install chromium` and rerun. Never weaken a test, widen a
    timeout, or change test order to get there.
 
-   The local verdict is evidence; CI is the gate. When `test:web`,
-   `test:a11y`, or `test:e2e` fails, verify reruns the failing files on the
+   The local verdict is evidence; CI is the gate. When `test:web` or
+   `test:e2e` fails, verify reruns the failing files on the
    branch and on `origin/main` in a temporary worktree and prints a
    `Baseline against origin/main:` block that sorts each failure into NEW
    (fails only on the branch), PRE-EXISTING (fails on main too), or FLAKY

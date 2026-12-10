@@ -31,6 +31,7 @@ export type ReflectionReadRequest = z.infer<typeof ReflectionReadRequestSchema>;
 export const ReflectionEventSchema = z.object({
   id: z.string(),
   eventId: z.string(),
+  browserId: z.string().optional(),
   seriesId: z.string().nullable(),
   calendarId: z.string(),
   title: z.string(),

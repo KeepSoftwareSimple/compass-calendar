@@ -10,6 +10,7 @@ import {
   configureHttpServer,
   INTERNAL_HTTP_SERVER_LIMITS,
 } from "@core/server/http-server";
+import { reportUptimeHeartbeat } from "@core/telemetry/uptime-heartbeat";
 import {
   SYNC_JOB_TERMINAL_FAILURE_EVENT,
   SYNC_RECONCILE_SWEEP_EVENT,
@@ -441,6 +442,11 @@ function buildHealthSnapshotSweep(
             deps: { mongo, identity, registry },
             client,
           }),
+        );
+        await reportUptimeHeartbeat(
+          process.env["UPTIME_SYNC_HEARTBEAT"],
+          snapshots.length > 0 &&
+            snapshots.every((s) => (s.jobs.oldestDueAgeMs ?? 0) <= 15 * 60_000),
         );
         // Every live channel unnotified means push delivery is broken fleet
         // wide, not that calendars are quiet. It looks like nothing is wrong:

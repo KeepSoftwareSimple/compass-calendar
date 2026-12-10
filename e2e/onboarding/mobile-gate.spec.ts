@@ -25,7 +25,7 @@ test("phone users can skip the game, copy the desktop link, and join the waitlis
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/week", { waitUntil: "domcontentloaded" });
 
   // The game intro is the mobile landing page; the skip link goes straight
   // to the desktop handoff.
@@ -54,7 +54,7 @@ test("phone users can skip the game, copy the desktop link, and join the waitlis
 test("phone users can drag the first event into place and score", async ({
   page,
 }) => {
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/week", { waitUntil: "domcontentloaded" });
 
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.getByText("Level 1 of 3")).toBeVisible();
@@ -89,7 +89,7 @@ test("phone users can drag the first event into place and score", async ({
 test("phone users can tap the first event and tap its slot", async ({
   page,
 }) => {
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/week", { waitUntil: "domcontentloaded" });
 
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.getByText("Level 1 of 3")).toBeVisible();

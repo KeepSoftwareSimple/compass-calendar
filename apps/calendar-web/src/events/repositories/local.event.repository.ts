@@ -8,6 +8,7 @@ import {
 } from "@core/types/event-command.contracts";
 import dayjs from "@core/util/date/dayjs";
 import { getCompassEventDateFormat } from "@core/util/event/event.util";
+import { occurrenceScheduleAt } from "@core/util/event/occurrence-schedule";
 import { shiftSeriesScheduleByOccurrenceEdit } from "@core/util/event/shift-series-schedule-by-occurrence-edit";
 import { throwIfAborted } from "@web/api/util/api.util";
 import { getLocalCalendarSentinelId } from "@web/calendars/local-calendar.sentinel";
@@ -316,7 +317,12 @@ export class LocalEventRepository implements EventRepository {
       id,
       calendarId: input.calendarId ?? record.event.calendarId,
       content: detailsContent(input.content),
-      schedule: resolveReplaceSchedule(input.schedule, record.event.schedule),
+      // A content-only edit omits schedule: start the remainder at the split
+      // occurrence, not the series' first one, or it would repeat every
+      // earlier instance.
+      schedule:
+        input.schedule ??
+        occurrenceScheduleAt(record.event.schedule, occurrenceStart),
       recurrence,
       createdAt: nowDateTime(),
       updatedAt: null,

@@ -4,6 +4,7 @@ import { type DateTime, type EventId } from "@core/types/domain-primitives";
 import { type EventSchedule } from "@core/types/event.contracts";
 import { type OccurrenceKey } from "@core/types/sync/event.contracts";
 import dayjs from "@core/util/date/dayjs";
+import { occurrenceScheduleAt } from "@core/util/event/occurrence-schedule";
 import { type EventRecord } from "@sync/storage/contracts/event.contracts";
 import { type OccurrenceInput } from "@sync/storage/repositories/event-occurrence.repository";
 
@@ -104,7 +105,7 @@ function projectSeriesMaster(
     if (excluded.has(originalStart.getTime())) continue;
     // Already emitted as the DTSTART instance above.
     if (originalStart.getTime() === dtstartMs) continue;
-    const schedule = shiftSchedule(event.schedule, originalStart);
+    const schedule = occurrenceScheduleAt(event.schedule, originalStart);
     occurrences.push(toOccurrence(event, schedule, originalStart, false));
   }
 
@@ -143,11 +144,16 @@ function expandInstants(
 
   const wallInstants: Date[] = [];
   let iterations = 0;
+  // A wall time is never a day away from its real instant, so dates well
+  // before the horizon skip localizeInstant. Its time zone math dominated
+  // projecting old series into a past week.
+  const skipBeforeMs = horizon.start.getTime() - 86_400_000;
   rule.all((date) => {
     if (++iterations > maxIterations)
       throw new RangeError(
         "Recurrence expansion needs a smaller preparation batch",
       );
+    if (date.getTime() < skipBeforeMs) return true;
     const instant = localizeInstant(date, schedule);
     if (instant.getTime() >= horizon.end.getTime()) return false;
     if (instant.getTime() >= horizon.start.getTime()) wallInstants.push(date);
@@ -317,17 +323,6 @@ export function stripRuleBounds(rules: readonly string[]): string[] {
   );
 }
 
-// The schedule one occurrence of a series has at a given recurrence instant —
-// the master's schedule shifted to that instant, preserving duration and zone.
-// Used when materializing an exception event for a scope-"this" edit/delete so
-// its instance sits at the right instant.
-export function occurrenceScheduleAt(
-  masterSchedule: EventSchedule,
-  recurrenceId: DateTime,
-): EventSchedule {
-  return shiftSchedule(masterSchedule, new Date(recurrenceId));
-}
-
 // Schedule for a former override after an edit-all. Applies the master's start
 // delta so a series time change moves every instance, then materializes at that
 // aligned instant with the new master's duration/zone. A content-only edit
@@ -341,33 +336,7 @@ export function occurrenceScheduleAfterSeriesEdit(
     scheduleStartAt(nextMasterSchedule).getTime() -
     scheduleStartAt(previousMasterSchedule).getTime();
   const alignedStart = new Date(new Date(recurrenceId).getTime() + deltaMs);
-  return shiftSchedule(nextMasterSchedule, alignedStart);
-}
-
-// Builds one occurrence's schedule from the master's, at the given original
-// start instant, preserving duration and (for timed) the zone.
-function shiftSchedule(
-  master: EventSchedule,
-  originalStart: Date,
-): EventSchedule {
-  if (master.kind === "allDay") {
-    const days = dayOnlyDiff(master.start, master.end);
-    const start = dayjs(originalStart).utc();
-    return {
-      kind: "allDay",
-      start: start.format("YYYY-MM-DD"),
-      end: start.add(days, "day").format("YYYY-MM-DD"),
-    } as EventSchedule;
-  }
-  const durationMs =
-    new Date(master.end).getTime() - new Date(master.start).getTime();
-  const start = dayjs(originalStart).tz(master.timeZone);
-  return {
-    kind: "timed",
-    start: start.format(),
-    end: start.add(durationMs, "millisecond").format(),
-    timeZone: master.timeZone,
-  } as EventSchedule;
+  return occurrenceScheduleAt(nextMasterSchedule, alignedStart);
 }
 
 function isOccurrenceBusy(event: EventRecord): boolean {
@@ -443,11 +412,4 @@ function withinHorizon(instant: Date, horizon: ProjectionHorizon): boolean {
 
 function occurrenceKey(eventId: EventId, startAt: Date): OccurrenceKey {
   return `${eventId}:${startAt.toISOString()}` as OccurrenceKey;
-}
-
-function dayOnlyDiff(start: string, end: string): number {
-  return dayjs(`${end}T00:00:00.000Z`).diff(
-    dayjs(`${start}T00:00:00.000Z`),
-    "day",
-  );
 }

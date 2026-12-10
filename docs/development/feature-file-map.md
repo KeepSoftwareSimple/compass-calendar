@@ -122,10 +122,8 @@ Product spec: [Compass Calendar Booking](../features/booking.md).
 - E2e: `e2e/booking/` (guest against booking-web), `e2e/accessibility/booking-a11y.spec.ts`,
   `e2e/booking/calendar-web-guest-meet.spec.ts`
 - Meeting dashboard and alert evaluation:
-  `packages/scripts/src/telemetry/meeting-dashboard.ts`,
-  [Meeting monitoring](./meeting-monitoring.md)
+  `packages/scripts/src/telemetry/meeting-dashboard.ts`
 - Architecture: [Product Suite Boundaries](../architecture/product-suite-boundaries.md)
-- Release evidence: [Meeting release evidence](./meeting-release-evidence.md)
 
 ## Day / Week Views
 

@@ -19,6 +19,7 @@ import {
 import {
   confirmCommand,
   failCommand,
+  putCreatedProviderEvent,
   requireLinkedSeriesAt,
   resolveCommandAccessToken,
   resolveCurrentProviderEvent,
@@ -338,7 +339,7 @@ export async function executeProviderSeriesFollowingUpdate(
     providerUpdatedAt: null,
     deliveryState: "confirmed",
   };
-  await deps.events.put(remainder);
+  await putCreatedProviderEvent(deps, remainder);
   await reprojectOccurrences(deps.occurrences, remainder, now);
 
   return confirmCommand(

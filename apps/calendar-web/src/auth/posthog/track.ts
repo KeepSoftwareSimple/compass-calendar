@@ -25,6 +25,10 @@ import { getPosthogClient } from "@web/auth/posthog/posthog.bootstrap";
  * - `checkout_back`: `source` (Back or Esc from embedded Checkout)
  */
 export type ProductEvent =
+  | "homepage_viewed"
+  | "homepage_calendar_opened"
+  | "homepage_signup_clicked"
+  | "homepage_desktop_reminder_sent"
   | "welcome_modal_shown"
   | "welcome_modal_dismissed"
   | "welcome_step_viewed"
@@ -56,6 +60,7 @@ export type ProductEvent =
   | "shortcut_game_task_skipped"
   | "shortcut_game_hint_shown"
   | "shortcut_game_replayed"
+  | "demo_video_played"
   | "mobile_game_started"
   | "mobile_game_level_completed"
   | "mobile_game_finished"
@@ -100,6 +105,7 @@ export type ProductEvent =
   | "shortcut_level_badge_toggled"
   | "pointer_hint_shown"
   | "pointer_hint_dismissed"
+  | "event_jump_coach_completed"
   | "empty_grid_click_hint_shown"
   | "life_view_intro_shown"
   | "life_view_intro_dismissed"
@@ -122,7 +128,10 @@ export type ProductEvent =
   | "booking_submit_attempted"
   | "booking_submit_failed"
   | "booking_landing_viewed"
-  | "booking_setup_cta_clicked";
+  | "booking_setup_cta_clicked"
+  | "reflection_invite_shown"
+  | "reflection_invite_accepted"
+  | "reflection_invite_dismissed";
 
 export type ProductEventProperties = Record<string, boolean | number | string>;
 

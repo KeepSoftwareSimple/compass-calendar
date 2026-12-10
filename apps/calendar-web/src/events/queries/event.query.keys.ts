@@ -28,6 +28,11 @@ export const eventQueryKeys = {
         end: args.end,
       },
     ] as const,
+  historyWeek: (args: {
+    date: string;
+    zone: string;
+    calendarIds: readonly string[];
+  }) => [...eventQueryKeys.all, "history-week", args] as const,
   search: (args: { source: EventRepositorySource; q: string }) =>
     [...eventQueryKeys.all, "search", args.source, args.q] as const,
 };

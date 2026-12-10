@@ -2,18 +2,31 @@ import { resolveModifier } from "@tanstack/react-hotkeys";
 import {
   act,
   fireEvent,
+  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type PropsWithChildren, type ReactNode } from "react";
-import { renderWithStore } from "@web/__tests__/render-with-store";
+import {
+  createStoreWrapper,
+  renderWithStore,
+} from "@web/__tests__/render-with-store";
+import { seedHiddenEventIds } from "@web/__tests__/utils/hidden-events-test-data";
 import { pressKey } from "@web/__tests__/utils/keyboard.test.util";
 import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
+import { UserApi } from "@web/api/user.api";
+import { UserContext } from "@web/auth/compass/user/context/UserContext";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
+import { ID_ROOT } from "@web/common/constants/web.constants";
+import { refreshEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
 import { viewActions } from "@web/events/stores/view.store";
 import { pageJumpHintActions } from "@web/shortcuts/page-jump/page-jump.store";
+import {
+  clearAccountLifePreferences,
+  writeAccountLifePreferences,
+} from "@web/views/Life/life-preferences.storage";
 import { LifeView } from "./LifeView";
 import {
   afterAll,
@@ -23,6 +36,7 @@ import {
   expect,
   it,
   mock,
+  spyOn,
 } from "bun:test";
 
 const fixedToday = new Date(2026, 0, 1);
@@ -146,6 +160,12 @@ function mockViewport(isMobile: boolean) {
     }) as MediaQueryList) as typeof window.matchMedia;
 }
 
+function getLifespanInput() {
+  return screen.getByRole<HTMLInputElement>("spinbutton", {
+    name: /age of death/i,
+  });
+}
+
 function getGrid(region: HTMLElement) {
   return region.querySelector("[data-total-dots]") as HTMLElement;
 }
@@ -166,6 +186,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  mock.restore();
+  clearAccountLifePreferences();
+  localStorage.removeItem("compass.life.migrated-account");
+  refreshEventRepositorySource(false);
   localStorage.removeItem(STORAGE_KEYS.LIFE_PREFERENCES);
   localStorage.removeItem(STORAGE_KEYS.HAS_SEEN_LIFE_VIEW_INTRO);
   localStorage.removeItem(STORAGE_KEYS.SIDEBAR_OPEN);
@@ -180,47 +204,177 @@ afterEach(() => {
 });
 
 describe("LifeView", () => {
-  it("renders the shared header, sidebar controls, grid, and no zoom UI", async () => {
+  it("renders the grid immediately and preserves zoom when account settings arrive", async () => {
+    const { promise, resolve } =
+      Promise.withResolvers<
+        Awaited<ReturnType<typeof UserApi.getLifePreferences>>
+      >();
+    const getSettings = spyOn(UserApi, "getLifePreferences").mockReturnValue(
+      promise,
+    );
+    const user = userEvent.setup({ skipHover: true });
+    const { rerender } = renderWithStore(
+      <UserContext.Provider value={{ isLoadingProfile: true }}>
+        <LifeView today={fixedToday} />
+      </UserContext.Provider>,
+    );
+
+    const grid = screen.getByRole("region", { name: /life visualization/i });
+    const zoomIn = screen.getByRole("button", { name: "Zoom in" });
+    expect(screen.getByRole("heading", { name: "Life" })).toBeVisible();
+    expect(
+      screen.getByRole("status", { name: "Loading life summary" }),
+    ).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: "Life view" })).toBeNull();
+    expect(
+      screen.getByRole("textbox", { name: "Date of birth" }),
+    ).toBeDisabled();
+    await user.click(zoomIn);
+    expect(screen.getByText("200%")).toBeVisible();
+    expect(zoomIn).toHaveFocus();
+    expect(getSettings).not.toHaveBeenCalled();
+
+    rerender(
+      <UserContext.Provider value={{ userId: "life-view-user" }}>
+        <LifeView today={fixedToday} />
+      </UserContext.Provider>,
+    );
+    expect(
+      screen.getByRole("status", { name: "Loading life summary" }),
+    ).toBeVisible();
+
+    await act(async () => {
+      resolve({
+        preferences: {
+          birthDate: "1990-06-15",
+          lifespan: 79,
+          variation: "average",
+        },
+        revision: 1,
+      });
+    });
+
+    expect(screen.getByRole("region", { name: /life visualization/i })).toBe(
+      grid,
+    );
+    expect(screen.getByText("200%")).toBeVisible();
+    expect(zoomIn).toHaveFocus();
+    expect(screen.getByText("1,854 weeks lived - 45%")).toBeVisible();
+    expect(
+      screen.getByRole("textbox", { name: "Date of birth" }),
+    ).toBeEnabled();
+    expect(screen.getByRole("textbox", { name: "Date of birth" })).toHaveValue(
+      "Jun 15, 1990",
+    );
+    expect(getSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps cached weeks available when settings fail and lets the user retry", async () => {
+    const userId = "life-view-user";
+    const saved = {
+      preferences: {
+        birthDate: "1990-06-15",
+        lifespan: 79,
+        variation: "average" as const,
+      },
+      revision: 1,
+    };
+    writeAccountLifePreferences(userId, saved);
+    const { promise, reject } = Promise.withResolvers<typeof saved>();
+    const getSettings = spyOn(UserApi, "getLifePreferences")
+      .mockReturnValueOnce(promise)
+      .mockResolvedValue(saved);
+    const user = userEvent.setup({ skipHover: true });
+    renderWithStore(
+      <UserContext.Provider value={{ userId }}>
+        <LifeView today={fixedToday} />
+      </UserContext.Provider>,
+    );
+
+    const dot = screen.getByRole("button", { name: "Year 1, Week 2" });
+    await user.click(dot);
+    expect(screen.getByRole("region", { name: "Week preview" })).toBeVisible();
+
+    await act(async () => {
+      reject(new Error("offline"));
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Life settings could not be loaded.",
+    );
+    expect(dot).toBeVisible();
+    expect(screen.getByRole("region", { name: "Week preview" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Date of birth" }),
+      ).toBeEnabled(),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("region", { name: "Week preview" })).toBeVisible();
+    expect(getSettings).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens an older synced week in the calendar like any other week", async () => {
+    refreshEventRepositorySource(true);
+    mockedLifeSearch = { age: 79, variation: "average", zoom: 1 };
+    localStorage.setItem(
+      STORAGE_KEYS.LIFE_PREFERENCES,
+      JSON.stringify({
+        birthDate: "1993-09-14",
+        lifespan: 79,
+        variation: "average",
+      }),
+    );
+    const user = userEvent.setup({ skipHover: true });
+    const { queryClient, wrapper } = createStoreWrapper();
+    seedHiddenEventIds(queryClient, [], "remote");
+    render(<LifeView today={fixedToday} />, { wrapper });
+    const dot = screen.getByRole("button", {
+      name: "Year 1, Week 2",
+    });
+    await user.click(dot);
+    expect(
+      screen.getByRole("region", { name: "Week events" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Open week in calendar" }),
+    ).toBeInTheDocument();
+    expect(dot).toHaveAttribute("aria-keyshortcuts", "Enter");
+    mockNavigate.mockClear();
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith(
+        expect.objectContaining({ params: { dateString: "1993-09-19" } }),
+      );
+    });
+  });
+
+  it("renders the shared header, sidebar controls, grid, and zoom controls", async () => {
     await renderLifeViewWithSidebar();
 
     expect(screen.getByRole("heading", { name: "Life" })).toBeInTheDocument();
+    // Without a birth date the intro dialog asks for one before the grid.
+    expect(
+      screen.getByRole("textbox", { name: "When were you born?" }),
+    ).toHaveFocus();
     expect(screen.getByRole("textbox", { name: "Date of birth" })).toHaveValue(
       "",
     );
-    expect(
-      screen.getByRole("textbox", { name: "Date of birth" }),
-    ).toHaveFocus();
-    // New users get the birth-date field focused, but the calendar stays closed
-    // so the first impression stays on the life grid.
-    expect(
-      screen.queryByRole("button", { name: "Previous month" }),
-    ).not.toBeInTheDocument();
-    expect(
-      (screen.getByLabelText(/age of death/i) as HTMLInputElement).value,
-    ).toBe("79");
+    expect(getLifespanInput().value).toBe("79");
     expect(screen.getByText("Average")).toBeInTheDocument();
     expect(
-      screen.getByText("This is your life if you live to 79"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Each dot represents one week of your life, and each row represents one year.",
-      ),
-    ).toBeInTheDocument();
+      screen.queryByText(/This is your life if you live to/),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: "Share" }),
     ).not.toBeInTheDocument();
-    // The sidebar's saving-status live region also has role="status", so
-    // target the weeks-lived readout by its full text.
-    expect(screen.getByText("Birth date not set")).toBeInTheDocument();
+    expect(screen.queryByText("Birth date not set")).not.toBeInTheDocument();
     const region = screen.getByRole("region", {
       name: /life visualization/i,
     });
     expect(region).toBeInTheDocument();
     expect(region.querySelector(".ring-1")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /zoom/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zoom in" })).toBeEnabled();
     expect(screen.queryByText(/ctrl\+scroll|pinch/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Shuffle life quote" }),
@@ -262,24 +416,19 @@ describe("LifeView", () => {
     });
     await user.click(birthDateInput);
     await user.keyboard("{ArrowDown}");
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Previous month" }),
-      ).toBeInTheDocument();
-    });
+    // The picker renders into the app portal, outside the test render container.
+    const portal = document.getElementById(ID_ROOT);
+    if (!portal) throw new Error("Birth date picker portal did not open");
+    const picker = within(portal);
+    expect(
+      picker.getByRole("button", { name: "Previous month" }),
+    ).toBeVisible();
     await user.click(
-      screen.getByRole("button", { name: "Choose month and year" }),
+      picker.getByRole("button", { name: "Choose month and year" }),
     );
 
-    const calendar = document.querySelector(
-      ".lifeBirthDatePicker",
-    ) as HTMLElement | null;
-    expect(calendar).not.toBeNull();
-
-    expect(within(calendar!).getByText(/Years \d+ to \d+/)).toBeInTheDocument();
-    expect(
-      calendar!.querySelector(".react-datepicker__year-text"),
-    ).toBeInTheDocument();
+    expect(picker.getByText("Years 1981 to 2000")).toBeVisible();
+    expect(picker.getByText("1999")).toBeVisible();
   });
 
   it("updates weeks lived when the birth date changes", async () => {
@@ -287,9 +436,7 @@ describe("LifeView", () => {
 
     setBirthDateInput("1990-06-15");
 
-    expect(
-      screen.getByText("1,854 weeks lived - 35 years - 45%"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("1,854 weeks lived - 45%")).toBeInTheDocument();
     expect(
       screen
         .getByRole("region", { name: /life visualization/i })
@@ -297,7 +444,7 @@ describe("LifeView", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows calendar age before the birthday rather than weeks divided by 52", async () => {
+  it("counts weeks lived from the birth date", async () => {
     renderWithStore(<LifeView today={new Date(2026, 7, 12)} />);
     await waitFor(() => {
       expect(
@@ -307,9 +454,7 @@ describe("LifeView", () => {
 
     setBirthDateInput("1993-09-14");
 
-    expect(
-      screen.getByText("1,717 weeks lived - 32 years - 42%"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("1,717 weeks lived - 42%")).toBeInTheDocument();
   });
 
   it("updates the grid size when the lifespan changes", async () => {
@@ -320,7 +465,7 @@ describe("LifeView", () => {
     });
     expect(getGrid(region).dataset.totalDots).toBe(String(79 * 52));
 
-    fireEvent.change(screen.getByLabelText(/age of death/i), {
+    fireEvent.change(getLifespanInput(), {
       target: { value: "85" },
     });
 
@@ -331,7 +476,7 @@ describe("LifeView", () => {
     await renderLifeViewWithSidebar();
 
     setBirthDateInput("2000-01-01");
-    fireEvent.change(screen.getByLabelText(/age of death/i), {
+    fireEvent.change(getLifespanInput(), {
       target: { value: "81" },
     });
 
@@ -355,9 +500,7 @@ describe("LifeView", () => {
     expect(screen.getByRole("textbox", { name: "Date of birth" })).toHaveValue(
       "Jan 1, 2000",
     );
-    expect(
-      (screen.getByLabelText(/age of death/i) as HTMLInputElement).value,
-    ).toBe("81");
+    expect(getLifespanInput().value).toBe("81");
     unmount();
 
     localStorage.setItem(STORAGE_KEYS.LIFE_PREFERENCES, "{");
@@ -370,21 +513,19 @@ describe("LifeView", () => {
         }) as HTMLInputElement
       ).value,
     ).toBe("");
-    expect(
-      (screen.getByLabelText(/age of death/i) as HTMLInputElement).value,
-    ).toBe("79");
+    expect(getLifespanInput().value).toBe("79");
   });
 
   it("allows the age input to be cleared before entering a new age", async () => {
     const user = userEvent.setup();
     await renderLifeViewWithSidebar();
 
-    const ageInput = screen.getByLabelText(/age of death/i);
+    const ageInput = getLifespanInput();
     await user.clear(ageInput);
-    expect((ageInput as HTMLInputElement).value).toBe("");
+    expect(ageInput.value).toBe("");
 
     await user.type(ageInput, "88");
-    expect((ageInput as HTMLInputElement).value).toBe("88");
+    expect(ageInput.value).toBe("88");
     expect(
       getGrid(screen.getByRole("region", { name: /life visualization/i })),
     ).toHaveAttribute("data-total-dots", String(88 * 52));
@@ -399,17 +540,13 @@ describe("LifeView", () => {
     );
 
     expect(screen.getByText("Long")).toBeInTheDocument();
-    expect(
-      (screen.getByLabelText(/age of death/i) as HTMLInputElement).value,
-    ).toBe("100");
+    expect(getLifespanInput().value).toBe("100");
 
     await user.click(
       screen.getByRole("button", { name: "Next life variation" }),
     );
     expect(screen.getByText("Random")).toBeInTheDocument();
-    const randomAge = Number(
-      (screen.getByLabelText(/age of death/i) as HTMLInputElement).value,
-    );
+    const randomAge = Number(getLifespanInput().value);
     expect(randomAge).toBeGreaterThanOrEqual(1);
     expect(randomAge).toBeLessThanOrEqual(100);
   });
@@ -424,27 +561,24 @@ describe("LifeView", () => {
   });
 
   it("cycles life variations with J and K", async () => {
+    localStorage.setItem(
+      STORAGE_KEYS.LIFE_PREFERENCES,
+      JSON.stringify({ birthDate: "2000-01-01", lifespan: 79 }),
+    );
     await renderLifeViewWithSidebar();
-    (
-      screen.getByRole("textbox", { name: "Date of birth" }) as HTMLElement
-    ).blur();
     document.body.focus();
 
     act(() => {
       pressKey("k");
     });
     expect(screen.getByText("Long")).toBeInTheDocument();
-    expect(
-      screen.getByText("This is your life if you live to 100"),
-    ).toBeInTheDocument();
+    expect(getLifespanInput().value).toBe("100");
 
     act(() => {
       pressKey("j");
     });
     expect(screen.getByText("Average")).toBeInTheDocument();
-    expect(
-      screen.getByText("This is your life if you live to 79"),
-    ).toBeInTheDocument();
+    expect(getLifespanInput().value).toBe("79");
   });
 
   it("restores a bookmarkable Life variation", async () => {
@@ -452,12 +586,7 @@ describe("LifeView", () => {
     await renderLifeViewWithSidebar();
 
     expect(screen.getByText("Long")).toBeInTheDocument();
-    expect(
-      screen.getByText("This is your life if you live to 100"),
-    ).toBeInTheDocument();
-    expect(
-      (screen.getByLabelText(/age of death/i) as HTMLInputElement).value,
-    ).toBe("100");
+    expect(getLifespanInput().value).toBe("100");
   });
 
   it("shuffles to a random Life variation", async () => {
@@ -469,14 +598,12 @@ describe("LifeView", () => {
     );
 
     expect(screen.getByText("Random")).toBeInTheDocument();
-    const lifespan = Number(
-      (screen.getByLabelText(/age of death/i) as HTMLInputElement).value,
-    );
+    const lifespan = Number(getLifespanInput().value);
     expect(lifespan).toBeGreaterThanOrEqual(1);
     expect(lifespan).toBeLessThanOrEqual(100);
   });
 
-  it("keeps the 52-week row on mobile without horizontal scroll or dot buttons", () => {
+  it("keeps the 52-week row at the default mobile zoom", () => {
     mockViewport(true);
     renderLifeView();
 
@@ -489,9 +616,7 @@ describe("LifeView", () => {
 
     expect(firstWeekRow.style.gridTemplateColumns).toContain("repeat(52,");
     expect(region).toHaveClass("overflow-auto");
-    expect(
-      screen.queryByRole("button", { name: /zoom/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zoom in" })).toBeEnabled();
   });
 
   it("lets a narrow viewport close the sidebar from inside the sidebar", async () => {
@@ -562,6 +687,7 @@ describe("LifeView", () => {
     document.body.focus();
 
     const currentWeek = screen.getByRole("button", {
+      current: "date",
       name: /January 1, 2026 \| week/,
     });
     act(() => {
@@ -584,7 +710,7 @@ describe("LifeView", () => {
     await renderLifeViewWithSidebar();
     const currentWeek = within(
       screen.getByRole("region", { name: /^Life visualization:/ }),
-    ).getByRole("button", { name: /\| week \d+ \/ \d+$/ });
+    ).getByRole("button", { current: "date", name: /\| week \d+ \/ \d+$/ });
     const birthDate = screen.getByRole("textbox", { name: "Date of birth" });
     act(() => currentWeek.focus());
 
@@ -602,6 +728,7 @@ describe("LifeView", () => {
 
     setBirthDateInput("1990-06-15");
     const currentWeek = screen.getByRole("button", {
+      current: "date",
       name: /January 1, 2026 \| week/,
     });
 

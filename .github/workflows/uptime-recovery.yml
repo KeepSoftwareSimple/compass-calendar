@@ -1,0 +1,98 @@
+name: Recover a monitored frontend
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        type: choice
+        options: [staging-cloud, production]
+        default: staging-cloud
+        required: true
+      incident:
+        description: Better Stack incident ID (omit for read-only Meet diagnostics)
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Identify the affected service
+        id: target
+        env:
+          INCIDENT: ${{ inputs.incident }}
+          API_TOKEN: ${{ secrets.BETTER_STACK_UPTIME_TOKEN }}
+          MEET_ID: ${{ vars.UPTIME_MEET_MONITOR_ID }}
+          WEB_ID: ${{ vars.UPTIME_WEB_MONITOR_ID }}
+          REPAIRS_ENABLED: ${{ vars.UPTIME_REPAIRS_ENABLED }}
+          ENVIRONMENT: ${{ inputs.environment }}
+          PUBLIC_SLUG: ${{ vars.UPTIME_PUBLIC_MEET_SLUG }}
+        run: |
+          set -euo pipefail
+          service=booking-web
+          action=diagnose
+          if [[ -n "$INCIDENT" ]]; then
+            [[ $INCIDENT =~ ^[0-9]+$ ]]
+            monitor=$(curl -fsS --max-time 12 -H "Authorization: Bearer $API_TOKEN" \
+              "https://incidents.betterstack.com/api/v8/incidents/$INCIDENT" | jq -er \
+              'select(.data.attributes.resolved_at == null and (.data.attributes.status == "Started" or .data.attributes.status == "Acknowledged")) | .data.relationships.monitor.data.id')
+            if [[ $monitor == "$MEET_ID" ]]; then service=booking-web
+            elif [[ $monitor == "$WEB_ID" ]]; then service=web
+            else echo "Incident has no automatic repair"; exit 0; fi
+            if [[ $REPAIRS_ENABLED == true ]]; then action=recover; fi
+          fi
+          if [[ $service == booking-web ]]; then
+            if [[ "$ENVIRONMENT" == production ]]; then PUBLIC_SLUG=${PUBLIC_SLUG:-tyler}; fi
+            [[ $PUBLIC_SLUG =~ ^[a-z0-9][a-z0-9-]*$ ]]
+            path="/meet/$PUBLIC_SLUG"
+            marker='src="/meet/index.js"'
+          else
+            path=/week
+            marker='src="/index.js"'
+          fi
+          printf '%s\n' "service=$service" "action=$action" "path=$path" "marker=$marker" >> "$GITHUB_OUTPUT"
+      - name: Diagnose or repair the deployed service and verify the public route
+        if: steps.target.outputs.service != ''
+        env:
+          INCIDENT: ${{ inputs.incident || github.run_id }}
+          SERVICE: ${{ steps.target.outputs.service }}
+          ACTION: ${{ steps.target.outputs.action }}
+          PUBLIC_PATH: ${{ steps.target.outputs.path }}
+          MARKER: ${{ steps.target.outputs.marker }}
+          FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ vars.UPTIME_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          public_ok() {
+            local html
+            html=$(curl -fLsS --max-time 12 "${FRONTEND_URL%/}$PUBLIC_PATH") && [[ $html == *"$MARKER"* ]]
+          }
+          if public_ok; then echo "Public route already serves the correct app."; exit 0; fi
+          umask 077
+          key=$(mktemp)
+          known=$(mktemp)
+          trap 'rm -f "$key" "$known"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$known"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known" \
+            -o ConnectTimeout=8 -i "$key" "$SSH_USER@$SSH_HOST" \
+            "bash -s -- $SERVICE $INCIDENT $ACTION" < .github/scripts/uptime-recover-host.sh
+          for _ in {1..6}; do
+            sleep 5
+            if public_ok; then sleep 5; if public_ok; then exit 0; fi; fi
+          done
+          echo "Public route still failing. Leave the incident open for escalation."
+          exit 1

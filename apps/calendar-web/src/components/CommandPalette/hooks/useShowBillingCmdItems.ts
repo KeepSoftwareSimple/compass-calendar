@@ -17,7 +17,6 @@ export const useShowBillingCmdItems = (): CommandItem[] => {
   const access = useAppAccess();
   const isAccessPending = useIsAppAccessPending();
   const badge = getPlanBadge(access);
-
   // Hold both rows while the plan loads, so the rows below them don't drop
   // when billing lands a beat after the palette opens.
   if (authenticated && isAccessPending) {

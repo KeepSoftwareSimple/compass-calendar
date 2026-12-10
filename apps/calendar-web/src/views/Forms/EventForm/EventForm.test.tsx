@@ -25,6 +25,7 @@ import { type GridEventDraft } from "@web/events/event-draft.types";
 import {
   createGridEventDraft,
   editGridEventDraft,
+  patchGridDraftFields,
   replaceGridDraftSchedule,
   timedGridSchedule,
 } from "@web/events/grid-event-draft.adapter";
@@ -97,10 +98,23 @@ mockModuleForFile(
   "@web/views/Forms/EventForm/SaveSection/SaveSection",
   realSavesection,
   {
-    SaveSection: ({ onSubmit }: { onSubmit: () => void }) => (
-      <button type="button" onClick={onSubmit}>
-        Save
-      </button>
+    SaveSection: ({
+      onSubmit,
+      onSaveThisEventOnly,
+    }: {
+      onSubmit: () => void;
+      onSaveThisEventOnly?: () => void;
+    }) => (
+      <>
+        <button type="button" onClick={onSubmit}>
+          Save
+        </button>
+        {onSaveThisEventOnly && (
+          <button type="button" onClick={onSaveThisEventOnly}>
+            Save only this event
+          </button>
+        )}
+      </>
     ),
   },
 );
@@ -126,7 +140,7 @@ const { EventForm } = require("./EventForm") as typeof import("./EventForm");
 function dispatchModKey(
   target: HTMLElement,
   key: string,
-  { shift = false }: { shift?: boolean } = {},
+  { shift = false, alt = false }: { shift?: boolean; alt?: boolean } = {},
 ) {
   const modifierKey = resolveModifier("Mod");
   const isControl = modifierKey === "Control";
@@ -140,6 +154,7 @@ function dispatchModKey(
       key,
       metaKey: !isControl,
       shiftKey: shift,
+      altKey: alt,
     }),
   );
 }
@@ -1208,6 +1223,7 @@ describe("EventForm", () => {
           schedule: expect.objectContaining({ kind: "allDay" }),
         }),
       }),
+      undefined,
     );
   });
 
@@ -1446,14 +1462,20 @@ describe("EventForm", () => {
     expect(eventResult.defaultPrevented).toBe(false);
   });
 
-  it("submits a typed draft title when Mod+Enter is pressed", async () => {
+  it("submits the complete typed title with Mod+Enter after a stale draft update", async () => {
     const user = userEvent.setup();
     const onSubmit = mock();
+    let echoEarlierTitle = () => {};
 
     function Harness() {
       const [draft, setDraftState] = useState<GridEventDraft>(
         createNewDraft({ title: "" }),
       );
+      echoEarlierTitle = () => {
+        setDraftState((current) =>
+          patchGridDraftFields(current, { title: "Pla" }),
+        );
+      };
       const setDraftFromForm = (
         nextDraft: SetStateAction<GridEventDraft | null>,
       ) => {
@@ -1483,10 +1505,12 @@ describe("EventForm", () => {
 
     renderWithStore(<Harness />);
 
-    const titleField = screen.getByPlaceholderText("Title");
+    const titleField = screen.getByRole("textbox", { name: "Title" });
     act(() => titleField.focus());
 
     await user.type(titleField, "Plan");
+    act(echoEarlierTitle);
+    expect(titleField).toHaveValue("Plan");
     await user.keyboard("{Control>}{Enter}{/Control}");
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
@@ -1494,6 +1518,7 @@ describe("EventForm", () => {
       expect.objectContaining({
         values: expect.objectContaining({ title: "Plan" }),
       }),
+      undefined,
     );
   });
 
@@ -1639,7 +1664,26 @@ describe("EventForm", () => {
           recurrence: { kind: "preserve" },
         }),
       }),
+      undefined,
     );
+
+    await user.click(
+      screen.getByRole("button", { name: "Save only this event" }),
+    );
+    expect(onSubmit).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        values: expect.objectContaining({ title: "Standup (moved)" }),
+      }),
+      "skip",
+    );
+
+    // Same save from the keyboard: Mod+Alt+Enter, no click needed.
+    onSubmit.mockClear();
+    dispatchModKey(titleField, "Enter", { alt: true });
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.anything(), "skip");
   });
 
   it("wires field errors to controls with aria-invalid and describedby", () => {

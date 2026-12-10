@@ -21,7 +21,11 @@ export type UseRecurrenceScopeConfirmationOptions = {
   >;
   getSaveContext: (draft: GridEventDraft) => RecurrenceScopeSaveContext;
   onDelete: (scope: RecurringEventUpdateScope) => void;
-  onSave: (draft: GridEventDraft, scope: RecurringEventUpdateScope) => void;
+  onSave: (
+    draft: GridEventDraft,
+    scope: RecurringEventUpdateScope,
+    scopeAsk?: "skip",
+  ) => void;
 };
 
 export const useRecurrenceScopeConfirmation = ({
@@ -35,7 +39,7 @@ export const useRecurrenceScopeConfirmation = ({
   );
 
   const onSubmit = useCallback(
-    (draft: GridEventDraft) => {
+    (draft: GridEventDraft, scopeAsk?: "skip") => {
       const decision = resolveRecurrenceScopeDecision({
         action: "save",
         draft,
@@ -47,7 +51,7 @@ export const useRecurrenceScopeConfirmation = ({
           setStandaloneDraft(draft);
           return;
         case "apply":
-          onSave(draft, decision.scope);
+          onSave(draft, decision.scope, scopeAsk);
           return;
       }
     },

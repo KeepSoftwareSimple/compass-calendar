@@ -127,6 +127,50 @@ describe("SyncResourceRepository", () => {
     expect(await db.collection("sync_resources").countDocuments()).toBe(1);
   });
 
+  it("reads only calendar-list freshness fields for the owning account", async () => {
+    const eventResource = await repo.ensure(upsert());
+    const { tenantId, principalId, connectionId } = eventResource;
+    expect(
+      await repo.findCalendarListFreshness(tenantId, principalId, connectionId),
+    ).toBeNull();
+
+    const calendarList = await repo.ensure(
+      upsert({
+        tenantId,
+        principalId,
+        connectionId,
+        resourceKind: "calendarList",
+        calendarId: null,
+      }),
+    );
+
+    expect(
+      await repo.findCalendarListFreshness(tenantId, principalId, connectionId),
+    ).toEqual({
+      _id: calendarList._id,
+      lastFullListAt: calendarList.lastFullListAt,
+      lastReadFailureAt: calendarList.lastReadFailureAt,
+      lastAttemptAt: calendarList.lastAttemptAt,
+    });
+    const lastFullListAt = new Date("2026-11-01T12:00:00.000Z");
+    await repo.markFullListCompleted(
+      tenantId,
+      principalId,
+      calendarList._id,
+      lastFullListAt,
+    );
+    expect(
+      await repo.findCalendarListFreshness(tenantId, principalId, connectionId),
+    ).toMatchObject({ lastFullListAt });
+    expect(
+      await repo.findCalendarListFreshness(
+        tenantId,
+        objectId() as PrincipalId,
+        connectionId,
+      ),
+    ).toBeNull();
+  });
+
   it("re-ensuring an in-progress resource does not wipe its cursors or subscription", async () => {
     const resource = await repo.ensure(upsert());
     await repo.advanceCursor(

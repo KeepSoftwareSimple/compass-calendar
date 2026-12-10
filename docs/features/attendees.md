@@ -84,7 +84,7 @@ Source: `packages/core/src/types/event-command.contracts.ts`
   email. While Compass stays open, the host also gets one toast when a guest
   replies (accepted, declined, or maybe), derived from the same SSE-backed
   event refetch as the badges; a reply that lands while no tab is open is
-  not announced (grid styling from booking v1.11 covers that at a glance).
+  not announced (grid styling covers that at a glance).
   The write path stays `{email, displayName}` — `responseStatus`
   never rides `AttendeeInput`. The guest summary uses the same observer
   labels (`1 guest (0 yes, 1 awaiting)`), distinct from the user's own
@@ -361,7 +361,7 @@ actual pointer dispatch otherwise swallows the click with no error and no
 network call — the same class of issue already documented for the Save
 button in `e2e/utils/event-test-utils.ts`.
 
-This closes the coverage gap WP-08 flagged: its accessibility sweep runs
+This closes an accessibility coverage gap: the accessibility sweep runs
 the same anonymous local-mode harness, where no Google invitation state
 can exist, so `RsvpControl`/`AttendeeField` never mount there and are
 axe-swept via RTL semantics instead (`RsvpControl.test.tsx`,

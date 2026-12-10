@@ -51,7 +51,7 @@ test("text can be selected in the event title field", async ({ page }) => {
   expect(selected).toBe(true);
 });
 
-test("a card click teaches Enter and Enter opens the event", async ({
+test("a card click coaches the event's label, then Enter, and celebrates", async ({
   page,
 }) => {
   await prepareTeachingWeek(page);
@@ -68,13 +68,22 @@ test("a card click teaches Enter and Enter opens the event", async ({
   await eventButton.click({ force: true });
 
   const hint = pointerHint(page);
-  await expect(hint).toBeVisible();
-  await expect(hint).toContainText("open");
-  await expect(hint.getByText("Enter", { exact: true })).toBeVisible();
-  await expect(hint.getByText("Space", { exact: true })).toBeVisible();
+  await expect(hint).toContainText("to open it.");
+  await expect(hint).toContainText("shows every event's jump key");
+  const spoken = await hint.textContent();
+  const label = /Type (.+?), then Enter/.exec(spoken ?? "")?.[1];
+  expect(label).toBeTruthy();
 
+  await page.keyboard.type(label!.replaceAll(" ", ""));
+  await expect(hint).toContainText("Next: Enter.");
   await page.keyboard.press("Enter");
   await expect(getFormTitleInput(page)).toHaveValue(title);
+  await expect(hint).toContainText("Nice.");
+
+  await page.keyboard.press("Escape");
+  await expect(getFormTitleInput(page)).toHaveCount(0);
+  await eventButton.click({ force: true });
+  await expect(page.getByText("to open it.")).toHaveCount(0);
 });
 
 test("day view slot click teaches typed time digits", async ({ page }) => {
@@ -209,6 +218,7 @@ test("edit-open usage retires card-click teaching", async ({ page }) => {
         },
       }),
     );
+    localStorage.setItem("compass.shortcuts.event-jump-coach-learned", "true");
   });
   await prepareTimedCalendarPage(page);
 
@@ -241,7 +251,7 @@ test("pointer-click Hide shows the keyboard-only toast and keeps the event", asy
   await eventButton.click({ button: "right" });
 
   const hideItem = page.getByRole("menuitem", {
-    name: "Hide event",
+    name: "Hide",
     exact: true,
   });
   await expect(hideItem).toBeVisible();

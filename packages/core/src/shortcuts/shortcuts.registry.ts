@@ -55,6 +55,20 @@ export const SHORTCUTS_REGISTRY = [
     section: "navigate",
     when: { lifeView: true },
   },
+  {
+    id: "nav-life-events-up",
+    keys: [...B.navLifeEventsUp.keycaps],
+    label: "Scroll week events up",
+    section: "navigate",
+    when: { lifeView: true },
+  },
+  {
+    id: "nav-life-events-down",
+    keys: [...B.navLifeEventsDown.keycaps],
+    label: "Scroll week events down",
+    section: "navigate",
+    when: { lifeView: true },
+  },
 
   // Navigate - Day/Week views
   {
@@ -241,6 +255,12 @@ export const SHORTCUTS_REGISTRY = [
     label: "Show or hide a calendar by number (in the focused list)",
     section: "focus",
   },
+  {
+    id: "focus-calendar-only",
+    keys: [...B.focusCalendarOnly.keycaps],
+    label: "Show only one calendar (hold Shift to see keys), again to show all",
+    section: "focus",
+  },
   // One row instead of one per target: the digit assignment lives in
   // page-jump.targets.ts, and in-the-moment discovery is the hold-Mod hint
   // overlay's job (mirrors edit-jump-field-digit below).
@@ -339,6 +359,14 @@ export const SHORTCUTS_REGISTRY = [
     id: "edit-save",
     keys: [...B.editSave.keycaps],
     label: "Save event form",
+    section: "edit",
+    when: { isFormOpen: true },
+    requiresWrite: true,
+  },
+  {
+    id: "edit-save-this-only",
+    keys: [...B.editSaveThisOnly.keycaps],
+    label: "Save only this occurrence, no series prompt",
     section: "edit",
     when: { isFormOpen: true },
     requiresWrite: true,

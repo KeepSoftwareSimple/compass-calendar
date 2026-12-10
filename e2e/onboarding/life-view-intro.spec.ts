@@ -6,7 +6,7 @@ import { join } from "node:path";
 test.use({ storageState: { cookies: [], origins: [] } });
 test.use({ viewport: { width: 1600, height: 900 } });
 
-test("shows the Life view intro once and dismisses with Enter or Escape", async ({
+test("asks a new visitor for a birth date, then shows the intro once", async ({
   page,
 }, testInfo) => {
   await page.addInitScript(() => {
@@ -29,10 +29,27 @@ test("shows the Life view intro once and dismisses with Enter or Escape", async 
     fullPage: true,
   });
 
-  const gotIt = intro.getByRole("button", { name: "Got it" });
-  await expect(gotIt).toBeFocused();
-  await gotIt.press("Enter");
+  const birthDate = intro.getByRole("textbox", { name: "When were you born?" });
+  await expect(birthDate).toBeFocused();
+  const pirate = intro.getByRole("button", {
+    name: "A quote from Oliver Burkeman",
+  });
+  const quote = page
+    .getByRole("tooltip")
+    .filter({ hasText: "neglect the right things" });
+  await expect(quote).toBeHidden();
+  await pirate.hover();
+  await expect(quote).toBeVisible();
+  await birthDate.hover();
+  await expect(quote).toBeHidden();
+  await birthDate.press("Shift+Tab");
+  await expect(pirate).toBeFocused();
+  await expect(quote).toBeVisible();
+  await pirate.press("Tab");
+  await birthDate.fill("Apr 15, 1995");
+  await birthDate.press("Enter");
   await expect(intro).toBeHidden();
+  await expect(page.getByText(/weeks lived/)).toBeVisible();
 
   await page.goto("/life", { waitUntil: "domcontentloaded" });
   await expect(intro).toBeHidden();
@@ -45,9 +62,41 @@ test("shows the Life view intro once and dismisses with Enter or Escape", async 
   });
   await page.goto("/life", { waitUntil: "domcontentloaded" });
   await expect(intro).toBeVisible();
+  // With a birth date saved, the intro is only an explanation.
+  await expect(intro.getByRole("button", { name: "Got it" })).toBeFocused();
 
   await page.keyboard.press("Escape");
   await expect(intro).toBeHidden();
   await page.goto("/life", { waitUntil: "domcontentloaded" });
   await expect(intro).toBeHidden();
+});
+
+test("a random birth date fills the grid, and Escape without one leaves Life", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
+    localStorage.setItem(
+      "compass.onboarding.has-seen-shortcut-showcase",
+      "true",
+    );
+    localStorage.setItem("compass.onboarding.first-event-done", "dismissed");
+  });
+
+  await page.goto("/life", { waitUntil: "domcontentloaded" });
+  const intro = page.getByRole("dialog", { name: "Life view" });
+  await expect(intro).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/week/);
+
+  await page.goto("/life", { waitUntil: "domcontentloaded" });
+  await expect(intro).toBeVisible();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(
+    intro.getByRole("button", { name: "Use a random birth date" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(intro).toBeHidden();
+  await expect(page.getByText(/weeks lived/)).toBeVisible();
 });

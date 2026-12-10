@@ -123,4 +123,25 @@ describe("reprojectOccurrencesBatch", () => {
     await reprojectOccurrencesBatch(repo, [], now);
     expect(transactions).toHaveLength(0);
   });
+
+  // The horizon bounds series expansion only. A single event far outside it
+  // (2000, 2037) still gets its one row, or it saves but never renders.
+  it("projects a single event outside the sync horizon", async () => {
+    const { repo, transactions } = recordingOccurrences();
+    const far = (start: string, end: string) => {
+      const e = event(start, false);
+      return { event: { ...e, schedule: { ...e.schedule, start, end } } };
+    };
+
+    await reprojectOccurrencesBatch(
+      repo,
+      [
+        far("2000-01-05T15:00:00.000Z", "2000-01-05T16:00:00.000Z"),
+        far("2037-01-05T15:00:00.000Z", "2037-01-05T16:00:00.000Z"),
+      ],
+      now,
+    );
+
+    expect(transactions).toEqual([[1, 1]]);
+  });
 });

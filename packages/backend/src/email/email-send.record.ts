@@ -13,6 +13,7 @@ export const EmailSendSequenceSchema = z.enum([
   "welcome",
   "booking-host",
   "reflection",
+  "billing",
 ]);
 
 export const EmailSendRecordSchema = z.strictObject({

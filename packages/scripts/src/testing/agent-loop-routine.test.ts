@@ -2,16 +2,15 @@ import { describe, expect, it } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 
 // Structural invariants of the agent-loop scripts and workflow. Each one
-// encodes an incident (see docs/CI-CD/loop-velocity-2026-09-03.md); none pin
-// documentation prose, which lives in docs/CI-CD/agent-loop-routine.md.
+// encodes an incident (see docs/internal/loop-velocity-2026-09-03.md); none pin
+// documentation prose, which lives in docs/internal/agent-loop-routine.md.
 describe("agent-loop Routine contract", () => {
   it("ships the workflow, prompt, Routine doc, and scripts", () => {
-    expect(existsSync("docs/CI-CD/agent-loop-routine.md")).toBe(true);
+    expect(existsSync("docs/internal/agent-loop-routine.md")).toBe(true);
     expect(existsSync(".github/workflows/agent-loop.yml")).toBe(true);
     expect(existsSync(".github/prompts/agent-loop.md")).toBe(true);
     const workflows = readFileSync("docs/CI-CD/workflows.md", "utf8");
     expect(workflows).toContain("agent-loop.yml");
-    expect(workflows).toContain("agent-loop-routine.md");
   });
 
   it("enables GitHub auto-merge instead of holding a runner on CI", () => {

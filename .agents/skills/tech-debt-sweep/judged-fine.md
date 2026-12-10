@@ -11,6 +11,1560 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-10
+
+One finding, one PR: the landing `pricing` command quoted the plan price and
+trial length as literals again (see below). The window the 2026-12-09 entry
+did not cover is eight merges: #5471, #5472, #5473, #5474, #5475, #5476,
+#5478 and #5479. #5470 is that sweep's own output and is excluded; #5474 is
+a dependency patch. Gate step 1 was clean on all three detectors before the
+finding: `bun knip` reports no unused files or exports (the same three
+standing config hints), `bun lint` passes every rule, `bun type-check`
+passes. History was already 5047 commits deep; no deepen needed.
+
+**The finding.** #5471's start menu added a typed `pricing` command whose
+`PRICING` block in `journey.js` reads `Compass    $7.99/mo` and
+`7-day free trial`. Both numbers are owned by `BILLING_PLAN` in
+`packages/core/src/constants/billing.constants.ts`
+(`DISPLAY_PRICE.amount: 799`, `interval: "month"`, `TRIAL_LENGTH_DAYS: 7`).
+Every other user-facing site derives from them, including
+`CheckoutCelebrationModal`, `PlanSection`, `TrialStartAsk`,
+`formatTrialStartPriceLine` (`$7.99/mo after 7 days`), and
+`stripe.service.ts`, which passes `TRIAL_LENGTH_DAYS` as Stripe's
+`trial_period_days`, so it is the trial the account actually gets. The
+landing command was the only one holding its own numbers.
+
+This is the 2026-12-01 finding returning. That sweep pinned
+`gamebook.story.js` with `landing-pricing-copy.test.ts` (#5412). #5434
+deleted the story and the test; the 2026-12-04 ledger said the homepage
+quoted no price, interval or trial length anywhere, and "if a price ever
+returns to this page, that test is the thing to restore with it." #5471
+returned the numbers. `e2e/onboarding/homepage.spec.ts` asserts the
+literal `$7.99/mo`, so a copy change fails CI but a `BILLING_PLAN` change
+does not: the same hole that let the 2026-12-01 drift exist.
+
+Closed mechanically rather than by refactor, same as #5412 and the
+2026-12-04 week-grid pin. `journey.js` is a non-module script copied to the
+build verbatim, so it cannot import the constants, and the churn guard
+already lists it off limits (#5436, 2026-12-04). The restored test reads
+the paid Compass line and the trial clause out of the `PRICING` template
+and compares them to the owning constants. Values, not the sentence: the
+copy can be reworded freely, and only the price, interval and trial length
+are pinned. Guest `$0` and self-host `$0` have no owner in `BILLING_PLAN`
+and are left alone. Behavior identical, test-only, no product copy
+changed.
+
+Areas examined and deliberately kept:
+
+- **#5471's start menu, other than the pricing literals.** `menuChoice`
+  restates `{ 1: "about", 2: "demo", 3: "pricing" }` next to HTML keycaps
+  and `data-menu-command` on the same three buttons. They agree today.
+  Click uses the data attribute, so the buttons own the click path; the
+  object is only for typed digits. Folding them means teaching a
+  non-module script to parse its own DOM, on a page still being rewritten
+  daily, and `journey.js` is off limits under the churn guard. Not a live
+  disagreement. `KNOWN_COMMANDS` vs the `HELP` text is suggestion copy
+  versus help copy, same class as the 2026-12-07 catalog `1-9` keep.
+
+- **#5472's Alt+L / Alt+R / Alt+C chords.** Advertised in HTML
+  (`aria-keyshortcuts` and keycaps) and handled in `journey.js` by
+  `event.code` (`KeyL`, `KeyR`, `KeyC`). They agree today, and they are
+  landing-only: there is no `KEYMAP` owner to drift from. Mac visual
+  keycaps swap to `⌥` while `aria-keyshortcuts` stays `Alt+L`, which is
+  the same hardcoded-ARIA convention the 2026-12-09 entry closed
+  repo-wide. `journey.js` is off limits. Not the EventJumpCoach case,
+  which named a real app binding and attached the wrong effect.
+
+- **#5473.** Superseded the same day by #5478, which deleted
+  `useHoverShiftDigitPick.ts`. Not a lead.
+
+- **#5475 (man page + demo video).** Copy change: dropped a Microsoft
+  Teams claim Compass does not support, and lazy-loads a YouTube embed on
+  demo completion. No restated rule. Off limits for taste on `journey.js`.
+
+- **#5476 (past-week history reads).** `PAGE_SIZE` 25 → 500 is a page
+  budget, not a copy of another constant (`CHANGE_FEED_PAGE_SIZE` is 100
+  and a different pipeline). `pageSize` is now a parameter so the db test
+  can keep exercising multi-page merges. `skipBeforeMs` uses `86_400_000`,
+  which is the repo's usual day-in-ms literal, not an export being
+  drifted from. `occurrence-projection.ts` is off limits (#5461, three
+  days ago).
+
+- **#5478 (`useCalendarOnlyShortcut`).** The 2026-12-07 entry closed
+  #5455/#5459's digit and only-calendar feature; this commit changed that
+  behavior, so it was re-read. Shift+digit is now sidebar-wide, owned in
+  one hook that feeds both the listener and the row keycaps from the same
+  `onlyOrder` / `PICK_KEY_LABELS` pair (`PICK_KEY_LABELS` still re-exports
+  the core constant). Mod+digit stays per-section in
+  `useCalendarDigitPick`, which is a different gesture. Hold-Shift chips
+  reuse `useModHoldHintShortcut` with `modifier: "Shift"` rather than a
+  second hold engine. The `isShiftedDigit` early return in
+  `useShiftHoldEventHints` is a yield so typed-time never claims
+  Shift+digit, not a restated pick rule, and that file is off limits
+  (#5372). The pulse still advertises `["Shift", "1-9"]`, which the
+  2026-12-07 entry already judged as pill copy.
+
+- **#5479 (overlap cascade wrap).** Uses `DECK_CASCADE_INDENT_RATIO`
+  rather than a literal, and adds the required overlap scenario without
+  loosening any other floor. The e2e `CASCADE_INDENT_RATIO = 0.15` mirror
+  predates this window and was not re-opened.
+
+## 2026-12-09
+
+One finding, one PR: the event jump coach taught `f` with the legend's
+description (see below). The window the 2026-12-08 entry did not cover is four
+merges: #5466 (that sweep's own output, excluded), #5467 (a dependency bump),
+#5468 and #5469. Gate step 1 was clean on all three detectors before the
+finding: `bun knip` reports no unused files or exports (the same three standing
+config hints), `bun lint` passes every rule, `bun type-check` passes. Deepened
+to 300 commits with `git fetch --deepen=300` before trusting the churn guard,
+per the 2026-11-28 note.
+
+**The finding.** #5468's `EventJumpCoach.tsx` closed with a hardcoded
+`<ShortcutKeycap keyToken="f" />` and the copy "shows every shortcut", in both
+the visual line and the `sr-only` line. Two things were wrong with one string.
+`f` is `KEYMAP.eventJump.bareLetter`, whose registry entry `focus-shift-hold`
+is labeled "Flash jump keys"; the thing that shows every shortcut is
+`other-shortcuts`, labeled "Toggle shortcuts" and bound to `?` and `/` in
+`useSidebarShortcuts.ts`. "Every shortcut" is this repo's settled phrase for
+that legend, not for the jump keys: the demo seed says "press ? for every
+shortcut" and `game.tasks.ts` says "The legend lists every shortcut". So the
+coach's one "anytime" lesson, shown to every first-time clicker who has not yet
+reached Explorer, named a real key and attached the wrong effect to it. A user
+who followed it pressed `f` expecting the searchable legend and got a flash of
+jump keys.
+
+The literal was also the drift class in its own right: the keycap restated a
+constant that `KEYMAP` owns, so retyping the jump key would have left the pill
+advertising `f` with no warning. Fixed both at once. The copy now reads "shows
+every event's jump key" and the keycap derives from `KEYMAP.eventJump`, so the
+rendered key and the bound key cannot disagree. Behavior preserving: no
+binding, gate, telemetry or storage key changed. The same string lived in three
+more places, each updated: the component's `sr-only` line, the
+`EventJumpCoach.test.tsx` assertion, and the `mouse-teaches.spec.ts` e2e
+assertion, plus the pill-copy table in
+`docs/frontend/contextual-pointer-guidance.md`. That an e2e spec asserted the
+wrong sentence is why the error survived review: the tests pinned the copy
+without checking it against the binding.
+
+Areas examined and deliberately kept:
+
+- **`aria-keyshortcuts` as a hardcoded string, repo-wide.** #5469's new button
+  carries `aria-keyshortcuts="Meta+Alt+Enter Control+Alt+Enter"` next to
+  keycaps that derive from `APP_SHORTCUT_BINDINGS.editSaveThisOnly`, which
+  reads like the same drift the finding above fixes. Chased it and left it:
+  this is the convention at every one of ~10 call sites, including the sibling
+  Save button four lines up, which predates this window, and the two sites that
+  do compute it (`CopyButton`, `LifeGridRow`) build it from props rather than
+  from a shared helper. There is no owner to drift from, so closing it means
+  introducing a hotkey-to-ARIA helper and converting ten call sites across two
+  apps: a repo-wide convention change, outside a sweep's one-PR budget and not
+  a correctness defect today. Worth a human's decision, not a sweep's.
+
+- **#5469's `canSaveThisEventOnly` threading.** The 2026-12-08 entry closed the
+  question of this flag's derivation and declined to thread the save context
+  into `EventForm`. #5469 changed that code, which re-opens the entry on its
+  own terms, so it was re-read: the component still derives the flag exactly
+  once and now passes the same value to three consumers (the button, the new
+  `useAppShortcut` gate, and the cmd store for the palette row). That is one
+  owner with three readers, which is the shape the entry wanted. The residual
+  it named, that the flag ignores `isRecurrenceScopeEditAskDeclined`, is
+  unchanged and still cosmetic.
+
+- **#5469's shortcut plumbing.** The new binding lands in
+  `APP_SHORTCUT_BINDINGS` with its keycaps derived via `hotkeyKeycaps`, is
+  registered in `REGISTRY_RUNTIME_KEY_SOURCES`, and appears in both
+  `shortcuts.registry.ts` (via `B.editSaveThisOnly.keycaps`) and
+  `shortcuts-catalog.json`. The catalog's `["Mod","Alt","Enter"]` is the JSON
+  mirror the 2026-12-07 entry already judged to be help copy rather than a
+  derived value. `listEventFormActions` pushes the row conditionally instead of
+  filtering a literal list afterward. Nothing to own.
+
+- **#5468's remaining surface.** `useEventJumpLabelProgress` is a new 34-line
+  hook, but it observes keys only and documents why it captures on `window`
+  ahead of the jump hook's `document` listener; it duplicates no existing
+  matcher. `PointerHint.tsx` keys the coach by `pulse` so each click restarts
+  the steps, and the `coach` flag on `latestAttempt` is what lets other intents
+  replace a coach that otherwise stays up. `shouldCoachEventJump` composes the
+  three existing gates (`readEventJumpCoachLearned`,
+  `hasReachedExplorerShortcutLevel`, `arePointerHintEnvironmentGatesClosed`)
+  rather than restating any of them. The new storage key and `ProductEvent`
+  member are registered in the owning constant files, and the test reset helper
+  was widened to clear both pointer-hint keys.
+
+## 2026-12-08
+
+No finding, and no code PR. The window the 2026-12-07 entry did not cover is
+four merges: #5462, #5463, #5464 and #5465 (#5461 is that sweep's own output
+and is excluded; #5463 is a dependency bump). Gate step 1 was clean on all
+three detectors: `bun knip` reports no unused files or exports (the same three
+standing config hints), `bun lint` passes every rule, and `bun type-check`
+passes. Deepened to 350 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note.
+
+- **#5464's `canSaveThisEventOnly` (`EventForm.tsx`).** The one candidate in
+  the window, chased hardest because it reads like the drift class: the
+  component re-derives, as four inline conditions, the question
+  `resolveRecurrenceScopeDecision` already answers ("will this save end in the
+  'Apply to series?' ask"). Traced both sides branch by branch and they agree
+  everywhere that matters. `getSaveContext` in `SidebarEventDetails.tsx`
+  derives `isInstance` and `isRecurring` from
+  `editDraft.source.recurrence.kind === "occurrence"`, which is the same test
+  the component makes; a guest change widens to `ALL_EVENTS` in the resolver's
+  second branch, which is what the component's `!gridDraftGuestsChanged` skips;
+  a repeat-rule change leaves `preserve` and lands on
+  `THIS_AND_FOLLOWING_EVENTS`, which the component's `preserve` check excludes.
+  There is no input where the button renders and the save widens, and none
+  where the ask fires while the button is hidden.
+
+  The single residual divergence: the mutation gate in `useEventMutations.ts`
+  also requires `!isRecurrenceScopeEditAskDeclined(original.id)`, which the
+  component does not consult. After the user has declined the ask for that
+  instance, the button still renders and offers to skip a prompt that would
+  not have appeared. Clicking it is indistinguishable from Save, so nothing
+  behaves wrongly; the cost is one redundant affordance. Closing it means
+  threading the save context or the opportunity store into `EventForm`, which
+  is a fix larger than the problem: real coupling from the form to a Zustand
+  store, bought for a cosmetic case. Keep. Revisit only if the resolver's
+  branch conditions change, which is what would make the copy diverge for
+  real.
+
+- **#5462 (now line over events while pulsing).** Four lines: `zIndex` becomes
+  `pulseNowLine ? ZIndex.MAX : ZIndex.LAYER_2`, with a comment explaining that
+  MAX ties resolve in the cue's favor because it renders after the events
+  layer. Uses the shared `ZIndex` scale rather than a literal. Nothing to own.
+
+- **#5465 (shortened hide/show menu label).** Copy change, `"Hide event"` to
+  `"Hide"`. Audited the 14 deleted test lines for weakened coverage, since
+  that is an anti-pattern: every one is the same assertion reflowed onto one
+  line after the shorter name fit. Assertion count and intent unchanged.
+
+- **The sweep's own cadence and bar (reported to the owner).** Not a code
+  finding, and the thing most worth recording from this run. The sweep has
+  touched `judged-fine.md` 12 times between 2026-11-26 and 2026-12-08, against
+  96 first-parent merges: an eighth of everything landing on `main` is sweep
+  output, and 10 of those 12 changed code. Most changed very little of it:
+  #5389 was one line in `life-math.ts`, #5369 three lines in
+  `LifeWeekEvents.tsx`, #5381 nine lines in `plain-text-description.ts`, each
+  carrying a 50-150 line test file and a ledger entry. The skill's own
+  standard is that one finding is a normal *week* and none is equally normal;
+  this is closer to one per day. That is the churn failure the skill was
+  written to stop, re-emerging in a different shape: not repeat edits to one
+  cluster, but a daily quota of small "own the X" refactors on code that was
+  already correct. `tech-debt-sweep-routine.md` predicted the cause (a daily
+  trigger over a window that never holds a day's worth of debt) and names the
+  remedy as an owner action, since the trigger lives in the Claude app and not
+  in this repo. Today's window, four merges of which one was a dependency
+  bump, is the evidence. No code PR today is the correct result, not a quiet
+  one.
+
+## 2026-12-07
+
+One finding, one PR: the occurrence-schedule rule had two implementations
+(see below). The window the 2026-12-06 entry did not cover is #5444 and
+#5446 to #5460 (#5445 is that sweep's own output and is excluded; #5447 is
+docs, #5446 and #5457 are dependency bumps). Gate step 1 was clean on all
+three detectors before the finding: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every
+rule, `bun type-check` passes. Deepened to 370 commits with `git fetch
+--deepen=300` before trusting the churn guard, per the 2026-11-28 note.
+
+**The finding.** `occurrenceScheduleAt` existed twice: sync's private
+`shiftSchedule` in `occurrence-projection.ts` (five call sites) and a
+same-named copy #5454 added to `local.event.repository.ts`. #5454 fixed the
+same thisAndFollowing fallback in both halves of one commit, which is the
+evidence that the rule has one intent and no home. Moved to
+`packages/core/src/util/event/occurrence-schedule.ts`, beside its sibling
+`shift-series-schedule-by-occurrence-edit.ts`. The copies had already
+drifted on the all-day length: sync compared two UTC-pinned instants, so
+dayjs applied the pair's UTC-offset delta and a span crossing a DST
+boundary came back a day short, while the web copy compared local midnights
+where the offsets cancel. Neither engine changes behavior today (sync runs
+under UTC, browsers hit the cancelling path), so this is the drift class,
+not a live bug.
+
+Areas examined and deliberately kept:
+
+- **#5455 and #5459, the calendar digit and only-calendar feature.** The
+  largest diff in the window and the one most likely to carry a restated
+  rule, so it was chased hardest. It is the opposite: `KEY_FALLBACK_INDEX`
+  in `digit-pick.util.ts` is explicitly *derived* from `PICK_KEY_LABELS`
+  with a comment saying why, `PICK_KEY_LABELS` itself is owned in
+  `@core/shortcuts/digit-pick.constants`, and `applyClientVisibility`
+  validates `onlyCalendarId` against the list rather than blanking the grid.
+  `rowKeyFor`/`pickKeyFor` share one lookup instead of two.
+
+- **`"1-9"` in `shortcuts-catalog.json` vs the 12-key pick engine.** The
+  catalog advertises `['1-9']` for `focus-calendar-digit` and
+  `['Shift','1-9']` for `focus-calendar-only`, while the engine maps twelve
+  physical keys (`1-9`, `0`, `-`, `=`) to the first twelve rows, and
+  `edit-pick-by-number` in the same file spells all four groups out. This
+  looks like the drift class and was chased, but it is not one to fix here:
+  the catalog is user-facing help copy, "1-9" is its abbreviation
+  convention for a digit range, and how much of the range to advertise is a
+  copy decision rather than a correctness one. Deriving JSON keycaps from a
+  TS constant would also be a fix larger than the problem.
+
+- **`shortcutKey` overrides in `CalendarRow`'s `pulseClickTaughtShortcut`
+  calls.** `["Mod", "1-9"]` is passed where the catalog entry says
+  `["1-9"]`, which reads like a disagreement. It is not:
+  `PulseClickTaughtShortcutOptions.shortcutKey` is documented as
+  "Overrides registry keycaps for the pill", and the two-step teach
+  (Mod+digit to reach the account list, then the row digit) is what the
+  pill is meant to say.
+
+- **#5449, the weekly-review Resend template.** A simplification, not debt:
+  it removed the local-render branch and made
+  `WELCOME_STEP_TEMPLATE_ALIAS` total (`Record<WelcomeStepKey, string>`),
+  dropping a `| null` and its `?? undefined`. Checked whether
+  `renderWelcomeEmail` was stranded by it; it is not, with two live callers
+  in `email-dispatch.service.ts` and the `email-preview` script.
+
+- **#5460, reflections with available calendars.** Replaced a
+  `connectionsReady` gate with a per-calendar filter. Checked for the dead
+  path this kind of change leaves behind: `calendar_needs_attention` and
+  `connectionsReady` have no remaining references anywhere in the repo, so
+  the failure reason was removed cleanly rather than stranded.
+
+- **#5458, the booking footer owner link.** Added an `isOwner` branch and
+  hoisted the shared Tailwind string into `FOOTER_LINK_CLASS` in the same
+  change. Already factored.
+
+- **#5450's `verify.ts` change.** Audited because it touches the
+  verification harness, where loosening is an anti-pattern. It removes a
+  genuine duplicate: `test:a11y` re-ran the `e2e/accessibility` specs that
+  `test:e2e` already covers, about 74 specs twice. Coverage is unchanged.
+
+- **#5444 (sidebar month picker) and #5448, #5451, #5452, #5456 (mobile
+  homepage).** Off limits under the churn guard: #5338 refactored
+  `Sidebar/MonthPicker/` on 2026-11-22 and #5436 refactored
+  `src/landing/` on 2026-12-04, both inside 30 days. Not examined for the
+  taste classes, by rule.
+
+- **Repo-wide.** `bun knip` reports no unused files or exports; `bun lint`
+  passes every rule, including the Tailwind semantic-color, barrel, and
+  locator checks; `bun type-check` passes. `bun test:web` is green (837
+  pass, 0 fail).
+
+## 2026-12-06
+
+No finding, and no PR. The window the 2026-12-05 entry did not cover is two
+merges: #5440 and #5443. (#5439 is that sweep's own output and is excluded;
+#5441 and #5442 are issues, not PRs, so the numbering gap is not a gap.) Gate
+step 1 was clean on all three detectors: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule,
+and `bun type-check` passes. Deepened to 353 commits with `git fetch
+--deepen=300` before trusting the churn guard, per the 2026-11-28 note.
+`bun test:web` is green (836 pass, 0 fail) and CI on `f3105d1` is green
+(`verify` and `e2e` both success).
+
+- **#5443 (provider create onto an imported identity row).** Examined for the
+  duplication class and it is the opposite: the E11000 recovery was factored
+  into one `putCreatedProviderEvent` in `provider-command.internal.ts` and both
+  writers that need it (`executeProviderCreate` and
+  `executeProviderSeriesFollowingUpdate`) call it instead of `deps.events.put`,
+  and the duplicate-key test itself is the shared
+  `isDuplicateKeyError` from core rather than a re-read of the Mongo error
+  shape. Nothing restated, nothing to fold.
+
+- **#5440's `LIKELY_AFTERNOON` rule.** `^[1-6](\d{2})?$` is the kind of rule
+  that is usually restated somewhere, so it was chased: it has exactly one
+  owner and one production call site (`resolveQuickTimeStart`, used once in
+  `useShiftHoldEventHints`). The two places that could have carried a second
+  copy do not. `quickTimeSequenceForHour` always emits an explicit `a` or `p`,
+  so the slot chips force the half and never depend on the bare-digit rule, and
+  `QuickTimeIndicator` echoes the raw digits padded with `_` rather than
+  previewing a resolved time. So there is no second site that has to agree with
+  the regex, and the regex matches its own doc comment at every boundary
+  checked ("12" is noon, "16" is 16:00, "1245" is 12:45, "0245" stays morning).
+
+- **The event form's AM/PM inference vs quick-time's.** Two places now decide
+  the half of the day for a bare hour, which looks like the duplication class
+  but is not: `parseUserTime` infers from a current value, which the form field
+  has and this shortcut deliberately does not. Different inputs, different
+  intent, and they would diverge under the next requirement. Folding them would
+  couple the shortcut to the form's committed value. Keep.
+
+- **`isEventIndex` restating `filterHintsByPrefix`.** The block #5440 added to
+  `useShiftHoldEventHints` matches hints with a raw
+  `assignment.hint.startsWith(...)` while `assign-shift-hint-keys` owns
+  `filterHintsByPrefix`, which is the identical `startsWith`. Identical, so
+  there is nothing to diverge: swapping it in is taste. Traced the buffer/burst
+  pair anyway, since the check tests `${dayPrefix}${burst}` while the
+  `matchDayJumpKeystroke` call below it tests `${buffer}${key}`: those agree
+  because the buffer is the day prefix plus the digits already in the burst, and
+  the one case that desyncs them (a digit arriving after the 800 ms burst
+  window) shortens the burst below the `length >= 2` guard rather than
+  mismatching. Also off limits under the churn guard: a `refactor` commit
+  touched this file inside 30 days, and Gate step 1 is clean.
+
+- **A single digit that indexes no event waits for `Enter`, `a` or `p`.** The
+  `burst.length >= 2` guard means "f" then "7" on a one-event Friday commits
+  nothing on its own. That is the product decision #5440 is making about
+  ambiguity, not a gap.
+
+- **`microsoft-graph-request.test.ts` fails on this machine, and that is the
+  Bun pin, not `main`.** Worth writing down so the next sweep does not re-derive
+  it. "attaches HTTP status and content-type when the JSON body is not
+  parseable" asserts the message is `Failed to parse JSON`; Bun 1.4.4 throws
+  `JSON Parse error: Unrecognized token '<'`, while the repo pins
+  `bun@1.3.14`, which produced the former. The runner already prints
+  `warning: running bun 1.4.4, repo pins bun@1.3.14`, CI installs 1.3.14 in
+  every workflow, and CI is green, so this is an environment mismatch the repo
+  already self-documents and not a red `main`.
+
+  Two residuals a human may want, neither admissible here (both predate the
+  window by three weeks, in #5244 on 2026-11-12, and Gate step 1 is clean):
+  the assertion pins a string owned by Bun rather than by Compass, so a Bun
+  bump breaks it with a message that will not point at the cause; and the test
+  spends 1+2+4+8 = 15 s of real backoff, because a 502 is retryable and no
+  `sleep` is injected, which is 15 s on every `test:sync:fast` run for a test
+  that only means to assert the error's shape. Both are one-line fixes tied to
+  the Bun-pin decision, so they belong to a person, not to a sweep spending its
+  budget outside its window.
+
+### A pattern in the sweep's own behavior
+
+Third consecutive run to say this, so it is now the most useful thing the sweep
+has to report: **the daily schedule is producing degenerate windows and should
+move to weekly.** The 2026-12-04 entry recommended it, 2026-12-05 repeated it
+and called itself "the cost of not making the change yet", and today's window
+was two merges, of which one is a dependency-free sync fix and one a shortcuts
+fix. A seven-day calendar window now holds 50 merges of which 48 are closed by
+earlier entries. The change needs a person (the Routine's cron), which is why
+three ledger entries have not fixed it; it is being escalated to the user
+directly this time rather than recorded a fourth time.
+
+This run is also mild evidence for the 2026-12-05 read that the sweep's value
+is catching restated rules in last week's merges rather than cleaning old code.
+Both of #5440's candidate rules were chased on that theory and both turned out
+to be single-owner, which is the theory working, not failing.
+
+## 2026-12-05
+
+One finding, shipped as the week-paging page-set derivation. The window the
+2026-12-04 entry did not cover is four merges: #5427, #5436, #5437 and #5438.
+#5436 is that sweep's own output and is excluded. Gate step 1 was clean on all
+three detectors before the change: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule,
+and `bun type-check` passes. Deepened to 350 commits with `git fetch
+--deepen=300` before trusting the churn guard, per the 2026-11-28 note.
+
+- **The finding: `pagedWindowStart` re-implemented which offsets
+  `computeVisibleWindowOffset` can produce, and the two disagreed, so J paged
+  the week view backwards in time.** `computeVisibleWindowOffset` owns the page
+  set: `min(floor(anchorIndex / count) * count, 7 - count)` over the seven
+  anchor days, which for three columns is `{0, 3, 4}` (Sun, Wed, Thu), for five
+  `{0, 2}` and for six `{0, 1}`. #5437's `pagedWindowStart` restated that set as
+  a condition instead of reading it: `offset % visibleDayCount !== 0 && offset
+  !== lastPage` meant "not a page". That admits every multiple of the column
+  count, including the ones **past** `lastPage`, which are not pages. For those
+  the forward branch then clamps with `Math.min(offset + visibleDayCount,
+  lastPage)` and lands on an offset lower than the one it started from.
+
+  Reachable, and the symptom is that "next week" moves the calendar into the
+  past. `shiftViewByDay` sets the anchor to `start.add(days, "day")` with no
+  bound, and it is reached two ways: the Shift+J / Shift+K day-shift shortcuts
+  in `useWeekShortcutOwner`, and `onCrossed`, the Shift+Arrow nudge that carries
+  an event across the window edge. Six day-shifts forward from Sunday on a
+  six-column viewport puts the anchor at offset 6; pressing J then moved the
+  window from Sat..Thu to Mon..Sat, five days backwards, in the same week.
+  Enumerated over all seven widths and all seven offsets, five pairs regressed:
+  count 2 at offset 6 (-1d), count 3 at offset 6 (-2d), count 4 at offset 4
+  (-1d), count 5 at offset 5 (-3d) and count 6 at offset 6 (-5d). Before #5437
+  `pageWindow` was `start.add(direction * visibleDayCount, "day")` and none of
+  them could happen, so this is new.
+
+  Unguarded in every direction. #5437's four `pagedWindowStart` tests pin page
+  offsets and one hand-shifted offset (Monday at five columns, offset 1, which
+  is not a multiple of 5 and so takes the correct branch); none of the five
+  broken offsets is covered, and `useWeek.test.tsx` asserts paging only from
+  week-aligned anchors.
+
+  Closed by derivation rather than by correcting the condition, which is the
+  same choice the 2026-12-04 `journey.js` pin made for numbers that cannot be
+  imported: here they can be, so the duplicate is removed outright. A private
+  `weekPageOffsets` enumerates `computeVisibleWindowOffset` over the seven
+  anchor days and dedupes, and `pagedWindowStart` looks its offset up in that
+  list and steps to the neighbour, crossing weeks at the ends. There is no
+  second copy of the page arithmetic left to drift: change the owning formula
+  and paging follows it. Behavior is identical on every page offset, checked
+  against the old implementation for all seven widths, and the only change is
+  that the five non-page offsets now take the hand-shifted branch and move
+  forward by the column count, which is what the function's own doc comment
+  already said they should do. Two tests pin it: one asserts paging is monotonic
+  across all 49 width-and-offset pairs, and one pins the step between pages
+  against `computeVisibleWindowOffset`'s own image, so a future divergence
+  fails rather than silently inverting a direction. The monotonic test fails on
+  the pre-change implementation with exactly the five pairs above.
+
+  Churn guard: no `refactor` commit has touched `week-window.util.ts` or
+  `useWeek.ts` in 30 days. Their history is #5283, #5405 and #5437, a chore and
+  two fixes. The ledger's only prior entry on this file is the 2026-12-01
+  `weekViewDateString` entry (#5405), a different function, and it is not
+  re-opened.
+
+- **`computeVisibleWindowOffset`'s own change in #5437** (centred-and-clamped
+  to floor-paged). Examined as a behavior change rather than debt and kept: it
+  is the product decision #5437 exists to make, the e2e expectations moved with
+  it, and `anchorDateForWindowOffset` was deleted rather than left orphaned
+  (`knip` agrees).
+
+- **#5437's deletion of the round-trip test.** The old
+  `computeVisibleWindowOffset` / `anchorDateForWindowOffset` round-trip test
+  went with the function it exercised, correctly. The replacement pins the seven
+  offsets by literal, which is the right size for a one-expression function; the
+  gap it left was the paging direction, which is what the finding above closes.
+
+- **#5436** (`journey.js` / `landing-week-grid.test.ts`). The 2026-12-04
+  sweep's own output, so not a lead.
+
+- **#5427 and #5438.** Dependabot bumps of `msw` (2.15.0 to 3.0.8) and a
+  `dompurify` patch across `package.json` and `bun.lock`. Not leads. `msw` is a
+  major, so `bun test:web` was run over the whole Week view (243 tests, all
+  passing) as a smoke check rather than taken on trust.
+
+### A pattern in the sweep's own behavior
+
+The 2026-12-04 entry recommended leaving the seven-day prompt alone and moving
+the **schedule** to weekly, and that recommendation still stands and still
+needs a person. This run is the cost of not making the change yet: the calendar
+window held 50 merges, 46 of them already closed by earlier entries, leaving
+four, of which one was a prior sweep's output and two were dependency bumps.
+
+What is new is where the finding came from. Both of the last two findings are
+the same shape, and neither is a refactor: a number or a rule owned in one
+place and restated as a literal condition somewhere that has to agree with it
+(#5434's grid range, #5437's page set). That is the ledger's strongest class,
+and both arrived inside a same-day fix to a surface under active iteration,
+not in old code. The useful read is that the sweep's value here is **not**
+cleaning up old code, which is consistently judged fine; it is catching
+restated rules in last week's merges. A weekly schedule does not weaken that,
+since both findings would still have been in a weekly window.
+
+## 2026-12-04
+
+One finding, shipped as the landing week-grid pin. The scheduled prompt asks
+for the last 7 days, so the window was read against the ledger rather than the
+calendar: #5417, #5423, #5424, #5425, #5426, #5429, #5430, #5431, #5433, #5434
+and #5435 are the merges the 2026-12-03 entry did not cover. #5432 was that
+sweep's own record and is excluded, and everything through #5428 is closed by
+the 2026-12-03 and earlier entries and was not re-opened. Gate step 1 was clean
+on all three detectors: `bun knip` reports no unused files or exports (the same
+three standing config hints), `bun lint` passes every rule, and `bun type-check`
+passes. Deepened to 369 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note.
+
+- **The finding: `journey.js` re-implemented the homepage week grid's visible
+  day range as literals, and nothing tied them to the stylesheet that owns it.**
+  `crt.css` lays the grid out entirely from two custom properties on
+  `.week-backdrop`: `--columns: 7` and `--day-offset: 0` at the top level,
+  `--columns: 3` and `--day-offset: 3` inside `@media (max-width: 540px)`, and
+  every card's `inset-inline-start` is
+  `(var(--day) - 1 - var(--day-offset)) * 100% / var(--columns)`. So the days on
+  screen are exactly `[--day-offset, --day-offset + --columns - 1]`: Sun to Sat
+  wide, Wed to Fri narrow. #5434's demo has to know the same range to decide
+  where a draft may go, and it carried its own copy of it in four places:
+  `matchMedia("(max-width: 540px)")`, `narrowGrid.matches ? 5 : 6` in
+  `refreshGuide`, `min = narrowGrid.matches ? 3 : 0` with
+  `max = narrowGrid.matches ? 5 : 6` in `act`, and
+  `Math.min(5, Math.max(3, draft.day))` in the `change` listener.
+
+  Unguarded in every direction, and confirmed by construction: no test reads
+  `crt.css` at all (`copy-static-assets.ts` only copies it), and
+  `e2e/onboarding/homepage.spec.ts` asserts the demo's transcript and step
+  counter, not where the card sits in the grid. Its 320px case taps through
+  Thu to Fri, both of which stay on screen under a drifted offset, and it never
+  asserts the draft's position, so a divergence passes. The symptom is specific:
+  move the breakpoint in the stylesheet alone and between the two values the JS
+  believes the grid is wide while the CSS has already narrowed it, so a draft
+  nudged left off Wed renders at `--day - 1 - 3 = -2` columns, outside the grid.
+  The card simply vanishes from the week, the demo cannot be finished, and
+  `panDraftOnMobile` measures a card that is not on screen. Change
+  `--day-offset` on its own and the same thing happens at the other edge. This
+  is the `WEEKS_PER_ROW` shape on the top of the funnel.
+
+  Closed mechanically rather than by refactor, following the 2026-12-01 landing
+  pricing and 2026-12-02 demo-seed precedents. `crt.css` is plain CSS and
+  `journey.js` is a non-module script, both copied to the build verbatim, so
+  neither can import a shared constant; reading the custom properties back out
+  of `getComputedStyle` at runtime would trade a latent divergence for new
+  startup code on a page that is being iterated daily. Instead `journey.js`
+  names the five numbers once (`NARROW_BREAKPOINT_PX`, `WIDE_FIRST_DAY`,
+  `WIDE_COLUMNS`, `NARROW_FIRST_DAY`, `NARROW_COLUMNS`) and derives the range
+  from them through `firstVisibleDay`/`lastVisibleDay`, and
+  `landing-week-grid.test.ts` reads both files and compares those numbers to the
+  stylesheet's own. Values, not layout: the breakpoint and the range can change
+  freely as long as both files change together. Behavior identical by
+  construction, every call site resolving to the number it already held; the one
+  deliberate change is that the `change` listener now clamps unconditionally,
+  which is the identity on the wide range for any day in 0 to 6. Confirmed to
+  fail in all five drift directions (the breakpoint from either side, either
+  file's narrow range, the stylesheet's wide range) and to pass against the real
+  values.
+
+  Churn guard: no `refactor` commit has touched `journey.js` or `crt.css` in 30
+  days. Their history is #5262, #5263, #5264, #5267, #5268, #5274, #5402,
+  #5407, #5410, #5411, #5413 and #5434, all feat or fix.
+
+- **`landing-pricing-copy.test.ts`, deleted by #5434.** The 2026-12-01 sweep's
+  own output, so normally not a lead, but a merge deleting a sweep's pin
+  deserves the check. It was correct: the test's own failure message says
+  "Remove this test with the copy", `gamebook.story.js` is gone, and the new
+  homepage quotes no price, interval or trial length anywhere (`\$[0-9]` and
+  `trial|month` both find nothing across `src/landing/`). Pricing moved behind
+  the `/pricing` link in the footer. Nothing to restore; if a price ever returns
+  to this page, that test is the thing to restore with it.
+
+- **The landing terminal surface** (`journey.js`, `crt.css`, `index.html`).
+  #5434 is the sixth PR in five days on a homepage that launched last week,
+  rewriting the story graph into a three-step guided demo, replacing 935 lines
+  of CRT styling and self-hosting two fonts. The 2026-12-01 entry closed this
+  surface as product and visual iteration, and that still holds for everything
+  except the numeric divergence above, which is the same exception the pricing
+  pin was. Named rather than re-opened: `run()`'s `open` case re-queries
+  `document.getElementById("open-calendar")` though the `openCalendar` const
+  already holds that element. That is taste on a file someone is plainly still
+  shaping, and #5435 landed on it hours after #5434.
+
+- **`revive` on `ProviderPatchInput`** (#5433). Reported to a human rather than
+  shipped, because the fix changes behavior. The new flag is set unconditionally
+  by `provider-command.occurrence.ts:299` for any provider, and only
+  `GoogleEventWriter` honors it (`google-event-writer.adapter.ts:306`, adding
+  `status: "confirmed"` to the patch body). `MicrosoftEventWriter` and
+  `AppleEventWriter` accept the input and ignore the flag. Apple cannot reach
+  the branch: its `fetchInstanceAt` matches only `read.kind === "event"` and
+  falls back to `synthesizeInstanceFromMaster`, so it never returns a
+  cancellation. Microsoft can: `fetchInstanceAt` returns
+  `normalizeMicrosoftEvent(match, …)`, which returns `kind: "cancellation"`
+  whenever Graph reports `isCancelled` on the occurrence, which is what an
+  organizer cancelling one instance of a meeting produces. The patch then
+  succeeds without clearing the cancellation and the command commits a local
+  override saying the occurrence is live, which the next pull tombstones again.
+  Before #5433 that path failed loudly with `permanentProviderError`. The
+  divergence is real but the symptom is not reproducible from here: Graph may
+  well reject the patch of a cancelled occurrence on its own, and nothing in the
+  recorded corpus covers it. The repair is a writer capability (per the
+  no-provider-branching rule) plus a decision about what Compass should do when
+  a provider cannot revive, which is a product call. The existing port already
+  documents flags other adapters ignore (`providerManaged`, `colorOnly`), so the
+  pattern itself is accepted; what is missing is a contract case. The
+  `__contract__` writer canary covers stale versions only.
+
+- **The quick-time chips' 12-hour notation** (#5431). `quickTimeSequenceForHour`
+  now advertises `9a`/`12p`/`5p` where it advertised `0900`, and what the chip
+  teaches has to agree with what `resolveQuickTimeStart` does when the user
+  types it. Examined as a producer/consumer pair and kept: both live in
+  `quick-time.util.ts`, one module, so there is no second owner to drift from,
+  and the agreement holds today. Checked all 23 advertised hours round-trip
+  through `resolveQuickTimeStart` (hour 0 has no chip): every one lands on its
+  own hour, including the `12 % 12 || 12` noon case and the `TYPED_TIME`
+  `^\d{1,4}[ap]?$` bound. The existing test pins five hours by literal, which is
+  the right size for a two-line generator.
+
+- **The invitee branch in `guestResponseForEvent`** (#5430). Its
+  `needsAction`/`tentative`/`declined` switch sits next to the host roll-up's
+  three `some`/`every` checks over the same statuses, which looks like one rule
+  written twice. It is two rules: "what did I answer" and "what did my guests
+  answer", and they change for different reasons, the roll-up already having its
+  own precedence order. Collapsing them would couple the invitee card to the
+  host card. The switch could be `self.responseStatus !== "accepted"` since
+  `GridGuestResponseState` happens to be exactly the three non-accepted
+  statuses, but that coincidence is not a rule either type states.
+
+- **#5429's `seriesPatch`** (`projectRecurringEdit.ts`). A one-condition
+  widening with the mechanism in the comment and two new tests. Nothing behind
+  it.
+
+- **#5435's showcase queueing** (`app.bootstrap.tsx`). Reads the owning
+  `hasSeenShortcutShowcase()` and `markShowcaseInProgress()` from
+  `showcase.storage` rather than touching the key itself, which is the correct
+  side of the boundary, and leaves the gates to `RootShell`.
+
+- **#5417, #5423, #5424, #5425 and #5426.** Dependabot bumps of the IndexedDB,
+  React, TanStack Query, tiptap and Playwright groups across `package.json` and
+  `bun.lock`. Not leads.
+
+### A pattern in the sweep's own behavior
+
+The 2026-11-23 and 2026-12-03 entries both told a human that the cadence, not
+the one-PR cap, is the lever, and asked for a weekly sweep over a week of
+merges so that real candidates and the bar land in the same run. **The prompt
+already asks for seven days; the schedule is what fires daily.** This run read
+"commits and pull requests from the last 7 days" against the ledger: the window
+holds 50 merges, 38 of them already closed by the 2026-12-03 entry and the ones
+before it and 1 of them that entry's own record, leaving the 11 swept here. It
+is also the first window in this ledger to hold a merge large enough to carry
+structural debt, and the finding is in it: #5434 adds 1,570 lines and deletes
+1,157. The eight single-PR days before it were windows of one to six small
+merges.
+
+So the recommendation is now concrete rather than a preference: leave the prompt
+as it is and move the schedule to weekly. The ledger's de-duplication already
+makes a seven-day prompt safe to run against a daily schedule, which is why
+this run cost nothing extra, but it also means a daily schedule spends a run
+per day on a window that is usually already closed. A person still has to make
+that change; a sweep should not edit its own schedule.
+
+## 2026-12-03
+
+No finding. Swept the six merges that landed after the 2026-12-02 ledger:
+#5418, #5419, #5420, #5421, #5422 and #5428. #5416 was that sweep's own output
+and is excluded, and everything through #5415 is closed by the 2026-12-02 and
+earlier entries and was not re-opened. Gate step 1 was clean on all three
+detectors: `bun knip` reports no unused files or exports (the same three
+standing config hints), `bun lint` passes every rule, and `bun type-check`
+passes. Deepened to 357 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note.
+
+- **`connections: undefined` as "unknown" against `[]` as "confirmed none"**
+  (#5422). Examined hardest, because it is the shape the sweep ships most
+  often: `user.profile.contracts.ts` now documents the distinction, the
+  `ConnectCalendarPrompt` honors it, and the other fifteen readers flatten it
+  with `state.current?.connections ?? NO_CONNECTIONS` in
+  `selectSyncConnections`. That is not a drifted copy. Before #5422 the
+  backend sent `connections: []` during a Sync outage, so every one of those
+  fifteen sites sees exactly the value it saw before and behaves exactly as it
+  did; #5422 changed the wire and the one surface that cared, deliberately
+  leaving the rest. Teaching the other readers the difference would change
+  behavior on the connection banner, the sidebar status bar, the calendar
+  list, the settings panel, transient sync polling and the default target
+  calendar, which is six product decisions about what to show during an
+  outage, not debt. Named rather than closed: if a second surface ever needs
+  "unknown", `selectSyncConnections` is where the distinction has to be
+  reintroduced, and that is the place for a future sweep to look.
+- **The `email-layout` lint rule's scope** (#5420). The new rule scans
+  `packages/backend/src/**` only, so a hand-rolled `<html>` document in
+  another package would slip past the guard that PR added. Checked repo-wide:
+  the only `<html[\s>]` sites outside tests are the rule's own pattern string,
+  two web theme files manipulating `document.documentElement`, and the three
+  backend files the rule already allowlists (`email-layout.ts`,
+  `email-page.ts`, `reflection-content.ts`). Compass sends mail only from the
+  backend, so the narrow scope has no gap to close.
+- **`onCommit = onDismiss` on `TimezonePickerDialog`** (#5428).
+  `TimezoneDialogHost` is the only caller and it passes `onCommit`, so the
+  default is never taken today. Removing an optional prop's one-token fallback
+  is smaller than the diff that removes it.
+- **"Finishing the task should not reopen the palette", in two places.**
+  `FeedbackDialogHost.tsx:49` clears the flag after a successful submit and
+  `TimezoneDialogHost.tsx:24` clears it after a zone is chosen, each in its
+  own two lines. A shared helper for a two-line repeat is a loss. Checked the
+  other two palette-opened overlays for a site missing the clear: `AboutModal`
+  and `SettingsModal` have no commit path, only a dismiss, so the rule is
+  applied everywhere it applies.
+- **`SyncResourceRepository.listByConnection` after #5421.** The foreground
+  refresh dropped it from `ForegroundRefreshDeps` in favor of the new
+  `findCalendarListFreshness` projection, which `knip` cannot see as dead
+  because it is a class method. It is not dead: eight production call sites
+  remain, including `connection-state-refresh`, `failed-job-requeue`,
+  `sync-job-dispatch`, `connection-retention` and the non-foreground path in
+  `connection-refresh.service.ts` itself.
+- **`isFocused` in `GridTimedEvent` after #5419.** The PR removed the
+  `isFocused` prop from `TimedEventCard`, which would normally leave the
+  feeding `useState` dead. It does not: lines 95 and 98 still read it for deck
+  elevation and the deck box shadow.
+- **#5418's new meridiem branch.** The churn guard binds here:
+  `useShiftHoldEventHints.ts` carries the 2026-11-27 sweep's own refactor
+  (#5372, "drop the unreachable meridiem branch in the quick-time hint")
+  inside the 30-day window, so the file is off limits absent a mechanical or
+  correctness finding. The diff is purely additive, one guarded branch plus a
+  test, and offers neither. `recentColumnTimeDigits()` is called twice in the
+  new branch; that is taste, and not a reason to touch this file again.
+- **#5419 and #5420 as diffs.** Both are themselves subtractions: #5419
+  deleted `MIN_EVENT_HEIGHT_FOR_LOCATION_LABEL`, a prop and two render
+  branches, and #5420 deleted two hand-rolled HTML email layouts and added a
+  lint rule to stop a third. There is nothing left behind in either.
+
+### A pattern in the sweep's own behavior
+
+The 2026-11-23 entry told a human that the one-PR cap was being read as a
+one-PR quota, and asked them to weigh an expected ship rate and a weekly
+cadence. **Nothing changed, and the run since then is stronger evidence than
+the entry that reported it.** 2026-11-24 found nothing, and then every sweep
+from 2026-11-25 through 2026-12-02 shipped exactly one PR, eight consecutive
+days at precisely the cap, never zero and never two. Over the 26 sweeps in
+this ledger: 22 shipped exactly one, 4 shipped none, none shipped more.
+
+Today is the first zero in nine days, and it is worth being plain about why it
+happened. The window held six merges, which is a normal window for a daily
+sweep, and two of the six were themselves cleanups. The nearest thing to a
+finding was the `connections` unknown-vs-empty split, which has the exact
+shape the sweep has shipped eight times running: a documented owning
+definition, and other sites that do not consult it. A sweep meeting a quota
+ships that one. It is still not debt, for the reason recorded above, and the
+distance between those two readings is the whole risk the cap creates.
+
+So the recommendation from 2026-11-23 stands and is now better supported: the
+cadence is the lever, not the cap. The window between daily sweeps is one to
+six merges on a small, already-reviewed repo, which is below the size where a
+structural divergence can accumulate, and a sweep that finds its window empty
+is under quiet pressure to promote the best near-miss in it. A weekly sweep
+over a week of merges would put real candidates and the bar in the same run.
+That remains a person's call; a sweep should not settle it by editing its own
+skill.
+
+## 2026-12-02
+
+One finding, shipped as the demo-seed flag pin. Swept the three merges that
+landed after the 2026-12-01 ledger: #5413, #5414 and #5415. #5412 was that
+sweep's own output and is excluded, and everything through #5411 is closed by
+the 2026-12-01 and earlier entries and was not re-opened. Gate step 1 was
+clean on all three detectors: `bun knip` reports no unused files or exports
+(the same three standing config hints), `bun lint` passes every rule, and
+`bun type-check` passes. Deepened to 350 commits with `git fetch --deepen=300`
+before trusting the churn guard, per the 2026-11-28 note.
+
+- **The finding: the demo-week Playwright fixture pre-marked the first-run
+  sample-event seed with a sentinel the migration runner does not accept.**
+  `demo-week-fixture.util.ts:47` wrote
+  `"compass.migration.demo-data-seed-v2": "done"`, but
+  `runExternalMigrations` (`migrations.ts`) treats only the literal
+  `"completed"` as done, in both the skip check and the value it writes back.
+  So the flag was inert: the seed ran anyway, exactly as if the fixture had
+  not set it.
+
+  Reproduced before fixing, against the real runner with a mock store: with
+  the flag at `"done"`, `migrate()` runs and `putEvents` is called, and the
+  runner then overwrites the flag with `"completed"`; with the flag at
+  `"completed"`, `putEvents` is never called. The symptom is the race #5414
+  had just fixed one layer up. `prepareParityDemoWeek` waits only for
+  `#timedColumns`, then calls `putLocalEventRecords(..., { replaceAll: true })`,
+  which clears the object store and writes `demo-seed.json`. The background
+  seed it meant to suppress can land after that clear, leaving
+  `generateDemoData`'s "Morning standup", "Try Compass", "Exercise" and
+  "Weekly sync" in the store alongside the fixture's 22 events, in the two
+  specs that screenshot that grid (`up-next-banner-layout.spec.ts`,
+  `up-next-hidden-during-onboarding.spec.ts`). `expectDemoGrid` cannot catch
+  it: it waits on `/Try Compass|Morning standup/i`, and both titles exist in
+  the generated seed, so a grid holding leaked sample events still satisfies
+  it. Nondeterministic in the other direction too, since the leaked events
+  decide whether `DemoEventsBannerGate` renders at all.
+
+  This is the `WEEKS_PER_ROW` shape with the divergence already live rather
+  than latent. Fixed by writing `"completed"`, and pinned mechanically rather
+  than by refactor, following the 2026-12-01 landing-pricing precedent: the
+  e2e tsconfig maps `@core/*` only and no e2e file imports `@web/*`, so a
+  Playwright harness cannot import the constant. `e2e-migration-flags.test.ts`
+  reads both harness files and compares their flag-key and sentinel literals
+  to `DEMO_DATA_SEED_FLAG_KEY` and the newly named
+  `EXTERNAL_MIGRATION_COMPLETED_FLAG`. Confirmed to fail in both drift
+  directions: restoring `"done"` fails one assertion, and bumping the
+  migration id to `demo-data-seed-v3` fails all four across both harnesses.
+  The two literal `"completed"` assertions in `migrations.test.ts` were left
+  alone on purpose: the sentinel is a persisted wire value that browsers
+  already hold, so something should still pin the string itself, not only its
+  agreement with a constant.
+
+  Churn guard: no `refactor` commit has touched `demo-week-fixture.util.ts`
+  (last: #5283, a chore) or `migrations.ts` (no commits in 30 days) in the
+  window.
+
+- **The landing auth redirect in `index.html`** (#5413). The new inline
+  pre-paint script re-implements `normalizeStoredAuthState`'s legacy
+  `isGoogleAuthenticated` migration and hardcodes `"compass.auth"`, and its
+  own comment says it is matching the calendar. Examined closely because it is
+  the same shape as the finding above, and kept: the two expressions are
+  equivalent for every input, checked value by value
+  (`typeof x === "boolean" ? x : false` against `x === true` agrees on `true`,
+  `false`, and absent), so nothing has drifted. It is a non-module script in a
+  static HTML file copied to the build verbatim and cannot import `@web/*`,
+  and `e2e/auth/stale-session.spec.ts` now covers the `/` to `/week` redirect
+  for a returning browser. Named here rather than closed: if the app's
+  "has this browser ever signed in" rule changes, this is the first place a
+  future sweep should look, and it is a candidate for the same
+  literal-pinning treatment if it ever carries a second reader.
+
+- **`loadAuthenticated`'s early return** (#5414, `loaders.ts`). Reads the
+  owning `hasUserEverAuthenticated()` rather than its own copy of the storage
+  rule, which is the correct side of the boundary. Its two new tests cover
+  both branches. Nothing to do.
+
+- **`ensureOfflineDataStoreReady` awaiting `initPromise`** (#5414). Awaiting a
+  promise then re-checking readiness looks redundant, but the comment names
+  the mechanism: the store reports ready when IndexedDB opens, before
+  migrations finish, and `.catch(() => undefined)` deliberately lets a failed
+  migration fall through to reading the open store. The registry test pins
+  that it waits for the seed and not just the open. Load-bearing, not debt.
+
+- **The `"compass.auth"` literal across the e2e harnesses.** Twelve or so
+  specs and harness files write it directly. Same boundary as above, and the
+  established convention for this layer; pinning all of them would be a fix
+  much larger than the problem, and the key is stable (`STORAGE_KEYS.AUTH` is
+  compile-time guarded to keep its `compass.` prefix).
+
+- **#5415.** A `mongodb-memory-server` version bump across three
+  `package.json` files and `bun.lock`. Not a lead.
+
+## 2026-12-01
+
+One finding, shipped as the landing pricing pin. Swept the 14 merges that
+landed after the 2026-11-30 ledger: #5396, #5397, #5398, #5399, #5400, #5402,
+#5403, #5404, #5405, #5407, #5408, #5409, #5410 and #5411. #5395 was that
+sweep's own output and is excluded, and everything through #5394 is closed by
+the 2026-11-23 through 2026-11-30 entries and was not re-opened. Gate step 1
+was clean on the three named detectors: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule,
+and `bun type-check` passes. Deepened to 402 commits with
+`git fetch --deepen=300` before trusting the churn guard, per the 2026-11-28
+note.
+
+- **The finding: the homepage quoted the price and trial length as literals,
+  and nothing tied them to `BILLING_PLAN`.** #5411 put
+  `$7.99 a month after a 7-day free trial. Cancel anytime.` into
+  `gamebook.story.js:92`. Both numbers are owned elsewhere:
+  `BILLING_PLAN.DISPLAY_PRICE` (`amount: 799`, `interval: "month"`) and
+  `BILLING_PLAN.TRIAL_LENGTH_DAYS` (`7`) in
+  `packages/core/src/constants/billing.constants.ts`. Every other user-facing
+  site derives from them, including `CheckoutCelebrationModal.tsx:28`
+  (`${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial`),
+  `trial-start-display.util.ts`, `PlanSection.tsx` and `TrialStartAsk.tsx`,
+  and `stripe.service.ts:78` passes `TRIAL_LENGTH_DAYS` as Stripe's
+  `trial_period_days`, so it is the trial the account actually gets. The
+  landing copy was the only one holding its own numbers.
+
+  Unguarded in both directions, and confirmed by construction: no test reads
+  `gamebook.story.js` at all (`copy-static-assets.ts:73` only copies it) and
+  `e2e/onboarding/homepage.spec.ts` makes no price or trial assertion.
+  Reproduced before fixing: with `TRIAL_LENGTH_DAYS: 14` and
+  `amount: 999`, Checkout grants 14 days, the celebration modal says
+  "14-day trial" and Settings says "after 14 days", while the homepage still
+  advertised `$7.99 a month after a 7-day free trial` and the suite stayed
+  green. The price half is worse than a stale literal: the core comment says
+  the amount lives in Stripe "so operators can change the price without a
+  deploy", and `DISPLAY_PRICE` "must match the Stripe price id", so a priced
+  surface that can never re-read the catalog misstates terms to every
+  prospective customer. This is the `WEEKS_PER_ROW` shape.
+
+  Closed mechanically rather than by refactor, following the 2026-11-10
+  CryptoKit precedent. The story is a `window.GAMEBOOK_STORY` template
+  literal in a non-module script copied to the build verbatim, and its own
+  header calls it "the only file a copywriter needs to touch", so
+  interpolating constants into it would need a new global and would take
+  plain prose away from the people who edit it. Instead
+  `landing-pricing-copy.test.ts` reads the numbers back out of the pricing
+  line and compares them to the owning constants. Values, not the sentence:
+  the copy can be reworded freely, and only the price, interval and trial
+  length are pinned. Behavior identical, test-only, no product copy changed.
+  All three assertions fail against drifted constants and pass against the
+  real ones.
+
+  Churn guard: no `refactor` commit has touched `gamebook.story.js` or
+  `index.html` in 30 days. Their history is #5262, #5263, #5264, #5268,
+  #5269, #5274, #5402, #5407, #5410 and #5411, all feat or fix.
+
+- **The landing terminal surface** (`gamebook.js`, `gamebook.story.js`,
+  `journey.js`, `crt.css`, `index.html`). Four PRs in three days (#5402,
+  #5407, #5410, #5411) rewriting copy, choices, CRT styling and the story
+  graph on a homepage that launched this week. That is product and visual
+  iteration on a new surface, not structural debt, same judgment as the
+  `reflection-life-image.ts` typography churn on 2026-11-09. The pricing pin
+  above is the exception because it is a numeric divergence, not taste.
+
+- **`weekViewDateString`** (#5405, `week-window.util.ts`). Looks like a new
+  abstraction over a one-line `startOf("week")`, but it is the correct
+  direction: it removed the inline copy in `LifeView.tsx` and gave
+  `CommandPalette.tsx` the same rule, and it has to read `useViewStore` to
+  keep the target day visible when the week view shows fewer than seven
+  columns. Already the owning module; nothing left to fold.
+
+- **`reflection-invite.util.ts`** (#5404). Replaced
+  `WelcomeModal/pending-reflection-opt-in.ts` and its storage key outright
+  rather than leaving a parallel copy; the old key and util are deleted, and
+  `knip` confirms no orphan. Finished work, not a lead.
+
+- **`reproject.ts`** (#5403). Moved the horizon decision out of
+  `connection.routes.ts` into the domain module, net smaller at the call
+  site. Consolidation, not duplication.
+
+- **`billing-confirmation.ts` and `email-layout.ts`** (#5399). The
+  cancellation and subscription bodies share the layout helper and differ
+  only in the sentence each one owns. Folding the two remaining branches
+  would couple copy that changes for different reasons.
+
+- **`grid-pointer-target.ts`** (#5398) and **`useGridEventEditShortcuts.ts`**
+  (#5400). Both widen an existing predicate by a few lines against real
+  pointer and hidden-event cases. Load-bearing by the 2026-11-09
+  `date-picker-keyboard-dom.util.ts` standard: touch only for a real defect.
+
+- **Repo-wide.** `bun knip` reports no unused files or exports, `bun lint`
+  passes every rule including the semantic-color, barrel and locator checks,
+  and `bun type-check` passes.
+
+## 2026-11-30
+
+One finding, shipped as the shared earliest-birth-date bound in the Life
+birth-date parser. Swept the five merges that landed after the 2026-11-29
+ledger: #5390, #5391, #5392, #5393 and #5394. #5389 was that sweep's own
+output and is excluded, and everything through #5388 is closed by the
+2026-11-23 through 2026-11-29 entries and was not re-opened. Gate step 1 was
+clean on the three named detectors: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule
+including the semantic-color, barrel and locator checks, and `bun type-check`
+passes. Deepened to 387 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note.
+
+- **The finding: the earliest accepted birth date was four parallel `1900`
+  literals, and the parser ignored its own `minDate`.**
+  `parseLifeBirthDateInput` takes `minDate` as a parameter, but its year-only
+  branch compared against a hardcoded `1900`
+  (`parseLifeBirthDateInput.util.ts:66`) and both rejection messages named
+  `1900` as a literal (`:69`, `:90`), while the two call sites each built the
+  bound themselves: `LifeSidebarContent.tsx:67` as
+  `new Date(1900, 0, 1)` and, new in #5391, `LifeBirthDatePrompt.tsx:20` as a
+  second copy of the same expression. The test file held a fifth copy and only
+  ever passed 1900, so nothing guarded the parameter. #5391 is what made this
+  admissible: before it there was one caller, and the util's hardcoding read
+  as an unused parameter rather than a divergence; with a second entry point
+  the rule had to be kept in step by hand across four sites.
+
+  The defect is observable and was reproduced before fixing. With
+  `minDate = new Date(1950, 0, 1)`, the parser accepted a bare `"1900"` and
+  `"1949"` as valid year jumps, and rejected `"1945-01-01"` with
+  "Enter a date in 1900 or later", naming a bound that was not in force. So
+  raising the bound at either call site would have left the year path on the
+  old rule while the full-date path moved, and the copy would have explained
+  the wrong year to the user: a validator desynced from the message beside it,
+  silently. This is the `WEEKS_PER_ROW` shape.
+
+  Fixed by making `parseLifeBirthDateInput.util.ts` the owning module:
+  `LIFE_BIRTH_DATE_MIN_YEAR` and `LIFE_BIRTH_DATE_MIN` are exported there, the
+  year branch and both messages derive from `options.minDate.getFullYear()`,
+  and both call sites plus the test import the constant. Behavior identical:
+  every caller passes 1900 today, so every message and every accepted value is
+  character-for-character what it was. Pinned with a `honours the caller's
+  minDate` block that passes a 1950 bound through all three paths, plus a test
+  that the constant is January 1 of the minimum year; the three new
+  assertions fail against the previous implementation.
+
+  Churn guard: `parseLifeBirthDateInput.util.ts` carries only #5093, a fix,
+  and `LifeBirthDatePrompt.tsx` is new in #5391. `LifeSidebarContent.tsx`
+  carries #5041, a prior sweep refactor inside 30 days, so it is off limits
+  for a rework; the change there is one line swapping a literal for the
+  imported constant, which the guard admits as the mechanical consequence of a
+  correctness defect in a clean file rather than a second pass over that file.
+
+- **`RANDOM_BIRTH_MIN_AGE` / `RANDOM_BIRTH_MAX_AGE`** (#5391, `life-math.ts`).
+  Off limits anyway: `life-math.ts` carries #5389, last sweep's own refactor.
+  Examined and nothing admissible. `spanDays` uses `* 365`, so the roll tops
+  out at age 59 rather than 60, which the new test pins deliberately
+  (`life.utils.test.ts`). Leap days in a plausible-birth-date generator are
+  not a defect, and the `random` lifespan entry next door already references
+  the constant it owns.
+
+- **The intro prompt's year convention** (#5391, `LifeBirthDatePrompt.tsx`).
+  `readBirthDate` maps a bare year to January 1 while
+  `lifeBirthDateGridAnchor` maps it to a grid cursor. Shared input, different
+  intent, and the divergence is documented in the prompt's own comment: the
+  prompt has no day picker to defer to, so it must resolve a year to a date.
+  Not a copy. Noted as a residual: the prompt drops `usesMonthDayOrder`, so
+  the sidebar field discloses "· month/day" on an ambiguous `3/4/1990` and the
+  prompt silently picks month/day order. Closing that changes what the prompt
+  shows the user, which is a product decision, not debt a sweep may settle.
+
+- **`renderWelcomeEmail`'s inline-link substitution** (#5394,
+  `email-layout.ts`). Looked hardest here, since the rewrite replaced a
+  heading-and-button layout with `escapeHtml(p).replace(escapeHtml(label),
+  link(...))` and a parallel raw-text `p.replace(label, ...)`. Left alone: the
+  two branches cannot disagree, because `escapeHtml` is a character-wise map
+  and so preserves substring matches, and `inline` gates both. Two residuals,
+  both latent rather than live: `String.prototype.replace` interprets `$&` and
+  `$\`` in the replacement, so a CTA href containing `$` would corrupt the
+  link (no current href does), and a label appearing in two paragraphs would
+  produce two links against the "one underlined link" the doc comment
+  promises (no current content does). Both are smaller than the abstraction
+  that would remove them, and worth folding into the next change to the
+  module.
+
+- **`heading` removal** (#5394). The rewrite dropped `heading` from
+  `WelcomeEmailContentEntry` and from all nine content entries rather than
+  leaving a field nothing rendered. Verified no reader remains; the surviving
+  `heading` identifiers in `reflection-content.ts` and
+  `email.reflection.controller.ts` are that module's own section headings, a
+  different concept. This is the opposite of a finding.
+
+- **`LIFE_PREFERENCES_REQUEST_TIMEOUT_MS`** (#5392, `user.api.ts`). Equal to
+  the exported `USER_METADATA_REQUEST_TIMEOUT_MS` (30s) in the same file.
+  Deliberately not folded: two independent request budgets that coincide
+  today, and the metadata one is exported because its single-flight comment
+  explains why it exists. Binding them would couple two timeouts that a slow
+  endpoint would need to separate.
+
+- **The `lifeThisWeekEligible` prop chain** (#5392). `useShortcutHintContext`
+  stopped calling `useLifePreferences()` itself and now takes the flag as a
+  parameter, threaded `LifeView` to `SidebarShell` to `SidebarStatusBar`.
+  Checked that the chain is complete rather than dead: `LifeView.tsx:311`
+  passes `isLifeThisWeekFocusEligible(preferences)`, so the hook is not
+  stranded on its `= false` default. This removed a duplicate preferences
+  load from the status bar, which is debt repaid, not debt added.
+
+- **Alt+Arrow week-event scrolling** (#5391). The new binding is declared once
+  in `APP_SHORTCUT_BINDINGS`, and `shortcuts.registry.ts`,
+  `REGISTRY_RUNTIME_KEY_SOURCES` and the two `useAppShortcutUp` call sites in
+  `LifeView.tsx` all derive from it. No hotkey string is restated anywhere.
+  The model for how a new shortcut should land.
+
+- **`confirmationSent` plumbing** (#5394). `setReflectionEnabled` returns it,
+  the controller forwards it, the schema marks it optional, and the toast copy
+  lives in one exported `REFLECTION_CONFIRMATION_SENT` consumed by both the
+  toast and the Settings status line. The new read-before-insert in
+  `enqueueReflectionConfirmation` does not open a race:
+  `emailSendRepository.insertMany` uses `ordered: false` and swallows
+  duplicate-key errors, so two concurrent opt-ins still queue one email.
+  Nothing to do.
+
+- **`hello@mail.compasscalendar.com` in the preview** (#5393,
+  `ReflectionEmailPreview.tsx`). The sample email's "From" line states a
+  sender address that really comes from `CONFIG.EMAIL_FROM`, which
+  `reflection-confirmation.ts` parses for the "add this address" copy. Noted
+  as a residual, not a finding: the real value is deploy configuration, not a
+  repo constant the web can import, so closing it needs a new endpoint or
+  build-time injection. That is a fix larger than the problem for an
+  illustration. The 2026-11-28 entry on this file's fictional sample numbers
+  still holds and was not re-opened.
+
+- **The weekly-review description, three times over** (#5393). The settings
+  control, the welcome-sequence step and the opt-in landing page each
+  paraphrase "highlights from your week, memories from past years, a look
+  ahead". Per-surface marketing copy, deliberately varied in length and voice.
+  Not a shared definition.
+
+- **`#5390`** (posthog-node). Lock and manifest only, no source touched. Not a
+  sweep lead.
+
+- **Sweep mechanics.** The bar held: five merges, one finding, and the finding
+  was created by this window rather than inherited. Worth noting for the next
+  sweep that the Life view has now taken 12 of the last 14 merges, and the
+  2026-11-29 ledger already flagged add-then-delete churn in its sidebar
+  cluster. That is the feature's own iteration, not the sweep's, and nothing
+  in it was admissible this week, but a surface iterating that fast is where a
+  real drifted copy is most likely to appear next.
+
+## 2026-11-29
+
+One finding, shipped as the hardcoded average lifespan in the life variation
+table. This is the finding the 2026-11-28 ledger deferred by budget and handed
+to this sweep explicitly. Swept the seven merges that landed after that ledger:
+#5382, #5383, #5384, #5385, #5386, #5387 and #5388. #5381 was that sweep's own
+output and is excluded, and everything through #5380 is closed by the
+2026-11-23 through 2026-11-28 entries and was not re-opened. Gate step 1 was
+clean on the three named detectors: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule
+including the semantic-color, barrel and locator checks, and `bun type-check`
+passes. Deepened to 381 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note.
+
+- **The finding: `LIFE_VARIATIONS.average` hardcoded `79`.**
+  `life-math.ts:2` defines `DEFAULT_LIFESPAN = 79` and `life-math.ts:17` then
+  wrote `average: { defaultLifespan: 79 }` as a literal, while the sibling
+  `random` entry correctly referenced `RANDOM_LIFESPAN_MAX`. The divergence is
+  observable inside one file: `life-preferences.storage.ts:22` defaults the Zod
+  schema from `DEFAULT_LIFESPAN` and `:34` defaults
+  `DEFAULT_LIFE_PREFERENCES.lifespan` from
+  `LIFE_VARIATIONS.average.defaultLifespan`, so raising the shared constant
+  would have moved one and left the other on 79. The visible symptom is a
+  three-way disagreement: a user with no stored preferences would get the old
+  79, a stored row missing the `lifespan` key would parse to the new value, the
+  reflection email caption built by `reflection-life-progress.ts:14` would read
+  "N-year average" off the new constant, and the sidebar's "Average" button
+  (`LifeView.tsx:236`, `life-search.ts:60`) would keep setting the old one. The
+  grid rows in `reflection-life-image.ts:46` would move with the constant while
+  the button did not, which is the `WEEKS_PER_ROW` shape: a grid desynced from
+  its own caption, silently. No test guarded the pair. Replaced the literal with
+  the constant and pinned the invariant in `life.utils.test.ts`, including
+  `clampLifespan`'s own `DEFAULT_LIFESPAN` fallback, so re-hardcoding either
+  side now fails. Behavior identical: the constant is 79 today. Churn guard
+  clean: `life-math.ts` and `life-preferences.storage.ts` have one commit each
+  in the last 30 days, #5083, a feat rather than a prior sweep refactor.
+
+- **`long: { defaultLifespan: 100 }` stays a literal**, equal to
+  `RANDOM_LIFESPAN_MAX` today. Deliberately not folded: the longest lifespan a
+  user may pick and the ceiling the random roll draws from are two product
+  decisions that happen to share a number. Binding them would be the
+  "collapsing two things that change for different reasons" mistake, and the
+  `random` entry already references the constant it genuinely owns.
+
+- **`PAYING` in `billing-confirmation.ts`** (#5383). Looked hardest here, since
+  a new 113-line email module defining `new Set(["trialing", "active",
+  "past_due"])` is where a drifted copy would be, and
+  `billing.constants.ts:41` does hold `WRITE_ACCESS_BY_STATUS` whose `true`
+  entries are exactly those three statuses. Left alone: these are two concepts
+  that coincide today, not one definition copied. `WRITE_ACCESS_BY_STATUS`
+  answers an authorization question and has one consumer,
+  `billing.service.ts:48` computing `isReadOnly`; `PAYING` answers which
+  billing transition earns a confirmation email. A grace period that grants
+  write access without payment is a plausible next requirement and would need
+  them to diverge, so folding them would couple an email decision to an access
+  decision. Noted as a residual rather than a finding: `PAYING` is a
+  `Set<string>` with no type relationship to `BillingSubscriptionStatus`, so
+  unlike the exhaustive `Record` next door it would not raise a type error if a
+  status were added or renamed, and the failure would be a silently unsent
+  confirmation. Typing it as `ReadonlySet<BillingSubscriptionStatus>` would
+  close that mechanically without merging the concepts; too small to spend this
+  sweep's budget on, and worth folding into the next change that touches the
+  module.
+
+- **The life week sidebar cluster** (#5382, #5384, #5385, #5386, #5388). Five
+  PRs reworking `LifeSidebarContent.tsx`, `LifeWeekPreview.tsx` and
+  `LifeWeekEvents.tsx` in roughly two days, with `LifeSidebarSplit.tsx` added
+  by #5385 and deleted by #5386, and `LifeArchiveWeek.tsx` plus its route added
+  by #5386 and deleted by #5388. Off limits by the churn guard regardless:
+  `LifeWeekEvents.tsx` carries #5369 and `LifeSidebarContent.tsx` carries
+  #5041, both prior sweep refactors inside 30 days, and the finding here would
+  not be mechanical. Examined anyway and found nothing admissible. The one new
+  file, `formatLifeWeekRange.ts`, is not a copy of the `Intl.DateTimeFormat` in
+  `LifeWeekEvents.tsx:81`: that one is a timezone-aware per-day heading
+  (`weekday`, `day`, `month`) and this one is a `formatRange` over a week's
+  endpoints. Shared shape, different intent. This is product iteration on a
+  surface still being designed, not structural debt, and the add-then-delete
+  churn is the feature's own, not the sweep's.
+
+- **#5387 and #5383 otherwise.** #5387 narrows which PostHog event a declined
+  Google scope emits; a behavior fix with tests. #5383's billing confirmation
+  module is new, documented, routes both the webhook and the direct API write
+  through one transition check so neither double-sends, and already pins its own
+  no-em-dash copy rule in `billing-confirmation.test.ts:60`. Nothing to do.
+
+## 2026-11-28
+
+One finding, shipped as the duplicated HTML encoder in the description
+plain-text helper. Swept the nine merges that landed after the 2026-11-27
+ledger: #5370, #5373, #5374, #5375, #5376, #5377, #5378, #5379 and #5380.
+#5372 was that sweep's own output and is excluded, and everything through
+#5371 is closed by the 2026-11-23 through 2026-11-27 entries and was not
+re-opened. Gate step 1 was clean on the three named detectors: `bun knip`
+reports no unused files or exports (the same three standing config hints),
+`bun lint` passes every rule including the semantic-color, barrel and locator
+checks, and `bun type-check` passes.
+
+- **The finding: #5374 introduced a second copy of the repo's HTML encoder.**
+  `packages/core/src/util/escape-html.util.ts` is the owning definition,
+  documented as the encoder "for an HTML attribute or text node", and six
+  sites import it (`render-meet-landing-html.ts`,
+  `public-booking.service.ts`, `desktop-reminder.email.ts`,
+  `reflection-content.ts`, `email-layout.ts` and the booking confirmation
+  body). #5374's new `plain-text-description.ts` re-implemented it as a
+  byte-identical private `escapeHtml`, so the repo had seven HTML-escaping
+  sites and only six of them registered on the shared primitive. The two are
+  equal today, which is exactly why nothing would notice them diverging: the
+  divergence appears the next time someone hardens the core encoder (the
+  obvious one being `'` for single-quoted attributes) and the
+  description-to-HTML path silently keeps the weaker version. That path is
+  not incidental, it is where user-typed description text is escaped and then
+  interpolated into `<p>` and `<a href="...">` markup for the editor and the
+  context menu, so a missed hardening there is XSS-shaped rather than
+  cosmetic. No test guarded it either: the only escaping assertion at the
+  site covered `<` and `>` via a script tag, and neither `&` nor `"` was
+  pinned, so the copy could have drifted on those two characters without
+  failing anything. Deleted the copy, imported the owning definition, and
+  added one test pinning the full contract (`&`, `"` and `<` in a single
+  input) so this site now fails if its encoder stops matching core's.
+  Behavior identical; the swapped-in function is character-for-character what
+  it replaced. Churn guard clean: `escape-html.util.ts` has no commits in the
+  last 30 days and `plain-text-description.ts` only #5374 itself, which is a
+  fix, not a prior sweep refactor.
+
+- **Deferred by budget, still a real finding: `LIFE_VARIATIONS.average`
+  hardcodes `DEFAULT_LIFESPAN`.** `life-math.ts:2` defines
+  `DEFAULT_LIFESPAN = 79` and `life-math.ts:17` then writes
+  `average: { defaultLifespan: 79 }` as a literal, while its sibling
+  `random` correctly references `RANDOM_LIFESPAN_MAX`. The divergence is
+  observable in one file: `life-preferences.storage.ts:22` defaults the Zod
+  schema from `DEFAULT_LIFESPAN` and `:34` defaults the preferences object
+  from `LIFE_VARIATIONS.average.defaultLifespan`, so raising the shared
+  constant moves the schema default and the reflection email's
+  "N-year average" caption while leaving the stored default and the sidebar's
+  "Average" button on 79. This is the `WEEKS_PER_ROW` shape and it is
+  admissible, but it is pre-existing (#5083, outside this sweep's window) and
+  the one-PR budget went to the in-window finding above. Next sweep should
+  take it; the fix is replacing the literal with the constant.
+
+- **`ReflectionEmailPreview.tsx` restates the real email's sections**
+  (#5375). The settings preview hardcodes the headings, the sample dates and
+  "39% done (79-year average)" that `reflection-content.ts` and
+  `reflection-life-progress.ts` generate for real. Left alone: every number in
+  it is openly fictional ("Pottery class", "Jun 15-21"), nothing in it derives
+  from a shared constant, so there is no internal pair that can desync the way
+  the life PDF's grid and caption could. Driving the real generator in the
+  browser to render a sample would add a backend dependency to a settings
+  illustration, which is a fix larger than the problem.
+
+- **The promotion-code cluster** (#5378, #5379, #5380). Looked hardest here,
+  since three PRs reworked one area in two days and that is where a drifted
+  copy would be. There is none: `BillingPromotionCodeSchema` in
+  `packages/core/src/types/billing.types.ts` owns the trim, upper-case and
+  `/^[A-Z0-9_-]{1,64}$/` rule, and both consumers parse through it, the web in
+  `useAuthModal.ts:82` and the backend in
+  `supertokens.middleware.util.ts:47`. The `checkout=1` search param and the
+  overlay rename in #5379 are plain behavior changes with tests. Nothing to do.
+
+- **The sync-horizon move** (#5377). Lifted `HORIZON_PAST_MONTHS` and
+  `HORIZON_FUTURE_MONTHS` out of `@sync/domain/horizon` into
+  `@core/constants/sync-horizon.constants` so the web could tell "no events"
+  from "older than we keep", and both former consumers now import from core.
+  This is the opposite of a finding: it removed the conditions for one. Noted
+  that the web only checks the past edge, so a week past the future horizon
+  still reads "No calendar events this week"; that is a product call about
+  wording, not debt, and escalates rather than being swept.
+
+- **`CommandPalette.tsx` holds three components** (`CommandPaletteContent`,
+  `CommandPalette`, `LifeCommandPalette`), against the one-component-per-file
+  rule. Left alone: `bun lint` mechanically enforces the rules it owns and
+  passes here, the file predates this window, and splitting it is the
+  consistency rename the skill rules out absent a correctness problem. #5380's
+  own change to it was a clean extraction in the right direction, moving the
+  discount row into `useDiscountCodeCmdItems.ts`.
+
+- **Dependency bumps** (#5370 jsdom 31, #5373 qs). Lock and manifest only, no
+  source touched. Not sweep leads.
+
+- **Sweep mechanics: the churn guard misfires on a shallow clone.** The
+  command in the skill, `git log --since="30 days ago" --oneline -- <path> |
+  grep -i refactor`, matched for every path in the repo on first run. The
+  scheduled checkout is shallow (50 commits, `.git/shallow` present) and its
+  grafted root commit carries all 3,357 files with the subject
+  `refactor(web): drop the dead all-day rowCount from the event view model
+  (#5330)`, so the guard reported a prior sweep refactor on files that commit
+  never modified. Ran `git fetch --deepen=300` to get 373 commits of real
+  history before trusting the guard. Future sweeps must deepen first; taken at
+  face value the guard would have declared the whole repo off limits.
+
+## 2026-11-27
+
+One finding, shipped as the dead meridiem branch in the quick-time indicator.
+Swept the four merges that landed after the 2026-11-26 ledger: #5365, #5366,
+#5367 and #5371. #5369 was that sweep's own output and is excluded, and
+everything from #5341 through #5364 is closed by the 2026-11-23 through
+2026-11-26 entries and was not re-opened. Gate step 1 was clean on the three
+named detectors: `bun knip` reports no unused files or exports (the same three
+standing config hints), `bun lint` passes every rule including the
+semantic-color, barrel and locator checks, and `bun type-check` passes. The
+churn guard did not bind: no prior sweep refactor has touched
+`QuickTimeIndicator.tsx`, `quick-time.util.ts` or `useShiftHoldEventHints.ts`
+in the last 30 days.
+
+- **The finding: `quickTimeHintParts` guarded a buffer state that cannot
+  exist.** #5371 taught the typed-time shortcut to close a sequence with `a` or
+  `p`, and added `/[ap]$/.test(digits) ? digits : digits.padEnd(4, "_")` to the
+  indicator so a meridiem-suffixed buffer would echo unpadded. That branch is
+  unreachable. The only write that puts a letter in the buffer is the meridiem
+  keypath in `useShiftHoldEventHints.ts`, which called
+  `setQuickTimeDigits(digits + letter)` and then `commitQuickTime()`
+  synchronously in the same keydown; `commitQuickTime` reads the buffer back,
+  calls `resetQuickTime()`, and the store is `""` again before React's
+  `useSyncExternalStore` subscription is flushed. Probed it by collecting every
+  value the store held and every value React rendered while driving `2` then
+  `a`: the store held `["", "2", "2a", "", "", ""]`, React rendered
+  `["", "", "2", ""]`, and the event was created at 02:00. So the letter was
+  written to global state purely to be read back one line later, and the
+  indicator carried a ternary for a frame that never renders. Closed both ends:
+  `commitQuickTime` now takes the closed sequence as an argument, so the
+  meridiem key commits without the transient store write, and the indicator is
+  back to one unconditional `padEnd`. Behavior identical.
+
+- **Residual: #5371 shipped the keypath with no test on it.** The PR tested
+  `resolveQuickTimeStart` (the pure resolver) for `2a`, `215p`, `12a`, `12p`,
+  `1230p` and `13p`, but nothing covered the hook branch that feeds it, which
+  is why the dead indicator branch went unnoticed. Added three tests for the
+  keypath (`a` on a one-digit buffer commits at 02:00, `p` on a three-digit
+  buffer commits at 14:15, a meridiem key with an empty buffer stays
+  unclaimed) plus one pinning the invariant that keeps the indicator branch
+  dead: no value React renders may contain `a` or `p`. Verified all four are
+  load-bearing by mutation: disabling the meridiem branch fails three of them,
+  and deferring the commit so the buffer holds the letter across a frame fails
+  four, the invariant test among them.
+
+- **`isMeridiemKey` vs `TYPED_TIME`** (`quick-time.util.ts`). The predicate
+  `key === "a" || key === "p"` and the pattern `/^\d{1,4}[ap]?$/` spell the
+  same letter pair twice in the owning module. Left alone: one answers "is this
+  keystroke a meridiem key", the other validates a whole typed sequence, and
+  they are four lines apart in the file that owns the rule. Folding them would
+  mean deriving a character class from a predicate, which is more indirection
+  than the duplication costs.
+
+- **The `[ap]` capture in `USER_TIME_PATTERN`**
+  (`web.date.util.ts:93`). Third spelling of the pair, and the one that looks
+  most like a drifted copy, but it is not ours to converge: that pattern parses
+  what a user types into the event form's time field, including `2:30pm` and
+  `2.30 p.m.`, so its grammar is deliberately wider than the shortcut's. The
+  shortcut delegates to `parseUserTime` for the actual parse, so there is one
+  parser, not two.
+
+- **The column-time-burst commits** (`useShiftHoldEventHints.ts:654`, `:700`).
+  Both still write the buffer with `setQuickTimeDigits(...)` and then call
+  `commitQuickTime()`, the same write-then-read-back shape the meridiem path
+  had, and both were left as they are. The shape is only a defect when what it
+  writes is unrenderable: these write digits, which `quickTimeHintParts` pads
+  correctly, so no indicator branch depends on the transient value and nothing
+  can diverge. Converting them would be taste, and they predate this window.
+  `commitQuickTime`'s new parameter is optional precisely so they did not have
+  to change. Checked that all six call sites invoke it directly, so none can
+  pass a stray argument the way a bare function reference would.
+
+- **Dependency bumps** (#5365 tiptap, #5366 react-query, #5367 tailwind). Pure
+  `bun.lock` and `package.json` changes, no source touched. Not sweep leads.
+
+## 2026-11-26
+
+One finding, shipped as the life week preview's hidden-event check. Swept the
+five merges that landed after the 2026-11-25 ledger (#5359, #5360, #5361,
+#5362, #5364); #5358 was that sweep's own output and is excluded, and #5341
+through #5357 are closed by the 2026-11-24 and 2026-11-25 entries and were not
+re-opened. Gate step 1 was clean on the three named detectors: `bun knip`
+reports no unused files or exports (the three standing config hints), `bun
+lint` passes every rule including the semantic-color, barrel and locator
+checks, and `bun type-check` passes. The churn guard did not bind: no prior
+sweep refactor has touched the Life view or the sync writer adapter in the last
+30 days (#5313 shows up under every path only because it is this clone's
+grafted root commit, 3,354 files of initial import, not a sweep touch).
+
+- **The finding: `LifeWeekEvents` re-implemented `isEventIdHidden` as a
+  literal.** `apps/calendar-web/src/events/hidden/hidden-event-id.ts` owns the
+  "is this event hidden" rule, `isEventIdHidden(eventId, hiddenEventIds)`, with
+  its own test file pinning the null-safe semantics. Seven sites import it:
+  `assign.row.ts`, `grid-event-card-chrome.ts`, `timed-deck.layout.ts`,
+  `AllDayEvents.tsx`, `MainGridEvents.tsx`, `dayAllDayRows.util.ts` and
+  `filter-events-visible-on-grid.ts`. `LifeWeekEvents.tsx`, new in #5364, was
+  the one site that spelled the rule out instead:
+  `!(event._id && hidden.has(event._id))`. The two agree today, so this is the
+  weak end of the drifted-copy class, and it is admissible on the
+  discoverability mechanism rather than on a present disagreement: the next
+  change to hidden-event handling will be found by grepping the owning helper,
+  and the life week preview would not be in the results. That subsystem is
+  live, not frozen; #5352's era added a mutation coordinator with pending
+  intents that `useHiddenEventIds` now merges into the query. Confirmed no test
+  covered hidden filtering in the preview: neither `LifeView.test.tsx` nor
+  `e2e/life/week-preview.spec.ts` mentions hidden events, so a divergence was
+  silent in both directions. Fixed with one import and one expression, behavior
+  identical, plus `LifeWeekEvents.test.tsx` pinning that a hidden event stays
+  out of the preview. Verified the test is load-bearing by dropping the hidden
+  term and watching it fail.
+
+- **The `"cancelled"` literal in the Google writer** (#5359). The 409 branch
+  now reads the tombstone back and patches it to `confirmed`, comparing
+  `existing.status !== "cancelled"`, and `google-event.normalizer.ts` compares
+  the same literal. Two sites, one string, which is the shape a drifted copy
+  takes, but there is nothing of ours to drift from: that value is Google's own
+  wire enum, read inside the Google adapter where provider knowledge belongs.
+  Minting a local constant for a third party's documented enum adds an
+  indirection without removing a divergence.
+
+- **Reflection opt-in** (#5360). Three email PRs in a row on this path, and
+  this one is consolidation rather than churn: the CLI's hand-rolled
+  `updateOne` with its own `optedInAt` / `reflectionDisabledAt` / `$unset`
+  bookkeeping is gone, and `packages/scripts/src/commands/reflection.ts` now
+  calls `reflectionEnableBlock` and `setReflectionEnabled` like the two
+  controllers do. #5360 deleted a drifted copy; it did not add one.
+
+- **The Mongo prefilter beside `hasReflectionOptIn`.** `enqueueDueReflections`
+  repeats the new rule as a query (`"reflectionPreferences.enabled": true`
+  plus `"reflectionPreferences.optedInAt": { $type: "date" }`) while
+  `hasReflectionOptIn` states it in memory. Keep both. The query is a
+  prefilter an index can serve, and the loop re-checks each candidate with
+  `if (!reflectionEligible(user)) continue;`, which calls the owning
+  predicate. The authoritative gate is single; a drift in the query can only
+  narrow the candidate set, never send a reflection to someone who has not
+  opted in.
+
+- **The three-level zoom ladder** (#5364). "There are three zoom levels, max
+  index 2" is encoded at six sites: `boundedInteger(search.zoom, 2)` in
+  `life-search.ts`, `Math.min(2, Math.max(0, zoom + step))`, the two
+  `disabled={zoom === 0 | 2}` guards, `[100, 200, 300][zoom]` and
+  `columnWidth` in `LifeGrid.tsx`, and the `["max-w-2", ...]` /
+  `["h-2.5", ...]` triples in `LifeGridRow.tsx`. All six agree, so nothing is
+  diverged; the cost is only that a fourth level would mean editing six
+  places. Deriving the bound from the class arrays would couple a URL
+  validator to Tailwind class lists, which is a worse trade than the repeat.
+  Taste, not a finding.
+
+- **`font-[VT323,monospace]` on the Life intro heading** (#5364). An arbitrary
+  Tailwind value rather than a canonical utility, which `bun lint` does not
+  police (its rule covers semantic colors). It is the established convention,
+  not a new deviation: eleven calendar-web sites spell the family out the same
+  way, plus the booking app, and `index.css` defines no display-font token for
+  them to use. Introducing one is a repo-wide change to pre-existing code,
+  outside this window and outside a sweep's one-PR budget. Worth a person's
+  decision, not a sweep's.
+
+- **`LifeWeekEvents` composing its own read instead of `useWeekEventViewModel`.**
+  It calls `useWeekEventsQuery` and `useCalendarEventViewModel` directly, which
+  is the first two thirds of that composed hook. Deliberate and correct: the
+  third part is `assignEventsToRow`, which re-packs hidden all-day events into
+  shared strip lanes, and a plain `<ul>` of titles has no lanes to pack.
+  Checked the thing that would actually be a bug: calendar visibility is still
+  applied, because `useCalendarEventViewModel` runs
+  `filterEventsByVisibleCalendars`, so an unchecked calendar's events stay out
+  of the preview.
+
+- **`events.slice(0, 3)` in the preview** (#5364). Same judgment as the
+  `reflection-content.ts` section caps on 2026-11-09: a display cap in the
+  component that displays, with no second site deriving from it.
+
+- **#5361 and #5362.** `knip` and `dompurify` version bumps touching
+  `bun.lock` and `package.json` version strings only. No domain code for the
+  three classes to apply to.
+
+## 2026-11-25
+
+One finding, shipped as the removal of the backend's runtime alias
+registration. One merge landed after the 2026-11-24 ledger, #5357, which moved
+the root `module-alias` range from `^2.2.2` to `^2.3.5`; #5355 was that sweep's
+own output and is excluded, and #5341 through #5354 are closed by the
+2026-11-24 entry and were not re-opened. Gate step 1 was clean on the three
+named detectors: `bun knip` reports no unused files or exports (the three
+standing config hints), `bun lint` passes every rule including the
+semantic-color, barrel and locator checks, and `bun type-check` passes. The
+churn guard did not bind: no prior sweep refactor has touched `package.json`
+or `packages/backend/src/init.ts` in the last 30 days.
+
+- **The finding: `module-alias` had no reachable consumer.** The dependency
+  bump is what exposed it. `packages/backend/src/init.ts` guarded a
+  `require("module-alias").addAliases({ "@backend", "@core" })` call behind
+  `typeof Bun === "undefined" && __dirname.includes("/build/")`, and that
+  condition can never hold. `build.backend.ts` bundles with `target: "bun"`
+  and inlines everything, so Bun.build freezes `__dirname` in the artifact to
+  the **source** directory (`packages/backend/src`), not the build directory,
+  making the second conjunct false in the only place the branch was written
+  for; under `bun --watch src/app.ts` and `bun test` the first conjunct is
+  false. Three further independent reasons it could not have worked: the
+  generated `build/backend/package.json` lists only `@resvg/resvg-js`, so
+  `require("module-alias")` in the artifact would throw MODULE_NOT_FOUND; the
+  bundle contains zero bare `@core/` or `@backend/` requires for an alias to
+  resolve, verified by grep on a fresh `bun run build:backend`; and the two
+  `import` statements below the block are hoisted and evaluated before it
+  runs, so even under Node the registration would land after the imports it
+  was meant to serve. Removing it also drops the unread `_moduleAliases` block
+  in the root `package.json`, which only `module-alias`'s `init()` ever reads,
+  and nothing imports `module-alias/register` or calls `init()`. What this
+  prevents: a false signal that the backend artifact registers runtime
+  aliases, wired so it would crash if it ever fired, plus a recurring cost on
+  a runtime dependency with no consumer. #5357 is that cost, and it was this
+  window's only merge.
+
+- **`engines.node: ">=24.0.0"`** stays. It constrains what a contributor's
+  local toolchain must provide, and is not evidence of a Node runtime for the
+  bundle: every shipped entrypoint is Bun (`CMD ["bun", "app.js"]` in
+  `self-host/Dockerfile.backend` and `Dockerfile.sync`, which
+  `publish-docker-images.yml` builds and `compose.yaml` runs by image), and
+  the bundle cannot run under Node at all. Confirmed by trying: `node app.js`
+  on a fresh build dies at `__require is not a function` long before it
+  reaches `init.ts`.
+
+- **`"main": "build/src/app.js"` in `packages/backend/package.json`** is a
+  stale path; the build writes `build/backend/app.js`. Left alone. Nothing
+  reads it: no TypeScript file imports the bare `@compass/backend` or
+  `@compass/core` specifier, all cross-package imports go through the
+  `@core/*`-style `tsconfig.json` paths, and `@compass/core` already carries
+  `"main": ""`. The root `dependencies` entries for the two `@compass/*`
+  packages exist to create the workspace symlinks, which bun does from
+  `workspaces` regardless. Correcting or emptying the field is a packaging
+  decision with no current caller to validate it against, so it is a fix
+  looking for a problem rather than a finding.
+
+- **Pre-existing backend failures.** `bun test:backend:fast` reports 13
+  failures in `GET /api/config` and the SSE server suite, on this branch and
+  identically on an unmodified `origin/main` tree. Environmental, unrelated to
+  the diff, and not this sweep's to fix.
+
 ## 2026-11-24
 
 No finding. Swept the 14 merges that landed after the 2026-11-23 ledger

@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import { isEventFormFocusFieldVisible } from "@core/event/event-form-field-visibility";
+import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { EVENT_FORM_TOGGLE_ALL_DAY_HOTKEY } from "@core/shortcuts/binding-keycaps.constants";
 import { type EventFormFocusField } from "@core/shortcuts/event-form-focus-field";
 import { KEYMAP } from "@core/shortcuts/keymap";
@@ -67,6 +68,7 @@ import {
   visibleFormFieldDigitRows,
 } from "@web/events/event-form-field-visibility.util";
 import {
+  gridDraftGuestsChanged,
   patchGridDraftFields,
   replaceGridDraftSchedule,
   scheduleDatesFromDraft,
@@ -314,6 +316,14 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
     const conferenceKind = fieldVisibilityInput.creatableConferenceKind ?? null;
     const guestEditIsSeriesWide =
       draft.kind === "edit" && draft.source.recurrence.kind !== "single";
+    // Exactly the saves that end in the "Apply to series?" toast: an
+    // occurrence edit that keeps its repeat rule and leaves guests alone
+    // (a repeat change or guest change already widens the save).
+    const canSaveThisEventOnly =
+      draft.kind === "edit" &&
+      draft.source.recurrence.kind === "occurrence" &&
+      draft.values.recurrence.kind === "preserve" &&
+      !gridDraftGuestsChanged(draft);
     const rsvpAccountEmail = fieldVisibilityInput.calendarAccountEmail;
     const showRsvpControl = isFieldJumpVisible("rsvp");
     // Guest suggestions: past guests from every account, plus contacts from
@@ -384,8 +394,16 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
         cancelAnimationFrame(contentDraftSyncFrameRef.current);
         contentDraftSyncFrameRef.current = null;
       }
-      pushDraftToStore(latestDraftRef.current, true);
-    }, [pushDraftToStore]);
+      const current = latestDraftRef.current;
+      const input = titleInputRef.current;
+      // A deferred store update can echo an older title while the input
+      // still holds the full edit. Flush the visible title before saving.
+      const nextDraft =
+        input && !isBusy && !isReadOnly && input.value !== current.values.title
+          ? patchGridDraftFields(current, { title: input.value })
+          : current;
+      pushDraftToStore(nextDraft, true);
+    }, [isBusy, isReadOnly, pushDraftToStore]);
 
     const setLatestDraft = useCallback(
       (nextDraft: SetStateAction<GridEventDraft | null>, urgent = false) => {
@@ -554,6 +572,7 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
 
     const onSubmitForm = (
       invocationMethod: "keyboard" | "click" = "keyboard",
+      scopeAsk?: "skip",
     ) => {
       flushContentDraftSync();
       // Belt for the read-only gate above: the Save button doesn't render,
@@ -613,7 +632,7 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
       );
 
       shortcutHintProgressActions.demonstrate("save-draft", invocationMethod);
-      onSubmit(withSchedule);
+      onSubmit(withSchedule, scopeAsk);
     };
 
     const onToggleAllDay = (isAllDay: boolean) => {
@@ -800,6 +819,20 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
     );
 
     useAppShortcut(
+      APP_SHORTCUT_BINDINGS.editSaveThisOnly.hotkey,
+      (e) => {
+        e.preventDefault();
+        commitFocusedTimePickerDraft(document.activeElement);
+        onSubmitForm("keyboard", "skip");
+      },
+      {
+        ...EVENT_FORM_PLAIN_HOTKEY_OPTIONS,
+        shortcutId: "edit-save-this-only",
+        enabled: canSaveThisEventOnly,
+      },
+    );
+
+    useAppShortcut(
       EVENT_FORM_TOGGLE_ALL_DAY_HOTKEY,
       (event) => {
         event.preventDefault();
@@ -835,6 +868,8 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
       eventFormCmdActions.register({
         handlers: {
           onSave: () => onSubmitFormRef.current("keyboard"),
+          onSaveThisEventOnly: () =>
+            onSubmitFormRef.current("keyboard", "skip"),
           onDuplicate: onDuplicateEvent,
           onDelete: onDeleteEvent,
           onClose: requestClose,
@@ -857,6 +892,7 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
             formActionsRef.current?.triggerRescheduleShortcut();
           },
         },
+        canSaveThisEventOnly,
         hasMeetingLink: Boolean(meetingLinkUrl),
         isExistingEvent,
         isReadOnly,
@@ -868,6 +904,7 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
         eventFormCmdActions.clear();
       };
     }, [
+      canSaveThisEventOnly,
       isExistingEvent,
       isReadOnly,
       isScheduleLocked,
@@ -1222,7 +1259,14 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
                   ))}
                 </ul>
               ) : null}
-              <SaveSection onSubmit={() => onSubmitForm("click")} />
+              <SaveSection
+                onSubmit={() => onSubmitForm("click")}
+                onSaveThisEventOnly={
+                  canSaveThisEventOnly
+                    ? () => onSubmitForm("click", "skip")
+                    : undefined
+                }
+              />
             </>
           )}
         </EventFormShell>

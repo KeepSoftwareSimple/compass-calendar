@@ -218,7 +218,7 @@ describe("useNewMeetingsNotice", () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith({
         to: "/week/$dateString",
-        params: { dateString: "2026-09-24" },
+        params: { dateString: "2026-09-20" },
       });
     });
     expect(mockTrack).toHaveBeenCalledWith(

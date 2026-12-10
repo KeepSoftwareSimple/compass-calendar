@@ -170,9 +170,13 @@ export function useUndoRedo(dependencies: EventMutationDependencies = {}) {
         {
           id,
           input: {
-            // Restores the snapshot's calendar too, so undoing a cross-calendar
-            // move puts the event back on its original calendar.
-            calendarId: snapshot.calendarId,
+            // Restores the snapshot's calendar only when it differs, so
+            // undoing a cross-calendar move puts the event back. Sent
+            // unconditionally, the backend reads it as a move and rejects
+            // every replay (e.g. restoring a deleted recurring occurrence).
+            ...(current?.calendarId === snapshot.calendarId
+              ? {}
+              : { calendarId: snapshot.calendarId }),
             // The wire boundary in useEventMutations strips this back to the
             // editable subset before it reaches the server; kept full here so
             // the optimistic merge above doesn't drop organizer/attendees/

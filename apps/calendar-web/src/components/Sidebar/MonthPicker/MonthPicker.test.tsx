@@ -78,19 +78,52 @@ afterEach(() => {
 });
 
 describe("MonthPicker", () => {
-  it("ignores day clicks and marks the picker as a pointer-teaching target", async () => {
+  it("opens the clicked week", async () => {
     const user = userEvent.setup({ skipHover: true });
     const onSelectDate = mock();
 
     renderPicker(<MonthPicker onSelectDate={onSelectDate} {...pickerProps} />);
 
-    await user.click(dayNamed("Choose Monday, May 25th, 2026"));
+    await user.click(dayNamed("Choose Wednesday, May 27th, 2026"));
 
-    expect(onSelectDate).not.toHaveBeenCalled();
-    expect(dayNamed("Choose Monday, May 25th, 2026")).not.toHaveFocus();
-    expect(
-      screen.getByRole("group", { name: "Date navigation" }),
-    ).toBeInTheDocument();
+    expect(onSelectDate).toHaveBeenCalledTimes(1);
+    expect(onSelectDate.mock.calls[0]?.[0].format("YYYY-MM-DD")).toBe(
+      "2026-05-24",
+    );
+  });
+
+  it("opens the cursor week with Enter after changing month", async () => {
+    const user = userEvent.setup({ skipHover: true });
+    const onSelectDate = mock();
+    renderPicker(<MonthPicker onSelectDate={onSelectDate} {...pickerProps} />);
+
+    await user.click(screen.getByRole("button", { name: "Next month" }));
+    await waitFor(() => {
+      expect(screen.getByText("Jun 2026")).toBeInTheDocument();
+    });
+
+    act(() => getTabStopDay()?.focus());
+    await user.keyboard("{Enter}");
+
+    expect(onSelectDate).toHaveBeenCalledTimes(1);
+    expect(onSelectDate.mock.calls[0]?.[0].month()).toBe(5);
+  });
+
+  it("opens a clicked week after changing month", async () => {
+    const user = userEvent.setup({ skipHover: true });
+    const onSelectDate = mock();
+    renderPicker(<MonthPicker onSelectDate={onSelectDate} {...pickerProps} />);
+
+    await user.click(screen.getByRole("button", { name: "Next month" }));
+    await waitFor(() => {
+      expect(screen.getByText("Jun 2026")).toBeInTheDocument();
+    });
+
+    const cursorDay = getTabStopDay();
+    if (!cursorDay) throw new Error("expected a tab-stop day");
+    await user.click(cursorDay);
+
+    expect(onSelectDate).toHaveBeenCalledTimes(1);
   });
 
   it("marks the calendar as using theme text so day numbers follow --text", () => {

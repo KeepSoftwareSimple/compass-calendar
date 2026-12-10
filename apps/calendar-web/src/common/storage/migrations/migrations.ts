@@ -18,6 +18,16 @@ export const dataMigrations: DataMigration[] = [];
  */
 export const externalMigrations: ExternalMigration[] = [demoDataSeedMigration];
 
+/**
+ * The only value `runExternalMigrations` accepts as "already done".
+ *
+ * It is a persisted wire value: browsers already hold it, so changing it
+ * re-runs every external migration. Anything that pre-marks a migration as
+ * complete (Playwright fixtures included) has to write exactly this, which
+ * `e2e-migration-flags.test.ts` pins for the sites that cannot import it.
+ */
+export const EXTERNAL_MIGRATION_COMPLETED_FLAG = "completed";
+
 // ─── Migration Runners ───────────────────────────────────────────────────────
 
 /**
@@ -66,7 +76,9 @@ export async function runExternalMigrations(
   for (const migration of externalMigrations) {
     const flagKey = `compass.migration.${migration.id}`;
 
-    if (persistentBrowserStore.get(flagKey) === "completed") {
+    if (
+      persistentBrowserStore.get(flagKey) === EXTERNAL_MIGRATION_COMPLETED_FLAG
+    ) {
       continue;
     }
 
@@ -81,7 +93,7 @@ export async function runExternalMigrations(
         continue;
       }
 
-      persistentBrowserStore.set(flagKey, "completed");
+      persistentBrowserStore.set(flagKey, EXTERNAL_MIGRATION_COMPLETED_FLAG);
     } catch (error) {
       // External migrations are non-blocking - data stays in source for retry
       console.error(

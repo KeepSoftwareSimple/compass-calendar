@@ -158,6 +158,7 @@ export function renderReflectionEmail(input: {
   memories: ReflectionEvent[];
   weekMatch: (event: ReflectionEvent) => boolean;
   historyComplete: boolean;
+  calendarsOmitted?: boolean;
   completedWeeks: number | null;
   appUrl: string;
   hasMeetingPage: boolean;
@@ -301,6 +302,11 @@ export function renderReflectionEmail(input: {
       lines: highlights(input.memories).map(
         (event) => `${calendarDate(event).year()}: ${event.title}`,
       ),
+    });
+  if (input.calendarsOmitted)
+    sections.push({
+      heading: "Calendar coverage",
+      lines: ["This review leaves out calendars with unavailable connections."],
     });
   if (!input.historyComplete)
     sections.push({

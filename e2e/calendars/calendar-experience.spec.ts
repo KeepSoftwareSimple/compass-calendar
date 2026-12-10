@@ -348,7 +348,7 @@ async function hideFocusedEventViaMenu(page: Page) {
   await page.keyboard.press(".");
   const hideItem = page
     .getByRole("menu")
-    .getByRole("menuitem", { name: "Hide event", exact: true });
+    .getByRole("menuitem", { name: "Hide", exact: true });
   await expect(hideItem).toBeVisible();
   // Enter, not click: a pointer click on the item can fall through to the
   // grid after the menu unmounts and open a draft overlay on the same slot.
@@ -538,6 +538,79 @@ async function setupCalendarExperiencePage(
 
   return harness;
 }
+
+test("Shift+digit shows only one calendar and the same key restores the rest", async ({
+  page,
+}) => {
+  await setupCalendarExperiencePage(page);
+  await ensureSidebarOpen(page);
+  const sidebar = page.locator("#sidebar");
+  const grid = page.locator("#mainGrid");
+
+  const toggleB = sidebar.getByRole("button", {
+    name: new RegExp(`^(Show|Hide) ${CALENDAR_B_NAME} calendar$`),
+  });
+  await toggleB.focus();
+  const digit = (
+    await sidebar
+      .getByRole("button", { name: `Show only ${CALENDAR_B_NAME} calendar` })
+      .getAttribute("aria-keyshortcuts")
+  )?.replace("Shift+", "");
+  expect(digit).toBeTruthy();
+
+  await page.keyboard.press(`Shift+Digit${digit}`);
+  await expect(grid.getByRole("button", { name: EVENT_A_TITLE })).toHaveCount(
+    0,
+  );
+  await expect(grid.getByRole("button", { name: EVENT_B_TITLE })).toBeVisible();
+  await expect(
+    sidebar.getByRole("button", { name: "Show all calendars" }),
+  ).toBeVisible();
+
+  await page.keyboard.press(`Shift+Digit${digit}`);
+  await expect(grid.getByRole("button", { name: EVENT_A_TITLE })).toBeVisible();
+  await expect(grid.getByRole("button", { name: EVENT_B_TITLE })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem("compass.calendars.hidden-ids")),
+    )
+    .toBeNull();
+});
+
+test("holding Shift shows Only keys, and Shift+digit never creates an event", async ({
+  page,
+}) => {
+  await setupCalendarExperiencePage(page);
+  await ensureSidebarOpen(page);
+  const sidebar = page.locator("#sidebar");
+  const grid = page.locator("#mainGrid");
+  const onlyB = sidebar.getByRole("button", {
+    name: `Show only ${CALENDAR_B_NAME} calendar`,
+  });
+  const digit = (await onlyB.getAttribute("aria-keyshortcuts"))?.replace(
+    "Shift+",
+    "",
+  );
+  expect(digit).toBeTruthy();
+
+  // Focus and pointer stay away from the sidebar: the keys are global.
+  await page.keyboard.down("Shift");
+  await expect(onlyB).toBeVisible();
+  await expect(onlyB).toHaveText(`Only${digit}`);
+  await page.keyboard.press(`Digit${digit}`);
+  await page.keyboard.up("Shift");
+
+  await expect(grid.getByRole("button", { name: EVENT_A_TITLE })).toHaveCount(
+    0,
+  );
+  await expect(grid.getByRole("button", { name: EVENT_B_TITLE })).toBeVisible();
+  // Typed-time creation would open a draft form after its commit delay.
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole("form")).toHaveCount(0);
+
+  await page.keyboard.press(`Shift+Digit${digit}`);
+  await expect(grid.getByRole("button", { name: EVENT_A_TITLE })).toBeVisible();
+});
 
 test("sidebar lists calendars, toggles visibility in localStorage, and shows card identity", async ({
   page,
@@ -814,7 +887,7 @@ test("a read-only event's context menu offers view, duplicate, and hide but not 
   await expect(menu.getByRole("menuitem", { name: "View" })).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Duplicate" })).toBeVisible();
   await expect(
-    menu.getByRole("menuitem", { name: "Hide event", exact: true }),
+    menu.getByRole("menuitem", { name: "Hide", exact: true }),
   ).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
 });

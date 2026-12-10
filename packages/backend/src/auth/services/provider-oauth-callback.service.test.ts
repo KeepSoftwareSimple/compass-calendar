@@ -13,7 +13,7 @@ describe("provider-oauth-callback.service", () => {
     expect(parseProviderOAuthCallbackProvider("unknown")).toBeNull();
   });
 
-  it("records nothing and redirects home when the callback query is empty", async () => {
+  it("records nothing and redirects to the calendar when the callback query is empty", async () => {
     const capture = spyOn(
       analytics.providerOAuthSignupAnalytics,
       "captureCallbackQuery",
@@ -29,7 +29,7 @@ describe("provider-oauth-callback.service", () => {
     expect(capture).not.toHaveBeenCalled();
     expect(result).toEqual({
       mode: "redirect",
-      location: "http://localhost:9080/",
+      location: "http://localhost:9080/week",
     });
 
     const telemetryOnly = await handleProviderOAuthCallback({
@@ -61,7 +61,7 @@ describe("provider-oauth-callback.service", () => {
     expect(capture).not.toHaveBeenCalled();
     expect(result).toEqual({
       mode: "redirect",
-      location: "http://localhost:9080/",
+      location: "http://localhost:9080/week",
     });
 
     capture.mockRestore();

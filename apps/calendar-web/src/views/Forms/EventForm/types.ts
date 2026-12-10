@@ -14,7 +14,8 @@ export interface GridEventFormProps {
   onClose: () => void;
   onDelete: () => void;
   onDuplicate?: (draft: GridEventDraft) => void;
-  onSubmit: (draft: GridEventDraft | null) => void;
+  // `scopeAsk: "skip"` saves one occurrence without the "Apply to series?" ask.
+  onSubmit: (draft: GridEventDraft | null, scopeAsk?: "skip") => void;
   setDraft: Dispatch<SetStateAction<GridEventDraft | null>>;
 }
 

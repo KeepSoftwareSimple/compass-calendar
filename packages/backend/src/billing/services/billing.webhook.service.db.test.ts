@@ -523,6 +523,65 @@ describe("Stripe webhook", () => {
     });
   });
 
+  it("queues one confirmation email on subscribe and one on cancel", async () => {
+    using _env = mockEnv(stripeConfigured);
+    const userId = mongoService.objectId();
+    await mongoService.user.insertOne({
+      _id: userId,
+      email: "confirm@example.com",
+      name: "Confirm",
+      firstName: "Confirm",
+      lastName: "User",
+      locale: "en",
+      billing: { subscriptionStatus: "awaiting_checkout" },
+    });
+    const current = { value: subscription() };
+    const stripe = stubBillingGateway({
+      retrieveSubscription: mock(() => Promise.resolve(current.value)),
+    });
+    const queuedSteps = async () =>
+      (await mongoService.emailSend.find({ userId }).toArray())
+        .map((row) => `${row.sequence}:${row.stepKey}`)
+        .sort();
+    const updated = (id: string, created: number) =>
+      processStripeEvent(
+        {
+          id,
+          type: "customer.subscription.updated",
+          created,
+          data: { object: { id: "sub_1" } },
+        } as unknown as Stripe.Event,
+        stripe,
+      );
+
+    await processStripeEvent(
+      {
+        id: "evt_confirm_checkout",
+        type: "checkout.session.completed",
+        created: 1_775_000_100,
+        data: {
+          object: {
+            id: "cs_confirm",
+            client_reference_id: userId.toString(),
+            customer: "cus_1",
+            subscription: "sub_1",
+          },
+        },
+      } as unknown as Stripe.Event,
+      stripe,
+    );
+    await updated("evt_confirm_same", 1_775_000_200);
+    expect(await queuedSteps()).toEqual(["billing:subscribed"]);
+
+    current.value = subscription({ cancel_at_period_end: true });
+    await updated("evt_confirm_cancel", 1_775_000_300);
+    await updated("evt_confirm_cancel_again", 1_775_000_400);
+    expect(await queuedSteps()).toEqual([
+      "billing:canceled",
+      "billing:subscribed",
+    ]);
+  });
+
   it("does not capture checkout_completed again when billing is already trialing", async () => {
     using _env = mockEnv(stripeConfigured);
     const capture = spyOn(billingAnalytics, "capture").mockResolvedValue(true);

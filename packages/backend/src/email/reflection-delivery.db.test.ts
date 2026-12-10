@@ -14,6 +14,7 @@ import mongoService from "@backend/common/services/mongo.service";
 import { getSyncServiceClient } from "@backend/common/services/sync-service/sync-service.factory";
 import emailUnsubscribeController from "@backend/email/controllers/email.unsubscribe.controller";
 import { EmailSendRecordSchema } from "@backend/email/email-send.record";
+import { type EmailSendInput } from "@backend/email/providers/email.port";
 import * as reflectionContext from "@backend/email/reflection-context";
 import {
   dispatchReflection,
@@ -66,6 +67,7 @@ describe("opt-in reflection delivery", () => {
       },
       reflectionPreferences: {
         enabled: true,
+        optedInAt: new Date("2026-10-31T00:00:00Z"),
         timeZone: "America/Denver",
         excludedCalendarIds: [],
       },
@@ -104,6 +106,11 @@ describe("opt-in reflection delivery", () => {
       lastName: "",
       name: "Other",
       locale: "en",
+      reflectionPreferences: {
+        enabled: true,
+        timeZone: "UTC",
+        excludedCalendarIds: [],
+      },
     });
     await Promise.all([enqueueDueReflections(now), enqueueDueReflections(now)]);
     const rows = await mongoService.emailSend.find({}).toArray();
@@ -188,7 +195,7 @@ describe("opt-in reflection delivery", () => {
     "disconnected",
     "revokedDuringPreparation",
   ] as const)(
-    "withholds public reviews from unavailable calendar connections: %s",
+    "handles unavailable calendar connections without exposing their events: %s",
     async (state) => {
       const connectionId = new ObjectId().toHexString();
       const calendarId = new ObjectId().toHexString();
@@ -216,12 +223,28 @@ describe("opt-in reflection delivery", () => {
         createdAt,
         updatedAt: createdAt,
       });
+      const readyConnectionId = ProviderConnectionSchema.shape.id.parse(
+        new ObjectId().toHexString(),
+      );
+      const readyCalendarId = ProviderCalendarSchema.shape.id.parse(
+        new ObjectId().toHexString(),
+      );
       let reads = 0;
       const client = getSyncServiceClient();
       spyOn(client, "listCalendars").mockResolvedValue({
         ok: true,
-        value: { calendars: [calendar] },
+        value: {
+          calendars: [
+            calendar,
+            {
+              ...calendar,
+              id: readyCalendarId,
+              connectionId: readyConnectionId,
+            },
+          ],
+        },
       });
+      const readHistory = spyOn(client, "readReflection");
       spyOn(client, "listConnections").mockImplementation(async () => {
         const healthy = state === "revokedDuringPreparation" && reads++ === 0;
         const currentState = healthy
@@ -247,17 +270,42 @@ describe("opt-in reflection delivery", () => {
           createdAt,
           updatedAt: createdAt,
         });
-        return { ok: true, value: { connections: [connection] } };
+        return {
+          ok: true,
+          value: {
+            connections: [
+              connection,
+              {
+                ...connection,
+                id: readyConnectionId,
+                state: "healthy",
+                stateReason: null,
+              },
+            ],
+          },
+        };
       });
       await enqueueDueReflections(now);
       const row = (await mongoService.emailSend.findOne({}))!;
-      const send = mock(async () => ({ messageId: "unexpected" }));
+      const send = mock(async (_input: EmailSendInput) => ({
+        messageId: "sent",
+      }));
       await dispatchReflection(row, { send, verifyWebhook: () => [] });
-      expect(send).not.toHaveBeenCalled();
+      if (state === "revokedDuringPreparation") {
+        expect(send).not.toHaveBeenCalled();
+      } else {
+        expect(send).toHaveBeenCalledTimes(1);
+        expect(send.mock.calls[0]?.[0].text).toContain(
+          "unavailable connections",
+        );
+        expect(readHistory.mock.calls.length).toBeGreaterThan(0);
+        for (const [, query] of readHistory.mock.calls)
+          expect(query.calendarIds).toEqual([readyCalendarId]);
+      }
       const result = await mongoService.emailSend.findOne({ _id: row._id });
       expect(result?.reflection?.prepared).toBeUndefined();
       expect(result?.status).toBe(
-        state === "revokedDuringPreparation" ? "skipped" : "queued",
+        state === "revokedDuringPreparation" ? "skipped" : "sent",
       );
     },
   );
@@ -273,6 +321,7 @@ describe("opt-in reflection delivery", () => {
         locale: "en",
         reflectionPreferences: {
           enabled: true,
+          optedInAt: new Date("2026-10-31T00:00:00Z"),
           timeZone: "America/Denver",
           excludedCalendarIds: [],
         },

@@ -13,6 +13,39 @@ import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 const track = mock();
 mockModuleForFile("@web/auth/posthog/track", trackModule, { track });
 
+describe("SaveSection save only this event", () => {
+  it("is hidden unless the form offers it", () => {
+    render(<SaveSection onSubmit={mock()} />);
+
+    expect(
+      screen.queryByRole("button", { name: "Save only this event" }),
+    ).toBeNull();
+  });
+
+  it("saves through its own handler, not the primary Save", () => {
+    const onSubmit = mock();
+    const onSaveThisEventOnly = mock();
+    render(
+      <SaveSection
+        onSubmit={onSubmit}
+        onSaveThisEventOnly={onSaveThisEventOnly}
+      />,
+    );
+
+    const saveThisOnly = screen.getByRole("button", {
+      name: "Save only this event",
+    });
+    expect(saveThisOnly).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Meta+Alt+Enter Control+Alt+Enter",
+    );
+    fireEvent.click(saveThisOnly);
+
+    expect(onSaveThisEventOnly).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
 describe("SaveSection layout", () => {
   it("renders a full-width primary Save control in the footer", () => {
     render(<SaveSection onSubmit={mock()} />);

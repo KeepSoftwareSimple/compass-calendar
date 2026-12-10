@@ -34,6 +34,14 @@ export const APP_SHORTCUT_BINDINGS = {
   navLifePrevious: { hotkey: "J", keycaps: [letterKeycap("J")] },
   navLifeNext: { hotkey: "K", keycaps: [letterKeycap("K")] },
   navLifeCurrent: { hotkey: "T", keycaps: [letterKeycap("T")] },
+  navLifeEventsUp: {
+    hotkey: "Alt+ArrowUp",
+    keycaps: hotkeyKeycaps("Alt+ArrowUp"),
+  },
+  navLifeEventsDown: {
+    hotkey: "Alt+ArrowDown",
+    keycaps: hotkeyKeycaps("Alt+ArrowDown"),
+  },
   navPrevious: { hotkey: "J", keycaps: [letterKeycap("J")] },
   navNext: { hotkey: "K", keycaps: [letterKeycap("K")] },
   navShiftLeft: { hotkey: "Shift+J", keycaps: ["Shift", letterKeycap("J")] },
@@ -82,6 +90,7 @@ export const APP_SHORTCUT_BINDINGS = {
   focusWeekDay: { keycaps: ["Shift", letterKeycap("M")] },
   focusNotice: { keycaps: [FOCUS_NOTICE_LETTER] },
   focusCalendarDigit: { keycaps: ["1-9"] },
+  focusCalendarOnly: { keycaps: ["Shift", "1-9"] },
   editOpen: { hotkey: "Enter", keycaps: ["Enter"] },
   editDelete: { hotkey: "Delete", keycaps: ["Delete"] },
   editDuplicate: { hotkey: "Mod+D", keycaps: hotkeyKeycaps("Mod+D") },
@@ -92,6 +101,11 @@ export const APP_SHORTCUT_BINDINGS = {
   editMenuPointerKeycaps: [...EVENT_MENU_POINTER_KEYCAPS],
   editHide: { keycaps: [HIDE_EVENT_LETTER] },
   editSave: { hotkey: "Mod+Enter", keycaps: hotkeyKeycaps("Mod+Enter") },
+  // Mod+Shift+Enter opens a description link, so this-only adds Alt instead.
+  editSaveThisOnly: {
+    hotkey: "Mod+Alt+Enter",
+    keycaps: hotkeyKeycaps("Mod+Alt+Enter"),
+  },
   editCancelMeeting: {
     hotkey: "Mod+Shift+X",
     keycaps: hotkeyKeycaps("Mod+Shift+X"),
@@ -136,6 +150,8 @@ export const REGISTRY_RUNTIME_KEY_SOURCES: Record<string, readonly string[]> = {
   "nav-life-prev": APP_SHORTCUT_BINDINGS.navLifePrevious.keycaps,
   "nav-life-next": APP_SHORTCUT_BINDINGS.navLifeNext.keycaps,
   "nav-life-current": APP_SHORTCUT_BINDINGS.navLifeCurrent.keycaps,
+  "nav-life-events-up": APP_SHORTCUT_BINDINGS.navLifeEventsUp.keycaps,
+  "nav-life-events-down": APP_SHORTCUT_BINDINGS.navLifeEventsDown.keycaps,
   "nav-previous": APP_SHORTCUT_BINDINGS.navPrevious.keycaps,
   "nav-next": APP_SHORTCUT_BINDINGS.navNext.keycaps,
   "nav-shift-left": APP_SHORTCUT_BINDINGS.navShiftLeft.keycaps,
@@ -163,6 +179,7 @@ export const REGISTRY_RUNTIME_KEY_SOURCES: Record<string, readonly string[]> = {
   "focus-week-day": APP_SHORTCUT_BINDINGS.focusWeekDay.keycaps,
   "focus-notice": APP_SHORTCUT_BINDINGS.focusNotice.keycaps,
   "focus-calendar-digit": APP_SHORTCUT_BINDINGS.focusCalendarDigit.keycaps,
+  "focus-calendar-only": APP_SHORTCUT_BINDINGS.focusCalendarOnly.keycaps,
   "focus-page-jump": KEYMAP.jumpPageTarget.keycaps,
   "focus-find-event": KEYMAP.commandPalette.keycaps,
   "edit-open": APP_SHORTCUT_BINDINGS.editOpen.keycaps,
@@ -174,6 +191,7 @@ export const REGISTRY_RUNTIME_KEY_SOURCES: Record<string, readonly string[]> = {
   "edit-menu": APP_SHORTCUT_BINDINGS.editMenu.keycaps,
   "edit-hide": APP_SHORTCUT_BINDINGS.editHide.keycaps,
   "edit-save": APP_SHORTCUT_BINDINGS.editSave.keycaps,
+  "edit-save-this-only": APP_SHORTCUT_BINDINGS.editSaveThisOnly.keycaps,
   "edit-cancel-meeting": APP_SHORTCUT_BINDINGS.editCancelMeeting.keycaps,
   "edit-reschedule-meeting":
     APP_SHORTCUT_BINDINGS.editRescheduleMeeting.keycaps,

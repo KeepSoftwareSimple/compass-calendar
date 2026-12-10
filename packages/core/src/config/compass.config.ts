@@ -123,8 +123,7 @@ const CompassConfigSchema = z
         host: optionalString,
       })
       .nullish(),
-    // Kit (kit.com) v4 API key. The landing page's "email me the link" form
-    // adds the visitor as a Kit subscriber. Omit to turn that route off.
+    // Kit v4 API key for homepage visitors who opt in to Compass updates.
     kit: z
       .object({
         apiKey: optionalString,

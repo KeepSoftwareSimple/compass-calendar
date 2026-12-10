@@ -11,6 +11,7 @@ import {
   type ConnectionId,
   type ProviderEventId,
 } from "@core/types/sync/identity.contracts";
+import { isDuplicateKeyError } from "@core/util/mongo-duplicate-key.util";
 import { providerColorOnlyPatchFlags } from "@sync/domain/color-only-update";
 import {
   mergeAttendees,
@@ -237,6 +238,50 @@ export async function confirmCommand(
     command.attemptCount,
   );
   return confirmed ?? command;
+}
+
+// Store an event a create just wrote to the provider under its Compass _id.
+// A webhook or pull import can store the same provider event between the
+// provider write and this put, under a new _id, so the put collides on
+// provider_event_identity. The client already addresses the event by the
+// Compass _id, so the imported row (and its occurrences) gives way to this
+// record instead of failing a create that already reached the provider.
+export async function putCreatedProviderEvent(
+  deps: ProviderMutationDeps,
+  record: EventRecord,
+): Promise<void> {
+  try {
+    await deps.events.put(record);
+  } catch (error) {
+    if (
+      !isDuplicateKeyError(error) ||
+      !record.connectionId ||
+      !record.providerEventId
+    ) {
+      throw error;
+    }
+    const imported = await deps.events.findByProviderIdentity(
+      record.tenantId,
+      record.principalId,
+      {
+        connectionId: record.connectionId,
+        calendarId: record.calendarId,
+        providerEventId: record.providerEventId,
+      },
+    );
+    if (!imported || imported._id === record._id) throw error;
+    await deps.occurrences.replaceForEvent(
+      imported._id,
+      imported.generation,
+      [],
+    );
+    await deps.events.deleteById(
+      imported.tenantId,
+      imported.principalId,
+      imported._id,
+    );
+    await deps.events.put(record);
+  }
 }
 
 // Gate for a guest-list replace: only the organizer's copy of an event

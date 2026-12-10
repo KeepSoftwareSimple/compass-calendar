@@ -94,8 +94,8 @@ staging host. Filter on `service.version` the same way when comparing
 releases.
 
 Hosted Compass Meeting conversion and recovery live on the PostHog
-[Meeting dashboard](https://us.posthog.com/project/165441/dashboard/2093461)
-and [Meeting monitoring](../development/meeting-monitoring.md). Self-hosted
+[Meeting dashboard](https://us.posthog.com/project/165441/dashboard/2093461).
+Self-hosted
 installs without PostHog should watch Mongo `bookingOperation` pending age
 and `booking_operation` logs instead.
 

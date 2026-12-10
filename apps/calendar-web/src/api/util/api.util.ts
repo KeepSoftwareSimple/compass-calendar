@@ -9,6 +9,7 @@ import { hasUserEverAuthenticated } from "@web/auth/compass/state/auth.state.uti
 import { ENV_WEB } from "@web/common/constants/env.constants";
 import { DEFAULT_CALENDAR_ROUTE } from "@web/common/constants/routes";
 import { importOrReload } from "@web/common/utils/browser/missing-chunk-reload.util";
+import { isSearchFlagOn } from "@web/common/utils/parse/search-flag.util";
 import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
 import { VIEW_TO_PARAM } from "@web/components/AuthModal/hooks/useAuthModal";
 import {
@@ -147,10 +148,11 @@ export const signOut = async (status: SignoutStatus) => {
 
   await session.signOut();
 
-  const isOnCalendar = window.location.pathname.startsWith(
-    DEFAULT_CALENDAR_ROUTE,
-  );
-  if (isOnCalendar && status !== Status.UNAUTHORIZED) {
+  const { pathname, search } = window.location;
+  const canStayOnPage =
+    pathname.startsWith(DEFAULT_CALENDAR_ROUTE) ||
+    isSearchFlagOn(new URLSearchParams(search).get("checkout") ?? undefined);
+  if (canStayOnPage && status !== Status.UNAUTHORIZED) {
     return;
   }
   // Navigate in-app rather than assigning window.location: a document
@@ -164,7 +166,7 @@ export const signOut = async (status: SignoutStatus) => {
   }
   const auth = VIEW_TO_PARAM.login;
   await router.navigate(
-    isOnCalendar
+    canStayOnPage
       ? {
           to: ".",
           search: (prev: Record<string, unknown>) => ({ ...prev, auth }),

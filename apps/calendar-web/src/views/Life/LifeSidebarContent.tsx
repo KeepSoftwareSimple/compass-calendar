@@ -3,9 +3,6 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   clampLifespan,
-  formatDateInputValue,
-  getLifeVariationDescription,
-  getRandomLifespan,
   LIFE_VARIATIONS,
   MAX_LIFESPAN,
   MIN_LIFESPAN,
@@ -23,17 +20,19 @@ import {
   pageJumpChipAttrs,
 } from "@web/shortcuts/page-jump/page-jump.targets";
 import { LifeBirthDateField } from "@web/views/Life/LifeBirthDateField";
+import { LIFE_BIRTH_DATE_MIN } from "@web/views/Life/parseLifeBirthDateInput.util";
 import { LifeQuote } from "./LifeQuote";
 import { type LifePreferences } from "./life-preferences.storage";
 
 interface LifeSidebarContentProps {
-  autoFocusBirthDate: boolean;
-  /** Rendered at the far right of the variation title row. */
-  headerEndContent?: ReactNode;
+  canEdit: boolean;
+  loadingSummary: boolean;
+  onBirthDateChange: (date: Date) => void;
   onCycleVariation: (direction: -1 | 1) => void;
   preferences: LifePreferences;
   onShuffleAge: () => void;
   summary: string;
+  weekPreview?: ReactNode;
   today: Date;
   onPreferencesChange: (
     update: (current: LifePreferences) => LifePreferences,
@@ -41,12 +40,14 @@ interface LifeSidebarContentProps {
 }
 
 export function LifeSidebarContent({
-  autoFocusBirthDate,
-  headerEndContent,
+  canEdit,
+  loadingSummary,
+  onBirthDateChange,
   onCycleVariation,
   preferences,
   onShuffleAge,
   summary,
+  weekPreview,
   today,
   onPreferencesChange,
 }: LifeSidebarContentProps) {
@@ -58,18 +59,13 @@ export function LifeSidebarContent({
   const previousLifespanRef = useRef(preferences.lifespan);
 
   useEffect(() => {
-    if (!autoFocusBirthDate) return;
-    document.getElementById(ID_LIFE_BIRTH_DATE)?.focus();
-  }, [autoFocusBirthDate]);
-
-  useEffect(() => {
     if (previousLifespanRef.current !== preferences.lifespan) {
       setLifespanInput(String(preferences.lifespan));
       previousLifespanRef.current = preferences.lifespan;
     }
   }, [preferences.lifespan]);
 
-  const minimumBirthDate = new Date(1900, 0, 1);
+  const minimumBirthDate = LIFE_BIRTH_DATE_MIN;
   const maximumBirthDate = new Date(
     today.getFullYear(),
     today.getMonth(),
@@ -77,154 +73,158 @@ export function LifeSidebarContent({
   );
 
   const commitBirthDate = (date: Date | null) => {
-    if (!date) {
-      onPreferencesChange((current) => ({ ...current, birthDate: "" }));
-      setIsBirthDatePickerOpen(false);
-      return;
-    }
-    if (date < minimumBirthDate || date > maximumBirthDate) return;
-
-    const birthDateValue = formatDateInputValue(date);
-    onPreferencesChange((current) => ({
-      ...current,
-      birthDate: birthDateValue,
-      lifespan:
-        current.variation === "random"
-          ? getRandomLifespan(birthDateValue, today)
-          : current.lifespan,
-    }));
+    // Life always keeps a birth date, so an empty field keeps the saved one.
+    if (date && (date < minimumBirthDate || date > maximumBirthDate)) return;
+    if (date) onBirthDateChange(date);
     setIsBirthDatePickerOpen(false);
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-5 pb-5 text-sm">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain text-sm [scrollbar-color:var(--color-border-strong)_transparent] [scrollbar-width:thin]">
       <section
-        aria-label="Life variation"
-        className="flex flex-col gap-2 text-text-muted"
-        {...pageJumpAttrs("life-variation")}
+        aria-label="Life settings"
+        className="flex shrink-0 flex-col gap-3 px-5 pt-1 pb-3"
       >
-        <div className="flex w-full items-center gap-1">
-          <div className="flex min-w-0 items-center gap-1">
+        <section
+          aria-label="Life variation"
+          className="flex shrink-0 flex-col gap-2 text-text-muted"
+          {...pageJumpAttrs("life-variation")}
+        >
+          <div className="flex w-full items-center gap-1">
+            <div className="flex min-w-0 items-center gap-1">
+              <div
+                className="flex shrink-0 items-center gap-1"
+                {...pageJumpChipAttrs("life-variation", {
+                  placement: "outside-trailing",
+                })}
+              >
+                <TooltipWrapper
+                  description="Previous life variation"
+                  shortcut="J"
+                >
+                  <ArrowButton
+                    disabled={!canEdit}
+                    direction="left"
+                    label="Previous life variation in sidebar"
+                    onClick={() => onCycleVariation(-1)}
+                  />
+                </TooltipWrapper>
+                <TooltipWrapper description="Next life variation" shortcut="K">
+                  <ArrowButton
+                    disabled={!canEdit}
+                    direction="right"
+                    label="Next life variation in sidebar"
+                    onClick={() => onCycleVariation(1)}
+                  />
+                </TooltipWrapper>
+              </div>
+              <span
+                aria-hidden
+                className={
+                  pageJumpHintsVisible
+                    ? "inline-block w-7 shrink-0"
+                    : "invisible inline-block w-7 shrink-0"
+                }
+              />
+              <h2 className="min-w-0 font-semibold text-text">
+                {LIFE_VARIATIONS[preferences.variation].label}
+              </h2>
+            </div>
+          </div>
+        </section>
+
+        <section className="min-h-5 shrink-0">
+          {loadingSummary ? (
             <div
-              className="flex shrink-0 items-center gap-1"
-              {...pageJumpChipAttrs("life-variation", {
-                placement: "outside-trailing",
-              })}
+              role="status"
+              aria-label="Loading life summary"
+              className="flex h-5 items-center"
             >
-              <TooltipWrapper
-                description="Previous life variation"
-                shortcut="J"
-              >
-                <ArrowButton
-                  direction="left"
-                  label="Previous life variation in sidebar"
-                  onClick={() => onCycleVariation(-1)}
-                />
-              </TooltipWrapper>
-              <TooltipWrapper description="Next life variation" shortcut="K">
-                <ArrowButton
-                  direction="right"
-                  label="Next life variation in sidebar"
-                  onClick={() => onCycleVariation(1)}
-                />
-              </TooltipWrapper>
+              <span className="sr-only">Loading life summary</span>
+              <span
+                aria-hidden="true"
+                className="h-2.5 w-36 rounded bg-text/10"
+              />
             </div>
-            <span
-              aria-hidden
-              className={
-                pageJumpHintsVisible
-                  ? "inline-block w-7 shrink-0"
-                  : "invisible inline-block w-7 shrink-0"
-              }
-            />
-            <h2 className="min-w-0 font-semibold text-text">
-              {LIFE_VARIATIONS[preferences.variation].label}
-            </h2>
-          </div>
-          {headerEndContent ? (
-            <div className="ml-auto flex shrink-0 items-center">
-              {headerEndContent}
-            </div>
-          ) : null}
-        </div>
-        <p>{getLifeVariationDescription(preferences.lifespan)}</p>
-        <p>
-          Each dot represents one week of your life, and each row represents one
-          year.
-        </p>
-      </section>
+          ) : (
+            <p aria-live="polite" className="text-text" role="status">
+              {summary}
+            </p>
+          )}
+        </section>
 
-      <section className="flex flex-col gap-2 text-center">
-        <p aria-live="polite" className="font-medium text-text" role="status">
-          {summary}
-        </p>
-      </section>
-
-      <section
-        aria-label="Life details"
-        className="flex flex-col items-center gap-4 text-center"
-        {...pageJumpAttrs("life-details")}
-      >
-        <div className="flex w-full flex-col items-center gap-1 text-text-muted">
-          <TooltipWrapper description="Saved to your account when signed in">
-            <span className="cursor-help">Date of birth</span>
-          </TooltipWrapper>
-          <div
-            className="w-full max-w-44"
-            {...pageJumpChipAttrs("life-details")}
-          >
-            <LifeBirthDateField
-              id={ID_LIFE_BIRTH_DATE}
-              isOpen={isBirthDatePickerOpen}
-              maxDate={maximumBirthDate}
-              minDate={minimumBirthDate}
-              onCalendarClose={() => setIsBirthDatePickerOpen(false)}
-              onCalendarOpen={() => {
-                flushSync(() => setIsBirthDatePickerOpen(true));
-              }}
-              onCommit={commitBirthDate}
-              storedBirthDate={preferences.birthDate}
-              today={today}
-            />
-          </div>
-        </div>
-
-        <div className="flex w-full flex-col items-center gap-1 text-text-muted">
-          <span className="flex items-center gap-1">
-            Age of Death
-            <TooltipWrapper description="Choose a random age">
-              <button
-                aria-label="Shuffle life variation"
-                className="flex size-6 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-panel hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                onClick={onShuffleAge}
-                type="button"
-              >
-                <ShuffleIcon aria-hidden="true" size={14} />
-              </button>
+        <fieldset
+          aria-label="Life details"
+          disabled={!canEdit}
+          className="flex min-w-0 shrink-0 flex-wrap items-start gap-x-4 gap-y-3 disabled:opacity-60"
+          {...pageJumpAttrs("life-details")}
+        >
+          <div className="flex min-w-36 max-w-44 flex-1 flex-col gap-1 text-text-muted">
+            <TooltipWrapper description="Saved to your account when signed in">
+              <span className="flex h-6 cursor-help items-center">
+                Date of birth
+              </span>
             </TooltipWrapper>
-          </span>
-          <NumberInput
-            ariaLabel="Age of Death"
-            id="life-age-of-death"
-            max={MAX_LIFESPAN}
-            min={MIN_LIFESPAN}
-            onChange={(value) => {
-              setLifespanInput(value);
-              if (!value) return;
+            <div className="w-full" {...pageJumpChipAttrs("life-details")}>
+              <LifeBirthDateField
+                id={ID_LIFE_BIRTH_DATE}
+                isOpen={canEdit && isBirthDatePickerOpen}
+                maxDate={maximumBirthDate}
+                minDate={minimumBirthDate}
+                onCalendarClose={() => setIsBirthDatePickerOpen(false)}
+                onCalendarOpen={() => {
+                  flushSync(() => setIsBirthDatePickerOpen(true));
+                }}
+                onCommit={commitBirthDate}
+                storedBirthDate={preferences.birthDate}
+                today={today}
+              />
+            </div>
+          </div>
 
-              const parsed = Number(value);
-              if (!Number.isFinite(parsed)) return;
-              onPreferencesChange((current) => ({
-                ...current,
-                lifespan: clampLifespan(parsed),
-              }));
-            }}
-            value={lifespanInput}
-          />
-        </div>
+          <div className="flex shrink-0 flex-col gap-1 text-text-muted">
+            <span className="flex items-center gap-1">
+              Age of Death
+              <TooltipWrapper description="Choose a random age">
+                <button
+                  aria-label="Shuffle life variation"
+                  className="flex size-6 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-surface-panel hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  onClick={onShuffleAge}
+                  type="button"
+                >
+                  <ShuffleIcon aria-hidden="true" size={14} />
+                </button>
+              </TooltipWrapper>
+            </span>
+            <NumberInput
+              ariaLabel="Age of Death"
+              id="life-age-of-death"
+              max={MAX_LIFESPAN}
+              min={MIN_LIFESPAN}
+              onChange={(value) => {
+                setLifespanInput(value);
+                if (!value) return;
+
+                const parsed = Number(value);
+                if (!Number.isFinite(parsed)) return;
+                onPreferencesChange((current) => ({
+                  ...current,
+                  lifespan: clampLifespan(parsed),
+                }));
+              }}
+              value={lifespanInput}
+            />
+          </div>
+        </fieldset>
       </section>
-
-      <LifeQuote />
+      <div className="flex min-h-48 flex-1 flex-col border-border border-t pt-3">
+        {weekPreview ?? (
+          <div className="space-y-3 px-5 pb-3 text-text-muted">
+            <p>Select a week to see its events.</p>
+            <LifeQuote />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

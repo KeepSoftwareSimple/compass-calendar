@@ -18,9 +18,18 @@ import {
   initialDraftState,
   useDraftStore,
 } from "@web/events/stores/draft.store";
+import {
+  DAY_INTERACTION_EVENT_ID_ATTRIBUTE,
+  WEEK_INTERACTION_EVENT_ID_ATTRIBUTE,
+} from "@web/grid/interaction/view-event-registry";
 import { POINTER_EVENT_JUMP_REQUEST } from "@web/shortcuts/keyboard-only/pointer-grid-bridge";
 import {
+  resetPointerHintPersistenceForTests,
+  writeEventJumpCoachLearned,
+} from "@web/shortcuts/keyboard-only/pointer-hint.storage";
+import {
   initialPointerHintState,
+  pointerHintActions,
   usePointerHintStore,
 } from "@web/shortcuts/keyboard-only/pointer-hint.store";
 import {
@@ -28,11 +37,15 @@ import {
   selectPageJumpHintsVisible,
   usePageJumpHintStore,
 } from "@web/shortcuts/page-jump/page-jump.store";
+import {
+  eventJumpActions,
+  initialEventJumpState,
+  useEventJumpStore,
+} from "@web/shortcuts/shift-hint/event-jump.store";
 import { writeShortcutUsageProfile } from "@web/shortcuts/tips/shortcut-personalization.storage";
 import { setTipsMuted } from "@web/shortcuts/tips/shortcut-tips-muted.store";
 import { attachPointerIntentTracker } from "@web/views/Week/pointer-intent/attachPointerIntentTracker";
 import { resetEmptyGridClickHintTelemetryForTests } from "@web/views/Week/pointer-intent/empty-grid-click-hint.telemetry";
-import { WEEK_EVENT_ID_ATTRIBUTE } from "@web/views/Week/pointer-intent/grid-pointer-target";
 import { resetPageJumpChipDemoForTests } from "@web/views/Week/pointer-intent/pointer-intent.actions";
 import { resetPointerIntentSessionForTests } from "@web/views/Week/pointer-intent/pointer-intent.session";
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
@@ -102,6 +115,8 @@ describe("attachPointerIntentTracker", () => {
     usePointerHintStore.setState(initialPointerHintState, true);
     usePageJumpHintStore.setState(initialPageJumpHintState, true);
     useDraftStore.setState(initialDraftState, true);
+    useEventJumpStore.setState(initialEventJumpState, true);
+    resetPointerHintPersistenceForTests();
     mountGridDom();
     detach = attachPointerIntentTracker();
   });
@@ -115,12 +130,81 @@ describe("attachPointerIntentTracker", () => {
     usePointerHintStore.setState(initialPointerHintState, true);
     usePageJumpHintStore.setState(initialPageJumpHintState, true);
     useDraftStore.setState(initialDraftState, true);
+    useEventJumpStore.setState(initialEventJumpState, true);
+    resetPointerHintPersistenceForTests();
+  });
+
+  describe("event jump coach", () => {
+    let card: HTMLDivElement;
+    const labelClickedCard = () =>
+      eventJumpActions.setPointerHint({ eventId: "evt-card", key: "t2" });
+
+    beforeEach(() => {
+      card = document.createElement("div");
+      card.setAttribute(WEEK_INTERACTION_EVENT_ID_ATTRIBUTE, "evt-card");
+      document.body.appendChild(card);
+      // Stands in for the jump hook, which labels the clicked card.
+      document.addEventListener(POINTER_EVENT_JUMP_REQUEST, labelClickedCard);
+    });
+
+    afterEach(() => {
+      document.removeEventListener(
+        POINTER_EVENT_JUMP_REQUEST,
+        labelClickedCard,
+      );
+    });
+
+    const clickCard = async () => {
+      const user = userEvent.setup();
+      await user.pointer({ keys: "[MouseLeft>]", target: card });
+      await user.pointer({ keys: "[/MouseLeft]", target: card });
+    };
+
+    it("coaches on every card click until learned", async () => {
+      await clickCard();
+      expect(usePointerHintStore.getState().latestAttempt?.coach).toBe(true);
+
+      pointerHintActions.hide();
+      await clickCard();
+      const state = usePointerHintStore.getState();
+      expect(state.isVisible).toBe(true);
+      expect(state.latestAttempt?.coach).toBe(true);
+    });
+
+    it("falls back to the Enter pill once learned", async () => {
+      writeEventJumpCoachLearned();
+      await clickCard();
+      const attempt = usePointerHintStore.getState().latestAttempt;
+      expect(attempt?.coach).toBeUndefined();
+      expect(attempt?.shortcutKey).toEqual(["Enter"]);
+    });
+
+    it("lets an empty slot click replace the coach", async () => {
+      await clickCard();
+      const user = userEvent.setup();
+      const column = document.getElementById(ID_GRID_COLUMNS_TIMED)!
+        .firstElementChild as HTMLElement;
+      await user.pointer({
+        keys: "[MouseLeft>]",
+        target: column,
+        coords: { clientY: 720 },
+      });
+      const state = usePointerHintStore.getState();
+      expect(state.isVisible).toBe(true);
+      expect(state.latestAttempt?.coach).toBeUndefined();
+    });
+
+    it("respects muted tips", async () => {
+      setTipsMuted(true);
+      await clickCard();
+      expect(usePointerHintStore.getState().isVisible).toBe(false);
+    });
   });
 
   it("pulses the card-click hint and requests event jump on pointerup", async () => {
     const user = userEvent.setup();
     const card = document.createElement("div");
-    card.setAttribute(WEEK_EVENT_ID_ATTRIBUTE, "evt-card");
+    card.setAttribute(WEEK_INTERACTION_EVENT_ID_ATTRIBUTE, "evt-card");
     document.body.appendChild(card);
 
     const jumpHandler = mock();
@@ -135,9 +219,27 @@ describe("attachPointerIntentTracker", () => {
     expect(jumpHandler).toHaveBeenCalledTimes(1);
   });
 
+  it("teaches opening, not creating, when a day view event card is clicked", async () => {
+    const user = userEvent.setup();
+    const card = document.createElement("div");
+    card.setAttribute(DAY_INTERACTION_EVENT_ID_ATTRIBUTE, "evt-day-card");
+    document.getElementById(ID_GRID_MAIN)?.appendChild(card);
+
+    const jumpHandler = mock();
+    document.addEventListener(POINTER_EVENT_JUMP_REQUEST, jumpHandler);
+
+    await user.pointer({ keys: "[MouseLeft>]", target: card });
+    await user.pointer({ keys: "[/MouseLeft]", target: card });
+
+    const attempt = usePointerHintStore.getState().latestAttempt;
+    expect(attempt?.shortcutKey).toEqual(["Enter"]);
+    expect(attempt?.message).toContain("to open");
+    expect(jumpHandler).toHaveBeenCalledTimes(1);
+  });
+
   it("shows drag teaching after 8px move and skips card-click on release", () => {
     const card = document.createElement("div");
-    card.setAttribute(WEEK_EVENT_ID_ATTRIBUTE, "evt-drag");
+    card.setAttribute(WEEK_INTERACTION_EVENT_ID_ATTRIBUTE, "evt-drag");
     document.body.appendChild(card);
 
     fireEvent.pointerDown(card, {
@@ -239,11 +341,11 @@ describe("attachPointerIntentTracker", () => {
     });
 
     const attempt = usePointerHintStore.getState().latestAttempt;
-    const timeKey = attempt?.message?.match(/^Type (\d{4})/)?.[1];
+    const timeKey = attempt?.message?.match(/^Type (\S+) to create at /)?.[1];
     expect(timeKey).toBeDefined();
     if (!timeKey) return;
     expect(attempt?.shortcutKey).toEqual([timeKey]);
-    expect(attempt?.message).toMatch(/^Type \d{4} to create at /);
+    expect(attempt?.message).toMatch(/^Type \d{1,4}[ap]? to create at /);
     expect(
       track.mock.calls.some(
         ([event]) => event === "empty_grid_click_hint_shown",
@@ -296,7 +398,7 @@ describe("attachPointerIntentTracker", () => {
     });
     const user = userEvent.setup();
     const card = document.createElement("div");
-    card.setAttribute(WEEK_EVENT_ID_ATTRIBUTE, "evt-explorer");
+    card.setAttribute(WEEK_INTERACTION_EVENT_ID_ATTRIBUTE, "evt-explorer");
     document.body.appendChild(card);
 
     await user.pointer({ keys: "[MouseLeft>]", target: card });

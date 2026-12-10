@@ -15,7 +15,7 @@ export interface PublicBookingStatusCopy {
 export const PUBLIC_BOOKING_UNBOOKABLE: PublicBookingStatusCopy = {
   title: "Meeting temporarily unavailable",
   description:
-    "Compass can’t confirm the host’s availability right now. Check again or contact the host to arrange a time.",
+    "Online booking is paused. Try again in a few minutes, or contact the host to arrange a time.",
 };
 
 /**

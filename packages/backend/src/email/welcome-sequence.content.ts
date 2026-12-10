@@ -6,7 +6,6 @@ import {
 
 export type WelcomeEmailContentEntry = {
   subject: string;
-  heading: string;
   paragraphs: readonly string[];
   cta: {
     label: string;
@@ -38,8 +37,8 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
 > = {
   "cmd-k": {
     subject: "Welcome to Compass Calendar (0/5)",
-    heading: "Welcome aboard",
     paragraphs: [
+      "Watch Compass in action: https://youtu.be/o0zWOazrpHw",
       "Compass is designed to be driven with the keyboard.",
       "Press Cmd/Ctrl + K to open the command palette.",
     ],
@@ -50,7 +49,6 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   },
   "shortcut-list": {
     subject: '"?" (1/5)',
-    heading: "Forgot a shortcut?",
     paragraphs: [
       "Type ? to open the master shortcut list, then type to filter it.",
     ],
@@ -61,7 +59,6 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   },
   "jump-around": {
     subject: "Jumping (CMD/CTRL, f) (2/5)",
-    heading: "Jump around",
     paragraphs: [
       "Hold Cmd/Ctrl to reveal shortcuts, or type f to flash jump keys.",
     ],
@@ -72,7 +69,6 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   },
   "adjusting-times": {
     subject: "Repositioning (SHIFT+↑↓←→) (3/5)",
-    heading: "Adjust times fast",
     paragraphs: [
       "While focused on an event, type Shift + arrow keys to move it.",
     ],
@@ -83,7 +79,6 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   },
   roundup: {
     subject: "Roundup (4/5)",
-    heading: "Roundup",
     paragraphs: [
       'Type g to go to a date, Cmd/Ctrl + Z to undo, and "meet" in the palette for your meeting page.',
     ],
@@ -94,7 +89,6 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   },
   "weekly-review": {
     subject: "A Sunday email worth opening (5/5)",
-    heading: "Meet your weekly reflection",
     paragraphs: [
       "Every Sunday at 10:30 a.m., Compass can email you a short reflection on your calendar: highlights from your week, memories from the same week in past years, your life in weeks, and a look at what's ahead so you can plan it.",
       "It takes about two minutes to read. If you turned it on while signing up, you're all set and your first one is on the way.",
@@ -107,7 +101,6 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   },
   "trial-ending": {
     subject: "Your trial is ending soon",
-    heading: "Your trial ends in two days",
     paragraphs: [
       "Your card on file will be charged when the trial ends so your workspace stays active.",
       "Review your plan anytime in Settings > Billing.",

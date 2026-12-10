@@ -395,7 +395,9 @@ taught shortcut retires that intent for the profile.
 
 1. Navigate to `/week` with welcome and showcase flags set and at least one
    timed event visible.
-2. Click an event card once, read the pill, then press Enter to open it.
+2. Click an event card once. The pill coaches its jump label: type it, then
+   press Enter to open it. The keys light up as you type and a check confirms
+   the first success.
 3. Click an empty timed slot; read the digit keycaps, type that time, and
    confirm a create form opens at that time (or press `C` after the pill).
 4. Drag an event card at least 8px and read the move shortcuts in the pill.
@@ -780,6 +782,27 @@ The sidebar footer, between the `?` legend button and Refresh, shows a small `LN
 - Step 6: the badge reappears.
 - Step 7: the badge pulses briefly and a status toast reads "Level N: &lt;name&gt;. X shortcuts learned." A returning browser with existing history is not congratulated on first load for a level it already had.
 - Reduced motion (`prefers-reduced-motion: reduce`): the pulse animation is suppressed; the toast still shows.
+
+---
+
+## Scenario 29: Show Only One Calendar
+
+### UX
+
+With an account's calendar list focused (hold Mod and press the account's digit), `Shift` plus a row's digit shows only that calendar. The same `Shift`+digit again brings back every calendar that was enabled before. `Shift` plus another row's digit switches to that calendar. Any plain digit or click toggle ends "only" first, then toggles that row from what its dot showed. It is a view filter: the saved hidden set, reflection settings, and undo history are unchanged, and a reload shows all enabled calendars. Hovering a row reveals an "Only" button whose tooltip names `Shift`+digit. The row showing alone reads "All". A pointer click on "Only" teaches the key once, under the usual pointer-hint rules.
+
+### Steps
+
+1. With at least two calendars in one account, hold Mod and press that account's digit.
+2. Press `Shift+2`.
+3. Press `Shift+2` again.
+4. Hover the first row and click "Only".
+
+### Expected Results
+
+- Step 2: only the second calendar's dot is filled and only its events remain on the grid. The row's button reads "All".
+- Step 3: every calendar that was visible before step 2 is visible again. Calendars that were hidden stay hidden.
+- Step 4: the tooltip reads "Show only this calendar" with `Shift` keycaps. For a Newcomer, a pill says "Next time: hold Mod, press the account digit, then Shift 1-9."
 
 ---
 

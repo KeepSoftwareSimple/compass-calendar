@@ -1,5 +1,6 @@
 import type React from "react";
 import { type MouseEvent, useCallback } from "react";
+import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { Btn } from "@web/components/Button/Button";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import { TooltipWrapper } from "@web/components/Tooltip/TooltipWrapper";
@@ -12,6 +13,8 @@ interface Props {
   cancelText?: string;
   onSubmit: () => void;
   onCancel?: () => void;
+  /** Recurring occurrences only: save without the "Apply to series?" ask. */
+  onSaveThisEventOnly?: () => void;
 }
 
 export const SaveSection: React.FC<Props> = ({
@@ -19,6 +22,7 @@ export const SaveSection: React.FC<Props> = ({
   cancelText = "Cancel",
   onSubmit,
   onCancel,
+  onSaveThisEventOnly,
 }) => {
   const onSaveClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -58,6 +62,27 @@ export const SaveSection: React.FC<Props> = ({
           keys={["Mod", "Enter"]}
         />
       </Btn>
+      {onSaveThisEventOnly && (
+        <TooltipWrapper
+          asChild
+          description="Changes just this one. Skips the series prompt."
+          onClick={onSaveThisEventOnly}
+          placement="bottom"
+          shortcutId="edit-save-this-only"
+        >
+          <Btn
+            aria-keyshortcuts="Meta+Alt+Enter Control+Alt+Enter"
+            aria-label="Save only this event"
+            className="c-focus-ring -mt-1.5 flex h-8 w-full items-center justify-between rounded-xs px-5 text-text-muted text-xs hover:bg-surface-panel hover:text-text"
+          >
+            <span>Save only this event</span>
+            <ShortcutKeys
+              className="shrink-0"
+              keys={[...APP_SHORTCUT_BINDINGS.editSaveThisOnly.keycaps]}
+            />
+          </Btn>
+        </TooltipWrapper>
+      )}
       <EventFormFooterTips />
     </div>
   );

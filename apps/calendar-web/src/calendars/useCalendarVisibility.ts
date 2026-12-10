@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { type CalendarId } from "@core/types/domain-primitives";
+import {
+  clearOnlyCalendar,
+  toggleOnlyCalendar,
+} from "@web/calendars/calendar-only.store";
 import { setCalendarVisibility } from "@web/calendars/calendar-visibility.store";
 import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
 import {
@@ -9,6 +13,9 @@ import {
 
 export const CALENDAR_VISIBILITY_FAILURE_MESSAGE =
   "Couldn't update calendar visibility. The change was undone.";
+
+export const onlyCalendarStatusMessage = (isOnly: boolean, label: string) =>
+  isOnly ? `Showing only ${label} calendar` : "Showing all calendars";
 
 export const calendarVisibilityStatusMessage = (
   isVisible: boolean,
@@ -34,6 +41,9 @@ export function useCalendarVisibility() {
     isVisible: boolean,
     label: string,
   ) => {
+    // A plain show/hide always ends "only this calendar" first, so the
+    // toggle lands on the full set the user had enabled.
+    clearOnlyCalendar();
     const saved = setCalendarVisibility(calendarId, isVisible);
     if (!saved) {
       showErrorToast(CALENDAR_VISIBILITY_FAILURE_MESSAGE);
@@ -53,5 +63,18 @@ export function useCalendarVisibility() {
     setAnnouncement(calendarVisibilityStatusMessage(isVisible, label));
   };
 
-  return { toggleCalendarVisibility, announcement };
+  const toggleOnlyCalendarVisibility = (
+    calendarId: CalendarId,
+    label: string,
+  ) => {
+    setAnnouncement(
+      onlyCalendarStatusMessage(toggleOnlyCalendar(calendarId), label),
+    );
+  };
+
+  return {
+    toggleCalendarVisibility,
+    toggleOnlyCalendarVisibility,
+    announcement,
+  };
 }

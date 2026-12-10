@@ -2,7 +2,10 @@ import { BaseError } from "@core/errors/errors.base";
 import { Status } from "@core/errors/status.codes";
 import { type ProviderKind } from "@core/types/sync/identity.contracts";
 import { AuthError } from "@backend/common/errors/auth/auth.errors";
-import { type SyncClientErrorKind } from "@backend/common/services/sync-service/sync-service.client";
+import {
+  type SyncClientError,
+  type SyncClientErrorKind,
+} from "@backend/common/services/sync-service/sync-service.client";
 import { type ErrorMetadata } from "@backend/common/types/error.types";
 import { eventMutationError } from "@backend/event/event.error";
 
@@ -74,21 +77,24 @@ export function throwSyncProxyFailure(
 // so they mirror the read path's 503 instead of surfacing as a 502 (the two
 // paths disagreed until 2026-08-23, which made a Sync throttle look like a bad
 // gateway in the logs). Both stay retryable: Sync may already have applied the
-// write, so a caller MUST retry with the SAME idempotency key.
+// write, so a caller MUST retry with the SAME idempotency key. The error
+// rides along so the event controller logs its status and correlation id,
+// which tie this failure to the Sync log line that caused it.
 export function throwSyncCommandSubmitFailure(
-  kind: SyncClientErrorKind,
+  error: SyncClientError,
   provider?: ProviderKind,
 ): never {
-  if (isOperationalKind(kind)) {
+  if (isOperationalKind(error.kind)) {
     throw eventMutationError(
       "SYNC_UNAVAILABLE",
-      `Sync command ${kind}; the mutation may already be applied`,
-      undefined,
+      `Sync command ${error.kind}; the mutation may already be applied`,
+      error,
       provider,
     );
   }
   throw eventMutationError(
     "PROVIDER_FAILURE",
-    `Failed to submit command to sync (${kind})`,
+    `Failed to submit command to sync (${error.kind})`,
+    error,
   );
 }

@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Status } from "@core/errors/status.codes";
 import {
@@ -10,6 +17,7 @@ import {
   TimeZoneSchema,
 } from "@core/types/domain-primitives";
 import { type SyncConnectionSummary } from "@core/types/user.types";
+import dayjs from "@core/util/date/dayjs";
 import { createStoreWrapper } from "@web/__tests__/render-with-store";
 import { toNormalizedEventQueryData } from "@web/__tests__/utils/event-query-test-data";
 import { createMockConnection as makeConnection } from "@web/__tests__/utils/factories/calendar.factory";
@@ -25,6 +33,8 @@ import { persistentBrowserStore } from "@web/common/storage/browser-key-value.st
 import { createObjectIdString } from "@web/common/utils/id/object-id.util";
 import { eventQueryKeys } from "@web/events/queries/event.query.keys";
 import { type NormalizedEventQueryData } from "@web/events/queries/event.query.types";
+import { eventJumpActions } from "@web/shortcuts/shift-hint/event-jump.store";
+import { useShiftHoldEventHints } from "@web/shortcuts/shift-hint/useShiftHoldEventHints";
 import {
   afterAll,
   afterEach,
@@ -479,6 +489,128 @@ describe("CalendarList", () => {
     });
     expect(workToggle.getAttribute("aria-keyshortcuts")).toBeNull();
     expect(within(section).queryByText("1")).not.toBeInTheDocument();
+  });
+
+  it("shows only one calendar with Shift+digit and restores the enabled set", async () => {
+    const alpha = makeCalendar({
+      name: "Alpha",
+      accountEmail: "ahab@pequod.com",
+    });
+    const bravo = makeCalendar({
+      name: "Bravo",
+      accountEmail: "ahab@pequod.com",
+    });
+    const charlie = makeCalendar({
+      name: "Charlie",
+      accountEmail: "ahab@pequod.com",
+    });
+    const user = userEvent.setup({ delay: null });
+    renderCalendarList([alpha, bravo, charlie], {
+      connections: [makeConnection("ahab@pequod.com")],
+    });
+
+    const section = screen.getByRole("region", {
+      name: "Calendars for ahab@pequod.com (Google)",
+    });
+    const pressed = (name: string) =>
+      within(section)
+        .getByRole("button", {
+          name: new RegExp(`^(Show|Hide) ${name} calendar$`),
+        })
+        .getAttribute("aria-pressed");
+
+    act(() => {
+      within(section)
+        .getByRole("button", { name: "Hide Alpha calendar" })
+        .focus();
+    });
+    // Charlie starts hidden and must stay hidden after "only" ends.
+    await user.keyboard("3");
+    await waitFor(() => expect(pressed("Charlie")).toBe("false"));
+
+    await user.keyboard("{Shift>}2{/Shift}");
+    await waitFor(() => expect(pressed("Alpha")).toBe("false"));
+    expect(pressed("Bravo")).toBe("true");
+    expect(pressed("Charlie")).toBe("false");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Showing only Bravo calendar",
+    );
+    expect(
+      within(section).getByRole("button", { name: "Show all calendars" }),
+    ).toBeInTheDocument();
+    // A view filter only: the persisted hidden set is untouched.
+    expect(isCalendarHidden(alpha.id)).toBe(false);
+
+    await user.keyboard("{Shift>}2{/Shift}");
+    await waitFor(() => expect(pressed("Alpha")).toBe("true"));
+    expect(pressed("Bravo")).toBe("true");
+    expect(pressed("Charlie")).toBe("false");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Showing all calendars",
+    );
+
+    // A plain digit ends "only" and then toggles from what the dot showed.
+    await user.keyboard("{Shift>}1{/Shift}");
+    await waitFor(() => expect(pressed("Bravo")).toBe("false"));
+    await user.keyboard("2");
+    await waitFor(() => expect(pressed("Alpha")).toBe("true"));
+    expect(pressed("Bravo")).toBe("true");
+    expect(pressed("Charlie")).toBe("false");
+  });
+
+  it("reveals Only keys while Shift is held and Shift+digit never types a time", async () => {
+    const work = makeCalendar({
+      name: "Alpha",
+      accountEmail: "work@pequod.com",
+    });
+    const holidays = makeCalendar({
+      name: "Bravo",
+      accountEmail: "work@pequod.com",
+    });
+    const home = makeCalendar({
+      name: "Charlie",
+      accountEmail: "home@pequod.com",
+    });
+    const createAtTime = mock();
+    renderHook(() =>
+      useShiftHoldEventHints({
+        createAtTime,
+        focus: () => {},
+        getQuickTimeDay: () => dayjs("2026-08-05"),
+        listVisible: () => [],
+        timedEvents: [],
+        visibleDays: [dayjs("2026-08-05")],
+      }),
+    );
+    const user = userEvent.setup({ delay: null });
+    renderCalendarList([work, holidays, home], {
+      connections: [
+        makeConnection("work@pequod.com"),
+        makeConnection("home@pequod.com"),
+      ],
+    });
+    const only = (name: string) =>
+      screen.getByRole("button", { name: `Show only ${name} calendar` });
+
+    // Keys run top to bottom across accounts.
+    expect(only("Charlie")).toHaveAttribute("aria-keyshortcuts", "Shift+3");
+    expect(only("Charlie")).not.toHaveTextContent("3");
+
+    await user.keyboard("{Shift>}");
+    await waitFor(() => expect(only("Charlie")).toHaveTextContent("Only3"), {
+      timeout: 2000,
+    });
+    expect(only("Alpha")).toHaveTextContent("Only1");
+
+    await user.keyboard("3{/Shift}");
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Showing only Charlie calendar",
+      ),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    expect(createAtTime).not.toHaveBeenCalled();
+    eventJumpActions.reset();
   });
 
   it("ignores digits when focus is outside the calendar list", async () => {

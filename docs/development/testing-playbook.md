@@ -23,14 +23,15 @@ Avoid defaulting to `bun run test` unless you really need the full suite.
 the package has a fast script and the diff has no `*.db.test.ts` and no
 `/storage/` or `/repositories/` paths) for each detected package, plus
 `type-check`, `lint`, and `knip`. Those independent checks run concurrently.
-Web or `e2e/` changes also select `test:a11y` and `test:e2e` after that wave.
+Web or `e2e/` changes also select `test:e2e` (which includes
+`e2e/accessibility`) after that wave, and stream its progress live.
 Pass `--serial` to run checks one after another. The last line is always
 `VERDICT: PASS`, `VERDICT: INCOMPLETE`, or `VERDICT: FAIL`. `INCOMPLETE`
 means every selected check passed but a Playwright check was skipped (no
 Chromium; install with `bunx playwright install chromium`), so CI parity is
 not proven. It exits 0 by default so you can iterate; pass `--strict` before
 labeling a PR so `INCOMPLETE` exits 1.
-When `test:web`, `test:a11y`, or `test:e2e` fails, verify reruns just the
+When `test:web` or `test:e2e` fails, verify reruns just the
 failing files on the branch and then on `origin/main` in a temporary `git
 worktree`, and classifies each failing test as NEW (fails only on the
 branch), PRE-EXISTING (fails on main too), or FLAKY (passed on the branch
@@ -134,7 +135,7 @@ Investigation target: enable `bun test --parallel` for `apps/calendar-web` witho
 bun test --preload apps/calendar-web/src/__tests__/web.preload.ts ./apps/calendar-web/src
 ```
 
-No `--parallel` flag. One process, files run sequentially. Typical wall time on Bun 1.3.14: **~15–17s** for ~1,319 tests across ~203 files (see `docs/development/performance-baselines.md`).
+No `--parallel` flag. One process, files run sequentially. Typical wall time on Bun 1.3.14: **~15–17s** for ~1,319 tests across ~203 files.
 
 Launcher gate: `packages/scripts/src/testing/test-parallel.ts` sets `parallelFlag = []` for the `web` profile.
 
@@ -297,7 +298,7 @@ Primary setup files:
 
 Current defaults worth knowing:
 
-- MSW runs in strict mode: `server.listen({ onUnhandledRequest: "error" })`
+- MSW intercepts fetch with the web interceptor under Bun
 - unhandled HTTP requests fail the test (instead of silently passing)
 - IndexedDB is provided by `fake-indexeddb/auto`
 - `structuredClone` is polyfilled for test environments that do not provide it

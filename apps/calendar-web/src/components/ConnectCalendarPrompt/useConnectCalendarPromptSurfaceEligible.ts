@@ -10,7 +10,6 @@ import {
 } from "@web/auth/providers/missing-permissions.store";
 import { useAvailableConnectProviders } from "@web/auth/providers/useAvailableConnectProviders";
 import {
-  selectSyncConnections,
   selectUserMetadataStatus,
   useUserMetadataStore,
 } from "@web/auth/state/user-metadata.store";
@@ -36,7 +35,9 @@ export function useConnectCalendarPromptSurfaceEligible(
   isAuthModalOpen: boolean,
 ): boolean {
   const { authenticated } = useContext(SessionContext);
-  const connections = useUserMetadataStore(selectSyncConnections);
+  const connectionCount = useUserMetadataStore(
+    (state) => state.current?.connections?.length,
+  );
   const metadataStatus = useUserMetadataStore(selectUserMetadataStatus);
   const isSnoozed = useConnectCalendarPromptStore(
     selectConnectCalendarPromptSnoozed,
@@ -52,7 +53,7 @@ export function useConnectCalendarPromptSurfaceEligible(
   return selectConnectCalendarPromptSurfaceEligible({
     authenticated,
     metadataStatus,
-    connectionCount: connections.length,
+    connectionCount,
     isSnoozed,
     availableProviderCount: availableProviders.length,
     storageAvailable: persistentBrowserStore.isAvailable(),

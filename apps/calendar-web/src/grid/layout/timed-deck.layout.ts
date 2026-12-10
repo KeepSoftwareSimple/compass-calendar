@@ -168,10 +168,17 @@ const batchSpan = (
   const far = touching.filter((card) => !isNearStart(card.candidate, first));
   const near = touching.filter((card) => isNearStart(card.candidate, first));
 
-  const left = far.reduce(
+  const cascadeLeft = far.reduce(
     (edge, card) => Math.max(edge, card.left + DECK_CASCADE_INDENT_RATIO),
     0,
   );
+  // A long chain indents off the column edge. Once a card would be narrower
+  // than one indent, start over at the left edge instead: every far card
+  // began well before this batch, so its title stays visible above it.
+  const left =
+    (1 - cascadeLeft) / batch.length < DECK_CASCADE_INDENT_RATIO
+      ? 0
+      : cascadeLeft;
   if (near.length === 0) return [left, 1];
 
   const nearLeft = Math.min(...near.map((card) => card.left));

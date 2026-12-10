@@ -127,6 +127,7 @@ export function useSaveEventForm() {
       draft: GridEventDraft,
       applyTo: RecurringEventUpdateScope,
       invitation?: InvitationIntentValue,
+      scopeAsk?: "skip",
     ) => {
       if (draft.kind === "create") {
         // Respects a calendar the user explicitly chose via CalendarSelect;
@@ -209,6 +210,7 @@ export function useSaveEventForm() {
         replace(
           {
             id: parsed.eventId,
+            scopeAsk,
             input:
               invitation === undefined
                 ? parsed.input
@@ -235,6 +237,7 @@ export function useSaveEventForm() {
     (
       draft: GridEventDraft | null,
       applyTo: RecurringEventUpdateScope = RecurringEventUpdateScope.THIS_EVENT,
+      scopeAsk?: "skip",
     ) => {
       if (!draft) {
         clearFieldErrors();
@@ -251,7 +254,7 @@ export function useSaveEventForm() {
         return;
       }
 
-      commitSave(normalized, applyTo);
+      commitSave(normalized, applyTo, undefined, scopeAsk);
     },
     [clearFieldErrors, closeEventForm, commitSave, normalizeGuestEdit],
   );

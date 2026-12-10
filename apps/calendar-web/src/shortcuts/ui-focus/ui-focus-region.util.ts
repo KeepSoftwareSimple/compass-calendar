@@ -82,7 +82,7 @@ const deferFocus = (
     }
   };
   setTimeout(() => {
-    target.focus({ preventScroll: true });
+    target.focus();
     scrubInsert();
     setTimeout(() => {
       scrubInsert();
@@ -163,6 +163,11 @@ export const moveLifeUiFocusLeft = (): boolean => {
 
   const gridTarget = getPageJumpFocusElement("life-grid");
   if (gridTarget) {
+    if (gridTarget.closest("[inert]")) {
+      viewActions.syncSidebarOpen(false);
+      requestAnimationFrame(() => gridTarget.focus());
+      return true;
+    }
     gridTarget.focus({ preventScroll: true });
     return true;
   }

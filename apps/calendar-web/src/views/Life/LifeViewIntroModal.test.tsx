@@ -49,4 +49,56 @@ describe("LifeViewIntroModal", () => {
     await user.keyboard("{Escape}");
     expect(dismiss).toHaveBeenCalledWith("escape");
   });
+
+  describe("without a birth date", () => {
+    const onSubmit = mock();
+    const onLeave = mock();
+    const prompt = { today: new Date(2026, 0, 1), onSubmit, onLeave };
+
+    afterEach(() => {
+      onSubmit.mockClear();
+      onLeave.mockClear();
+    });
+
+    it("saves a typed birth date on Enter", async () => {
+      const user = userEvent.setup();
+      render(<LifeViewIntroModal {...introProps} birthDatePrompt={prompt} />);
+      const input = screen.getByRole("textbox", {
+        name: "When were you born?",
+      });
+      expect(input).toHaveFocus();
+
+      await user.keyboard("{Enter}");
+      expect(screen.getByText("Enter your birth date")).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      await user.type(input, "Sep 14, 1993{Enter}");
+      expect(onSubmit).toHaveBeenCalledWith(new Date(1993, 8, 14));
+      expect(dismiss).toHaveBeenCalledWith("primary");
+    });
+
+    it("saves a random birth date from the keyboard", async () => {
+      const user = userEvent.setup();
+      render(<LifeViewIntroModal {...introProps} birthDatePrompt={prompt} />);
+      await user.tab();
+      await user.tab();
+      expect(
+        screen.getByRole("button", { name: "Use a random birth date" }),
+      ).toHaveFocus();
+
+      await user.keyboard("{Enter}");
+      const [date] = onSubmit.mock.calls[0] as [Date];
+      expect(date.getFullYear()).toBeGreaterThanOrEqual(1965);
+      expect(date.getFullYear()).toBeLessThanOrEqual(2006);
+      expect(dismiss).toHaveBeenCalledWith("primary");
+    });
+
+    it("leaves Life on Escape instead of showing an empty grid", async () => {
+      const user = userEvent.setup();
+      render(<LifeViewIntroModal {...introProps} birthDatePrompt={prompt} />);
+      await user.keyboard("{Escape}");
+      expect(onLeave).toHaveBeenCalled();
+      expect(dismiss).not.toHaveBeenCalled();
+    });
+  });
 });

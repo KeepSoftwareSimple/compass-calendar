@@ -150,7 +150,7 @@ describe("planVerify", () => {
     expect(plan.skips).toEqual([]);
   });
 
-  it("selects a11y and e2e for an e2e/-only diff when Chromium is present", () => {
+  it("selects e2e for an e2e/-only diff when Chromium is present", () => {
     const files = ["e2e/calendar.spec.ts"];
     const plan = planVerify({
       packages: mapFilesToPackages(files),
@@ -162,7 +162,6 @@ describe("planVerify", () => {
       "type-check",
       "lint",
       "knip",
-      "test:a11y",
       "test:e2e",
     ]);
   });
@@ -174,10 +173,7 @@ describe("planVerify", () => {
       playwrightChromiumAvailable: false,
     });
     expect(plan.checks.map((check) => check.id)).not.toContain("test:e2e");
-    expect(plan.skips.map((skip) => skip.id)).toEqual([
-      "test:a11y",
-      "test:e2e",
-    ]);
+    expect(plan.skips.map((skip) => skip.id)).toEqual(["test:e2e"]);
     expect(plan.skips[0]?.reason).toContain(PLAYWRIGHT_INSTALL_COMMAND);
     expect(plan.playwrightSelected).toBe(true);
   });
@@ -494,7 +490,6 @@ describe("runVerify", () => {
         "bun run type-check": 20,
         "bun run lint": 10,
         "bun run knip": 10,
-        "bun run test:a11y": 10,
         "bun run test:e2e": 10,
       },
       onStart: (cmd) => events.push(`start ${cmd[2]}`),
@@ -517,11 +512,8 @@ describe("runVerify", () => {
       events.indexOf("end lint"),
       events.indexOf("end knip"),
     );
-    expect(events.indexOf("start test:a11y")).toBeGreaterThan(
-      lastIndependentEnd,
-    );
     expect(events.indexOf("start test:e2e")).toBeGreaterThan(
-      events.indexOf("end test:a11y"),
+      lastIndependentEnd,
     );
   });
 

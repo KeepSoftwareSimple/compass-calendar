@@ -2,7 +2,6 @@ import { enUS } from "date-fns/locale/en-US";
 import {
   type FC,
   type KeyboardEvent,
-  type MouseEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -46,16 +45,7 @@ const monthPickerClassName =
 
 const headerActionsClassName = "!ml-2.5";
 
-const DAY_SELECTOR = ".react-datepicker__day";
 const TAB_STOP_DAY_SELECTOR = '.react-datepicker__day[tabindex="0"]';
-
-/** Day clicks are inert: the picker is keyboard driven. */
-const swallowDayPointer = (event: MouseEvent<HTMLElement>) => {
-  const target = event.target;
-  if (!(target instanceof Element) || !target.closest(DAY_SELECTOR)) return;
-  event.preventDefault();
-  event.stopPropagation();
-};
 
 /** react-datepicker moves its own cursor on Arrow keys; there is no app
  * handler to hang a shortcutId off, so the legend row records here instead. */
@@ -190,13 +180,14 @@ export const MonthPicker: FC<Props> = ({
       data-testid="Month picker"
       data-picker-unit={unit}
       aria-label="Date navigation"
-      onClickCapture={swallowDayPointer}
-      onMouseDownCapture={swallowDayPointer}
       onKeyDownCapture={handlePickerKeyDownCapture}
       {...pageJumpAttrs("month-picker")}
     >
       <DatePicker
         key={jumpGeneration}
+        // A month jump moves the cursor (and so `selected`) into the new
+        // month; without this, picking that cursor week is a no-op.
+        allowSameDay
         animationOnToggle={false}
         calendarClassName={ID_DATEPICKER_SIDEBAR}
         calendarStartDay={weekStartDay}

@@ -5,7 +5,7 @@ name: Error autofix
 # production recurrences back into this same agent, and an hourly watchdog
 # that re-runs the merge guard on any autofix PR stuck without auto-merge.
 # See .github/prompts/error-autofix.md and
-# docs/CI-CD/error-autofix-routine.md.
+# docs/internal/error-autofix-routine.md.
 #
 # Kill switch: repo variable ERROR_AUTOFIX_ENABLED (default false/unset).
 # Mode: repo variable AUTOFIX_MODE — triage | pr | merge.
@@ -67,7 +67,7 @@ jobs:
     # Catches an autofix PR that autofix-merge-guard.sh missed: it only runs
     # once, right after the triggering workflow run. In merge mode the
     # watchdog runs the guard again, so it needs the same token as
-    # gate-and-merge. See docs/CI-CD/error-autofix-routine.md#pr-watchdog
+    # gate-and-merge. See docs/internal/error-autofix-routine.md#pr-watchdog
     # (PR #3655, PR #5323).
     if: >-
       vars.ERROR_AUTOFIX_ENABLED == 'true' &&

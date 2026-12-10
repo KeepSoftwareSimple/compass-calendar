@@ -18,16 +18,13 @@ Compass uses GitHub Actions for continuous integration, Docker Hub for image dis
 | Deploy staging | Reusable workflow / manual dispatch | Pulls published images on staging, restarts the stack, then runs deploy health checks |
 | Deploy production | On-demand dispatch | Deploys a release tag to production, then runs cloud deploy health checks |
 | Deploy health check | Reusable workflow | Validates the deployed staging stack and alerts Discord on failure |
-| Sync docs to compass-docs | Push to `main` touching `docs/**` | Mirrors this `docs/` directory to docs.compasscalendar.com |
-| Live provider smoke (`live-provider-smoke.yml`) | Nightly schedule / `workflow_dispatch` only (never on PRs) | Live adapter contract against `compass-smoke` test calendars; see [live-provider-smoke.md](./live-provider-smoke.md) |
+| Sync docs to compass-docs | Push to `main` touching `docs/**` | Mirrors this `docs/` directory, except `docs/internal/`, to docs.compasscalendar.com |
+| Live provider smoke (`live-provider-smoke.yml`) | Nightly schedule / `workflow_dispatch` only (never on PRs) | Live adapter contract against `compass-smoke` test calendars |
 
-Error autofix is a governed Routine. Contract, drills, and recovery packet:
-[error-autofix-routine.md](./error-autofix-routine.md). Kill switch
+Error autofix is a governed Routine. Kill switch
 (`ERROR_AUTOFIX_ENABLED`) and mode (`AUTOFIX_MODE`) stay as repo variables.
 
-Agent loop is a governed Routine. Contract, kill switch, Cursor API
-launch, and staging smoke: [agent-loop-routine.md](./agent-loop-routine.md).
-Kill switch (`AGENT_LOOP_ENABLED`) stays a repo variable (default off).
+Agent loop is a governed Routine. Kill switch (`AGENT_LOOP_ENABLED`) stays a repo variable (default off).
 Ordered queue: `AGENT_LOOP_MILESTONES` (empty idles). Two launch paths:
 hourly/`workflow_dispatch` kick, and `launch-next` on automerge merge.
 `post-deploy` smokes only.

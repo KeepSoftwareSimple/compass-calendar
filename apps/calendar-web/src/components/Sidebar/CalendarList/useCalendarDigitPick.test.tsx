@@ -79,6 +79,23 @@ describe("useCalendarDigitPick", () => {
     track.mockRestore();
   });
 
+  it("leaves Shift+digit to the sidebar-wide only shortcut", () => {
+    const onPick = mock();
+    render(<DigitPickHarness onPick={onPick} />);
+
+    const event = new KeyboardEvent("keydown", {
+      bubbles: true,
+      cancelable: true,
+      code: "Digit2",
+      key: "@",
+      shiftKey: true,
+    });
+    screen.getByRole("group").dispatchEvent(event);
+
+    expect(onPick).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+
   it("does not record when the digit has no matching calendar", () => {
     const track = spyOn(Track, "track");
     render(<DigitPickHarness onPick={mock()} />);

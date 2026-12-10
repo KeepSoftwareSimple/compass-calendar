@@ -9,7 +9,13 @@ import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 /** Longest sequence a typed time can be: HHMM. */
 export const QUICK_TIME_MAX_DIGITS = 4;
 
-const DIGITS_ONLY = /^\d{1,4}$/;
+/** Digits, optionally closed by `a` or `p` ("2a" is 2:00 AM, "215p" is 2:15 PM). */
+const TYPED_TIME = /^\d{1,4}[ap]?$/;
+
+/** A bare hour of 1 to 6, as H or H:MM: almost always meant as afternoon. */
+const LIKELY_AFTERNOON = /^[1-6](\d{2})?$/;
+
+export const isMeridiemKey = (key: string) => key === "a" || key === "p";
 
 /** False once the buffer is HHMM, which is when it can commit immediately. */
 export const canQuickTimeBufferGrow = (digits: string) =>
@@ -18,20 +24,24 @@ export const canQuickTimeBufferGrow = (digits: string) =>
 /**
  * Resolve a typed digit sequence to a start time on `targetDay`.
  *
- * Digits are 24-hour clock time, the notation the slot chips advertise:
- * "1100" is 11:00, "2300" is 23:00, "12" and "1200" are noon, "0000" is
- * midnight. Nothing is inherited from the current time, so the same keys
- * land on the same hour whatever the clock says and whichever day is
- * focused. (parseUserTime only infers AM/PM when handed a current value,
- * which the event form's time field does and this shortcut does not.)
+ * Bare digits land on the likely half of the day: an hour of 1 to 6 is
+ * afternoon ("2" is 14:00, "245" is 14:45), 7 to 11 is morning, 12 is noon,
+ * and 13 to 23 are 24-hour. A leading zero keeps it morning ("0245" is
+ * 2:45). Nothing is inherited from the current time, so the same keys land
+ * on the same hour whatever the clock says and whichever day is focused.
+ *
+ * A trailing `a` or `p` always wins, the notation the slot chips advertise:
+ * "2a" is 2:00, "215p" is 14:15.
  */
 export function resolveQuickTimeStart(
   digits: string,
   targetDay: Dayjs,
 ): Dayjs | null {
-  if (!DIGITS_ONLY.test(digits)) return null;
+  if (!TYPED_TIME.test(digits)) return null;
 
-  const parsed = parseUserTime(digits);
+  const parsed = parseUserTime(
+    LIKELY_AFTERNOON.test(digits) ? `${digits}p` : digits,
+  );
   if (!parsed) return null;
 
   const time = getDayjsByTimeValue(parsed.value);
@@ -50,9 +60,22 @@ export function resolveQuickTimeStart(
  * typed "0000" still works, but there is no useful shortcut to teach.
  */
 export function quickTimeSequenceForHour(hour: number): string | null {
-  if (hour === 0) return null;
+  return hour === 0 ? null : quickTimeSequence(hour, 0);
+}
 
-  return `${String(hour).padStart(2, "0")}00`;
+/**
+ * The shortest sequence that types `hour:minute`, in the notation the slot
+ * chips teach: "3a", "330a", "215p". Four digits commit before a meridiem
+ * key can land, so 10:00 to 12:59 with minutes fall back to 24-hour HHMM
+ * ("1030", "2330").
+ */
+export function quickTimeSequence(hour: number, minute: number): string {
+  const mm = minute ? String(minute).padStart(2, "0") : "";
+  const short = `${hour % 12 || 12}${mm}`;
+  if (short.length === QUICK_TIME_MAX_DIGITS) {
+    return `${String(hour).padStart(2, "0")}${mm}`;
+  }
+  return `${short}${hour < 12 ? "a" : "p"}`;
 }
 
 const dayIsInView = (day: Dayjs, startOfView: Dayjs, endOfView: Dayjs) =>

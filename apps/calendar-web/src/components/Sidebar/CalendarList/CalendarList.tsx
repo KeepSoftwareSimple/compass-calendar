@@ -17,6 +17,7 @@ import {
   emailsSharedAcrossProviders,
   groupCalendarsByAccount,
 } from "@web/calendars/calendar.util";
+import { useOnlyCalendar } from "@web/calendars/calendar-only.store";
 import {
   accountCalendarListId,
   useCollapsedAccountKeys,
@@ -29,6 +30,8 @@ import {
   calendarRowDisplayName,
 } from "@web/components/Sidebar/CalendarList/CalendarRow";
 import { useCalendarDigitPick } from "@web/components/Sidebar/CalendarList/useCalendarDigitPick";
+import { useCalendarOnlyShortcut } from "@web/components/Sidebar/CalendarList/useCalendarOnlyShortcut";
+import { PICK_KEY_LABELS } from "@web/shortcuts/digit-pick.util";
 import {
   calendarAccountJumpId,
   pageJumpAttrs,
@@ -44,7 +47,12 @@ export const CalendarList: FC = () => {
   const availableProviders = useAvailableConnectProviders();
   const connections = useUserMetadataStore(selectSyncConnections);
   const { data, error, isPending, isError, refetch } = useCalendarsQuery();
-  const { toggleCalendarVisibility, announcement } = useCalendarVisibility();
+  const {
+    toggleCalendarVisibility,
+    toggleOnlyCalendarVisibility,
+    announcement,
+  } = useCalendarVisibility();
+  const onlyCalendarId = useOnlyCalendar()?.calendarId;
   const accountEmailOrder = useConnectedAccountEmails();
   const collapsedKeys = useCollapsedAccountKeys();
   const { skeletonHeight, measureRef } = useCalendarListHeight();
@@ -82,6 +90,37 @@ export const CalendarList: FC = () => {
     [toggleCalendarVisibility],
   );
 
+  // "Only" needs something to hide: a lone calendar gets no button or key.
+  const handleToggleOnly =
+    calendars.length > 1
+      ? (calendar: Calendar, displayName: string) =>
+          toggleOnlyCalendarVisibility(calendar.id, displayName)
+      : undefined;
+
+  const rowDisplayName = (calendar: Calendar) =>
+    calendar.provider === "local"
+      ? calendar.name
+      : calendarRowDisplayName(calendar);
+
+  // Shift+digit numbers every listed row top to bottom across accounts, so
+  // one key always means one calendar.
+  const onlyOrder = isAnonymous
+    ? []
+    : [
+        ...groups.flatMap((group) =>
+          collapsedKeys.has(accountKey(group)) ? [] : group.calendars,
+        ),
+        ...ungrouped,
+      ];
+  const onlyKeyFor = (calendar: Calendar) =>
+    PICK_KEY_LABELS[onlyOrder.indexOf(calendar)];
+  const { areOnlyKeysVisible } = useCalendarOnlyShortcut({
+    calendars: onlyOrder,
+    enabled: handleToggleOnly !== undefined && !hideCalendarsBody,
+    onPick: (calendar) =>
+      handleToggleOnly?.(calendar, rowDisplayName(calendar)),
+  });
+
   // No connected accounts: the single "Calendar list" page-jump target is
   // this outer section. Digit pick lives here so Mod+digit then 1..9 still
   // toggles after landing on that heading.
@@ -89,13 +128,7 @@ export const CalendarList: FC = () => {
     groups.length === 0 && !isAnonymous ? ungrouped : [];
   const standalonePick = useCalendarDigitPick({
     calendars: standaloneCalendars,
-    onPick: (calendar) => {
-      const displayName =
-        calendar.provider === "local"
-          ? calendar.name
-          : calendarRowDisplayName(calendar);
-      handleToggle(calendar, displayName);
-    },
+    onPick: (calendar) => handleToggle(calendar, rowDisplayName(calendar)),
   });
 
   return (
@@ -152,7 +185,11 @@ export const CalendarList: FC = () => {
                 calendars={rows}
                 key={key}
                 listId={collapsed ? undefined : accountCalendarListId(key)}
+                onlyCalendarId={onlyCalendarId}
+                onlyKeyFor={onlyKeyFor}
                 onToggle={handleToggle}
+                onToggleOnly={handleToggleOnly}
+                showOnlyKeys={areOnlyKeysVisible}
                 {...pageJumpAttrs(calendarAccountJumpId(key))}
               >
                 <AccountSectionHeader
@@ -170,7 +207,11 @@ export const CalendarList: FC = () => {
               <CalendarDigitListSection
                 aria-label={`Calendars for ${email}`}
                 calendars={ungrouped}
+                onlyCalendarId={onlyCalendarId}
+                onlyKeyFor={onlyKeyFor}
                 onToggle={handleToggle}
+                onToggleOnly={handleToggleOnly}
+                showOnlyKeys={areOnlyKeysVisible}
               >
                 <div className="mb-1.5">
                   <h2 className="mb-0.5 font-semibold text-sm leading-none">
@@ -194,14 +235,18 @@ export const CalendarList: FC = () => {
                   ) : (
                     <CalendarRow
                       calendar={calendar}
+                      isOnly={calendar.id === onlyCalendarId}
                       key={calendar.id}
                       label={
                         calendar.provider === "local"
                           ? calendar.name
                           : undefined
                       }
+                      onlyKey={onlyKeyFor(calendar)}
                       onToggle={handleToggle}
+                      onToggleOnly={handleToggleOnly}
                       pickKey={standalonePick.pickKeyFor(index)}
+                      showOnlyKey={areOnlyKeysVisible}
                     />
                   ),
                 )}

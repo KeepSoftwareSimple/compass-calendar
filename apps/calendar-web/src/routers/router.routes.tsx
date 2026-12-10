@@ -2,10 +2,14 @@ import {
   createRootRoute,
   createRoute,
   lazyRouteComponent,
+  redirect,
 } from "@tanstack/react-router";
 import { APPLE_AUTH_CALLBACK_PATH } from "@web/auth/apple/authorization/apple-authorization.constants";
 import { IS_DEV } from "@web/common/constants/env.constants";
-import { ROOT_ROUTES } from "@web/common/constants/routes";
+import {
+  DEFAULT_CALENDAR_ROUTE,
+  ROOT_ROUTES,
+} from "@web/common/constants/routes";
 import { validateAuthSearch } from "@web/components/AuthModal/hooks/useAuthModal";
 import { ShortcutsCatalogView } from "@web/components/ShortcutsPage/ShortcutsCatalogView";
 import {
@@ -37,6 +41,19 @@ export const calendarShellRoute = createRoute({
     () => import("@web/components/RootShell/RootShell"),
     "RootShell",
   ),
+});
+
+export const checkoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: ROOT_ROUTES.CHECKOUT,
+  // Previously shared offer and password reset URLs still open checkout.
+  beforeLoad: ({ search }) => {
+    throw redirect({
+      to: DEFAULT_CALENDAR_ROUTE,
+      search: { ...search, checkout: 1 },
+      replace: true,
+    });
+  },
 });
 
 export const publicShortcutsRoute = createRoute({
@@ -158,6 +175,7 @@ const calendarShellChildren = calendarShellRoute.addChildren([
 export const routeTree = rootRoute.addChildren([
   calendarShellChildren,
   publicShortcutsRoute,
+  checkoutRoute,
   appleAuthCallbackRoute,
   providerAuthCallbackRoute,
 ]);

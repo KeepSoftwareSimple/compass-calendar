@@ -1,12 +1,14 @@
 import { type CalendarConference } from "@core/types/calendar.contracts";
-import { escapeHtml } from "@core/util/escape-html.util";
 import { type BookingReservationRecord } from "@backend/booking/booking-reservation.record";
 import {
   formatBookingEmailSlotRange,
   formatBookingEmailWhen,
 } from "@backend/email/booking-host-email.format";
 import { type BookingHostEmailKind } from "@backend/email/booking-host-email.id";
-import { type WelcomeEmailUnsubscribe } from "@backend/email/email-layout";
+import {
+  renderPlainEmail,
+  type WelcomeEmailUnsubscribe,
+} from "@backend/email/email-layout";
 
 export type BookingHostEmailContentInput = {
   kind: BookingHostEmailKind;
@@ -115,50 +117,15 @@ export function renderBookingHostEmail(input: BookingHostEmailContentInput): {
   const heading = buildHeading(input);
   const paragraphs = buildBodyParagraphs(input);
 
-  const paragraphHtml = paragraphs
-    .map(
-      (paragraph) =>
-        `<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:#1f2937;">${escapeHtml(paragraph)}</p>`,
-    )
-    .join("");
-  const paragraphText = paragraphs.join("\n\n");
-
-  const html = `<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(subject)}</title>
-  </head>
-  <body style="margin:0;padding:24px;background:#f9fafb;font-family:system-ui,-apple-system,Segoe UI,sans-serif;">
-    <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:8px;padding:32px;">
-      <h1 style="margin:0 0 20px;font-size:24px;line-height:32px;color:#111827;">${escapeHtml(heading)}</h1>
-      ${paragraphHtml}
-      <p style="margin:24px 0 0;">
-        <a href="${escapeHtml(input.openInCompassUrl)}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:16px;line-height:24px;padding:12px 20px;border-radius:6px;">Open in Compass</a>
-      </p>
-      ${
-        input.unsubscribe
-          ? `<p style="margin:32px 0 0;font-size:13px;line-height:20px;color:#6b7280;">
-        <a href="${escapeHtml(input.unsubscribe.httpsUrl)}" style="color:#6b7280;">Turn off booking alert emails</a>
-      </p>`
-          : ""
-      }
-    </div>
-  </body>
-</html>`;
-
-  const text = `${heading}
-
-${paragraphText}
-
-Open in Compass: ${input.openInCompassUrl}${
-    input.unsubscribe
-      ? `\n\nTurn off booking alert emails: ${input.unsubscribe.httpsUrl}`
-      : ""
-  }`;
-
-  return { subject, html, text };
+  return renderPlainEmail({
+    subject,
+    paragraphs: [`${heading}.`, ...paragraphs],
+    cta: { label: "Open in Compass", href: input.openInCompassUrl },
+    unsubscribe: input.unsubscribe && {
+      httpsUrl: input.unsubscribe.httpsUrl,
+      label: "Turn off booking alert emails",
+    },
+  });
 }
 
 export function durationMinutesForHostEmail(

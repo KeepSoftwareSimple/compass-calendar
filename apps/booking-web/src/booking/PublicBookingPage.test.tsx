@@ -12,6 +12,7 @@ import {
   formatBookingSlotTime,
   shiftBookingMonthKey,
 } from "@booking-web/booking/public-booking.format";
+import { publicBookingQueryKeys } from "@booking-web/booking/public-booking.query";
 import { releasePublicBookingPageHeadingFocus } from "@booking-web/booking/use-booking-heading-focus";
 import { routeTree } from "@booking-web/routers/router.routes";
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
@@ -53,14 +54,14 @@ function renderBookingRoute(path: string) {
     history: createMemoryHistory({ initialEntries: [path] }),
     defaultPendingMs: 0,
   });
-  const { wrapper } = createStoreWrapper();
+  const { wrapper, queryClient } = createStoreWrapper();
   const result = render(
     <HotkeysProvider>
       <RouterProvider router={router} />
     </HotkeysProvider>,
     { wrapper },
   );
-  return { ...result, router };
+  return { ...result, router, queryClient };
 }
 
 function monthKeyInZone(date: Date, timeZone: string): string {
@@ -745,16 +746,31 @@ describe("PublicBookingPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("rechecks availability after an unbookable response", async () => {
+  it("rechecks a prefetched month after an unbookable response", async () => {
     let bookable = false;
     server.use(
       pageHandler(),
-      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/slots`, () =>
-        HttpResponse.json({ slots: [], bookable }, { status: Status.OK }),
+      http.get(
+        `${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/slots`,
+        ({ request }) => {
+          const start = new URL(request.url).searchParams.get("start");
+          const inNextMonth = start?.startsWith(
+            nextMonthSlot.slotStart.slice(0, 7),
+          );
+          return HttpResponse.json({
+            bookable,
+            slots: bookable && inNextMonth ? [nextMonthSlot] : [],
+          });
+        },
       ),
     );
 
-    renderBookingRoute("/meet/tylerdane");
+    const { queryClient } = renderBookingRoute("/meet/tylerdane?tz=UTC");
+    const nextMonthQueryKey = publicBookingQueryKeys.slots(
+      "tylerdane",
+      nextMonthSlot.slotStart.slice(0, 7),
+      "UTC",
+    );
 
     expect(
       await screen.findByRole("heading", {
@@ -769,13 +785,29 @@ describe("PublicBookingPage", () => {
     expect(
       screen.queryByRole("link", { name: "Review your meeting page settings" }),
     ).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(queryClient.getQueryData(nextMonthQueryKey)).toEqual({
+        bookable: false,
+        slots: [],
+      });
+    });
     bookable = true;
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "Try again" }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(
       await screen.findByRole("heading", { name: "Meet with Tyler Dane" }),
     ).toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: "Jump to next available day" }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: slotButtonName(nextMonthSlot.slotStart),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/No open times in the next/),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps guest details and moves focus to the alert on 409", async () => {

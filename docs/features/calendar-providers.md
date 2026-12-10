@@ -15,17 +15,7 @@ created where the host supports them, and per-connection health is honest.
 ## Status
 
 Google, Microsoft, and Apple adapters register in `buildProviderRegistry`
-when their config is present. Work is tracked across six GitHub milestones,
-each with a tracking issue:
-
-| Milestone | Purpose |
-|---|---|
-| Providers L: loop + CI acceleration | Agent loop generalization and CI critical-path cuts. Runs first. |
-| Providers P0: foundation | Provider-plural contracts and wiring with Google unchanged. |
-| Providers M: Microsoft (Outlook) | Microsoft Graph adapter set and Connect Microsoft UI. |
-| Providers A: Apple (iCloud) | CalDAV adapter set, password credential, Connect iCloud UI. |
-| Providers I: identity decoupling | Sign in with Microsoft and Apple; login is not calendar hosting. |
-| Providers C: closeout | Drop plaintext OAuth rows, per-provider health snapshot, drop `GOOGLE_REVOKED`. |
+when their config is present.
 
 ## Locked decisions
 
@@ -156,7 +146,7 @@ aliases `GOOGLE_CALLBACK_PATH` and `GOOGLE_NOTIFICATIONS_PATH`.
 
 Begin returns `{kind: "redirect", authorizationUrl}`. The connected response
 kind `{kind: "connected", connectionId}` is on
-`ConnectionBeginResponseSchema` for Apple WP-03; that credential-form
+`ConnectionBeginResponseSchema` for the Apple credential form; that
 route is not mounted yet.
 
 Sync-internal counterparts: `GET /internal/connections`,
@@ -174,7 +164,7 @@ Sync-internal counterparts: `GET /internal/connections`,
 |---|---|
 | `google.clientId`, `google.clientSecret` | Google OAuth (sign-in and calendar) |
 | `microsoft.clientId`, `microsoft.clientSecret` | Microsoft OAuth (all-or-none) |
-| `apple.signIn.servicesId`, `apple.signIn.teamId`, `apple.signIn.keyId`, `apple.signIn.privateKey` | Sign in with Apple (all-four-or-none; milestone I) |
+| `apple.signIn.servicesId`, `apple.signIn.teamId`, `apple.signIn.keyId`, `apple.signIn.privateKey` | Sign in with Apple (all-four-or-none) |
 | `sync.credentialEncryptionKey` | 32-byte base64 AES-256-GCM key for credentials at rest |
 | `sync.callbackBaseUrl` | Public base for OAuth redirects and webhooks |
 | `sync.postConnectRedirectUrl` | Browser redirect after connect; defaults to callback base |
@@ -218,7 +208,7 @@ navigates there, the provider redirects to the sync service's
 `GET /sync/:provider` callback, sync links the connection and enqueues calendar
 list discovery, then redirects back with `?provider=<kind>&status=<status>`.
 
-**Apple (credential form, Apple WP-03).** The user creates an app-specific
+**Apple (credential form).** The user creates an app-specific
 password at appleid.apple.com and submits email plus password in Compass. The
 secret travels in the existing encrypted transit envelope. Sync validates it
 by running CalDAV discovery, stores the encrypted credential, enqueues discovery
@@ -244,8 +234,7 @@ video link and says so.
 
 ## Identity
 
-`user.identities[]` records `{provider, subjectId, email}` per login method
-(milestone I). Identity is the provider subject, never email alone.
+`user.identities[]` records `{provider, subjectId, email}` per login method. Identity is the provider subject, never email alone.
 
 Compass resolves the same verified email across Google and Microsoft to one
 Compass user in `userService.getCanonicalCompassUserId`. SuperTokens automatic
@@ -302,34 +291,9 @@ Origins: `https://compasscalendar.com`, `https://staging.compasscalendar.com`,
 public and baked into the web bundle at build time; the client secret lives
 only in `compass.yaml` and the GitHub Environments.
 
-Founder proof on staging, 2026-09-11 (#3208): sign in with Microsoft with the
-verified badge, calendars connected, an event created in Compass appeared in
-Outlook, an edit made in Outlook synced back to Compass after a reload, and a
-booking completed through `/meet`. The live smoke (`live-provider-smoke.yml`)
-now exercises the Microsoft adapters nightly; see
-[`docs/CI-CD/live-provider-smoke.md`](../CI-CD/live-provider-smoke.md).
-
-Findings from the first live runs, tracked separately: #3659 (booking
-availability did not block a slot occupied on a Microsoft calendar), #3662
-(`prompt=select_account consent` is rejected by Microsoft, so connecting a
-second Microsoft account fails), and #3664 (the smoke job is green when every
-provider is skipped). Exchange aligns recurring occurrences to whole minutes;
+The live smoke (`live-provider-smoke.yml`) exercises the Microsoft adapters
+nightly. Exchange aligns recurring occurrences to whole minutes;
 `fetchInstanceAt` matches at minute precision for that reason.
-
-Work-tenant proof on staging, 2026-09-15 (#3676): a licensed Exchange Online
-test mailbox connected alongside the existing personal Microsoft account.
-Compass discovered its primary and `compass-smoke` calendars. An event created
-in Compass appeared in Outlook, and an Outlook title edit appeared in Compass
-after a reload. Both connections reported healthy. A booking with the work
-`compass-smoke` calendar as its destination appeared in Outlook. This mailbox
-does not support Teams links; Settings explained that limitation and the
-booking completed without a Teams URL.
-
-This proof used the deployed staging OAuth callback and calendar adapters,
-instead of the local `microsoft:mint-token --print-only` command. No work-account
-token was written to the nightly smoke environment. The personal-account live
-smoke also passed on 2026-09-15, with `SMOKE_EXPECTED_PROVIDERS=microsoft` now
-required in that environment.
 
 **Microsoft invitation limitation.** Graph can send attendee mail on event
 creation and attendee changes even when `responseRequested` is false. The
@@ -338,7 +302,7 @@ that Outlook will suppress notifications.
 
 ## Microsoft Graph event reads
 
-WP-05 spike (Graph documentation, confirmed against the normalizer fixture corpus):
+From the Graph documentation, confirmed against the normalizer fixture corpus:
 
 | Endpoint | `type` values returned | Compass use |
 |---|---|---|
@@ -383,14 +347,14 @@ each calendar is eligible roughly every 60 s (plus the 60 s stale window).
 
 ### Throttle measurement
 
-Founder soak uses `bun run cli apple-poll-throttle` with
+A soak test uses `bun run cli apple-poll-throttle` with
 `SMOKE_APPLE_EMAIL` and `SMOKE_APPLE_APP_PASSWORD`. The script polls one
 calendar with RFC 6578 `sync-collection` every `--interval-seconds` for
 `--duration-seconds` (default 30 minutes) and records HTTP status codes.
 
 | Measurement | Value |
 |---|---|
-| Shortest interval without 429/503 over 30 min | pending founder soak (`apple-poll-throttle`) |
+| Shortest interval without 429/503 over 30 min | pending soak (`apple-poll-throttle`) |
 | Provisional floor (pre-soak) | 20 s |
 | Chosen default interval (1.5× provisional floor) | 30 s |
 | Chosen stale threshold | 60 s |

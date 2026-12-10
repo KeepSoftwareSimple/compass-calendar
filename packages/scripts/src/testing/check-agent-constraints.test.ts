@@ -4,6 +4,7 @@ import {
   EM_DASH_ALLOWLIST,
   emDashHits,
   formatHit,
+  htmlDocumentHits,
   inlineBootPhosphorIcons,
   isBarrelSource,
   KEYDOWN_LISTENER_ALLOWLIST,
@@ -106,6 +107,18 @@ describe("duplicateEventSchemaHits", () => {
         'import { CompassEventSchema } from "@compass/core/types/compass-event.contracts";\n',
       ),
     ).toEqual([]);
+  });
+});
+
+describe("htmlDocumentHits", () => {
+  it("flags hand-rolled html documents", () => {
+    const source = [
+      "const html = `<!DOCTYPE html>",
+      '<html lang="en">',
+      "<p>hi</p>`;",
+      "const htmlBody = renderPlainEmail(content).html;",
+    ].join("\n");
+    expect(htmlDocumentHits(source)).toEqual([2]);
   });
 });
 

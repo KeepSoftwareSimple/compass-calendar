@@ -3,6 +3,7 @@ import { type Calendar } from "@core/types/calendar.contracts";
 import { zYearMonthDayString } from "@core/types/type.utils";
 import dayjs, { type Dayjs } from "@core/util/date/dayjs";
 import { queryClient } from "@web/api/query-client";
+import { hasUserEverAuthenticated } from "@web/auth/compass/state/auth.state.util";
 import { calendarQueryKeys } from "@web/calendars/calendar.query";
 import {
   DEFAULT_CALENDAR_ROUTE,
@@ -30,6 +31,15 @@ export async function loadAuthenticated() {
   // checks can block navigation until the HTTP client times out. The e2e
   // webpack build uses NODE_ENV=test (see playwright.config.ts webServer env).
   if (process.env.NODE_ENV === "test") {
+    return { authenticated: false };
+  }
+
+  // With no SuperTokens cookies, doesSessionExist() makes a network refresh
+  // call before it answers, and the first calendar paint waited on it. A
+  // visitor who has never signed in on this device has no session, so render
+  // now; sessionInit() still checks in the background and switches to the
+  // remote source if one turns up.
+  if (!hasUserEverAuthenticated()) {
     return { authenticated: false };
   }
 

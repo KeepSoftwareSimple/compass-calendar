@@ -87,6 +87,8 @@ describe("shortcut menu sections", () => {
         { keys: ["j"], label: "Previous life variation" },
         { keys: ["k"], label: "Next life variation" },
         { keys: ["t"], label: "Focus current week" },
+        { keys: ["Alt", "ArrowUp"], label: "Scroll week events up" },
+        { keys: ["Alt", "ArrowDown"], label: "Scroll week events down" },
         { keys: ["d"], label: "Go to Day view" },
         { keys: ["w"], label: "Go to Week view" },
       ]);
@@ -96,6 +98,11 @@ describe("shortcut menu sections", () => {
         {
           keys: ["1-9"],
           label: "Show or hide a calendar by number (in the focused list)",
+        },
+        {
+          keys: ["Shift", "1-9"],
+          label:
+            "Show only one calendar (hold Shift to see keys), again to show all",
         },
         {
           keys: ["Mod", "1-9"],
@@ -261,6 +268,11 @@ describe("shortcut menu sections", () => {
           label: "Show or hide a calendar by number (in the focused list)",
         },
         {
+          keys: ["Shift", "1-9"],
+          label:
+            "Show only one calendar (hold Shift to see keys), again to show all",
+        },
+        {
           keys: ["Mod", "1-9"],
           label: "Jump to a page area (hold Mod for hints)",
         },
@@ -282,6 +294,11 @@ describe("shortcut menu sections", () => {
         {
           keys: ["1-9"],
           label: "Show or hide a calendar by number (in the focused list)",
+        },
+        {
+          keys: ["Shift", "1-9"],
+          label:
+            "Show only one calendar (hold Shift to see keys), again to show all",
         },
         {
           keys: ["Mod", "1-9"],

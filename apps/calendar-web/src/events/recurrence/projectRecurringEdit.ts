@@ -37,12 +37,15 @@ type ProjectRecurringEditInput = {
 
 // Instances keep their own `occurrence` recurrence pointer; only content
 // propagates from the edit. The series base (and a standalone "single"
-// edited into a series) take the edited recurrence itself.
+// edited into a series) take the edited recurrence itself, unless the edit
+// came from an occurrence: copying that pointer would turn the base into a
+// rendered occurrence, a duplicate card when the base sits in view.
 const seriesPatch = (event: Event, edited: Event): Event => ({
   ...event,
   content: edited.content,
   recurrence:
-    event.recurrence.kind === "occurrence"
+    event.recurrence.kind === "occurrence" ||
+    edited.recurrence.kind === "occurrence"
       ? event.recurrence
       : edited.recurrence,
 });

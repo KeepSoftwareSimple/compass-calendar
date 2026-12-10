@@ -112,7 +112,11 @@ await Bun.write(
   JSON.stringify({ version: BUILD_VERSION }, null, 2),
 );
 
-await copyStaticAssets(OUTDIR, config.backend.apiUrl);
+await copyStaticAssets(
+  OUTDIR,
+  config.backend.apiUrl,
+  config.posthog?.key && config.posthog.host ? define : undefined,
+);
 const preloaded = await injectModulePreloads(OUTDIR, result.metafile);
 const precompressed = await precompressBuildOutput(OUTDIR);
 

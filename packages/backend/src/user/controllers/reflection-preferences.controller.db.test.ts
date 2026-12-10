@@ -126,13 +126,16 @@ describe("reflection preferences", () => {
         stepKey: "confirmation",
         status: "queued",
       });
-    await put().expect(200);
+    expect((await put().expect(200)).body.confirmationSent).toBe(true);
     expect(await confirmations()).toBe(1);
     // A timezone change or a later re-enable never sends a second confirmation.
-    await put({ ...settings, timeZone: "America/New_York" }).expect(200);
+    expect(
+      (await put({ ...settings, timeZone: "America/New_York" }).expect(200))
+        .body.confirmationSent,
+    ).toBe(false);
     await put({ ...settings, enabled: false }).expect(200);
     expect(await confirmations()).toBe(0);
-    await put().expect(200);
+    expect((await put().expect(200)).body.confirmationSent).toBe(false);
     expect(
       await mongoService.emailSend.countDocuments({
         userId: user._id,

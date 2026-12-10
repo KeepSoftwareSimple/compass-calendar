@@ -1,6 +1,7 @@
 import { type EditableRecurrence } from "@core/types/event.contracts";
 import { type SyncEventRecurrence } from "@core/types/sync/event.contracts";
 import { type ProviderCalendarId } from "@core/types/sync/identity.contracts";
+import { occurrenceScheduleAt } from "@core/util/event/occurrence-schedule";
 import { type SyncExecutionMode } from "@sync/config/sync.config";
 import { type CredentialCustody } from "@sync/credentials/credential-custody.service";
 import { terminalReplayIsStale } from "@sync/domain/command-replay";
@@ -10,10 +11,7 @@ import {
   resolveUpdateContent,
   resolveUpdateSchedule,
 } from "@sync/domain/merge-update-content";
-import {
-  isFollowingSplitAtSeriesStart,
-  occurrenceScheduleAt,
-} from "@sync/domain/occurrence-projection";
+import { isFollowingSplitAtSeriesStart } from "@sync/domain/occurrence-projection";
 import { executeProviderCreate } from "@sync/domain/provider-command.create";
 import { executeProviderDelete } from "@sync/domain/provider-command.delete";
 import {

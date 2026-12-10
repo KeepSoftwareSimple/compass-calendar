@@ -1,13 +1,16 @@
 import {
   clampLifespan,
   clampWeeksLived,
+  DEFAULT_LIFESPAN,
   formatDateInputValue,
   getAgeInYears,
   getCurrentWeekLabel,
   getLifeDotLabel,
+  getRandomBirthDate,
   getRandomLifespan,
   getTotalLifeDots,
   getWeekLivedCount,
+  LIFE_VARIATIONS,
   parseLifeDate,
 } from "@core/life/life-math";
 import { describe, expect, it } from "bun:test";
@@ -70,5 +73,33 @@ describe("life utils", () => {
     expect(getRandomLifespan("1993-09-14", today, () => 0.999)).toBe(100);
     expect(getRandomLifespan("", today, () => 0)).toBe(1);
     expect(getRandomLifespan("2026-07-21", today, () => 0)).toBe(1);
+  });
+
+  it("picks a random birth date between 20 and 60 years ago", () => {
+    const today = new Date(2026, 6, 21);
+
+    expect(
+      getAgeInYears(
+        formatDateInputValue(getRandomBirthDate(today, () => 0)),
+        today,
+      ),
+    ).toBe(20);
+    expect(
+      getAgeInYears(
+        formatDateInputValue(getRandomBirthDate(today, () => 0.999)),
+        today,
+      ),
+    ).toBe(59);
+  });
+
+  // The stored preferences default reads LIFE_VARIATIONS.average while the
+  // schema default and the reflection email caption read DEFAULT_LIFESPAN.
+  // Pinning them together keeps the "Average" button, the stored default and
+  // the "N-year average" caption from disagreeing.
+  it("derives the average variation from the shared default lifespan", () => {
+    expect(LIFE_VARIATIONS.average.defaultLifespan).toBe(DEFAULT_LIFESPAN);
+    expect(clampLifespan(Number.NaN)).toBe(
+      LIFE_VARIATIONS.average.defaultLifespan,
+    );
   });
 });

@@ -10,6 +10,8 @@ x-backend-app: &backend-app
     COMPASS_CONFIG_FILE: /app/compass.yaml
     COMPASS_CONFIG_REVISION: ${COMPASS_CONFIG_REVISION:-}
     LOG_LEVEL: ${LOG_LEVEL:-info}
+    UPTIME_BOOKING_HEARTBEAT: ${UPTIME_BOOKING_HEARTBEAT:-}
+    UPTIME_EMAIL_HEARTBEAT: ${UPTIME_EMAIL_HEARTBEAT:-}
   read_only: true
   tmpfs:
     - /tmp
@@ -76,7 +78,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "bun -e \"fetch('http://127.0.0.1:9081/meet/').then((r) => process.exit(r.status >= 500 ? 1 : 0)).catch(() => process.exit(1))\"",
+          "bun -e \"fetch('http://127.0.0.1:9081/meet/health-check', {redirect:'manual'}).then(async r => process.exit(r.status === 200 && (await r.text()).includes('/meet/index.js') ? 0 : 1)).catch(() => process.exit(1))\"",
         ]
       interval: 5s
       timeout: 5s
@@ -134,6 +136,7 @@ services:
       COMPASS_CONFIG_FILE: /app/compass.yaml
       COMPASS_CONFIG_REVISION: ${COMPASS_CONFIG_REVISION:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      UPTIME_SYNC_HEARTBEAT: ${UPTIME_SYNC_HEARTBEAT:-}
     read_only: true
     tmpfs:
       - /tmp

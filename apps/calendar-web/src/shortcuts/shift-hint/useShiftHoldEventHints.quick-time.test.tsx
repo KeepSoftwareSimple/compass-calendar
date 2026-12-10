@@ -18,6 +18,7 @@ import {
 } from "@web/shortcuts/shift-hint/assign-shift-hint-keys";
 import {
   eventJumpActions,
+  selectQuickTimeDigits,
   useEventJumpStore,
 } from "@web/shortcuts/shift-hint/event-jump.store";
 import { useShiftHoldEventHints } from "@web/shortcuts/shift-hint/useShiftHoldEventHints";
@@ -141,6 +142,67 @@ describe("typed-time ownership", () => {
     expect(startedAt(createAt)).toBe("12:00");
   });
 
+  it("commits a 12-hour time on a or p without waiting for more digits", () => {
+    const { createAt, type } = mountOwner();
+
+    type(["2"]);
+    const event = dispatch(keydown("a"));
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(createAt).toHaveBeenCalledTimes(1);
+    expect(startedAt(createAt)).toBe("02:00");
+    expect(useEventJumpStore.getState().quickTimeDigits).toBe("");
+  });
+
+  it("reads a meridiem key on a three-digit sequence as H:MM", () => {
+    const { createAt, type } = mountOwner();
+
+    type(["2", "1", "5"]);
+    dispatch(keydown("p"));
+
+    expect(startedAt(createAt)).toBe("14:15");
+    expect(useEventJumpStore.getState().quickTimeDigits).toBe("");
+  });
+
+  it("leaves a meridiem key alone when nothing is buffered", () => {
+    const { createAt } = mountOwner();
+
+    const event = dispatch(keydown("p"));
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(createAt).not.toHaveBeenCalled();
+  });
+
+  /**
+   * The meridiem key commits in the same keystroke that closes the sequence,
+   * so the buffer must never hold the letter: QuickTimeIndicator pads whatever
+   * it is handed, and a buffer ending in `a` or `p` would render as the hint
+   * "New event at 2a" for one frame, or as "2a__" if padded.
+   */
+  it("never puts the meridiem letter in the rendered buffer", () => {
+    const rendered: string[] = [];
+    const createAt = mock((_start: Dayjs) => {});
+
+    renderHook(() => {
+      rendered.push(useEventJumpStore(selectQuickTimeDigits));
+      useShiftHoldEventHints({
+        createAtTime: (start) => createAt(start),
+        focus: () => {},
+        getQuickTimeDay: () => TARGET_DAY,
+        listVisible: () => [],
+        timedEvents: [],
+        visibleDays: VISIBLE_DAYS,
+      });
+    });
+
+    dispatch(digit("2"));
+    dispatch(keydown("a"));
+
+    expect(createAt).toHaveBeenCalledTimes(1);
+    expect(rendered).toContain("2");
+    expect(rendered.filter((digits) => /[ap]/.test(digits))).toEqual([]);
+  });
+
   it("consumes each digit so it reaches no other handler", () => {
     mountOwner();
 
@@ -201,6 +263,16 @@ describe("typed-time ownership", () => {
 
     expect(event.defaultPrevented).toBe(false);
     expect(useEventJumpStore.getState().quickTimeDigits).toBe("1");
+  });
+
+  it("never types a time from Shift+digit, which shows only a calendar", () => {
+    const { createAt } = mountOwner();
+
+    const event = dispatch(keydown("#", { code: "Digit3", shiftKey: true }));
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(useEventJumpStore.getState().quickTimeDigits).toBe("");
+    expect(createAt).not.toHaveBeenCalled();
   });
 
   it("stands down while the app is locked", () => {
@@ -433,6 +505,26 @@ describe("typed-time deferred commit", () => {
       );
     });
 
+    it("creates 8a at 08:00 on the focused day", () => {
+      const { createAt, type } = mountColumn();
+
+      act(() => {
+        dispatch(
+          keydown(columnLetter.toUpperCase(), {
+            shiftKey: true,
+          }),
+        );
+        type(["8"]);
+        dispatch(keydown("a"));
+      });
+
+      const start = createAt.mock.calls[0]?.[0] as Dayjs;
+      expect(createAt).toHaveBeenCalledTimes(1);
+      expect(start.format("YYYY-MM-DD HH:mm")).toBe(
+        `${COLUMN_DAY.format("YYYY-MM-DD")} 08:00`,
+      );
+    });
+
     it("exits jump with Esc after a half-typed column time", () => {
       const { createAt, type } = mountColumn();
 
@@ -574,6 +666,29 @@ describe("typed-time deferred commit", () => {
       expect(openEvent).toHaveBeenCalledTimes(1);
       expect(openEvent).toHaveBeenCalledWith(fourthId);
       expect(createAt).not.toHaveBeenCalled();
+    });
+
+    it("creates 245 at 2:45 PM on Friday after a pause, not on event f4", async () => {
+      const { createAt, openEvent, pressFriday } = mountFriday();
+
+      pressFriday();
+      dispatch(digit("2"));
+      dispatch(digit("4"));
+      dispatch(digit("5"));
+
+      await act(
+        () =>
+          new Promise<void>((resolve) => {
+            setTimeout(resolve, DIGIT_AMBIGUOUS_COMMIT_MS + 50);
+          }),
+      );
+
+      const start = createAt.mock.calls[0]?.[0] as Dayjs;
+      expect(createAt).toHaveBeenCalledTimes(1);
+      expect(start.format("YYYY-MM-DD HH:mm")).toBe(
+        `${FRIDAY.format("YYYY-MM-DD")} 14:45`,
+      );
+      expect(openEvent).not.toHaveBeenCalled();
     });
 
     it("opens the fourth Friday event on f then 4 after the burst window, with no draft", async () => {

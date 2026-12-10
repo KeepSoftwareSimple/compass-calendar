@@ -10,6 +10,7 @@ import { CalendarApi } from "@web/api/calendar.api";
 import { readAuthenticated } from "@web/auth/compass/session/auth-session.store";
 import { useSession } from "@web/auth/compass/session/useSession";
 import { applyClientVisibility } from "@web/calendars/apply-client-visibility";
+import { useOnlyCalendar } from "@web/calendars/calendar-only.store";
 import { useHiddenCalendarIds } from "@web/calendars/calendar-visibility.store";
 import {
   getLocalCalendarSentinelId,
@@ -55,31 +56,36 @@ export function calendarsQueryOptions(authenticated: boolean) {
 // useCallback-per-consumer `select` (its previous form) both allocates a new
 // function every render AND still runs applyClientVisibility's map+spread
 // once per consumer, since each observer only caches against its own last
-// select result. Cache the RESULT here, keyed on the (hiddenIds, data)
+// select result. Cache the RESULT here, keyed on the (visibility, data)
 // reference pair - both are stable across renders until the underlying
-// store/query data actually changes (see useHiddenCalendarIds and this
-// query's staleTime) - so every consumer on the same versions gets back the
+// store/query data actually changes (see useHiddenCalendarIds,
+// useOnlyCalendar and this query's staleTime) - so every consumer on the
+// same versions gets back the
 // exact same output array. That stable reference is also what
 // useCalendarEventViewModel's memo keys on, so the event pipeline runs once
 // per (data, calendars) rather than once per consumer.
+// The "only this calendar" overlay wins over the hidden set while it is on,
+// so its (stable) object is the cache key then.
 const visibilityResultCache = new WeakMap<
-  ReadonlySet<string>,
+  object,
   WeakMap<Calendar[], Calendar[]>
 >();
 
 function selectVisibleCalendars(
   calendars: Calendar[],
   hiddenIds: ReadonlySet<string>,
+  only: { readonly calendarId: string } | null,
 ): Calendar[] {
-  let byData = visibilityResultCache.get(hiddenIds);
+  const cacheKey = only ?? hiddenIds;
+  let byData = visibilityResultCache.get(cacheKey);
   if (!byData) {
     byData = new WeakMap();
-    visibilityResultCache.set(hiddenIds, byData);
+    visibilityResultCache.set(cacheKey, byData);
   }
 
   let result = byData.get(calendars);
   if (!result) {
-    result = applyClientVisibility(calendars, hiddenIds);
+    result = applyClientVisibility(calendars, hiddenIds, only?.calendarId);
     byData.set(calendars, result);
   }
   return result;
@@ -109,11 +115,12 @@ export async function ensureRemoteCalendars(
 export function useCalendarsQuery() {
   const { authenticated } = useSession();
   const hiddenIds = useHiddenCalendarIds();
+  const only = useOnlyCalendar();
   const queryClient = useQueryClient();
   const query = useQuery({
     ...calendarsQueryOptions(authenticated),
     select: (calendars: Calendar[]) =>
-      selectVisibleCalendars(calendars, hiddenIds),
+      selectVisibleCalendars(calendars, hiddenIds, only),
   });
 
   // The calendars key stays `["calendars"]` so existing cache writers keep

@@ -157,3 +157,27 @@ test("choosing All Events posts scope all, and cancelling sends nothing", async 
     body: { responseStatus: "accepted", scope: "all" },
   });
 });
+
+test("Mod+- jumps to the RSVP control and arrows change the answer", async ({
+  page,
+}) => {
+  const captured = await prepareSignedInGooglePage(page, {
+    events: [invitedSingleEvent()],
+  });
+
+  await openEventForm(page, "Team Offsite");
+  const group = getRsvpGroup(page);
+  await expect(group).toBeVisible();
+
+  await page.keyboard.press("ControlOrMeta+Minus");
+  await expect(group.getByRole("radio", { name: "Going" })).toBeFocused();
+
+  // The grid's arrow-key draft nudge must not steal the radio group's arrows.
+  await page.keyboard.press("ArrowRight");
+  await expect(group.getByRole("radio", { name: "Maybe" })).toBeChecked();
+  await expect.poll(() => captured.rsvpRequests.length).toBe(1);
+  expect(captured.rsvpRequests[0]).toEqual({
+    eventId: "evt-invite-1",
+    body: { responseStatus: "tentative", scope: "single" },
+  });
+});

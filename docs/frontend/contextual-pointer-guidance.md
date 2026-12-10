@@ -12,7 +12,8 @@ the working click. `/life` and mobile skip the tracker entirely.
 
 | Signal | Taught registry ids | Pill copy (placeholders become keycaps) |
 | --- | --- | --- |
-| Event card click (no drag) | `edit-open`, `edit-menu` | Press {0} to open, {1} for the menu. |
+| Event card click (no drag), first-time coach | the card's jump label, then Enter | Type {label} then {Enter} to open it. Anytime: {f} shows every event's jump key, {Esc} hides them. |
+| Event card click (no drag), after the coach | `edit-open`, `edit-menu` | Press {0} to open, {1} for the menu. |
 | Timed slot click | `create-typed-time`, `create-timed` | Type HHMM for that slot, or press {1}. |
 | All-day slot click | `create-allday` | Press {0} for an all-day event. |
 | Card drag (8px+) | `edit-move-later`, `edit-move-hour-later` | {0} moves 15 min. {1} moves an hour. |
@@ -28,6 +29,16 @@ event the user clicked. Hover-hunt briefly reveals page-jump chips so the hold
 hint is demonstrated, not described.
 
 ## Rules
+
+- **Event jump coach.** Until the browser has opened a clicked event by typing
+  its jump label and Enter, every event card click shows an interactive coach
+  in the pill instead of the once-per-session Enter hint. Typed keys light up
+  and the next key pulses. The coach stays until the user finishes, jump mode
+  ends (Esc, blur), or they dismiss it. On success it briefly shows a check and
+  "Nice. That's the keyboard way.", then sets
+  `compass.shortcuts.event-jump-coach-learned` and retires. A plain Enter on the
+  already-focused card opens the event but does not count. Mute, tips off, app
+  lock and Explorer still apply; a visible pill does not block it.
 
 - **Empty grid clicks (timed slot and all-day).** Every intentional empty-grid
   click shows the keyboard-create pill, matching the Mac app. These intents skip
@@ -67,8 +78,10 @@ keyboard paths still run.
    when no pill is shown (muted, retired, capped, or Explorer).
 2. `pointer_hint_shown { intent, shortcut_id, view, source }` when the pill
    renders (`source` is `pointer` or `palette`).
-3. `pointer_hint_dismissed` when the user clicks the pill X (persists dismiss).
-4. Funnel to watch: detected → shown → `shortcut_invoked` for the taught id
+3. `event_jump_coach_completed { label }` when the coach's label plus Enter
+   opens the event (the coach's own `pointer_hint_shown` carries `coach: true`).
+4. `pointer_hint_dismissed` when the user clicks the pill X (persists dismiss).
+5. Funnel to watch: detected → shown → `shortcut_invoked` for the taught id
    within 60 seconds.
 
 ## File map
@@ -82,6 +95,7 @@ keyboard paths still run.
 - Chrome click teach helper: `apps/calendar-web/src/shortcuts/pointer-intent/pulseClickTaughtShortcut.ts`
 - Real-pointer click predicate: `apps/calendar-web/src/shortcuts/pointer-intent/real-mouse-click.ts`
 - Context menu M teach: `apps/calendar-web/src/shortcuts/context-menu/context-menu-pointer-hint.ts`
+- Event jump coach: `apps/calendar-web/src/components/PointerHint/EventJumpCoach.tsx`
 - Pill UI + store: `apps/calendar-web/src/components/PointerHint/PointerHint.tsx`,
   `apps/calendar-web/src/shortcuts/keyboard-only/pointer-hint.store.ts`
 - Event jump bridge: `apps/calendar-web/src/shortcuts/keyboard-only/pointer-grid-bridge.ts`

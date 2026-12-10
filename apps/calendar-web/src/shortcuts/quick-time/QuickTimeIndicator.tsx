@@ -11,7 +11,11 @@ export const quickTimeHintParts = (
 ): readonly ShortcutTipPart[] => [
   "New event at ",
   digits.padEnd(4, "_"),
-  " · ",
+  " · add ",
+  { key: "A" },
+  " or ",
+  { key: "P" },
+  " for AM or PM · ",
   { key: "Esc" },
 ];
 

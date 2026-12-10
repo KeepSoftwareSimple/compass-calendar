@@ -10,7 +10,6 @@ describe("renderWelcomeEmail", () => {
       "cmd-k",
       {
         subject: "Hello",
-        heading: "Heading",
         paragraphs: ["One"],
         cta: { label: "Go", href: "https://app.example.com/start" },
       },
@@ -29,7 +28,6 @@ describe("renderWelcomeEmail", () => {
   it("renders html and text parts with utm-tagged links", () => {
     const rendered = renderWelcomeEmail("cmd-k", {
       subject: "Hello",
-      heading: "Heading",
       paragraphs: ["One", "Two"],
       cta: {
         label: "Go",
@@ -38,8 +36,6 @@ describe("renderWelcomeEmail", () => {
     });
 
     expect(rendered.subject).toBe("Hello");
-    expect(rendered.html).toContain("Heading");
-    expect(rendered.text).toContain("Heading");
     const links = extractLinksFromRenderedEmail(rendered.html, rendered.text);
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) {
@@ -47,5 +43,57 @@ describe("renderWelcomeEmail", () => {
       expect(link).toContain("utm_campaign=welcome");
       expect(link).toContain("utm_content=cmd-k");
     }
+  });
+
+  it("reads like a personal note: greeting, sign-off, no heading or button", () => {
+    const rendered = renderWelcomeEmail(
+      "confirmation",
+      {
+        subject: "Hello",
+        paragraphs: ["One"],
+        cta: { label: "Manage notifications", href: "https://app.example.com" },
+      },
+      undefined,
+      "Ada",
+    );
+
+    expect(rendered.text.split("\n\n")).toEqual([
+      "Hey Ada,",
+      "One",
+      "Manage notifications: https://app.example.com?utm_source=email&utm_campaign=welcome&utm_content=confirmation",
+      "Tyler",
+    ]);
+    expect(rendered.html).not.toContain("<h1");
+    expect(rendered.html).not.toContain("background:#2563eb");
+    expect(
+      renderWelcomeEmail("x", {
+        subject: "s",
+        paragraphs: [],
+        cta: { label: "l", href: "h" },
+      }).text,
+    ).toStartWith("Hey there,");
+  });
+
+  it("links the CTA inline when a paragraph already names it", () => {
+    const rendered = renderWelcomeEmail("confirmation", {
+      subject: "Hello",
+      paragraphs: ["Pause them in Settings > Notifications."],
+      cta: {
+        label: "Settings > Notifications",
+        href: "https://app.example.com",
+      },
+    });
+    const href =
+      "https://app.example.com?utm_source=email&utm_campaign=welcome&utm_content=confirmation";
+
+    expect(rendered.text.split("\n\n")).toEqual([
+      "Hey there,",
+      `Pause them in Settings > Notifications (${href}).`,
+      "Tyler",
+    ]);
+    expect(rendered.html).toContain(
+      `Pause them in <a href="${href.replaceAll("&", "&amp;")}"`,
+    );
+    expect(rendered.html.match(/<a /g)).toHaveLength(1);
   });
 });

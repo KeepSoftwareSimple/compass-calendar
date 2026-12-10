@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createMockCalendar } from "@web/__tests__/utils/factories/calendar.factory";
 import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
 import * as trackModule from "@web/auth/posthog/track";
@@ -71,5 +72,90 @@ describe("CalendarRow pointer teach", () => {
     expect(usePointerHintStore.getState().latestAttempt?.message).toContain(
       "Next time: hold",
     );
+  });
+
+  it("shows only this calendar from the Only button and teaches Shift+digit", () => {
+    const calendar = createMockCalendar({ name: "Work" });
+    const onToggle = mock();
+    const onToggleOnly = mock();
+
+    render(
+      <ul>
+        <CalendarRow
+          calendar={calendar}
+          onToggle={onToggle}
+          onlyKey="2"
+          onToggleOnly={onToggleOnly}
+        />
+      </ul>,
+    );
+
+    const only = screen.getByRole("button", {
+      name: /show only work calendar/i,
+    });
+    expect(only).toHaveAttribute("aria-keyshortcuts", "Shift+2");
+    fireEvent.click(only, { detail: 1 });
+
+    expect(onToggleOnly).toHaveBeenCalledWith(calendar, "Work");
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith(
+      "pointer_hint_shown",
+      expect.objectContaining({ shortcut_id: "focus-calendar-only" }),
+    );
+  });
+
+  it("names the row's Shift key in the Only tooltip", async () => {
+    const user = userEvent.setup();
+    render(
+      <ul>
+        <CalendarRow
+          calendar={createMockCalendar({ name: "Work" })}
+          onToggle={mock()}
+          onlyKey="3"
+          onToggleOnly={mock()}
+        />
+      </ul>,
+    );
+
+    await user.hover(
+      screen.getByRole("button", { name: /show only work calendar/i }),
+    );
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip).toHaveTextContent("3");
+    expect(tooltip).not.toHaveTextContent("1-9");
+  });
+
+  it("offers Show all on the row that is showing alone", () => {
+    const calendar = createMockCalendar({ name: "Work" });
+
+    render(
+      <ul>
+        <CalendarRow
+          calendar={calendar}
+          isOnly
+          onToggle={mock()}
+          onToggleOnly={mock()}
+        />
+      </ul>,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Show all calendars" }),
+    ).toHaveTextContent("All");
+  });
+
+  it("has no Only button without a handler", () => {
+    render(
+      <ul>
+        <CalendarRow
+          calendar={createMockCalendar({ name: "Work" })}
+          onToggle={mock()}
+        />
+      </ul>,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /show only/i }),
+    ).not.toBeInTheDocument();
   });
 });

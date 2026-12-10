@@ -200,6 +200,12 @@
         "section": "focus"
       },
       {
+        "id": "focus-calendar-only",
+        "keys": ["Shift", "1-9"],
+        "label": "Show only one calendar (hold Shift to see keys), again to show all",
+        "section": "focus"
+      },
+      {
         "id": "focus-page-jump",
         "keys": ["Mod", "1-9"],
         "label": "Jump to a page area (hold Mod for hints)",
@@ -530,6 +536,16 @@
         "requiresWrite": true
       },
       {
+        "id": "edit-save-this-only",
+        "keys": ["Mod", "Alt", "Enter"],
+        "label": "Save only this occurrence, no series prompt",
+        "section": "edit",
+        "when": {
+          "isFormOpen": true
+        },
+        "requiresWrite": true
+      },
+      {
         "id": "edit-field-leader-in-form",
         "keys": ["Mod+E"],
         "label": "Same field jumps while typing",
@@ -656,6 +672,24 @@
         "id": "nav-life-current",
         "keys": ["t"],
         "label": "Focus current week",
+        "section": "navigate",
+        "when": {
+          "lifeView": true
+        }
+      },
+      {
+        "id": "nav-life-events-up",
+        "keys": ["Alt", "ArrowUp"],
+        "label": "Scroll week events up",
+        "section": "navigate",
+        "when": {
+          "lifeView": true
+        }
+      },
+      {
+        "id": "nav-life-events-down",
+        "keys": ["Alt", "ArrowDown"],
+        "label": "Scroll week events down",
         "section": "navigate",
         "when": {
           "lifeView": true

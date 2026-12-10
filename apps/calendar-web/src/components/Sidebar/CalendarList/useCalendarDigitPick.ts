@@ -8,8 +8,10 @@ import {
 import { recordHandledShortcutInvocation } from "@web/shortcuts/tips/shortcut-telemetry";
 
 /**
- * Digit-pick for a focused calendar-account section: 1-9, 0, -, = map to
+ * Digit-pick for a focused calendar-account section: 1-9, 0, -, = toggle
  * the first 12 rows. Chips and aria-keyshortcuts follow `focusedWithin`.
+ * Shift+digit is not handled here: it is the sidebar-wide "only this
+ * calendar" key (useCalendarOnlyShortcut).
  *
  * The section is marked as the bare-digit owner so the grid's typed-time
  * creation (a capture-phase document listener that would otherwise win)
@@ -34,6 +36,7 @@ export function useCalendarDigitPick({
       setFocusedWithin(false);
     },
     onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      if (event.shiftKey) return;
       const index = digitPickIndex(event);
       if (index === null) return;
       const calendar = calendars[index];
@@ -47,9 +50,7 @@ export function useCalendarDigitPick({
   };
 
   const pickKeyFor = (index: number) =>
-    focusedWithin && index < PICK_KEY_LABELS.length
-      ? PICK_KEY_LABELS[index]
-      : undefined;
+    focusedWithin ? PICK_KEY_LABELS[index] : undefined;
 
   return { focusedWithin, pickKeyFor, sectionProps };
 }

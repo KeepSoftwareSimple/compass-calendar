@@ -23,7 +23,7 @@ jobs:
           path: compass-docs
 
       - name: Sync docs
-        run: rsync -av --delete docs/ compass-docs/docs/
+        run: rsync -av --delete --delete-excluded --exclude /internal/ docs/ compass-docs/docs/
 
       - name: Commit and push if changed
         working-directory: compass-docs

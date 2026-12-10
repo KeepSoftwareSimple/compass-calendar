@@ -6,7 +6,10 @@ import {
   throwSyncCommandSubmitFailure,
   throwSyncProxyFailure,
 } from "@backend/common/services/sync-service/sync-proxy-error";
-import { type SyncClientErrorKind } from "@backend/common/services/sync-service/sync-service.client";
+import {
+  type SyncClientError,
+  type SyncClientErrorKind,
+} from "@backend/common/services/sync-service/sync-service.client";
 import {
   EventMutationException,
   toEventMutationError,
@@ -79,7 +82,7 @@ describe("sync-proxy-error", () => {
     "maps command submit %s to retryable SYNC_UNAVAILABLE 503",
     (kind) => {
       try {
-        throwSyncCommandSubmitFailure(kind);
+        throwSyncCommandSubmitFailure({ kind, correlationId: "corr-1" });
         throw new Error("expected throw");
       } catch (e) {
         expect(e).toBeInstanceOf(EventMutationException);
@@ -95,7 +98,10 @@ describe("sync-proxy-error", () => {
 
   it("threads the calendar provider into SYNC_UNAVAILABLE", () => {
     try {
-      throwSyncCommandSubmitFailure("timeout", "microsoft");
+      throwSyncCommandSubmitFailure(
+        { kind: "timeout", correlationId: "corr-1" },
+        "microsoft",
+      );
       throw new Error("expected throw");
     } catch (e) {
       const mapped = toEventMutationError(e);
@@ -104,14 +110,23 @@ describe("sync-proxy-error", () => {
   });
 
   it("still maps an unexpected command submit failure to PROVIDER_FAILURE 502", () => {
+    const unexpectedStatus: SyncClientError = {
+      kind: "unexpectedStatus",
+      status: 500,
+      correlationId: "corr-2",
+      detail: "status=500",
+    };
     try {
-      throwSyncCommandSubmitFailure("unexpectedStatus");
+      throwSyncCommandSubmitFailure(unexpectedStatus);
       throw new Error("expected throw");
     } catch (e) {
       expect(e).toBeInstanceOf(EventMutationException);
       expect((e as EventMutationException).mutationCode).toBe(
         "PROVIDER_FAILURE",
       );
+      // Kept for the log line, so it names the status and correlation id
+      // that match the Sync failure behind it.
+      expect((e as EventMutationException).syncError).toEqual(unexpectedStatus);
       const mapped = toEventMutationError(e);
       expect(mapped.status).toBe(502);
       expect(mapped.body.retryable).toBe(true);

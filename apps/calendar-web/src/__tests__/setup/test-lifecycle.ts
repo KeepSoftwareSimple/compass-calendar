@@ -77,7 +77,7 @@ beforeEach(() => {
 
 beforeAll(async () => {
   await ensureIndexedDbTestEnv();
-  server.listen({ onUnhandledRequest: "error" });
+  server.enable();
 });
 afterEach(async () => {
   setSystemTime();
@@ -96,6 +96,6 @@ afterAll(() => {
   resetBrowserState();
   resetAllStores();
   resetWebTestSeams();
-  server.close();
+  server.disable();
   mock.restore();
 });

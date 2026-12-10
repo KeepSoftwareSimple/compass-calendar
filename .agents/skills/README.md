@@ -37,7 +37,7 @@ Shared stop rules: [`anti-patterns.md`](anti-patterns.md).
 - 2026-09-04: retired `verify-change`, `review`, `handoff`, `booking-loop`,
   `local-dev-bootstrap`, and the `_evals` stubs. `bun run verify --strict`
   is the verdict; review is a CI job; status lives on the GitHub issue;
-  the loop is `docs/CI-CD/agent-loop-routine.md`; local setup is
+  the loop is `docs/internal/agent-loop-routine.md`; local setup is
   `docs/development/local-development.md`.
 - 2026-09-04: `/booking-loop` v2 became the agent-loop Routine.
 - 2026-08-27: `/ship` v2 merged after verify without waiting for a human.

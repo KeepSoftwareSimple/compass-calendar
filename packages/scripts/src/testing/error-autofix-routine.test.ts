@@ -9,14 +9,13 @@ const POSTHOG_ERROR_TRACKING_CONSTANTS_PATH =
   "packages/core/src/constants/posthog-error-tracking.properties.ts";
 
 // Structural invariants of the error-autofix guard and prompt. Documentation
-// prose lives in docs/CI-CD/error-autofix-routine.md and is not pinned here.
+// prose lives in docs/internal/error-autofix-routine.md and is not pinned here.
 describe("error-autofix Routine contract", () => {
   it("ships the workflows and Routine doc", () => {
     const workflows = readFileSync("docs/CI-CD/workflows.md", "utf8");
     expect(workflows).toContain("error-autofix.yml");
     expect(workflows).toContain("error-autofix-postdeploy.yml");
-    expect(workflows).toContain("error-autofix-routine.md");
-    expect(existsSync("docs/CI-CD/error-autofix-routine.md")).toBe(true);
+    expect(existsSync("docs/internal/error-autofix-routine.md")).toBe(true);
     expect(existsSync(".github/prompts/error-autofix.md")).toBe(true);
   });
 
@@ -134,7 +133,10 @@ describe("error-autofix Routine contract", () => {
     );
     expect(postdeploy).toContain("resolve_linked_posthog_issue");
 
-    const routine = readFileSync("docs/CI-CD/error-autofix-routine.md", "utf8");
+    const routine = readFileSync(
+      "docs/internal/error-autofix-routine.md",
+      "utf8",
+    );
     expect(routine).toContain("Failed agent run");
     expect(routine).toContain("Production recurrence on a closed GitHub issue");
     expect(routine).toContain("Sweep with no GitHub issue");

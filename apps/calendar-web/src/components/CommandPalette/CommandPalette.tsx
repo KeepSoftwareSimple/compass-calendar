@@ -29,6 +29,7 @@ import {
 import { HighlightedLabel } from "@web/components/CommandPalette/HighlightedLabel";
 import { useAuthCmdItems } from "@web/components/CommandPalette/hooks/useAuthCmdItems";
 import { useDemoEventsCmdItems } from "@web/components/CommandPalette/hooks/useDemoEventsCmdItems";
+import { useDiscountCodeCmdItems } from "@web/components/CommandPalette/hooks/useDiscountCodeCmdItems";
 import { useEventFormCmdItems } from "@web/components/CommandPalette/hooks/useEventFormCmdItems";
 import { useLogoutCmdItems } from "@web/components/CommandPalette/hooks/useLogoutCmdItems";
 import {
@@ -84,6 +85,7 @@ import {
   recordShortcutUnavailableAttempt,
 } from "@web/shortcuts/tips/shortcut-telemetry";
 import { useTimezoneCmdItems } from "@web/timezone/useTimezoneCmdItems";
+import { weekViewDateString } from "@web/views/Week/util/week-window.util";
 import { filterSections, getLabelMatchRanges } from "./command-palette.search";
 import { type CommandItem, type CommandSection } from "./command-palette.types";
 import {
@@ -148,7 +150,12 @@ const CommandPaletteContent = ({
     void Promise.resolve(
       navigate({
         to: paletteEventRoute(currentView),
-        params: { dateString },
+        params: {
+          dateString:
+            currentView === "day"
+              ? dateString
+              : weekViewDateString(dayjs(dateString)),
+        },
       }),
     ).then(after);
   };
@@ -334,14 +341,20 @@ const CommandPaletteContent = ({
                             )}
                           </span>
                           {item.detail && (
-                            <span className="shrink-0 text-text-muted text-xs">
-                              {item.detail}
-                            </span>
+                            <>
+                              {" "}
+                              <span className="shrink-0 text-text-muted text-xs">
+                                {item.detail}
+                              </span>
+                            </>
                           )}
                           {item.badge && (
-                            <span className="ml-auto shrink-0 rounded border border-border px-1.5 text-text-muted text-xs">
-                              {item.badge}
-                            </span>
+                            <>
+                              {" "}
+                              <span className="ml-auto shrink-0 rounded border border-border px-1.5 text-text-muted text-xs">
+                                {item.badge}
+                              </span>
+                            </>
                           )}
                           {item.shortcut && (
                             <ShortcutKeys
@@ -463,6 +476,7 @@ export const CommandPalette = ({
   const authCmdItems = useAuthCmdItems();
   const showAccountsCmdItems = useShowAccountsCmdItems();
   const showBillingCmdItems = useShowBillingCmdItems();
+  const discountCodeCmdItems = useDiscountCodeCmdItems();
   const showBookingCmdItems = useShowBookingCmdItems();
   const meetingPageCmdItems = useMeetingPageCmdItems(open);
   const logoutCmdItems = useLogoutCmdItems();
@@ -546,6 +560,7 @@ export const CommandPalette = ({
         ...authCmdItems,
         ...showAccountsCmdItems,
         ...showBillingCmdItems,
+        ...discountCodeCmdItems,
         ...showBookingCmdItems,
         ...meetingPageCmdItems,
         ...logoutCmdItems,
@@ -602,6 +617,7 @@ export const LifeCommandPalette = ({
   useAppLockReason("commandPalette", open);
   const navigate = useNavigate();
   const themeCmdItems = useThemeCmdItems();
+  const discountCodeCmdItems = useDiscountCodeCmdItems();
   const timezoneCmdItems = useTimezoneCmdItems();
   const notificationCmdItems = useNotificationCmdItems();
   const legendCmdItems = usePaletteLegendCmdItems();
@@ -635,7 +651,11 @@ export const LifeCommandPalette = ({
         {
           id: "settings",
           heading: "Settings",
-          items: [...timezoneCmdItems, ...notificationCmdItems],
+          items: [
+            ...timezoneCmdItems,
+            ...notificationCmdItems,
+            ...discountCodeCmdItems,
+          ],
         },
         ...getMoreCommandPaletteSections("life"),
       ]}

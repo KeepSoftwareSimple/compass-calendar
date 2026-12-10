@@ -8,6 +8,10 @@ import {
   type ReplaceEventInput,
   type RsvpEventInput,
 } from "@core/types/event-command.contracts";
+import {
+  type EventHistoryQuery,
+  EventHistoryResponseSchema,
+} from "@core/types/event-history.contracts";
 import { BaseApi } from "@web/api/base/base.api";
 
 // Every response is parsed with the core schemas (B4) — the client never
@@ -73,5 +77,15 @@ const EventApi = {
     await BaseApi.post<void>(`/event/${encodeURIComponent(id)}/rsvp`, input);
   },
 };
+
+export async function readEventHistoryWeek(
+  query: EventHistoryQuery,
+  signal?: AbortSignal,
+) {
+  const response = await BaseApi.post<unknown>("/event/history/week", query, {
+    signal,
+  });
+  return EventHistoryResponseSchema.parse(response.data);
+}
 
 export { EventApi };

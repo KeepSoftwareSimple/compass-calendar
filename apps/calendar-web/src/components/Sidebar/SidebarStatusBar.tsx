@@ -59,10 +59,12 @@ import { useTimeTravelZone } from "@web/timezone/time-travel.store";
  * the bar always shows the next shortcut. The sync-status control is a button
  * that opens Settings > Accounts, where the full sentence fits.
  */
-export const SidebarStatusBar: FC = () => {
+export const SidebarStatusBar: FC<{ lifeThisWeekEligible?: boolean }> = ({
+  lifeThisWeekEligible,
+}) => {
   const pathname = window.location.pathname;
   const gridModeHintsEligible = calendarGridSidebarModeHintsEligible(pathname);
-  const hint = useShortcutHintContext();
+  const hint = useShortcutHintContext(lifeThisWeekEligible);
   const datePickerStack = useDatePickerHintStore((s) => s.stack);
   const datePickerHintActive = useMemo(
     () =>

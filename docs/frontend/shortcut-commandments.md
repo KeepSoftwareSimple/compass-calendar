@@ -86,7 +86,8 @@ they type a start time (`1400`). Once Mod+digit has landed on a calendar
 account, that list owns them: `1`–`9` toggle its rows, chips say so, and
 the grid's typed-time listener stands down for keys that originate inside
 the list (`isDigitPickOwnerTarget`), exactly as it does for an editable
-field. Letters (`c`, `h`, `t`) and Mod chords keep their global meaning
+field. Shift+digit there shows only that row's calendar; the same
+Shift+digit again shows every calendar that was enabled. Letters (`c`, `h`, `t`) and Mod chords keep their global meaning
 there. A widget that wants bare digits while focused spreads
 `digitPickOwnerAttrs()` on its container; do not add a second global
 digit listener and race for them.

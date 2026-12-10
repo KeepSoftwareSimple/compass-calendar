@@ -92,7 +92,7 @@ export class EmailReflectionController {
       .send(
         messagePage(
           "Weekly reflections are on",
-          "Watch for a confirmation email now, and your first reflection on Sunday. You can change this in Settings, under Notifications.",
+          "Reflections go out on Sundays using the calendars Compass can access once their history is ready. You can change this in Settings, under Notifications.",
         ),
       );
   };

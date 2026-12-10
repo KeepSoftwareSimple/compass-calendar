@@ -14,6 +14,7 @@ import { useEventFormCmdStore } from "@web/views/Forms/EventForm/event-form-cmd.
 
 const ICON_BY_ID: Partial<Record<string, CommandItem["icon"]>> = {
   "edit-save": FloppyDisk,
+  "edit-save-this-only": FloppyDisk,
   "edit-copy-meeting-link": Copy,
   "edit-duplicate": Copy,
   "edit-delete": Trash,
@@ -30,6 +31,7 @@ export function useEventFormCmdItems(): CommandItem[] {
   const isFormOpen = useDraftStore(selectIsEventFormOpen);
   const {
     handlers,
+    canSaveThisEventOnly,
     hasMeetingLink,
     isExistingEvent,
     isReadOnly,
@@ -43,6 +45,7 @@ export function useEventFormCmdItems(): CommandItem[] {
 
   const onClickById: Record<string, () => void> = {
     "edit-save": handlers.onSave,
+    "edit-save-this-only": handlers.onSaveThisEventOnly,
     "edit-form-actions": handlers.onJumpToActions,
     "edit-toggle-all-day": () => handlers.onToggleAllDay?.(),
     "edit-copy-meeting-link": handlers.onCopyMeetingLink,
@@ -54,6 +57,7 @@ export function useEventFormCmdItems(): CommandItem[] {
   };
 
   return listEventFormActions({
+    canSaveThisEventOnly,
     hasMeetingLink,
     isExistingEvent,
     isReadOnly,

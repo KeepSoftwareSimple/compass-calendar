@@ -1,55 +1,23 @@
-# Compass Calendar Booking (v1 / v1.1 / v1.3 / v1.5 / v1.6 / v1.7 / v1.8 / v1.9 / v1.10 / v1.11 / v1.12)
+# Compass Calendar Booking
 
-Locked product spec for public scheduling on Compass Cloud
-(`https://compasscalendar.com`). Approved 2026-08-30. v1.1 shipped
-RSVP-strict occupancy and public page identity (date-specific
-availability exceptions were removed in v1.2). v1.5 shipped keyboard
-Escape paths, guest edit-details after confirm, confirmation permalink
-tokens, and the audit fixes on milestone Booking v1.5. v1.3 (guest
-reschedule) is specified here and implemented. v1.6 shipped one-click
-turn on, Essentials / More options, editable address, default hours,
-branded connect pills, and funnel analytics. v1.7 shipped the Meeting
-page redesign: `/meet` URLs, meeting copy, hold-Mod section chords, the
-on/off switch, a per-day weekly hours list, and the first-run address
-screen. v1.8 replaced that screen with a guided setup wizard, Start and End
-menus for weekly hours, fewer host scheduling knobs, sidebar-only Mod chords,
-no horizontal scroll, and the stale-holiday-calendar booking gate fix. v1.9
-anchored Settings to the top, animated More options, let a day hold several
-hour blocks, moved meeting timezone under More options, and trimmed helper
-copy. v1.10 shipped the staging meeting-flow fixes: Meet on insert, hours
-alignment, destination under More options, confirmation links only, host
-reconnect and bookability status, the setup wizard dead-end fixes, host
-new-meeting notice, sidebar discovery, an off page that keeps its
-link, and unavailable guest-month days that announce no times available.
-v1.11 shipped guest wizard sign-up hand-off, server-side removal of the
-current slot on tokenized reschedule, host toasts for cancel and reschedule
-(with SSE-triggered claim), guest RSVP reply toasts, RSVP-aware grid cards,
-keyboard cancel and reschedule in the event form, and cancelling the
-reservation when the host deletes the booked event in Compass. v1.12 made
-bare `/meet` a landing page for the Meeting feature.
+Public scheduling for Compass Cloud (`https://compasscalendar.com`). A host
+turns on a Meeting page in Settings, picks weekly hours and a destination
+calendar, and shares a `/meet/:username` link. Guests pick an open time,
+confirm, and can later cancel, edit their details, or reschedule from the
+links in the invite.
 
 Compass never sends email itself. Google emails the guest when Compass
 creates the calendar event with `invitation: "all"`.
 
 ## Status
 
-v1, v1.1, v1.3, v1.5, v1.6, v1.7, v1.8, v1.9, v1.10, and v1.11 are implemented in the Compass
-monorepo (public `/meet/:username`, host Settings, backend APIs, guest
-cancel, guest reschedule, edit-details, one-click turn on, Essentials /
-More options, editable address, default hours, branded connect pills,
-funnel analytics, meeting copy, hold-Mod section chords, the on/off
-switch, a per-day weekly hours list that can hold several blocks, meeting
-timezone under More options, the guided first-run setup wizard, Start
-and End time menus, the v1.8 booking gate fix, the v1.10 meeting-flow
-fixes, and the v1.11 cancel/reschedule/RSVP UX). Booking is enabled in every runtime environment, including
-production (`isBookingEnabled` in `packages/core/src/util/env.util.ts`).
-Guest `/meet` runs in **`apps/booking-web`**: its own frontend image and
-deploy pipeline on the same Compass Cloud host (shared VPS, MongoDB, API,
-and Sync). Caddy on that host routes `/meet/*` to the booking-web
-container; calendar-web no longer serves those guest paths. A standalone
-Compass Booking product (separate brand or domain) remains **explicitly
-deferred**. Booking rules and reservations stay in the API monolith; there
-is no Booking microservice in v1.
+Booking is enabled in every runtime environment, including production
+(`isBookingEnabled` in `packages/core/src/util/env.util.ts`). Guest `/meet`
+runs in **`apps/booking-web`**: its own frontend image and deploy pipeline
+on the same Compass Cloud host (shared VPS, MongoDB, API, and Sync). Caddy
+on that host routes `/meet/*` to the booking-web container; calendar-web
+no longer serves those guest paths. Booking rules and reservations stay in
+the API monolith; there is no separate Booking service.
 
 ## Public URL
 
@@ -80,7 +48,7 @@ edit. The public reservation GET does not return `cancelUrl` or the
 token. A permalink without `token` still shows the booking from GET,
 with no cancel or edit actions. Cancel and reschedule links always appear in
 the event description because guests cannot add other attendees.
-Reschedule copy stays history-only (v1.3).
+Reschedule copy stays history-only.
 
 Cancel: `/meet/cancel/:reservationId?token=…`.
 
@@ -285,8 +253,7 @@ Google insert request includes `conferenceDataVersion: 1` so Meet is
 actually minted on the event. The provider emails the invite. Compass
 shows a confirmation screen with the booked time (guest timezone) and
 names that conference kind. Cancel and edit-details are present when the
-permalink carries `?token=`. Reschedule links stay history state only
-(v1.3).
+permalink carries `?token=`. Reschedule links stay history state only.
 
 **Event title:** `{Guest name} and {Host name}`.
 
@@ -479,7 +446,7 @@ included. Reschedule keeps the meeting's own length.
 
 ## Busy occupancy
 
-v1.1 occupancy is RSVP-strict. Sync still returns facts only; Booking
+Occupancy is RSVP-strict. Sync still returns facts only; Booking
 decides whether a busy interval occupies a slot
 (`packages/core/src/booking/occupies-booking-slot.ts`).
 
@@ -489,7 +456,7 @@ decides whether a busy interval occupies a slot
 - Transparent / free events do not block. Cancelled occurrences stay
   excluded.
 - Legacy busy intervals with no occupancy facts still occupy (fail
-  closed to the pre-v1.1 busy-only behavior).
+  closed to the older busy-only behavior).
 - Confirm **fail-closed**: if Sync returns `bookable: false` (stale,
   unhealthy, or incomplete), the slot is not offered and confirm is
   rejected (`409`). See
@@ -536,7 +503,7 @@ decides whether a busy interval occupies a slot
   event, scope `this`), the linked reservation is cancelled and its slot
   is freed. Deletes made directly in Google Calendar are not observed.
 
-## Guest reschedule (v1.3)
+## Guest reschedule
 
 Guest-only. Hosts keep editing or deleting the calendar event in Compass.
 There is no host reservation inbox.
@@ -684,9 +651,7 @@ Authenticated (host session + writable billing, same as event writes):
   (`CALENDAR_NOT_CONNECTED`; `CALENDAR_NOT_CONNECTED` remains an alias).
 - Enabling with zero weekly hours is a typed `400` (`AVAILABILITY_REQUIRED`).
 
-## Out of v1 / v1.1
-
-Guest reschedule is **in scope for v1.3**, not v1 / v1.1.
+## Not supported
 
 - Multiple event types / appointment types
 - Custom intake questions
@@ -854,8 +819,8 @@ by `createdAt`, or `null` when the queue is empty.
 #### Monitoring
 
 Meeting dashboard (conversion, reliability, pending work, recovery):
-https://us.posthog.com/project/165441/dashboard/2093461. Runbook:
-[Meeting monitoring](../development/meeting-monitoring.md). Provider
+https://us.posthog.com/project/165441/dashboard/2093461.
+Provider
 connection health stays on Sync health
 https://us.posthog.com/project/165441/dashboard/1905421. Do not join
 browser funnels and server operations as one population.
@@ -889,12 +854,11 @@ browser funnels and server operations as one population.
   of scope.
 - **Guest email is not editable after confirm.** The attendee identity and
   Google invite are bound to the address collected at booking. Changing it
-  would send a new invitation, which v1.5 does not do.
+  would send a new invitation, which Compass does not do.
 - **Keyboard-targeted event is not in the event-jump store.** f4 targeting
   lives as a local ref plus DOM focus in the hint hook
   (`apps/calendar-web/src/shortcuts/shift-hint/event-jump.store.ts`). Enter has
-  nothing in that store to check. Recorded in WP-12; do not fold targeting
-  into the store in a drive-by.
+  nothing in that store to check.
 - **Changing the booking address breaks old links.** The host may edit the
   slug in Settings; the stored value is overwritten with no previous-slug
   list and no redirect. Public resolution 404s the old slug after a rename.
@@ -912,115 +876,6 @@ browser funnels and server operations as one population.
   latest guest action after `hostNoticedAt`, then stamps that cursor
   (including `_id` ties). The
   `booking_reservation_page_guest_action` index backs the scan.
-- **Removed host settings may linger on old Mongo documents.** Buffer,
-  max meetings per day, welcome text, and guest-invite permission were
-  removed in Booking v1.8. Zod strips those keys on read; they are not
-  in the wire contract or Settings UI.
-
-## Changelog
-
-### v1.12
-
-Bare `/meet` is a landing page for the Meeting feature instead of a
-not-found page. The not-found view rendered its page shell twice (two
-footers); it now renders one and links to `/meet`, as does an unknown or
-disabled slug. The booking-web shell gained a description, robots, and Open
-Graph tags. New events `booking_landing_viewed` and
-`booking_setup_cta_clicked`, and the `meet_landing` route category. The
-first-visit welcome modal no longer mounts under the guest setup wizard.
-
-### v1.11
-
-Guest meeting setup from `/?meetingSetup=1` closes Settings before sign-up,
-keeps the local draft, and resumes on the go-live step after authentication.
-
-Tokenized reschedule slots from `GET /api/booking/reservations/:id/slots`
-omit the reservation's current start (server-side). The picker opens on the
-meeting day when the URL has no `date=`. A **Current time** summary stays
-visible in the guest's timezone.
-
-Host notices claim on mount, tab focus (five-minute floor), and SSE
-`eventsChanged` (ten-second floor) using a `lastGuestActionAt` cursor, so
-book, cancel, and reschedule toasts arrive within seconds while Compass is
-open.
-
-Guest RSVP replies on events the host organizes produce a web-side toast
-while a tab is open; grid cards show awaiting, tentative, and all-declined
-states via `resolveGridEventCardChrome`.
-
-The event form parses cancel and reschedule anchors from the description and
-adds **Cancel meeting** (two-step confirm, public cancel API) and
-**Reschedule** (new tab) to the actions row.
-
-Deleting a booked calendar event in Compass (single scope) cancels the linked
-reservation and frees the slot.
-
-### v1.10
-
-Guest bookings onto a Google destination calendar now request Google Meet
-on the real `events.insert` call (`conferenceDataVersion: 1`). Before this,
-the adapter passed the conference payload but the googleapis wrapper dropped
-the version flag, so Google ignored Meet.
-
-The guest confirmation page dropped **Copy cancel link** and **Copy
-reschedule link**. Meeting actions are the two links only.
-
-A saved Meeting page stays on screen when the calendar connection is
-unhealthy. A banner above the status header tells the host to reconnect,
-wait for import, or connect again. The first-run connect prompt is only
-for hosts who have never saved a page.
-
-A live Meeting page shows whether guests can book right now, with the
-fix for each blocker, and the Settings Meeting nav warns when they
-cannot.
-
-Opening Settings no longer flashes the calendar behind the dialog on the
-first scroll: the panel is promoted at mount, and an inner wrapper owns
-overflow so the transform transition is not on the scroll container. The
-Meeting tab's lazy chunk reserves height so the dialog does not collapse
-to the nav column while it loads.
-
-An off Meeting page that already has an address still shows the meeting
-link with Copy, without Open, and the line that guests can use the link
-once the page is on.
-
-A host who returns to Compass after a guest booked sees one toast for the
-new meetings, with Show jumping to that week. Compass still does not send
-email.
-
-A signed-in host whose Meeting page is not live sees a sidebar card that
-opens Settings on the Meeting tab. Dismissing it is per browser; turning
-the page on hides it everywhere.
-
-Weekly hours on the configured form no longer show a timezone line. That
-line lived on the v1.9 live form (`Times in … Change it under Meeting
-timezone.`); v1.10 moved timezone to the wizard hours hint and the
-go-live summary only.
-
-The first-run wizard shows the destination step unless exactly one
-writable calendar exists. With zero writables it asks the host to
-connect, keeps Continue disabled, and does not reach go live. Steps after
-the first show Back. A taken address focuses the address field.
-
-Unavailable days on the guest month grid stay non-focusable and announce
-`no times available`.
-
-### v1.9
-
-Settings > Meeting now anchors to the top of the viewport, More options
-animates open (reduced motion skips it), weekly hours are a per-day list
-that can hold several blocks, meeting timezone lives under More options,
-and helper copy is gone from the live form.
-
-v1.8 treated extra intervals on a weekday as out of scope. v1.9 reversed
-that: a day can have several blocks, and Start and End menus are bounded
-by neighbouring blocks so they cannot overlap. These are not current
-behaviour; they were removed or reversed in v1.9: `Unavailable:` on an
-unchecked day, Add hours seeding a first row, a weekday belongs to at
-most one row, keeps only the first interval, grouped weekly hours rows,
-`weekly-hours.rows.ts`, Live at, the always-visible slug helper
-(`3 to 32 lowercase letters, digits, or hyphens.`), and the
-Pending, maybe invite footnote.
 
 ## Related docs
 
@@ -1029,5 +884,3 @@ Pending, maybe invite footnote.
 - [Attendees, Contacts, And RSVP](./attendees.md)
 - [Google Sync And SSE Flow](./google-sync-and-sse-flow.md)
 - [Billing And Trial](./billing.md)
-- Product audit prompt (next-milestone recommendations, not the booking loop):
-  [`.github/prompts/booking-product-audit.md`](../../.github/prompts/booking-product-audit.md)

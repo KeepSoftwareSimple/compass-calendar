@@ -93,8 +93,9 @@ test.describe("stale session on a returning browser", () => {
   }) => {
     await prepareStaleSessionPage(page, { hasAuthenticated: true });
 
-    await page.goto("/week", { waitUntil: "domcontentloaded" });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
+    await expect(page).toHaveURL(/\/week(?:\?|$)/);
     await expect(
       page.getByRole("dialog", { name: "Hey, welcome back" }),
     ).toBeVisible({ timeout: 15_000 });

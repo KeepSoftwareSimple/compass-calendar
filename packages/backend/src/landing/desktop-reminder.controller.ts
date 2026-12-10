@@ -5,7 +5,6 @@ import { Logger } from "@core/logger/winston.logger";
 import { emailListIncludes } from "@core/util/email.util";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import { buildEmailProvider } from "@backend/email/providers/email.client";
-import { type EmailProvider } from "@backend/email/providers/email.port";
 import { renderDesktopReminderEmail } from "@backend/landing/desktop-reminder.email";
 import { addKitSubscriber } from "@backend/landing/kit.client";
 import { createHash } from "node:crypto";
@@ -14,9 +13,8 @@ const logger = Logger("app:landing.desktop-reminder");
 
 const BodySchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  updates: z.boolean().default(false),
 });
-
-let provider: EmailProvider | undefined;
 
 // One reminder per address per UTC day, however often the form is submitted.
 const idempotencyKey = (email: string): string => {
@@ -25,11 +23,7 @@ const idempotencyKey = (email: string): string => {
   return `desktop-reminder-${digest.slice(0, 32)}`;
 };
 
-/**
- * A phone visitor on the landing page asks for the link by email: add them to
- * the Kit subscriber list, then send the reminder. Both must succeed, so the
- * page never says "sent" for an email that is not coming.
- */
+/** Send the requested link independently of the optional updates signup. */
 export async function requestDesktopReminder(
   req: Request,
   res: Response,
@@ -39,32 +33,42 @@ export async function requestDesktopReminder(
     res.status(Status.BAD_REQUEST).json({ error: "invalid_email" });
     return;
   }
-  if (!CONFIG.KIT_API_KEY) {
-    res.status(Status.SERVICE_UNAVAILABLE).json({ error: "not_configured" });
+  const { email, updates } = parsed.data;
+  const allowlist = CONFIG.EMAIL_ALLOWLIST;
+  if (
+    CONFIG.EMAIL_PROVIDER !== "resend" ||
+    (allowlist.length > 0 && !emailListIncludes(allowlist, email))
+  ) {
+    res.status(Status.SERVICE_UNAVAILABLE).json({ error: "send_unavailable" });
     return;
   }
 
-  const { email } = parsed.data;
   try {
-    await addKitSubscriber(email, CONFIG.KIT_API_KEY);
-
-    const allowlist = CONFIG.EMAIL_ALLOWLIST;
-    if (allowlist.length === 0 || emailListIncludes(allowlist, email)) {
-      provider ??= buildEmailProvider(CONFIG);
-      await provider.send({
-        idempotencyKey: idempotencyKey(email),
-        to: email,
-        headers: {},
-        ...renderDesktopReminderEmail(CONFIG.FRONTEND_URL),
-      });
-    }
+    const provider = buildEmailProvider(CONFIG);
+    await provider.send({
+      idempotencyKey: idempotencyKey(email),
+      to: email,
+      headers: {},
+      ...renderDesktopReminderEmail(CONFIG.FRONTEND_URL),
+    });
   } catch (error) {
     logger.error("Desktop reminder failed", {
-      message: error instanceof Error ? error.message : String(error),
+      error: error instanceof Error ? error.name : "unknown",
     });
     res.status(Status.BAD_GATEWAY).json({ error: "send_failed" });
     return;
   }
 
-  res.status(Status.OK).json({ ok: true });
+  let updatesSubscribed = false;
+  if (updates && CONFIG.KIT_API_KEY) {
+    try {
+      await addKitSubscriber(email, CONFIG.KIT_API_KEY);
+      updatesSubscribed = true;
+    } catch (error) {
+      logger.error("Desktop reminder updates opt-in failed", {
+        error: error instanceof Error ? error.name : "unknown",
+      });
+    }
+  }
+  res.status(Status.OK).json({ ok: true, updatesSubscribed });
 }

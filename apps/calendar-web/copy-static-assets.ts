@@ -1,3 +1,6 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
 import { LANDING_ASSET_DIR, LANDING_HTML } from "./landing-static-path";
 import path from "node:path";
 
@@ -6,7 +9,11 @@ import path from "node:path";
 // /index.css), so the HTML needs no tag rewriting and is copied verbatim like
 // the other static assets. The assert fails the build loudly if that naming
 // contract ever changes (e.g. the entry file is renamed or hashing is added).
-export async function copyStaticAssets(outdir: string, apiBaseUrl: string) {
+export async function copyStaticAssets(
+  outdir: string,
+  apiBaseUrl: string,
+  analyticsDefine?: Record<string, string>,
+) {
   for (const bundleOutput of ["index.js", "index.css"]) {
     if (!(await Bun.file(path.join(outdir, bundleOutput)).exists())) {
       throw new Error(
@@ -39,13 +46,49 @@ export async function copyStaticAssets(outdir: string, apiBaseUrl: string) {
     Bun.file(path.resolve(import.meta.dir, "src/robots.txt")),
   );
 
-  // The landing game at /start is plain static files, kept out of the app
-  // bundle so it costs the calendar nothing at boot.
+  // The homepage is served independently of the calendar bundle.
   const landingDir = path.resolve(import.meta.dir, "src/landing");
-  await Bun.write(
-    path.join(outdir, LANDING_HTML),
-    Bun.file(path.join(landingDir, "index.html")),
+  let landingHtml = await Bun.file(path.join(landingDir, "index.html")).text();
+  landingHtml = landingHtml.replace(
+    "<!-- landing-pirate -->",
+    renderToStaticMarkup(createElement(PixelPirate)),
   );
+  const statusPage = process.env.COMPASS_STATUS_PAGE_URL;
+  if (statusPage) {
+    const url = new URL(statusPage);
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.href !== `${url.origin}/`
+    ) {
+      throw new Error("COMPASS_STATUS_PAGE_URL must be an HTTPS origin.");
+    }
+    for (const placement of ["desktop", "mobile"]) {
+      landingHtml = landingHtml.replace(
+        `<!-- ${placement}-service-status -->`,
+        `<a class="service-status ${placement}-status" href="${url.origin}/">Service status</a>`,
+      );
+    }
+    landingHtml = landingHtml.replace(
+      "</body>",
+      '<script type="module" src="/start/service-status.js"></script>\n</body>',
+    );
+  }
+  if (analyticsDefine) {
+    await Bun.build({
+      entrypoints: [path.join(landingDir, "analytics.ts")],
+      outdir: path.join(outdir, LANDING_ASSET_DIR),
+      target: "browser",
+      minify: true,
+      define: analyticsDefine,
+    });
+    landingHtml = landingHtml.replace(
+      "</body>",
+      '<script type="module" src="/start/analytics.js"></script>\n  </body>',
+    );
+  }
+  await Bun.write(path.join(outdir, LANDING_HTML), landingHtml);
   // The landing page is not bundled, so it gets the API base URL from a
   // generated script instead of the bundle's process.env define.
   await Bun.write(
@@ -55,8 +98,12 @@ export async function copyStaticAssets(outdir: string, apiBaseUrl: string) {
   for (const asset of [
     "crt.css",
     "journey.js",
-    "gamebook.js",
-    "gamebook.story.js",
+    "service-status.js",
+    "homepage-preview.png",
+    "vt323-latin.woff2",
+    "vt323-OFL.txt",
+    "rubik-latin.woff2",
+    "rubik-OFL.txt",
   ]) {
     await Bun.write(
       path.join(outdir, LANDING_ASSET_DIR, asset),

@@ -2,264 +2,245 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <script>
+      (() => {
+        // Route before the landing page can paint. The calendar checks the
+        // session and opens sign-in if needed.
+        let auth;
+        try {
+          auth = JSON.parse(localStorage.getItem("compass.auth"));
+        } catch {
+          return;
+        }
+        // Match the calendar's migration of the legacy Google-only flag.
+        const hasAuthenticated =
+          typeof auth?.hasAuthenticated === "boolean"
+            ? auth.hasAuthenticated
+            : auth?.isGoogleAuthenticated === true;
+        if (!hasAuthenticated) return;
+
+        const calendar = new URL("/week", window.location.origin);
+        for (const [key, value] of new URLSearchParams(window.location.search)) {
+          if (key.startsWith("utm_")) calendar.searchParams.set(key, value);
+        }
+        window.location.replace(calendar.href);
+        document.documentElement.hidden = true;
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
+    <meta name="description" content="A keyboard calendar that makes scheduling almost fun. Try Compass without an account." />
+    <link rel="canonical" href="https://www.compasscalendar.com/" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta property="og:title" content="Compass Calendar: the keyboard calendar" />
+    <meta property="og:description" content="Type a time. Start an event. Try Compass without an account." />
+    <meta property="og:image" content="https://www.compasscalendar.com/start/homepage-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Compass command prompt moves an event draft to noon in the week grid." />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#f3eee2" />
     <title>Compass Calendar: the keyboard calendar</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500&family=VT323&display=swap"
-    />
+    <link rel="preload" href="/start/vt323-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/start/crt.css" />
-    <script>
-      // With scripts on, the game replaces the plain fallback links.
-      document.documentElement.classList.add("js");
-    </script>
-    <style>
-      /* The pixel pirate from the app's welcome screen, in the same corner. */
-      #pirate {
-        display: block;
-        flex: none;
-        width: 56px;
-        height: 56px;
-        animation: pirate-scout 2.2s ease-in-out infinite;
-      }
-      @keyframes pirate-scout {
-        0%,
-        50%,
-        100% {
-          transform: translate(0, 0);
-        }
-        25% {
-          transform: translate(-6.25%, -6.25%);
-        }
-        75% {
-          transform: translate(6.25%, -6.25%);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #pirate {
-          animation: none;
-        }
-      }
-      #out {
-        white-space: pre-wrap;
-      }
-      #out p,
-      #fallback p {
-        margin: 0 0 0.6em;
-      }
-      #choices {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-top: 12px;
-      }
-      #choices .key {
-        text-align: left;
-        text-transform: none;
-        width: 100%;
-      }
-      #email-form {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin: 6px 0 14px;
-      }
-      #email-form[hidden],
-      .typing-hint[hidden],
-      .js #fallback {
-        display: none;
-      }
-      #email-form p {
-        margin: 0;
-      }
-      #email {
-        font: inherit;
-        color: var(--hot);
-        background: var(--bg);
-        border: 1px solid var(--line);
-        border-radius: 6px;
-        padding: 8px 10px;
-        min-height: 48px;
-        width: 100%;
-      }
-      #email:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-      }
-      /* The send button stays quiet until the address looks complete. */
-      #send {
-        color: var(--dim);
-      }
-      #send.ready {
-        border-color: var(--accent);
-        background: var(--accent);
-        color: var(--on-accent);
-      }
-      #send:disabled {
-        cursor: progress;
-      }
-      .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-    </style>
   </head>
   <body>
-    <!-- A sketch of the week view. Decorative: the real one is at /week. -->
-    <div class="calendar" aria-hidden="true">
-      <div class="cal-main">
-        <div class="cal-title" id="cal-title"></div>
-        <div class="cal-days">
-          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span
-          ><span>Thu</span><span>Fri</span><span>Sat</span>
-        </div>
-        <div class="cal-grid">
-          <span
-            class="cal-event"
-            style="left: calc(100% / 7 + 4px); top: 31%; height: 12%; background: #b9cdb4"
-          ></span>
-          <span
-            class="cal-event"
-            style="left: calc(300% / 7 + 4px); top: 46%; height: 8%; background: #d8c79f"
-          ></span>
-          <span
-            class="cal-event"
-            style="left: calc(400% / 7 + 4px); top: 23%; height: 15%; background: #c7c2d3"
-          ></span>
-          <span
-            class="cal-event"
-            style="left: calc(500% / 7 + 4px); top: 62%; height: 8%; background: #b9cdb4"
-          ></span>
-        </div>
+    <div class="week-backdrop" aria-hidden="true" inert>
+      <div class="week-toolbar">
+        <span>Week</span>
+        <span>Today &nbsp; &#8249; &nbsp; &#8250;</span>
       </div>
-      <div class="cal-side">
-        <div style="height: 220px"></div>
-        <div style="height: 96px"></div>
-        <div style="height: 56px"></div>
+      <div class="week-days">
+        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span>
+        <span>Thu</span><span>Fri</span><span>Sat</span>
+      </div>
+      <div class="week-body">
+        <div class="week-hours">
+          <span>8 AM</span><span>9 AM</span><span>10 AM</span><span>11 AM</span>
+          <span>12 PM</span><span>1 PM</span><span>2 PM</span><span>3 PM</span>
+          <span>4 PM</span><span>5 PM</span><span>6 PM</span><span>7 PM</span><span>8 PM</span>
+        </div>
+        <div class="week-grid">
+          <div class="week-columns">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="week-hour-lines">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="week-events">
+            <span class="week-event event-sand" style="--day: 2; --minute: 90; --duration: 30">Planning</span>
+            <span class="week-event event-rose" style="--day: 3; --minute: 135; --duration: 45">Catch-up</span>
+            <span class="week-event event-blue" style="--day: 4; --minute: 285; --duration: 45">Lunch with Sam</span>
+            <span class="week-event event-sand" style="--day: 5; --minute: 60; --duration: 30">Morning standup</span>
+            <span class="week-event event-blue" style="--day: 5; --minute: 120; --duration: 45">Design review</span>
+            <span class="week-event event-sand" style="--day: 5; --minute: 300; --duration: 45">Lunch</span>
+            <span class="week-event event-rose" style="--day: 6; --minute: 90; --duration: 30">1:1</span>
+            <span class="week-event event-blue" style="--day: 6; --minute: 360; --duration: 60">Review</span>
+          </div>
+          <span class="week-success-column" id="week-success-column" hidden></span>
+          <span class="week-event week-draft" id="week-draft" style="--day: 5; --minute: 210; --duration: 60" hidden>
+            <span>Untitled event</span><span class="week-success-mark" id="week-success-mark" hidden>✓</span><span class="week-draft-time" id="week-draft-time"></span>
+          </span>
+        </div>
       </div>
     </div>
-    <div class="veil"></div>
-
-    <main class="card">
-      <header class="card-top">
-        <!-- Same pixels as components/WelcomeModal/PixelPirate.tsx. -->
-        <svg
-          id="pirate"
-          viewBox="0 0 16 16"
-          role="img"
-          aria-label="Pixel pirate"
-          shape-rendering="crispEdges"
-        >
-          <g fill="var(--accent)">
-            <rect x="4" y="0" width="8" height="1" />
-            <rect x="3" y="1" width="10" height="1" />
-            <rect x="2" y="2" width="12" height="1" />
-            <rect x="3" y="3" width="10" height="1" />
-          </g>
-          <rect x="7" y="1" width="2" height="1" fill="#e6edf3" />
-          <g fill="#f4d7b5">
-            <rect x="4" y="4" width="8" height="5" />
-            <rect x="3" y="10" width="1" height="1" />
-            <rect x="2" y="8" width="1" height="2" />
-            <rect x="12" y="10" width="1" height="1" />
-            <rect x="13" y="8" width="1" height="2" />
-          </g>
-          <g fill="#0d1017">
-            <rect x="4" y="5" width="8" height="1" />
-            <rect x="5" y="5" width="2" height="2" />
-            <rect x="9" y="6" width="1" height="1" />
-            <rect x="5" y="13" width="6" height="1" />
-            <rect x="6" y="14" width="1" height="1" />
-            <rect x="9" y="14" width="1" height="1" />
-          </g>
-          <g fill="#8b5e3c">
-            <rect x="4" y="9" width="8" height="1" />
-            <rect x="5" y="10" width="6" height="1" />
-          </g>
-          <g fill="#c2c6cc">
-            <rect x="4" y="11" width="8" height="1" />
-            <rect x="5" y="12" width="6" height="1" />
-          </g>
-        </svg>
-        <nav aria-label="Compass">
-          <a class="pill" data-signin href="/week?auth=login">Log in</a>
-          <a class="pill" data-app href="/week">Open calendar</a>
-        </nav>
-      </header>
-      <div class="screen" id="screen">
-        <div id="fallback">
-          <p>COMPASS CALENDAR</p>
-          <p>A calendar you run from your keyboard.</p>
-          <p><a href="/week">Try the calendar now (no signup required)</a></p>
-          <p><a href="/week?auth=login">I have an account. Sign in.</a></p>
+    <div class="site">
+      <header class="masthead">
+        <div class="masthead-inner">
+          <span class="desktop-brand"><svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M5 0h6v1H5zM3 1h2v1H3zm8 0h2v1h-2zM2 2h1v1H2zm11 0h1v1h-1zM1 3h1v2H1zm13 0h1v2h-1zM0 5h1v6H0zm15 0h1v6h-1zM1 11h1v2H1zm13 0h1v2h-1zM2 13h1v1H2zm11 0h1v1h-1zM3 14h2v1H3zm8 0h2v1h-2zM5 15h6v1H5zM7 3h2v2H7zM6 5h4v3H6z" /><path d="M6 8h4v2H6zm1 2h2v3H7z" opacity="0.4" /></svg>COMPASS <span class="dim">/ LANDING PAGE</span></span>
+          <!-- desktop-service-status -->
+          <span class="mobile-brand"><svg class="brand-mark" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M5 0h6v1H5zM3 1h2v1H3zm8 0h2v1h-2zM2 2h1v1H2zm11 0h1v1h-1zM1 3h1v2H1zm13 0h1v2h-1zM0 5h1v6H0zm15 0h1v6h-1zM1 11h1v2H1zm13 0h1v2h-1zM2 13h1v1H2zm11 0h1v1h-1zM3 14h2v1H3zm8 0h2v1h-2zM5 15h6v1H5zM7 3h2v2H7zM6 5h4v3H6z" /><path d="M6 8h4v2H6zm1 2h2v3H7z" opacity="0.4" /></svg>COMPASS CALENDAR</span>
+          <a class="desktop-auth-link" data-calendar-link href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=homepage" id="login-link" aria-keyshortcuts="Alt+L">Log in<kbd class="demo-keycap desktop-key" aria-hidden="true" data-command-keycap hidden><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">L</span></kbd></a>
         </div>
-        <div id="out" aria-live="polite"></div>
-        <form id="email-form" novalidate hidden>
-          <label for="email">Your email</label>
-          <input
-            id="email"
-            name="email_address"
-            type="email"
-            inputmode="email"
-            autocomplete="email"
-            autocapitalize="off"
-            autocorrect="off"
-            spellcheck="false"
-            enterkeyhint="send"
-            placeholder="you@example.com"
-            aria-describedby="email-status"
-            required
-          />
-          <button type="submit" class="key" id="send">Send me the link</button>
-          <p class="dim">
-            You get one email with the link, then occasional Compass updates.
-            Unsubscribe any time.
-          </p>
-          <p id="email-status" role="status"></p>
-        </form>
-        <nav id="choices" aria-label="Choices"></nav>
-      </div>
-      <footer class="pad dim" id="hints" hidden>
-      <span class="keys-only">
-        <kbd>1-9</kbd> choose &middot; <kbd>&uarr;</kbd><kbd>&darr;</kbd> or
-        <kbd>J/K</kbd> move &middot; <kbd>Enter</kbd> confirm<span
-          class="typing-hint"
-        >
-          &middot; <kbd>Tab</kbd> skips the typing</span
-        >
-      </span>
-      <span class="touch-only">
-        Tap a choice.<span class="typing-hint">
-          Tap the text to skip the typing.</span
-        >
-      </span>
-    </footer>
-    </main>
+      </header>
+      <main class="terminal">
+        <div class="desktop-demo">
+          <header class="intro">
+            <h1>COMPASS CALENDAR</h1>
+            <p>A keyboard calendar that makes scheduling almost fun.</p>
+          </header>
 
-    <script>
-      // The backdrop shows this month, like the calendar header will.
-      document.getElementById("cal-title").textContent =
-        new Date().toLocaleDateString("en-US", {
-          month: "long",
-          year: "numeric",
-        });
-    </script>
-    <script
-      src="https://cdn.jsdelivr.net/npm/inkjs@2.4.0/dist/ink-full.js"
-      integrity="sha384-psnXgYQBIOUbtPSN1bi0AUHIeqzwBIxWY13mrAEUXfKii5/aZaQL5tW70jnfrAdY"
-      crossorigin="anonymous"
-    ></script>
-    <script src="/start/config.js"></script>
-    <script src="/start/journey.js"></script>
-    <script src="/start/gamebook.story.js"></script>
-    <script src="/start/gamebook.js"></script>
+          <section class="shell" aria-label="Interactive terminal demo">
+            <div class="start-menu" id="start-menu" hidden>
+              <p id="start-menu-title">Choose your adventure</p>
+              <!-- biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics when markers are removed. -->
+              <ol role="list" aria-labelledby="start-menu-title">
+                <li><button type="button" class="menu-option" data-menu-command="about"><kbd class="demo-keycap" aria-hidden="true">1</kbd> What is this?</button></li>
+                <li><button type="button" class="menu-option" data-menu-command="demo"><kbd class="demo-keycap" aria-hidden="true">2</kbd> Interactive demo</button></li>
+                <li><button type="button" class="menu-option" data-menu-command="pricing"><kbd class="demo-keycap" aria-hidden="true">3</kbd> Pricing</button></li>
+              </ol>
+              <p class="instructions" id="menu-hint">Type a number, then press Enter.</p>
+            </div>
+            <div class="demo-progress" id="demo-progress" hidden>
+              <ol class="demo-steps" aria-label="Demo steps">
+                <li aria-current="step"><span class="step-mark" aria-hidden="true">1</span> Draft</li>
+                <li><span class="step-mark" aria-hidden="true">2</span> Reschedule v0</li>
+                <li><span class="step-mark" aria-hidden="true">3</span> Move</li>
+              </ol>
+              <span id="demo-count" role="status">0/3 complete</span>
+            </div>
+            <p class="instructions" id="shell-hint" hidden>
+              Type <code>11a</code>, then press Enter.
+            </p>
+            <div class="transcript" id="transcript" role="log" aria-label="Terminal output"></div>
+            <form class="prompt" id="prompt" hidden>
+              <label for="command" class="prompt-label">
+                <span class="sr-only">Terminal command</span><span aria-hidden="true">compass:~$</span>
+              </label>
+              <div class="command-entry">
+                <input placeholder=" " id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-describedby="menu-hint shell-hint draft-hint" maxlength="40" />
+                <span class="block-cursor" aria-hidden="true"></span>
+              </div>
+              <button type="submit" class="sr-only" tabindex="-1">Run command</button>
+            </form>
+            <div class="draft-actions" id="draft-actions" hidden>
+              <p id="draft-hint"></p>
+              <fieldset class="draft-keys"><legend class="sr-only">Demo controls</legend>
+                <button type="button" class="demo-control" id="try-shortcut" aria-label="Run 11a"><span>Draft at 11 AM</span><kbd class="demo-keycap desktop-key" aria-hidden="true">11a</kbd></button>
+                <button type="button" class="demo-control" data-draft-key="ArrowUp" aria-label="Move draft 15 minutes earlier" aria-keyshortcuts="Shift+ArrowUp" hidden><span>Earlier</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">↑</span></kbd></button>
+                <button type="button" class="demo-control" data-draft-key="ArrowDown" aria-label="Move draft 15 minutes later" aria-keyshortcuts="Shift+ArrowDown" hidden><span>Later</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">↓</span></kbd></button>
+                <button type="button" class="demo-control" data-draft-key="ArrowLeft" aria-label="Move draft to the previous day" aria-keyshortcuts="Shift+ArrowLeft" hidden><span>Previous day</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">←</span></kbd></button>
+                <button type="button" class="demo-control" data-draft-key="ArrowRight" aria-label="Move draft to the next day" aria-keyshortcuts="Shift+ArrowRight" hidden><span>Next day</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-modifier-token="shift">Shift</span> <span class="chord-end">→</span></kbd></button>
+                <button type="button" class="demo-control" id="replay-demo" aria-keyshortcuts="Alt+R" hidden><span>Replay</span><kbd class="demo-keycap desktop-key" aria-hidden="true"><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">R</span></kbd></button>
+              </fieldset>
+            </div>
+            <figure class="demo-video" id="demo-video" hidden>
+              <figcaption>Watch it in the real app.</figcaption>
+              <iframe src="https://www.youtube-nocookie.com/embed/o0zWOazrpHw" title="Compass Calendar demo video" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+            </figure>
+            <noscript>This demo needs JavaScript. You can still open Compass below.</noscript>
+          </section>
+
+          <div class="try-area">
+            <a class="open-calendar" data-calendar-link id="open-calendar" aria-keyshortcuts="Alt+C" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span><kbd class="demo-keycap desktop-key" aria-hidden="true" data-command-keycap hidden><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">C</span></kbd></a>
+            <span class="dim">No signup required.</span>
+          </div>
+        </div>
+        <div class="mobile-home">
+          <header class="mobile-intro">
+            <h1>Your calendar.<br /> At the speed of thought.</h1>
+            <p>A keyboard-first calendar for planning your week without the endless clicking.</p>
+          </header>
+
+          <figure class="mobile-shortcut">
+            <figcaption>In the desktop demo</figcaption>
+            <div class="mobile-keycaps">
+              <kbd>11a</kbd><span>+</span><kbd><span aria-hidden="true">↵</span> Enter</kbd>
+            </div>
+            <p><span aria-hidden="true">✓</span> Draft at 11:00 AM</p>
+          </figure>
+
+          <form class="mobile-reminder ph-no-capture" id="email-form" method="post">
+            <label for="email" class="sr-only">Your email</label>
+            <input id="email" name="email" type="email" inputmode="email" enterkeyhint="send" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Your email" maxlength="254" aria-describedby="email-help" required />
+            <button type="submit" id="send" disabled>Send me the desktop link <span aria-hidden="true">→</span></button>
+            <p class="mobile-email-help" id="email-help">One email with a link to try Compass.</p>
+            <div class="mobile-feedback">
+              <span id="email-pirate" aria-hidden="true" hidden><!-- landing-pirate --></span>
+              <p id="email-status" role="status" aria-atomic="true"></p>
+            </div>
+            <noscript>Enable JavaScript to email yourself the link.</noscript>
+          </form>
+
+          <p class="mobile-desktop-note">
+            <svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
+              <path d="M1 2h14v10H9v2h3v1H4v-1h3v-2H1zm2 2v6h10V4z" fill-rule="evenodd" />
+            </svg>
+            Built for desktop web browsers.
+          </p>
+
+          <!-- biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics when markers are removed. -->
+          <ul class="mobile-features" role="list" aria-label="Compass features">
+            <li>
+              <svg class="mobile-feature-icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
+                <path d="M1 4h14v8H1zm1 1v6h12V5z" fill-rule="evenodd" />
+                <path d="M3 6h2v1H3zm3 0h2v1H6zm3 0h2v1H9zm3 0h1v1h-1zM3 9h2v1H3zm3 0h7v1H6z" />
+              </svg>
+              <div>
+                <h2>Give your mouse a vacation.</h2>
+                <p>Create and reschedule events without lifting your hands off the keyboard.</p>
+              </div>
+            </li>
+            <li>
+              <svg class="mobile-feature-icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
+                <path d="M2 3h12v11H2zm1 3v7h10V6z" fill-rule="evenodd" />
+                <path d="M4 1h2v3H4zm6 0h2v3h-2zM5 9h2v1H5zm1 1h2v1H6zm2-1h2v1H8zm1-1h2v1H9z" />
+              </svg>
+              <div>
+                <h2>Simple.</h2>
+                <p>Everything you need to plan your week, nothing you don’t.</p>
+              </div>
+            </li>
+            <li>
+              <svg class="mobile-feature-icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
+                <path d="M9 2h5v1h1v5h-1v1h-3V7h2V4h-3v2H8V3h1zM2 7h3v2H3v3h3v-2h2v3H7v1H2v-1H1V8h1z" />
+                <path d="M9 5h2v2H9zM7 7h2v2H7zM5 9h2v2H5z" />
+              </svg>
+              <div>
+                <h2>Bonus: You can cancel Calendly now.</h2>
+                <p>Share your availability and let people book time with you.</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </main>
+      <footer class="site-footer">
+        <div class="site-footer-inner">
+          <nav aria-label="More about Compass">
+            <a class="desktop-auth-link" data-signup data-calendar-link href="/week?auth=signup&amp;utm_source=landing&amp;utm_campaign=homepage">Create an account</a>
+            <a href="/pricing" target="_blank" rel="noopener">Pricing</a>
+            <!-- mobile-service-status -->
+            <a href="https://docs.compasscalendar.com/docs">Docs</a>
+            <a href="https://github.com/KeepSoftwareSimple/compass-calendar" target="_blank" rel="noopener">src</a>
+          </nav>
+          <nav aria-label="Legal">
+            <a href="https://www.compasscalendar.com/privacy">Privacy</a>
+            <a href="https://www.compasscalendar.com/terms">Terms</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+    <script defer src="/start/config.js"></script>
+    <script defer src="/start/journey.js"></script>
   </body>
 </html>

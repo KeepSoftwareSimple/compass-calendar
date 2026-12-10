@@ -131,7 +131,16 @@ const ShowcaseTakeover: FC = () => {
     setGame((state) => startRun(state, Date.now()));
   };
 
+  // The end screen's demo embed; reset on replay so each run ends fresh.
+  const [demoPlaying, setDemoPlaying] = useState(false);
+  const playDemo = () => {
+    if (demoPlaying) return;
+    track("demo_video_played", { source: "onboarding_end" });
+    setDemoPlaying(true);
+  };
+
   const replay = (timed: boolean) => {
+    setDemoPlaying(false);
     const nextRunCount = gameRef.current.runCount + 1;
     track("shortcut_game_replayed", { run_count: nextRunCount, timed });
     setRemainingSeconds(RUN_DURATION_MS / 1000);
@@ -477,6 +486,11 @@ const ShowcaseTakeover: FC = () => {
         signUpFromEndScreen();
         return;
       }
+      if (isBareLetterKey(event, "w") && !event.repeat) {
+        claim(event);
+        playDemo();
+        return;
+      }
       if (isBareLetterKey(event, "p") && !event.repeat) {
         claim(event);
         replay(true);
@@ -684,6 +698,8 @@ const ShowcaseTakeover: FC = () => {
             buzzer={game.buzzer}
             authenticated={authenticated}
             closing={closing}
+            demoPlaying={demoPlaying}
+            onPlayDemo={playDemo}
             onSignUp={signUpFromEndScreen}
             onGraduate={graduate}
             onReplay={() => replay(true)}

@@ -8,6 +8,7 @@ import {
   type ReflectionReadRequest,
   type ReflectionReadResponse,
 } from "@core/types/sync/reflection.contracts";
+import { composeOccurrenceId } from "@core/util/occurrence-id";
 import { projectOccurrences } from "@sync/domain/occurrence-projection";
 import { SYNC_COLLECTIONS } from "@sync/storage/collections";
 import {
@@ -21,21 +22,30 @@ import { SyncResourceRepository } from "@sync/storage/repositories/sync-resource
 
 /**
  * Bound recurrence work per page. A series consumes one unit per requested
- * window; single/exception facts consume one unit each.
+ * window; single/exception facts consume one unit each. Each page rescans the
+ * candidate series, so small pages make a week read quadratic in the number of
+ * series: 25 took 30 sequential pages for 1,000 series.
  */
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 500;
 
-// Read canonical history in small pages; never widen the interactive horizon.
+// Read canonical history in pages; never widen the interactive horizon.
 export async function readReflectionPage(
   db: Db,
   scope: { tenantId: TenantId; principalId: PrincipalId },
   input: ReflectionReadRequest,
+  pageSize = PAGE_SIZE,
 ): Promise<ReflectionReadResponse> {
   const seriesWork = Math.max(1, input.windows.length);
-  const calendars = await new ProviderCalendarRepository(db).listByPrincipal(
-    scope.tenantId,
-    scope.principalId,
-  );
+  const [calendars, resources] = await Promise.all([
+    new ProviderCalendarRepository(db).listByPrincipal(
+      scope.tenantId,
+      scope.principalId,
+    ),
+    new SyncResourceRepository(db).listEventsByPrincipal(
+      scope.tenantId,
+      scope.principalId,
+    ),
+  ]);
   const active = new Set(
     calendars
       .filter((calendar) => calendar.active)
@@ -43,10 +53,6 @@ export async function readReflectionPage(
   );
   const knownProvider = new Set(
     calendars.map((calendar) => String(calendar._id)),
-  );
-  const resources = await new SyncResourceRepository(db).listEventsByPrincipal(
-    scope.tenantId,
-    scope.principalId,
   );
   const calendarIds = input.calendarIds.filter(
     (id) => !knownProvider.has(id) || active.has(id),
@@ -71,11 +77,18 @@ export async function readReflectionPage(
     calendarId: { $in: calendarIds },
     lifecycleState: "active" as const,
   };
-  const oldest = await collection
-    .find(filter)
-    .sort({ "schedule.start": 1 })
-    .limit(1)
-    .next();
+  // Only the window-less metadata read uses oldestYear, and this sort scans the
+  // whole archive, so skip it for window reads.
+  const oldestQuery = input.windows.length
+    ? null
+    : collection
+        .find(filter)
+        .sort({ "schedule.start": 1 })
+        .limit(1)
+        .project<Pick<EventRecord, "schedule">>({
+          _id: 0,
+          "schedule.start": 1,
+        });
   // Canonical history can contain decades of unrelated single events. Keep
   // masters for historical recurrence expansion, but only read single/exception
   // schedules that could overlap a requested window. Two days of padding keep
@@ -99,75 +112,74 @@ export async function readReflectionPage(
     .map((bound) => bound.end)
     .sort()
     .at(-1);
-  const rows: EventRecord[] = [];
-  let hasMore = false;
-  if (latestEnd) {
-    // Separate masters from scheduled facts so each query can bound the
-    // kind/start index. One union with a page-index hint scans the whole
-    // archive for sparse years; unhinted unions spend the deadline planning.
-    const candidates: Filter<EventRecord>[] = [
-      {
-        "recurrence.kind": "seriesMaster",
-        "schedule.start": { $lt: latestEnd },
-      },
-      {
-        "recurrence.kind": { $in: ["single", "exception"] },
-        $or: bounds.map((bound) => ({
-          "schedule.start": { $gte: bound.start, $lt: bound.end },
-        })),
-      },
-    ];
-    const pages = await Promise.all(
-      candidates.map((candidate, index) =>
-        collection
-          .find({
-            ...filter,
-            ...candidate,
-            ...(input.cursor
-              ? { _id: { $gt: input.cursor as EventRecord["_id"] } }
-              : {}),
-          })
-          .hint("reflection_principal_kind_start")
-          .sort({ _id: 1 })
-          .limit(
-            (index === 0 ? Math.floor(PAGE_SIZE / seriesWork) : PAGE_SIZE) + 1,
-          )
-          .toArray(),
-      ),
-    );
-    // The extra candidate in each stream bounds the union's weighted prefix,
-    // preserving the existing exclusive ID cursor without skipping either stream.
-    const merged = pages
-      .flat()
-      .sort((a, b) => Buffer.compare(Buffer.from(a._id), Buffer.from(b._id)));
-    let remaining = PAGE_SIZE;
-    for (const row of merged) {
-      const work = row.recurrence.kind === "seriesMaster" ? seriesWork : 1;
-      if (work > remaining) break;
-      rows.push(row);
-      remaining -= work;
-    }
-    hasMore = rows.length < merged.length;
-  }
-  const records = rows.map((row) => EventReadSchema.parse(row));
-  const exceptions = await new EventRepository(
-    db,
-  ).findSeriesExceptionsBySeriesIds(
-    scope.tenantId,
-    scope.principalId,
-    records
-      .filter((record) => record.recurrence.kind === "seriesMaster")
-      .map((record) => record._id),
-  );
-  const masters = await new EventRepository(db).findByIds(
-    scope.tenantId,
-    scope.principalId,
-    records.flatMap((record) =>
-      record.recurrence.kind === "exception"
-        ? [record.recurrence.seriesId]
-        : [],
+  // Separate masters from scheduled facts so each query can bound the
+  // kind/start index. One union with a page-index hint scans the whole
+  // archive for sparse years; unhinted unions spend the deadline planning.
+  const candidates: Filter<EventRecord>[] = latestEnd
+    ? [
+        {
+          "recurrence.kind": "seriesMaster",
+          "schedule.start": { $lt: latestEnd },
+        },
+        {
+          "recurrence.kind": { $in: ["single", "exception"] },
+          $or: bounds.map((bound) => ({
+            "schedule.start": { $gte: bound.start, $lt: bound.end },
+          })),
+        },
+      ]
+    : [];
+  const [oldest, ...pages] = await Promise.all([
+    oldestQuery?.next() ?? null,
+    ...candidates.map((candidate, index) =>
+      collection
+        .find({
+          ...filter,
+          ...candidate,
+          ...(input.cursor
+            ? { _id: { $gt: input.cursor as EventRecord["_id"] } }
+            : {}),
+        })
+        .hint("reflection_principal_kind_start")
+        .sort({ _id: 1 })
+        .limit((index === 0 ? Math.floor(pageSize / seriesWork) : pageSize) + 1)
+        .toArray(),
     ),
-  );
+  ]);
+  // The extra candidate in each stream bounds the union's weighted prefix,
+  // preserving the existing exclusive ID cursor without skipping either stream.
+  const merged = pages
+    .flat()
+    .sort((a, b) => Buffer.compare(Buffer.from(a._id), Buffer.from(b._id)));
+  const rows: EventRecord[] = [];
+  let remaining = pageSize;
+  for (const row of merged) {
+    const work = row.recurrence.kind === "seriesMaster" ? seriesWork : 1;
+    if (work > remaining) break;
+    rows.push(row);
+    remaining -= work;
+  }
+  const hasMore = rows.length < merged.length;
+  const records = rows.map((row) => EventReadSchema.parse(row));
+  const repository = new EventRepository(db);
+  const [exceptions, masters] = await Promise.all([
+    repository.findSeriesExceptionsBySeriesIds(
+      scope.tenantId,
+      scope.principalId,
+      records
+        .filter((record) => record.recurrence.kind === "seriesMaster")
+        .map((record) => record._id),
+    ),
+    repository.findByIds(
+      scope.tenantId,
+      scope.principalId,
+      records.flatMap((record) =>
+        record.recurrence.kind === "exception"
+          ? [record.recurrence.seriesId]
+          : [],
+      ),
+    ),
+  ]);
   const recurrenceById = new Map(
     masters.map((master) => [master._id, master.recurrence]),
   );
@@ -222,6 +234,20 @@ export async function readReflectionPage(
         events.push({
           id: occurrence.occurrenceKey,
           eventId: event._id,
+          browserId:
+            event.recurrence.kind === "single"
+              ? event._id
+              : composeOccurrenceId(
+                  event.recurrence.kind === "exception"
+                    ? {
+                        eventId: event.recurrence.seriesId,
+                        recurrenceId: event.recurrence.recurrenceId,
+                      }
+                    : {
+                        eventId: event._id,
+                        recurrenceId: occurrence.startAt.toISOString(),
+                      },
+                ),
           seriesId:
             event.recurrence.kind === "exception"
               ? event.recurrence.seriesId
