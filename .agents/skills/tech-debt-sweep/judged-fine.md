@@ -11,6 +11,104 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-10
+
+One finding, one PR: the landing `pricing` command quoted the plan price and
+trial length as literals again (see below). The window the 2026-12-09 entry
+did not cover is eight merges: #5471, #5472, #5473, #5474, #5475, #5476,
+#5478 and #5479. #5470 is that sweep's own output and is excluded; #5474 is
+a dependency patch. Gate step 1 was clean on all three detectors before the
+finding: `bun knip` reports no unused files or exports (the same three
+standing config hints), `bun lint` passes every rule, `bun type-check`
+passes. History was already 5047 commits deep; no deepen needed.
+
+**The finding.** #5471's start menu added a typed `pricing` command whose
+`PRICING` block in `journey.js` reads `Compass    $7.99/mo` and
+`7-day free trial`. Both numbers are owned by `BILLING_PLAN` in
+`packages/core/src/constants/billing.constants.ts`
+(`DISPLAY_PRICE.amount: 799`, `interval: "month"`, `TRIAL_LENGTH_DAYS: 7`).
+Every other user-facing site derives from them, including
+`CheckoutCelebrationModal`, `PlanSection`, `TrialStartAsk`,
+`formatTrialStartPriceLine` (`$7.99/mo after 7 days`), and
+`stripe.service.ts`, which passes `TRIAL_LENGTH_DAYS` as Stripe's
+`trial_period_days`, so it is the trial the account actually gets. The
+landing command was the only one holding its own numbers.
+
+This is the 2026-12-01 finding returning. That sweep pinned
+`gamebook.story.js` with `landing-pricing-copy.test.ts` (#5412). #5434
+deleted the story and the test; the 2026-12-04 ledger said the homepage
+quoted no price, interval or trial length anywhere, and "if a price ever
+returns to this page, that test is the thing to restore with it." #5471
+returned the numbers. `e2e/onboarding/homepage.spec.ts` asserts the
+literal `$7.99/mo`, so a copy change fails CI but a `BILLING_PLAN` change
+does not: the same hole that let the 2026-12-01 drift exist.
+
+Closed mechanically rather than by refactor, same as #5412 and the
+2026-12-04 week-grid pin. `journey.js` is a non-module script copied to the
+build verbatim, so it cannot import the constants, and the churn guard
+already lists it off limits (#5436, 2026-12-04). The restored test reads
+the paid Compass line and the trial clause out of the `PRICING` template
+and compares them to the owning constants. Values, not the sentence: the
+copy can be reworded freely, and only the price, interval and trial length
+are pinned. Guest `$0` and self-host `$0` have no owner in `BILLING_PLAN`
+and are left alone. Behavior identical, test-only, no product copy
+changed.
+
+Areas examined and deliberately kept:
+
+- **#5471's start menu, other than the pricing literals.** `menuChoice`
+  restates `{ 1: "about", 2: "demo", 3: "pricing" }` next to HTML keycaps
+  and `data-menu-command` on the same three buttons. They agree today.
+  Click uses the data attribute, so the buttons own the click path; the
+  object is only for typed digits. Folding them means teaching a
+  non-module script to parse its own DOM, on a page still being rewritten
+  daily, and `journey.js` is off limits under the churn guard. Not a live
+  disagreement. `KNOWN_COMMANDS` vs the `HELP` text is suggestion copy
+  versus help copy, same class as the 2026-12-07 catalog `1-9` keep.
+
+- **#5472's Alt+L / Alt+R / Alt+C chords.** Advertised in HTML
+  (`aria-keyshortcuts` and keycaps) and handled in `journey.js` by
+  `event.code` (`KeyL`, `KeyR`, `KeyC`). They agree today, and they are
+  landing-only: there is no `KEYMAP` owner to drift from. Mac visual
+  keycaps swap to `⌥` while `aria-keyshortcuts` stays `Alt+L`, which is
+  the same hardcoded-ARIA convention the 2026-12-09 entry closed
+  repo-wide. `journey.js` is off limits. Not the EventJumpCoach case,
+  which named a real app binding and attached the wrong effect.
+
+- **#5473.** Superseded the same day by #5478, which deleted
+  `useHoverShiftDigitPick.ts`. Not a lead.
+
+- **#5475 (man page + demo video).** Copy change: dropped a Microsoft
+  Teams claim Compass does not support, and lazy-loads a YouTube embed on
+  demo completion. No restated rule. Off limits for taste on `journey.js`.
+
+- **#5476 (past-week history reads).** `PAGE_SIZE` 25 → 500 is a page
+  budget, not a copy of another constant (`CHANGE_FEED_PAGE_SIZE` is 100
+  and a different pipeline). `pageSize` is now a parameter so the db test
+  can keep exercising multi-page merges. `skipBeforeMs` uses `86_400_000`,
+  which is the repo's usual day-in-ms literal, not an export being
+  drifted from. `occurrence-projection.ts` is off limits (#5461, three
+  days ago).
+
+- **#5478 (`useCalendarOnlyShortcut`).** The 2026-12-07 entry closed
+  #5455/#5459's digit and only-calendar feature; this commit changed that
+  behavior, so it was re-read. Shift+digit is now sidebar-wide, owned in
+  one hook that feeds both the listener and the row keycaps from the same
+  `onlyOrder` / `PICK_KEY_LABELS` pair (`PICK_KEY_LABELS` still re-exports
+  the core constant). Mod+digit stays per-section in
+  `useCalendarDigitPick`, which is a different gesture. Hold-Shift chips
+  reuse `useModHoldHintShortcut` with `modifier: "Shift"` rather than a
+  second hold engine. The `isShiftedDigit` early return in
+  `useShiftHoldEventHints` is a yield so typed-time never claims
+  Shift+digit, not a restated pick rule, and that file is off limits
+  (#5372). The pulse still advertises `["Shift", "1-9"]`, which the
+  2026-12-07 entry already judged as pill copy.
+
+- **#5479 (overlap cascade wrap).** Uses `DECK_CASCADE_INDENT_RATIO`
+  rather than a literal, and adds the required overlap scenario without
+  loosening any other floor. The e2e `CASCADE_INDENT_RATIO = 0.15` mirror
+  predates this window and was not re-opened.
+
 ## 2026-12-09
 
 One finding, one PR: the event jump coach taught `f` with the legend's
