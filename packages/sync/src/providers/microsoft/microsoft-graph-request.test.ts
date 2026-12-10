@@ -85,6 +85,12 @@ describe("microsoftGraphRequest", () => {
   });
 
   it("attaches HTTP status and content-type when the JSON body is not parseable", async () => {
+    // HTML 502s retry with backoff; collapse timer waits so this stays fast
+    // without changing production retry semantics.
+    const realSetTimeout = globalThis.setTimeout;
+    globalThis.setTimeout = ((handler, _timeoutMs, ...args) =>
+      realSetTimeout(handler, 0, ...args)) as typeof setTimeout;
+
     globalThis.fetch = mock(() =>
       Promise.resolve(
         new Response("<html>bad gateway</html>", {
@@ -108,6 +114,8 @@ describe("microsoftGraphRequest", () => {
         (error as { response?: { headers?: { "content-type"?: string } } })
           .response?.headers?.["content-type"],
       ).toBe("text/html");
+    } finally {
+      globalThis.setTimeout = realSetTimeout;
     }
   });
 
