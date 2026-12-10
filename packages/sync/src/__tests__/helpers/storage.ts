@@ -1,5 +1,6 @@
 import { type Db, type MongoClient } from "mongodb";
 import { SYNC_COLLECTIONS } from "@sync/storage/collections";
+import { syncIndexManifestForTests } from "@sync/storage/index-manifest";
 import { SyncMongoService } from "@sync/storage/sync-mongo.service";
 import { afterAll, beforeAll, beforeEach } from "bun:test";
 import { createHash } from "node:crypto";
@@ -33,6 +34,7 @@ export function setupSyncStorage(testFileUrl: string): {
       databaseName: syncTestDbName(testFileUrl),
       forbiddenDatabaseName: "compass_api_unused",
       enforceLeastPrivilege: false,
+      indexManifest: syncIndexManifestForTests(),
     });
   });
 

@@ -4,9 +4,25 @@ import { SYNC_COLLECTIONS } from "@sync/storage/collections";
 import {
   installIndexManifest,
   SYNC_INDEX_MANIFEST,
+  syncIndexManifestForTests,
 } from "@sync/storage/index-manifest";
 
 const uri = process.env["SYNC_MONGO_URI"] as string;
+
+describe("syncIndexManifestForTests", () => {
+  it("drops TTL indexes so pinned past clocks are not deleted mid-file", () => {
+    const testManifest = syncIndexManifestForTests();
+    for (const entries of Object.values(testManifest)) {
+      for (const entry of entries) {
+        expect(entry.options?.expireAfterSeconds ?? null).not.toBe(0);
+      }
+    }
+    const productionTtl = Object.values(SYNC_INDEX_MANIFEST)
+      .flat()
+      .filter((entry) => entry.options?.expireAfterSeconds === 0);
+    expect(productionTtl.length).toBeGreaterThan(0);
+  });
+});
 
 describe("installIndexManifest", () => {
   let client: MongoClient;

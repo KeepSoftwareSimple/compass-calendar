@@ -2,7 +2,11 @@ import { type Db, MongoClient } from "mongodb";
 import { Logger } from "@core/logger/winston.logger";
 import { mongoPerformanceOptions } from "@core/server/mongo-client-options";
 import { backfillCalendarActive } from "@sync/storage/backfill-calendar-active";
-import { installIndexManifest } from "@sync/storage/index-manifest";
+import {
+  type IndexManifest,
+  installIndexManifest,
+  SYNC_INDEX_MANIFEST,
+} from "@sync/storage/index-manifest";
 import { reconcileCredentialUsable } from "@sync/storage/reconcile-credential-usable";
 
 const logger = Logger("sync:mongo");
@@ -22,6 +26,9 @@ export interface SyncMongoOptions {
   // (managed cloud). A single-database self-host has no scoped user, so its
   // credentials can legitimately reach the API database and the check is off.
   readonly enforceLeastPrivilege: boolean;
+  // Override for tests: production installs TTL indexes; the sync test DB omits
+  // them so past pinned clocks do not insert already-expired invalidation rows.
+  readonly indexManifest?: IndexManifest;
 }
 
 // Owns the connection to the isolated `compass_sync` database.
@@ -56,7 +63,10 @@ export class SyncMongoService {
 
     try {
       await this.verifyLeastPrivilege(options);
-      await installIndexManifest(this.#db);
+      await installIndexManifest(
+        this.#db,
+        options.indexManifest ?? SYNC_INDEX_MANIFEST,
+      );
       await backfillCalendarActive(this.#db);
       const credentialUsable = await reconcileCredentialUsable(this.#db);
       if (credentialUsable.corrected > 0) {

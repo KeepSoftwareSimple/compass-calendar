@@ -126,14 +126,21 @@ describe("InvalidationRepository", () => {
     expect(page.map((r) => r._id)).toEqual([second._id]);
   });
 
-  it("has a TTL index that expires rows by expiresAt", async () => {
+  it("pins past domain clocks put expiresAt behind real wall time before TTL runs", () => {
+    const pinnedJobClock = new Date("2026-07-10T00:00:00.000Z");
+    const expiresAt = new Date(
+      pinnedJobClock.getTime() + INVALIDATION_RETENTION_MS,
+    );
+    expect(expiresAt.getTime()).toBeLessThan(Date.now());
+  });
+
+  it("omits the production TTL index in the shared sync test database", async () => {
     const indexes = await storage
       .db()
       .collection(SYNC_COLLECTIONS.invalidations)
       .indexes();
     const ttl = indexes.find((i) => i.name === "ttl_expiry");
-    expect(ttl?.key).toEqual({ expiresAt: 1 });
-    expect(ttl?.expireAfterSeconds).toBe(0);
+    expect(ttl).toBeUndefined();
   });
 
   describe("global (cross-tenant) scan — backs the multiplexed change-feed poll", () => {
