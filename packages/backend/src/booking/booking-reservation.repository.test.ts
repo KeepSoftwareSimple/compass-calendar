@@ -8,7 +8,7 @@ describe("confirmedReservationScanRange", () => {
       new Date("2026-09-07T11:00:00.000Z"),
     );
 
-    expect(range.from.toISOString()).toBe("2026-09-07T08:30:00.000Z");
+    expect(range.from.toISOString()).toBe("2026-09-07T08:00:00.000Z");
     expect(range.to.toISOString()).toBe("2026-09-07T11:00:00.000Z");
   });
 
@@ -18,7 +18,7 @@ describe("confirmedReservationScanRange", () => {
       new Date("2026-09-07T23:30:00.000Z"),
     );
 
-    expect(range.from.toISOString()).toBe("2026-09-07T22:00:00.000Z");
+    expect(range.from.toISOString()).toBe("2026-09-07T21:30:00.000Z");
     expect(range.to.toISOString()).toBe("2026-09-07T23:30:00.000Z");
   });
 });
