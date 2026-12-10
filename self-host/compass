@@ -339,24 +339,17 @@ case $command_name in
       if [ -n "$mapped_port" ]; then
         booking_host_port=$mapped_port
       fi
-      for booking_probe_path in /meet/ /; do
-        booking_probe_url="http://127.0.0.1:${booking_host_port}${booking_probe_path}"
-        if command -v curl >/dev/null 2>&1; then
-          status=$(curl -sS -o /dev/null -w '%{http_code}' "$booking_probe_url" 2>/dev/null) || status=""
-          case "$status" in
-            ''|5*) ;;
-            *)
-              booking_probe_ok=1
-              break
-              ;;
-          esac
-        elif command -v wget >/dev/null 2>&1; then
-          if wget -q -O /dev/null "$booking_probe_url" >/dev/null 2>&1; then
-            booking_probe_ok=1
-            break
-          fi
-        fi
-      done
+      booking_probe_url="http://127.0.0.1:${booking_host_port}/meet/health-check"
+      if command -v curl >/dev/null 2>&1; then
+        booking_html=$(curl -fsS --max-time 5 "$booking_probe_url") || booking_html=""
+      elif command -v wget >/dev/null 2>&1; then
+        booking_html=$(wget -q -T 5 -O - "$booking_probe_url") || booking_html=""
+      else
+        fail "curl or wget is required to check booking-web."
+      fi
+      case "$booking_html" in
+        *'src="/meet/index.js"'*) booking_probe_ok=1 ;;
+      esac
       if [ "$booking_probe_ok" -eq 1 ]; then
         break
       fi

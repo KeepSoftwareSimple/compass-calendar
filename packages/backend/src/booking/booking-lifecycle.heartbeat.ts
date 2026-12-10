@@ -1,6 +1,7 @@
 import { bookingOperationHeartbeatProperties } from "@core/booking/booking-operation-lifecycle";
 import { captureSafely } from "@core/logger/posthog-capture";
 import { Logger } from "@core/logger/winston.logger";
+import { reportUptimeHeartbeat } from "@core/telemetry/uptime-heartbeat";
 import {
   BOOKING_LIFECYCLE_DISTINCT_ID,
   BOOKING_OPERATION_HEARTBEAT_EVENT,
@@ -48,6 +49,10 @@ export async function computeBookingOperationHeartbeat(now = new Date()) {
 export async function emitBookingOperationHeartbeat(): Promise<void> {
   try {
     const properties = await computeBookingOperationHeartbeat();
+    await reportUptimeHeartbeat(
+      process.env["UPTIME_BOOKING_HEARTBEAT"],
+      (properties.oldest_pending_age_ms ?? 0) <= 5 * 60_000,
+    );
     void captureSafely(getBackendPostHogClient(), {
       event: BOOKING_OPERATION_HEARTBEAT_EVENT,
       distinctId: BOOKING_LIFECYCLE_DISTINCT_ID,

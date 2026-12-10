@@ -792,6 +792,15 @@ docker compose --project-name compass -f compose.yaml exec -T -e PGPASSWORD=$(pr
 REMOTE
 }
 
+check_public_meet() {
+  local slug=$1 page asset
+  [[ $slug =~ ^[a-z0-9][a-z0-9-]*$ ]] || return 1
+  page=$(curl -fsSL --max-time 15 "${FRONTEND_URL%/}/meet/$slug") || return 1
+  [[ $page == *'src="/meet/index.js"'* ]] || { echo "Guest booking application missing"; return 1; }
+  asset=$(curl -fsSL --max-time 15 -o /dev/null -w '%{http_code} %{content_type}' "${FRONTEND_URL%/}/meet/index.js") || return 1
+  [[ $asset == '200 '*javascript* ]] || { echo "Guest booking bundle missing"; return 1; }
+}
+
 run_all_checks() {
   ENVIRONMENT=${ENVIRONMENT:-${INPUT_ENVIRONMENT:-}}
   PROFILE=${PROFILE:-${INPUT_PROFILE:-}}
@@ -808,6 +817,9 @@ run_all_checks() {
   else
     run_check "frontend-http" check_frontend_http
     run_check "public-frontend-version" check_public_frontend_version
+    if [[ $ENVIRONMENT == production || -n ${UPTIME_PUBLIC_MEET_SLUG:-} ]]; then
+      run_check "public-meet" check_public_meet "${UPTIME_PUBLIC_MEET_SLUG:-tyler}"
+    fi
   fi
   run_check "loopback-web-version" remote_check_loopback_web_version
   run_check "backend-health" validate_backend_health

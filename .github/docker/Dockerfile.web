@@ -13,6 +13,7 @@ COPY apps/booking-web/package.json apps/booking-web/package.json
 RUN bun install --frozen-lockfile
 COPY . .
 
+ARG COMPASS_STATUS_PAGE_URL=
 ARG BASEURL=http://localhost:3000/api
 ARG GOOGLE_CLIENT_ID=
 ARG MICROSOFT_CLIENT_ID=
