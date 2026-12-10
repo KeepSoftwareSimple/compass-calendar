@@ -4,10 +4,26 @@ Better Stack monitors production from outside the VPS. The recovery and guest bo
 
 ## Provision and publish
 
-1. In `ops/uptime`, use Terraform with the Compass team's Better Stack API token in `BETTERSTACK_API_TOKEN`. Supply the dedicated booking fixture in `TF_VAR_meet_slug`. Use the team's private Terraform state backend. Run `terraform init`, `terraform plan`, then apply the reviewed plan. The default creates a draft status page. Review the counted resources against the account plan before applying.
-2. Confirm each external monitor from its detail page. Healthy callback routes intentionally return 400 to empty unsigned requests. The authenticated product, real Google booking and inbox delivery are exercised separately by the fixture. Set an independent escalation timer to notify the owner if an incident remains open after a repair. Use the provider's confirmation and recovery windows to suppress flapping.
-3. Copy the three secret heartbeat URLs for booking processing, email delivery and sync processing into the deploy host's private Compose environment as `UPTIME_BOOKING_HEARTBEAT`, `UPTIME_EMAIL_HEARTBEAT` and `UPTIME_SYNC_HEARTBEAT`. They take effect on service recreation during the normal rollout. Confirm samples arrive on an idle healthy system. Store the daily journey heartbeat separately as the environment secret `UPTIME_BOOKING_JOURNEY_HEARTBEAT`.
-4. After seeing live samples, set `publish_status=true` and apply. Verify the public page and its `/index.json` feed, including cross-origin access from the homepage. Set the release environment variable `COMPASS_STATUS_PAGE_URL` to the verified provider HTTPS origin or its configured custom domain. The next web build renders the status links. An unset origin omits the links; an unreachable feed leaves a neutral link.
+The production status page is [compass-calendar.betteruptime.com](https://compass-calendar.betteruptime.com/). Its nine external checks run every three minutes. The two callbacks expect HTTP 400 for empty unsigned POST requests. The production web build uses this public origin by default. Set the environment variable `COMPASS_STATUS_PAGE_URL` to override the origin, or to opt another environment in. The terminal uses the public `/index.json` feed and shows a neutral link while status is unavailable.
+
+For the live production account, import existing resources before the first apply. In `ops/uptime`, initialize the team's private Terraform backend, configure `BETTERSTACK_API_TOKEN` privately, and set `TF_VAR_publish_status=true` to retain the published page. Skip resources already listed in `terraform state list`.
+
+```sh
+terraform import 'betterstack_monitor.page["Meet"]' 5393987
+terraform import 'betterstack_monitor.page["Calendar"]' 5393990
+terraform import 'betterstack_monitor.page["API"]' 5393991
+terraform import 'betterstack_monitor.page["Homepage"]' 5393992
+terraform import 'betterstack_monitor.page["Meet profile"]' 5393993
+terraform import 'betterstack_monitor.page["Sign-in"]' 5393996
+terraform import 'betterstack_monitor.callback["Billing"]' 5393997
+terraform import 'betterstack_monitor.page["Documentation"]' 5393998
+terraform import 'betterstack_monitor.callback["Calendar sync"]' 5394000
+terraform import betterstack_status_page.compass 285708
+```
+
+Check the team's Heartbeats list and import any existing Compass heartbeats by name before applying. Review the plan against the account quota. The company website uses the tenth monitor slot. A standalone pricing-page check is available with `monitor_pricing=true` if another slot becomes available. Both Meet monitors use the public guest slug by default. The daily test uses a separate Google-backed account.
+
+Set the three private heartbeat URLs in the deployment host's Compose environment as `UPTIME_BOOKING_HEARTBEAT`, `UPTIME_EMAIL_HEARTBEAT` and `UPTIME_SYNC_HEARTBEAT`. Store the daily test heartbeat separately in the GitHub environment secret `UPTIME_BOOKING_JOURNEY_HEARTBEAT`. After the normal service rollout, verify all four receive live samples before enabling `publish_heartbeats`. Set the incident escalation and recovery windows in Better Stack and verify the primary responder receives the alert during the staging drill.
 
 ## Recovery
 
