@@ -374,6 +374,36 @@ describe("ContextMenuItems", () => {
     expect(screen.getByText("Quarterly planning")).toBeInTheDocument();
   });
 
+  it("offers Open location only when the event has a location", () => {
+    const openSpy = spyOn(window, "open").mockImplementation(() => null);
+    const event = createMockGridEvent({ location: "Room 4" });
+    const { unmount } = renderWithTheme(
+      <ContextMenuItems event={event} close={mockClose} />,
+      { event },
+    );
+
+    const openLocation = screen.getByRole("menuitem", {
+      name: "Open location",
+    });
+    expect(within(openLocation).getByTestId("m-icon")).toBeInTheDocument();
+    fireEvent.click(openLocation, { detail: 0 });
+    expect(openSpy).toHaveBeenCalledWith(
+      "https://www.google.com/maps/search/?api=1&query=Room%204",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    openSpy.mockRestore();
+    unmount();
+
+    const noLocation = createMockGridEvent({ location: "  " });
+    renderWithTheme(<ContextMenuItems event={noLocation} close={mockClose} />, {
+      event: noLocation,
+    });
+    expect(
+      screen.queryByRole("menuitem", { name: "Open location" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("picks a color by digit while focus is on a menu action", () => {
     const event = createMockGridEvent({ title: "Test Event" });
     const setColor = mock();
