@@ -1,6 +1,7 @@
 import { emailSendHeartbeatProperties } from "@core/email/email-send-lifecycle";
 import { captureSafely } from "@core/logger/posthog-capture";
 import { Logger } from "@core/logger/winston.logger";
+import { reportUptimeHeartbeat } from "@core/telemetry/uptime-heartbeat";
 import {
   EMAIL_LIFECYCLE_DISTINCT_ID,
   EMAIL_SEND_HEARTBEAT_EVENT,
@@ -45,6 +46,10 @@ export async function computeEmailSendHeartbeat(now = new Date()) {
 export async function emitEmailSendHeartbeat(): Promise<void> {
   try {
     const properties = await computeEmailSendHeartbeat();
+    await reportUptimeHeartbeat(
+      process.env["UPTIME_EMAIL_HEARTBEAT"],
+      (properties.oldest_queued_age_ms ?? 0) <= 15 * 60_000,
+    );
     void captureSafely(getBackendPostHogClient(), {
       event: EMAIL_SEND_HEARTBEAT_EVENT,
       distinctId: EMAIL_LIFECYCLE_DISTINCT_ID,

@@ -112,6 +112,38 @@ button {
 .masthead-inner {
   font-size: 19px;
 }
+.service-status {
+  color: var(--muted);
+  font-size: 0.85em;
+  text-decoration: none;
+}
+.service-status:hover {
+  text-decoration: underline;
+}
+.service-status::before {
+  display: inline-block;
+  width: 0.36em;
+  height: 0.36em;
+  margin-inline-end: 0.4em;
+  background: currentColor;
+  content: "";
+}
+.service-status[data-state="operational"]::before {
+  background: #3a704c;
+}
+.service-status[data-state="degraded"]::before {
+  background: #956414;
+}
+.service-status[data-state="downtime"]::before {
+  background: #ab4436;
+}
+.desktop-status {
+  margin-inline-end: auto;
+}
+.mobile-status {
+  display: none;
+}
+
 .brand-mark {
   display: inline-block;
   width: 0.8em;
@@ -785,6 +817,7 @@ button {
   .week-backdrop,
   .desktop-brand,
   .desktop-auth-link,
+  .desktop-status,
   .desktop-demo {
     display: none;
   }

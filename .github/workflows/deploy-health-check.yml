@@ -48,6 +48,7 @@ jobs:
           DISCORD_DEPLOY_WEBHOOK_URL: ${{ secrets.DISCORD_DEPLOY_WEBHOOK_URL }}
           ENVIRONMENT: ${{ inputs.environment }}
           EXPECTED_VERSION: ${{ inputs.tag }}
+          UPTIME_PUBLIC_MEET_SLUG: ${{ vars.UPTIME_PUBLIC_MEET_SLUG }}
           FRONTEND_URL: ${{ vars.FRONTEND_URL }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}

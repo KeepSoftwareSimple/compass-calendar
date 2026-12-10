@@ -53,6 +53,28 @@ export async function copyStaticAssets(
     "<!-- landing-pirate -->",
     renderToStaticMarkup(createElement(PixelPirate)),
   );
+  const statusPage = process.env.COMPASS_STATUS_PAGE_URL;
+  if (statusPage) {
+    const url = new URL(statusPage);
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.href !== `${url.origin}/`
+    ) {
+      throw new Error("COMPASS_STATUS_PAGE_URL must be an HTTPS origin.");
+    }
+    for (const placement of ["desktop", "mobile"]) {
+      landingHtml = landingHtml.replace(
+        `<!-- ${placement}-service-status -->`,
+        `<a class="service-status ${placement}-status" href="${url.origin}/">Service status</a>`,
+      );
+    }
+    landingHtml = landingHtml.replace(
+      "</body>",
+      '<script type="module" src="/start/service-status.js"></script>\n</body>',
+    );
+  }
   if (analyticsDefine) {
     await Bun.build({
       entrypoints: [path.join(landingDir, "analytics.ts")],
@@ -76,6 +98,7 @@ export async function copyStaticAssets(
   for (const asset of [
     "crt.css",
     "journey.js",
+    "service-status.js",
     "homepage-preview.png",
     "vt323-latin.woff2",
     "vt323-OFL.txt",
