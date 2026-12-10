@@ -267,7 +267,6 @@ const TimedEventCardBase = (
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      {!isHidden ? <span className="sr-only">{screenReaderPrefix}</span> : null}
       {!isHidden && calendarIdentity && !fill.mergedStops && (
         <CalendarAccentStripe identity={calendarIdentity} />
       )}
@@ -277,6 +276,7 @@ const TimedEventCardBase = (
           style={{ color: contentColor }}
           {...{ [EVENT_CONTENT_ATTRIBUTE]: "true" }}
         >
+          <span className="sr-only">{screenReaderPrefix}</span>
           <span style={titleStyle}>
             {eventTitle}
             {!event.isAllDay && timeRange && showTimeLabel ? (
