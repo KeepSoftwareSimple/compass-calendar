@@ -72,6 +72,36 @@ describe("ShortcutsOverlay", () => {
     ).toHaveAttribute("href", "/shortcuts");
   });
 
+  it("closes when Escape is pressed with focus on Close shortcuts", async () => {
+    const user = userEvent.setup();
+    viewActions.setSidebarOpen(true);
+    viewActions.toggleShortcuts();
+
+    render(<ShortcutsOverlay sections={sections} />, { wrapper });
+
+    await user.click(screen.getByRole("button", { name: "Close shortcuts" }));
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(selectIsShortcutsOpen(useViewStore.getState())).toBe(false);
+    });
+  });
+
+  it("closes when Escape is pressed with focus on Printable version", async () => {
+    const user = userEvent.setup();
+    viewActions.setSidebarOpen(true);
+    viewActions.toggleShortcuts();
+
+    render(<ShortcutsOverlay sections={sections} />, { wrapper });
+
+    await user.click(screen.getByRole("link", { name: "Printable version" }));
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(selectIsShortcutsOpen(useViewStore.getState())).toBe(false);
+    });
+  });
+
   it("closes when Escape is pressed with focus outside the overlay", async () => {
     const user = userEvent.setup();
     viewActions.setSidebarOpen(true);

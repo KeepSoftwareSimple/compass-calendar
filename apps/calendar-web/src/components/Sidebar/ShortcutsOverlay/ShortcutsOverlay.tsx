@@ -66,15 +66,15 @@ export function ShortcutsOverlay({ sections, viewLabel }: Props) {
     ignoreAppLock: true,
   });
 
-  const onSearchKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.key !== "Escape" || event.defaultPrevented) {
+  const onOverlayKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== "Escape" || event.defaultPrevented || !isOpen) {
         return;
       }
       event.preventDefault();
       dismissOrClearSearchOnEscape();
     },
-    [dismissOrClearSearchOnEscape],
+    [dismissOrClearSearchOnEscape, isOpen],
   );
 
   // Prefer `inert` over permanently mounting an `aria-hidden` dialog: inert
@@ -140,6 +140,7 @@ export function ShortcutsOverlay({ sections, viewLabel }: Props) {
         "absolute inset-0 overflow-hidden",
         !isOpen && "pointer-events-none",
       )}
+      onKeyDown={onOverlayKeyDown}
       role="dialog"
       style={{ zIndex: ZIndex.MAX }}
     >
@@ -179,7 +180,6 @@ export function ShortcutsOverlay({ sections, viewLabel }: Props) {
           placeholder="Search shortcuts..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          onKeyDown={onSearchKeyDown}
           className="mb-4 rounded-default bg-surface-panel px-3 py-2 text-sm text-text placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent"
         />
 
