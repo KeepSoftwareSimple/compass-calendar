@@ -3,11 +3,13 @@ import { Copy } from "@phosphor-icons/react/dist/csr/Copy";
 import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import { EyeSlash } from "@phosphor-icons/react/dist/csr/EyeSlash";
 import { MapPin } from "@phosphor-icons/react/dist/csr/MapPin";
+import { MapTrifold } from "@phosphor-icons/react/dist/csr/MapTrifold";
 import { PenNib } from "@phosphor-icons/react/dist/csr/PenNib";
 import { TextAlignLeft } from "@phosphor-icons/react/dist/csr/TextAlignLeft";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
 import type React from "react";
 import { createContext, useContext } from "react";
+import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { HIDE_EVENT_LETTER } from "@core/shortcuts/binding-keycaps.constants";
 import {
   type EventColorSlot,
@@ -23,6 +25,7 @@ import {
   eventColorLabel,
 } from "@web/common/styles/theme.util";
 import { type GridEvent } from "@web/common/types/web.event.types";
+import { openExternalUrl } from "@web/common/utils/browser/open-external-url.util";
 import { getGridCardTimesLabel } from "@web/common/utils/datetime/web.date.util";
 import { promptContextMenuKeyboardOnly } from "@web/common/utils/toast/context-menu-keyboard-only.toast";
 import { descriptionToPlainText } from "@web/components/DescriptionEditor/plain-text-description";
@@ -38,6 +41,7 @@ import {
 } from "@web/shortcuts/digit-pick.util";
 import { isBareLetterKey } from "@web/shortcuts/is-bare-letter-key";
 import { recordHandledShortcutInvocation } from "@web/shortcuts/tips/shortcut-telemetry";
+import { mapsUrlForLocation } from "@web/views/Forms/EventForm/event-form-field-controls.util";
 import { useDeleteEvent } from "@web/views/Forms/hooks/useDeleteEvent";
 import { useDuplicateEvent } from "@web/views/Forms/hooks/useDuplicateEvent";
 import { useSetEventColor } from "@web/views/Forms/hooks/useSetEventColor";
@@ -112,6 +116,7 @@ export function ContextMenuItemsView({
     event.isBusy ?? false,
   );
   const isHidden = useHiddenEventIds().has(event._id ?? "");
+  const location = event.location?.trim();
 
   const menuActions: ContextMenuAction[] = [
     {
@@ -122,6 +127,18 @@ export function ContextMenuItemsView({
       keys: ["Enter"],
       keyboardOnly: true,
     },
+    ...(location
+      ? [
+          {
+            id: "open-location",
+            label: "Open location",
+            onClick: () => openExternalUrl(mapsUrlForLocation(location)),
+            icon: <MapTrifold aria-hidden="true" size={20} />,
+            keys: APP_SHORTCUT_BINDINGS.editOpenLocation.keycaps,
+            keyboardOnly: true,
+          },
+        ]
+      : []),
     {
       id: "duplicate",
       label: "Duplicate",
@@ -165,7 +182,7 @@ export function ContextMenuItemsView({
 
   const details = [
     { id: "time", text: timeRange, icon: Clock },
-    { id: "location", text: event.location?.trim(), icon: MapPin },
+    { id: "location", text: location, icon: MapPin },
     {
       id: "description",
       text: descriptionToPlainText(event.description ?? ""),

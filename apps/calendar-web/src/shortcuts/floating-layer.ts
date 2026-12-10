@@ -14,6 +14,8 @@ export const subscribeFloatingLayer = registry.subscribe;
 /** Clears every reason — used by tests between cases. */
 export const clearFloatingLayerReasons = registry.clear;
 
+export const hasFloatingLayerReason = registry.has;
+
 export const isFloatingLayerOpen = registry.isAnyActive;
 
 export const useFloatingLayer = registry.useReason;

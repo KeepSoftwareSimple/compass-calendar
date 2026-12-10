@@ -7,8 +7,12 @@ import { toNormalizedEventQueryData } from "@web/__tests__/utils/event-query-tes
 import { createMockEvent } from "@web/__tests__/utils/factories/event.factory";
 import { editGridEventDraft } from "@web/events/grid-event-draft.adapter";
 import { eventQueryKeys } from "@web/events/queries/event.query.keys";
-import { draftActions } from "@web/events/stores/draft.store";
+import { draftActions, useDraftStore } from "@web/events/stores/draft.store";
 import { clearAppLockReasons } from "@web/shortcuts/app-lock";
+import {
+  clearFloatingLayerReasons,
+  setFloatingLayerReason,
+} from "@web/shortcuts/floating-layer";
 import { useOpenLocationShortcut } from "@web/shortcuts/open-location/useOpenLocationShortcut";
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 
@@ -48,6 +52,7 @@ describe("useOpenLocationShortcut", () => {
   beforeEach(() => {
     HotkeyManager.resetInstance();
     clearAppLockReasons();
+    clearFloatingLayerReasons();
     draftActions.discard();
     document.body.innerHTML = "";
     queryClient = new QueryClient();
@@ -56,6 +61,7 @@ describe("useOpenLocationShortcut", () => {
 
   afterEach(() => {
     openSpy.mockRestore();
+    clearFloatingLayerReasons();
     draftActions.discard();
     document.body.innerHTML = "";
   });
@@ -89,6 +95,22 @@ describe("useOpenLocationShortcut", () => {
 
     expect(openSpy).toHaveBeenCalledWith(
       MAPS_URL("New place"),
+      "_blank",
+      "noopener,noreferrer",
+    );
+  });
+
+  it("opens the context menu event's location while the menu has focus", async () => {
+    const draft = editGridEventDraft(eventWithLocation("Menu place"));
+    if (!draft) throw new Error("expected an edit draft");
+    useDraftStore.setState({ gridDraft: draft });
+    setFloatingLayerReason("contextMenu", true);
+    renderHook(() => useOpenLocationShortcut(), { wrapper });
+
+    await userEvent.keyboard("{Control>}{Shift>}M{/Shift}{/Control}");
+
+    expect(openSpy).toHaveBeenCalledWith(
+      MAPS_URL("Menu place"),
       "_blank",
       "noopener,noreferrer",
     );
