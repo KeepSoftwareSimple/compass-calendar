@@ -19,7 +19,7 @@ export const BOOKING_AVAILABILITY_REQUIRED_MESSAGE =
   "Add weekly hours before turning on your meeting page.";
 
 export const BOOKING_DURATION_OPTIONS: readonly BookingDurationMinutes[] = [
-  15, 30, 45, 60,
+  15, 30, 45, 60, 90,
 ];
 
 export function getAvailabilityReadableCalendars(
