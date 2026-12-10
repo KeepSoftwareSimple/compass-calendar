@@ -186,7 +186,7 @@ describe("form.util", () => {
       const recurrence = document.createElement("div");
       recurrence.id = "event-form-recurrence";
       const repeat = document.createElement("button");
-      repeat.setAttribute("aria-label", "Edit recurrence");
+      repeat.setAttribute("aria-label", "Repeat");
       recurrence.appendChild(repeat);
       const calendar = document.createElement("button");
       calendar.id = "event-form-calendar";

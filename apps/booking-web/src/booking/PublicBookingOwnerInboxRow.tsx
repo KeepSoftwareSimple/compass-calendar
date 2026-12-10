@@ -1,8 +1,16 @@
 import { formatOwnerInboxScheduleLine } from "@booking-web/booking/public-booking.format";
 import { useBookingShortcut } from "@booking-web/shortcuts/useBookingShortcut";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { type HostUpcomingBookingReservation } from "@core/types/booking.contracts";
+import { isHigherEscapeOwner } from "@web/shortcuts/escape-ownership";
 
 interface PublicBookingOwnerInboxRowProps {
   booking: HostUpcomingBookingReservation;
@@ -45,6 +53,22 @@ export function PublicBookingOwnerInboxRow({
     }
   }, [confirming]);
 
+  const onConfirmDialogKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (!confirming || cancelPending || event.defaultPrevented) {
+        return;
+      }
+      if (event.key === "Escape") {
+        if (isHigherEscapeOwner()) {
+          return;
+        }
+        event.preventDefault();
+        revertConfirm();
+      }
+    },
+    [cancelPending, confirming, revertConfirm],
+  );
+
   useBookingShortcut(
     "Escape",
     (event) => {
@@ -54,7 +78,10 @@ export function PublicBookingOwnerInboxRow({
       event.preventDefault();
       revertConfirm();
     },
-    { enabled: confirming && !cancelPending, ignoreInputs: false },
+    {
+      enabled: confirming && !cancelPending,
+      ignoreInputs: false,
+    },
   );
 
   useHotkey(
@@ -66,7 +93,10 @@ export function PublicBookingOwnerInboxRow({
       event.preventDefault();
       executeCancel();
     },
-    { enabled: confirming && !cancelPending, ignoreInputs: false },
+    {
+      enabled: confirming && !cancelPending,
+      ignoreInputs: false,
+    },
   );
 
   const scheduleLine = formatOwnerInboxScheduleLine(
@@ -84,6 +114,7 @@ export function PublicBookingOwnerInboxRow({
           aria-labelledby={dialogHeadingId}
           aria-modal="true"
           className="flex flex-col gap-3"
+          onKeyDown={onConfirmDialogKeyDown}
           role="alertdialog"
         >
           <h3 className="font-medium text-sm text-text" id={dialogHeadingId}>

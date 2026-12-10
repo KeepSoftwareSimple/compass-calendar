@@ -151,7 +151,7 @@ describeRecurrence("RecurrenceSection", () => {
   it("shows recurrence settings after enabling repeat", () => {
     renderRecurrenceSection();
     const repeatButton = screen.getByRole("button", {
-      name: /edit recurrence/i,
+      name: /^repeat$/i,
     });
 
     expect(screen.queryByText("Every")).not.toBeInTheDocument();
@@ -238,7 +238,7 @@ describeRecurrence("RecurrenceSection", () => {
     act(() => {
       fireEvent.click(screen.getByRole("textbox"));
     });
-    const [day] = screen.getAllByLabelText(/^Choose /);
+    const [day] = screen.getAllByLabelText((name) => /choose /i.test(name));
     act(() => {
       fireEvent.click(day);
     });

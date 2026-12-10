@@ -39,7 +39,10 @@ import {
 const getTabStopDay = () =>
   document.querySelector<HTMLElement>('.react-datepicker__day[tabindex="0"]');
 
-const dayNamed = (label: string) => screen.getByLabelText(label);
+const dayNamed = (label: string) =>
+  screen.getByLabelText(
+    new RegExp(`${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+  );
 
 // The header's TrialBadge reads billing status through react-query, so the
 // picker needs a client the way it does in the real app, on top of the
@@ -146,7 +149,7 @@ describe("MonthPicker", () => {
     // The only tab stop is the start of the cursor week (Sunday-first view).
     const tabStop = getTabStopDay();
     expect(tabStop?.getAttribute("aria-label")).toBe(
-      "Choose Sunday, May 17th, 2026",
+      "17, Choose Sunday, May 17th, 2026",
     );
     act(() => tabStop?.focus());
 
@@ -213,7 +216,7 @@ describe("MonthPicker", () => {
 
     const tabStop = getTabStopDay();
     expect(tabStop?.getAttribute("aria-label")).toBe(
-      "Choose Monday, May 11th, 2026",
+      "11, Choose Monday, May 11th, 2026",
     );
     act(() => tabStop?.focus());
 
@@ -240,7 +243,7 @@ describe("MonthPicker", () => {
     ).toHaveAttribute("data-picker-unit", "day");
     const tabStop = getTabStopDay();
     expect(tabStop?.getAttribute("aria-label")).toBe(
-      "Choose Wednesday, May 13th, 2026",
+      "13, Choose Wednesday, May 13th, 2026",
     );
     act(() => tabStop?.focus());
 
@@ -693,13 +696,7 @@ describe("MonthPicker", () => {
     });
 
     act(() => {
-      document.dispatchEvent(
-        new KeyboardEvent("keyup", {
-          bubbles: true,
-          cancelable: true,
-          key: "t",
-        }),
-      );
+      pressKey("t");
     });
 
     await waitFor(() => {

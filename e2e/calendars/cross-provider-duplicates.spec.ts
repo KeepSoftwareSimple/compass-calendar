@@ -261,9 +261,8 @@ test("merges the same invite on google, microsoft, and apple into one card with 
   await expect(cards).toHaveCount(1);
 
   const card = cards.first();
-  const accessibleName = await card.getAttribute("aria-label");
-  expect(accessibleName).toMatch(/also on user@outlook\.com/);
-  expect(accessibleName).toMatch(/Work calendar/);
+  await expect(card).toHaveAccessibleName(/also on user@outlook\.com/);
+  await expect(card).toHaveAccessibleName(/Work calendar/);
 
   // The whole card is the gradient: no separate accent strip on a merged card.
   const gradient = await card.evaluate((node) =>

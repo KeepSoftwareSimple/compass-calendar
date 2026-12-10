@@ -1,6 +1,7 @@
 import {
   type ConflictBehavior,
   type RegisterableHotkey,
+  type UseHotkeyTarget,
   useHotkey,
 } from "@tanstack/react-hotkeys";
 import {
@@ -61,6 +62,8 @@ export interface UseAppShortcutOptions {
   shortcutId?: ShortcutRegistryId;
   /** @default 'allow' — multiple features often register the same global key (e.g. Escape). */
   conflictBehavior?: ConflictBehavior;
+  /** Limit the listener to this subtree; use inside ARIA dialogs so Escape is not yielded. */
+  target?: UseHotkeyTarget;
 }
 
 function promptLockedWriteShortcut(
@@ -94,7 +97,13 @@ export function useAppShortcut(
     upgradeFeatureArea,
     shortcutId,
     conflictBehavior = "allow",
+    target,
   } = options;
+
+  // TanStack keyup chords preventDefault on keydown by default, which blocks
+  // capture/bubble handlers that honor defaultPrevented (Settings, bare letters).
+  const resolvedPreventDefault =
+    preventDefault ?? (eventType === "keyup" ? false : undefined);
 
   // Omit undefined option keys so TanStack's setOptions cannot clobber
   // registration defaults (e.g. Mod shortcuts resolve ignoreInputs: false).
@@ -149,8 +158,11 @@ export function useAppShortcut(
       enabled,
       eventType,
       conflictBehavior,
+      ...(target !== undefined ? { target } : {}),
       ...(ignoreInputs !== undefined ? { ignoreInputs } : {}),
-      ...(preventDefault !== undefined ? { preventDefault } : {}),
+      ...(resolvedPreventDefault !== undefined
+        ? { preventDefault: resolvedPreventDefault }
+        : {}),
       ...(stopPropagation !== undefined ? { stopPropagation } : {}),
     },
   );

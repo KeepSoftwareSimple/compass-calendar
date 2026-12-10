@@ -142,7 +142,8 @@ describe("Calendar identity on event cards", () => {
     ]);
 
     const card = screen.getByRole("button", { name: /Team sync/ });
-    expect(card.getAttribute("aria-label")).not.toMatch(/calendar$/);
+    expect(card).not.toHaveAttribute("aria-label");
+    expect(card.textContent).not.toMatch(/calendar$/);
   });
 
   it("omits the calendar name from the all-day card's label for a single-calendar account", () => {
@@ -173,7 +174,8 @@ describe("Calendar identity on event cards", () => {
     ]);
 
     const card = screen.getByRole("button", { name: /Team sync/ });
-    expect(card.getAttribute("aria-label")).not.toMatch(/calendar$/);
+    expect(card).not.toHaveAttribute("aria-label");
+    expect(card.textContent).not.toMatch(/calendar$/);
   });
 });
 
