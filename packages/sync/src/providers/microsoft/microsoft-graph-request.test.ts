@@ -85,20 +85,22 @@ describe("microsoftGraphRequest", () => {
   });
 
   it("attaches HTTP status and content-type when the JSON body is not parseable", async () => {
-    globalThis.fetch = mock(() =>
+    const fetchMock = mock(() =>
       Promise.resolve(
         new Response("<html>bad gateway</html>", {
           status: 502,
           headers: { "Content-Type": "text/html" },
         }),
       ),
-    ) as unknown as typeof fetch;
+    );
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     try {
       await microsoftGraphRequest({
         accessToken: "token-1",
         url: "https://graph.microsoft.com/v1.0/me/calendars",
         fallbackError: "microsoft_calendar_list_failed",
+        retrySleep: async () => {},
       });
       expect.unreachable("expected the request to reject");
     } catch (error) {
@@ -109,6 +111,7 @@ describe("microsoftGraphRequest", () => {
           .response?.headers?.["content-type"],
       ).toBe("text/html");
     }
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
   it("skips the JSON body on a successful emptyOk delete", async () => {

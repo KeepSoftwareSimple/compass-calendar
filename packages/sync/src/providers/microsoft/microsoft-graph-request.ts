@@ -14,6 +14,8 @@ export interface MicrosoftGraphRequestInit {
   readonly fallbackError: string;
   /** Successful responses skip the JSON body (Graph DELETE). */
   readonly emptyOk?: boolean;
+  /** Test-only: override retry backoff sleep (production omits this). */
+  readonly retrySleep?: (ms: number) => Promise<void>;
 }
 
 export async function microsoftGraphRequest<T>(
@@ -28,6 +30,7 @@ export async function microsoftGraphRequest<T>(
         parseRetryAfterMs(
           (error as { retryAfter?: string | null })?.retryAfter ?? undefined,
         ),
+      ...(init.retrySleep ? { sleep: init.retrySleep } : {}),
     },
   );
 }

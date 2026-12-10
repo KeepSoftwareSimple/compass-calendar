@@ -110,10 +110,8 @@ describe("DeletionMarkerRepository", () => {
     ).toBe(false);
   });
 
-  it("has a TTL index that expires markers by expiresAt", async () => {
+  it("omits the production TTL index in the shared sync test database", async () => {
     const indexes = await db.collection("deletion_markers").indexes();
-    const ttl = indexes.find((i) => i.name === "ttl_expiry");
-    expect(ttl?.expireAfterSeconds).toBe(0);
-    expect(ttl?.key).toEqual({ expiresAt: 1 });
+    expect(indexes.find((i) => i.name === "ttl_expiry")).toBeUndefined();
   });
 });

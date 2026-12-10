@@ -354,6 +354,21 @@ export const SYNC_INDEX_MANIFEST: IndexManifest = {
   ],
 };
 
+// Storage-backed sync tests pin domain clocks in the past (e.g. 2026-07) while
+// invalidation TTL is anchored to real wall time via expiresAt. With production
+// TTL indexes installed, Mongo's TTL monitor (~60s) deletes those rows mid-file.
+export function syncIndexManifestForTests(
+  manifest: IndexManifest = SYNC_INDEX_MANIFEST,
+): IndexManifest {
+  const withoutTtl = {} as IndexManifest;
+  for (const collectionName of Object.keys(manifest) as SyncCollectionName[]) {
+    withoutTtl[collectionName] = manifest[collectionName].filter(
+      (entry) => entry.options?.expireAfterSeconds !== 0,
+    );
+  }
+  return withoutTtl;
+}
+
 // Creates every collection and its indexes idempotently. Safe to run on every
 // startup and safe to run concurrently across replicas (Mongo serializes
 // index/collection creation and treats an identical spec as a no-op).
