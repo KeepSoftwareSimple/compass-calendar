@@ -518,7 +518,7 @@ describe("BookingSettingsSection", () => {
     );
     await user.selectOptions(
       screen.getByLabelText("Max meetings per day"),
-      "4",
+      "4 meetings",
     );
     await user.click(
       screen.getByRole("button", { name: BOOKING_SAVE_CHANGES_LABEL }),

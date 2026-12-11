@@ -144,7 +144,7 @@ const DAILY_LIMIT_OPTIONS = [
   { value: "", label: "No limit" },
   ...Array.from({ length: BOOKING_MAX_DAILY_BOOKING_LIMIT }, (_, index) => ({
     value: String(index + 1),
-    label: String(index + 1),
+    label: index === 0 ? "1 meeting" : `${index + 1} meetings`,
   })),
 ];
 export function BookingSettingsSection({
