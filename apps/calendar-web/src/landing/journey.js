@@ -142,19 +142,6 @@ const PRICING = `PRICING
 
      Full pricing: `;
 
-const HELP = `COMMANDS
-     11a          draft an event at 11 AM
-     Shift+↑/↓    move the draft 15 min
-     Shift+←/→    move the draft a day
-     menu         show the start menu
-     about        what Compass is
-     pricing      what it costs
-     status       check Compass services
-     open         open Compass Calendar
-     login        log in
-     replay       restart the demo
-     clear        clear the screen`;
-
 // Listed in help, so a near miss gets a suggestion. Easter eggs are not.
 const KNOWN_COMMANDS = [
   "help",
@@ -532,6 +519,35 @@ function startDesktopDemo() {
     print([PRICING, link]);
   }
 
+  function printHelp() {
+    const footerStatus = footer.querySelector("details.service-status");
+    const parts = [
+      `COMMANDS
+     11a          draft an event at 11 AM
+     Shift+↑/↓    move the draft 15 min
+     Shift+←/→    move the draft a day
+     menu         show the start menu
+     about        what Compass is
+     pricing      what it costs
+     status       check Compass services`,
+    ];
+    if (
+      footerStatus?.dataset.state &&
+      footerStatus.dataset.state !== "unknown"
+    ) {
+      const badge = document.createElement("span");
+      badge.dataset.health = footerStatus.dataset.state;
+      badge.textContent = footerStatus.querySelector("summary").textContent;
+      parts.push(" (", badge, ")");
+    }
+    parts.push(`
+     open         open Compass Calendar
+     login        log in
+     replay       restart the demo
+     clear        clear the screen`);
+    print(parts);
+  }
+
   let statusLine;
   let checkingStatusLine;
   async function printStatus(command) {
@@ -543,11 +559,10 @@ function startDesktopDemo() {
     if (line === checkingStatusLine) return;
     checkingStatusLine = line;
     try {
-      const { readLandingStatus, formatStatusReport } = await import(
+      const { readLandingStatus, renderTerminalStatus } = await import(
         "/start/service-status.js"
       );
-      const report = formatStatusReport(await readLandingStatus());
-      if (line.textContent !== report) line.textContent = report;
+      renderTerminalStatus(line, await readLandingStatus());
     } catch {
       line.textContent = "Live status unavailable.";
     } finally {
@@ -594,7 +609,7 @@ function startDesktopDemo() {
     } else if (name === "pricing") {
       printPricing();
     } else if (name === "help" || name === "?" || name === "man") {
-      print(HELP);
+      printHelp();
     } else if (name === "open") {
       openCalendar.click();
     } else if (name === "login") {

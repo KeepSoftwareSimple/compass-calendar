@@ -49,14 +49,49 @@ export function serviceStatus(feed) {
   return { ...unavailable, services };
 }
 
-export function formatStatusReport({ services, label, state }) {
+const footerLabels = {
+  operational: "All clear",
+  downtime: "Outage",
+  degraded: "Degraded",
+  maintenance: "Maintenance",
+  unknown: "Status",
+};
+
+function stateText(doc, label, state) {
+  const text = doc.createElement("span");
+  text.dataset.health = state;
+  text.textContent = label;
+  return text;
+}
+
+function reportParts({ services, label, state }, mark) {
   const heading = state === "unknown" ? "Live status unavailable." : label;
-  if (!services.length) return heading;
-  const width = Math.max(...services.map(({ name }) => name.length));
-  const rows = services.map(
-    ({ name, state }) => `${name.padEnd(width)}  ${state}`,
+  const parts = [mark(heading, state)];
+  const width = services.reduce(
+    (max, service) => Math.max(max, service.name.length),
+    0,
   );
-  return [heading, ...rows].join("\n");
+  for (const service of services) {
+    parts.push(
+      `\n${service.name.padEnd(width)}  `,
+      mark(service.state, service.state),
+    );
+  }
+  return parts;
+}
+
+export function formatStatusReport(snapshot) {
+  return reportParts(snapshot, (text) => text).join("");
+}
+
+export function renderTerminalStatus(line, snapshot) {
+  if (line.textContent !== formatStatusReport(snapshot)) {
+    line.replaceChildren(
+      ...reportParts(snapshot, (label, state) =>
+        stateText(line.ownerDocument, label, state),
+      ),
+    );
+  }
 }
 
 // One request per interval across the footer, the terminal and visibility changes.
@@ -100,13 +135,38 @@ const readStatus = footer
   ? createStatusReader(new URL("index.json", footer.querySelector("a").href))
   : async () => unavailable;
 
+export function renderStatusOverview(footer, result) {
+  const doc = footer.ownerDocument;
+  footer.dataset.state = result.state;
+  const summary = footer.querySelector("summary");
+  summary.textContent = footerLabels[result.state];
+  summary.setAttribute("aria-label", `${summary.textContent}, service status`);
+
+  const list = footer.querySelector("ul");
+  if (!list) {
+    // An already-open page can still have the previous footer markup.
+    const report = footer.querySelector("pre");
+    if (report) report.textContent = formatStatusReport(result);
+    return;
+  }
+  list.replaceChildren(
+    ...result.services.map(({ name, state }) => {
+      const row = doc.createElement("li");
+      const service = doc.createElement("span");
+      service.textContent = name;
+      row.append(service, stateText(doc, state, state));
+      return row;
+    }),
+  );
+  list.hidden = !result.services.length;
+  footer.querySelector("p").hidden = !list.hidden;
+}
+
 let displayed;
 function renderStatus(result) {
   if (!footer || displayed === result) return;
+  renderStatusOverview(footer, result);
   displayed = result;
-  footer.dataset.state = result.state;
-  footer.querySelector("summary").textContent = result.label;
-  footer.querySelector("pre").textContent = formatStatusReport(result);
 }
 
 export async function readLandingStatus() {

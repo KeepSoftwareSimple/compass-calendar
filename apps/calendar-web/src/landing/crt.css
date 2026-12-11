@@ -19,6 +19,9 @@
   --surface: #ece6d7;
   --surface-panel: #e7e0cf;
   --border: #a89c81;
+  --health-good: #326241;
+  --health-warning: #82570f;
+  --health-down: #99382f;
   --text: #403a2f;
   --muted: #5e5847;
   --accent: #2b2a27;
@@ -137,13 +140,29 @@ button {
   content: "";
 }
 .service-status[data-state="operational"] summary::before {
-  background: #3a704c;
+  background: var(--health-good);
 }
-.service-status[data-state="degraded"] summary::before {
-  background: #956414;
+.service-status[data-state="degraded"] summary::before,
+.service-status[data-state="maintenance"] summary::before {
+  background: var(--health-warning);
 }
 .service-status[data-state="downtime"] summary::before {
-  background: #ab4436;
+  background: var(--health-down);
+}
+[data-health] {
+  color: var(--muted);
+}
+[data-health="online"],
+[data-health="operational"] {
+  color: var(--health-good);
+}
+[data-health="degraded"],
+[data-health="maintenance"] {
+  color: var(--health-warning);
+}
+[data-health="offline"],
+[data-health="downtime"] {
+  color: var(--health-down);
 }
 .status-panel {
   position: absolute;
@@ -151,27 +170,75 @@ button {
   inset-inline-start: 0;
   bottom: 100%;
   width: max-content;
-  max-width: min(26rem, calc(100vw - 2 * var(--gutter)));
+  max-width: calc(100vw - 2 * var(--gutter));
   max-height: 65vh;
   overflow: auto;
-  padding: 12px 16px;
+  padding: 6px 12px 10px;
   border: 1px solid var(--border);
   background: var(--background);
   color: var(--text);
-  box-shadow: 3px 3px var(--surface-panel);
-  font:
-    0.875rem / 1.35 ui-monospace,
-    monospace;
-}
-.status-panel code {
+  box-shadow: 2px 2px var(--surface-panel);
   font: inherit;
+}
+.status-panel-heading,
+.status-panel li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25em;
+}
+.status-panel-heading {
+  margin-block-end: 4px;
+  border-bottom: 1px solid var(--surface-panel);
   color: var(--muted);
 }
-.status-panel pre {
-  margin: 8px 0;
-  font: inherit;
-  white-space: pre-wrap;
+.status-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.status-panel li {
+  padding-block: 1px;
   overflow-wrap: anywhere;
+}
+.status-panel li [data-health] {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35em;
+  text-transform: capitalize;
+}
+.status-panel li [data-health]::before {
+  width: 0.32em;
+  height: 0.32em;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+.status-panel p {
+  margin: 6px 0 0;
+}
+.status-history {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+}
+.status-history-tip {
+  position: absolute;
+  inset-inline-end: 100%;
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--text);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.status-history:is(:hover, :focus-visible) .status-history-tip {
+  opacity: 1;
 }
 
 .brand-mark {
