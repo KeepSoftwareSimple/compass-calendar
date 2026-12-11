@@ -10,6 +10,8 @@ import {
   type BookingPageStatusResponse,
   BookingPageStatusResponseSchema,
   type CancelBookingReservationInput,
+  type CreateBookingOneTimeLinkResponse,
+  CreateBookingOneTimeLinkResponseSchema,
   isSavedBookingPage,
 } from "@core/types/booking.contracts";
 import { BaseApi } from "@web/api/base/base.api";
@@ -35,6 +37,13 @@ const BookingApi = {
   ): Promise<AdminGetBookingPageResult> {
     const response = await BaseApi.put<unknown>(`/booking/page`, input);
     return parseBookingPage(response.data);
+  },
+
+  async createOneTimeLink(): Promise<CreateBookingOneTimeLinkResponse> {
+    const response = await BaseApi.post<unknown>(
+      `/booking/page/one-time-links`,
+    );
+    return CreateBookingOneTimeLinkResponseSchema.parse(response.data);
   },
 
   async claimNewMeetings(): Promise<BookingNewMeetingsClaimResponse> {

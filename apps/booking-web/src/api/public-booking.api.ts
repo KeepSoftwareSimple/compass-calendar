@@ -2,6 +2,7 @@ import {
   getErrorStatus,
   publicBookingHttp,
 } from "@booking-web/api/public-booking-http";
+import { oneTimeTokenFor } from "@booking-web/booking/public-booking-one-time-link";
 import {
   type BookingReservationSlotsQuery,
   BookingReservationSlotsQuerySchema,
@@ -36,22 +37,43 @@ export class PublicBookingNotFoundError extends Error {
   }
 }
 
+export class PublicBookingLinkUsedError extends Error {
+  constructor() {
+    super("One-time link already used");
+    this.name = "PublicBookingLinkUsedError";
+  }
+}
+
 async function rejectNotFound<T>(request: Promise<T>): Promise<T> {
   try {
     return await request;
   } catch (error) {
-    if (getErrorStatus(error) === 404) {
+    const status = getErrorStatus(error);
+    if (status === 404) {
       throw new PublicBookingNotFoundError();
+    }
+    if (status === 410) {
+      throw new PublicBookingLinkUsedError();
     }
     throw error;
   }
 }
 
+const withOneTimeToken = (slug: string, params: URLSearchParams) => {
+  const token = oneTimeTokenFor(slug);
+  if (token) {
+    params.set("oneTimeToken", token);
+  }
+  return params;
+};
+
 const PublicBookingApi = {
   async getPage(slug: string): Promise<PublicGetBookingPageResponse> {
+    const params = withOneTimeToken(slug, new URLSearchParams()).toString();
+    const query = params ? `?${params}` : "";
     const data = await rejectNotFound(
       publicBookingHttp.get<unknown>(
-        `/booking/pages/${encodeURIComponent(slug)}`,
+        `/booking/pages/${encodeURIComponent(slug)}${query}`,
       ),
     );
     return PublicGetBookingPageResponseSchema.parse(data);
@@ -71,6 +93,7 @@ const PublicBookingApi = {
     if (parsed.meetingTypeId) {
       params.set("meetingTypeId", parsed.meetingTypeId);
     }
+    withOneTimeToken(slug, params);
     const data = await publicBookingHttp.get<unknown>(
       `/booking/pages/${encodeURIComponent(slug)}/slots?${params.toString()}`,
       signal,
@@ -100,7 +123,10 @@ const PublicBookingApi = {
     slug: string,
     input: CreateBookingReservationInput,
   ): Promise<CreateBookingReservationResponse> {
-    const parsed = CreateBookingReservationInputSchema.parse(input);
+    const oneTimeToken = oneTimeTokenFor(slug);
+    const parsed = CreateBookingReservationInputSchema.parse(
+      oneTimeToken ? { ...input, oneTimeToken } : input,
+    );
     const data = await publicBookingHttp.post<unknown>(
       `/booking/pages/${encodeURIComponent(slug)}/reservations`,
       parsed,

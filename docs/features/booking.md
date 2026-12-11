@@ -431,6 +431,20 @@ scrolls, so the first wheel tick does not re-rasterize the backdrop.
   edits. **Discard** (Shift+Escape or Mod+Enter) closes Settings without
   saving.
 
+## One-time links
+
+**Copy one-time link** in Settings > Meeting (shown once the page has a
+saved address) mints `/meet/:slug?once=<token>` and copies it. Each click
+makes a new link. A one-time link opens the page even while it is off, and
+the first booking through it uses it up; after that the page answers
+"This link was already used". The guest flow keeps `?once=` in the URL
+and sends it with the page, slots, and booking requests.
+
+Only a hash of each token is stored, on the page record
+(`oneTimeLinks`, newest 50 kept). Cancel, edit, and reschedule work from
+the booking's own links as usual. Two guests booking through the same link
+in the same second can both succeed; a link is meant for one person.
+
 ## Meeting types
 
 A page offers one to three meeting types (`meetingTypes`: `id`, `label`,
@@ -615,18 +629,21 @@ session.
 
 Unauthenticated:
 
-- `GET /api/booking/pages/:slug` — public page (host display name,
-  duration, timezone, enabled). `404` when missing or disabled. A host who cannot write is `409` with
+- `GET /api/booking/pages/:slug?oneTimeToken=` — public page (host display name,
+  duration, timezone, enabled). `404` when missing or disabled, unless
+  `oneTimeToken` names an unused one-time link of that page; `410
+  ONE_TIME_LINK_USED` when it names a used one. A host who cannot write is `409` with
   `This page is not accepting meetings.` (no billing, plan, or payment
   wording).
-- `GET /api/booking/pages/:slug/slots?start=&end=&timeZone=&meetingTypeId=` — bookable
+- `GET /api/booking/pages/:slug/slots?start=&end=&timeZone=&meetingTypeId=&oneTimeToken=` — bookable
   instants for that window, computed in the **host** timezone. `timeZone`
   is required (guest rendering and logs) and does not change the slot
   set. The guest UI requests **one month at a time** (plus prefetch of
   adjacent months). Window must be within the 60-day horizon. A host who
   cannot write is `{ slots: [], bookable: false }`.
 - `POST /api/booking/pages/:slug/reservations` — `{slotStart, guestName,
-  guestEmail, notes?, guestTimeZone, durationMinutes, meetingTypeId?}`.
+  guestEmail, notes?, guestTimeZone, durationMinutes, meetingTypeId?,
+  oneTimeToken?}`. A successful booking uses up the one-time link.
   `durationMinutes` must match the chosen meeting type (type #1 when
   `meetingTypeId` is missing or unknown). Mismatch is `409` with no Google event. Re-checks
   billing and busy, then creates. A host who cannot write is the same
@@ -656,6 +673,8 @@ Authenticated (host session + writable billing, same as event writes):
 - `GET /api/booking/page/status` — whether guests can book right now.
   `{ bookable, reasons }` from the same readiness probe guest slots use.
   A disabled page, or no record, answers `{ bookable: true, reasons: [] }`.
+- `POST /api/booking/page/one-time-links` — `{ url }`: a new one-time link
+  for a page with a saved address.
 - `PUT /api/booking/page` — replace settings. Accepts optional `slug`.
   Allocates slug on first enable when none is stored. `409` with
   `SLUG_TAKEN` when the requested address belongs to another host.

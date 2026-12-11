@@ -108,10 +108,21 @@ class BookingController {
     }
   };
 
+  createOneTimeLink = async (req: SessionRequest, res: Response) => {
+    try {
+      const userId = zObjectId.parse(req.session?.getUserId());
+      const response = await bookingPageService.createOneTimeLink(userId);
+      res.status(Status.OK).json(response);
+    } catch (error) {
+      respondBookingError(res, error);
+    }
+  };
+
   getPublicPage = async (req: Request, res: Response) => {
     try {
       const response = await publicBookingService.getPublicPage(
         routeParam(req.params["slug"]) ?? "",
+        req.query["oneTimeToken"],
       );
       res.status(Status.OK).json(response);
     } catch (error) {
@@ -127,6 +138,8 @@ class BookingController {
           start: req.query["start"],
           end: req.query["end"],
           timeZone: req.query["timeZone"],
+          meetingTypeId: req.query["meetingTypeId"],
+          oneTimeToken: req.query["oneTimeToken"],
         },
       );
       res.status(Status.OK).json(response);

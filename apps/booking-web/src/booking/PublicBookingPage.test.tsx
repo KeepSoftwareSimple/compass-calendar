@@ -394,6 +394,81 @@ describe("PublicBookingPage", () => {
     expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com");
   });
 
+  it("sends a one-time link's token with page, slots, and booking", async () => {
+    const user = userEvent.setup({ delay: null });
+    const seenTokens: Array<string | null> = [];
+    let postedBody: Record<string, unknown> | undefined;
+    server.use(
+      http.get(
+        `${ENV_WEB.API_BASEURL}/booking/pages/tylerdane`,
+        ({ request }) => {
+          seenTokens.push(
+            new URL(request.url).searchParams.get("oneTimeToken"),
+          );
+          return HttpResponse.json(publicPagePayload(), { status: Status.OK });
+        },
+      ),
+      slotsInWindow([currentSlot]),
+      reservationGetHandler(),
+      http.post(
+        `${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/reservations`,
+        async ({ request }) => {
+          postedBody = (await request.json()) as Record<string, unknown>;
+          return HttpResponse.json(
+            {
+              reservationId: "000000000000000000000099",
+              slotStart: currentSlot.slotStart,
+              slotEnd: currentSlot.slotEnd,
+              guestTimeZone: "UTC",
+              cancelUrl:
+                "https://compasscalendar.com/meet/cancel/000000000000000000000099?token=abc",
+              rescheduleUrl:
+                "https://compasscalendar.com/meet/reschedule/000000000000000000000099?token=abc",
+            },
+            { status: Status.OK },
+          );
+        },
+      ),
+    );
+
+    renderBookingRoute("/meet/tylerdane?once=secret-once");
+
+    await screen.findByRole("heading", { name: "Meet with Tyler Dane" });
+    await user.click(
+      await screen.findByRole("button", {
+        name: slotButtonName(currentSlot.slotStart),
+      }),
+    );
+    await user.type(screen.getByLabelText("Name"), "Ada Lovelace");
+    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.click(screen.getByRole("button", { name: "Confirm meeting" }));
+
+    await waitFor(() => {
+      expect(postedBody).toMatchObject({ oneTimeToken: "secret-once" });
+    });
+    expect(seenTokens).toContain("secret-once");
+  });
+
+  it("explains a one-time link that was already used", async () => {
+    server.use(
+      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/tylerdane`, () =>
+        HttpResponse.json(
+          { code: "ONE_TIME_LINK_USED", message: "used" },
+          { status: Status.GONE },
+        ),
+      ),
+      slotsInWindow([currentSlot]),
+    );
+
+    renderBookingRoute("/meet/tylerdane?once=spent");
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "This link was already used",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("asks the host's question in place of Notes", async () => {
     const user = userEvent.setup();
     server.use(

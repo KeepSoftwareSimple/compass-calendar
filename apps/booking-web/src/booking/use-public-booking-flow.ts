@@ -22,6 +22,7 @@ import {
   optionalMeetingTypeId,
   selectPublicMeetingType,
 } from "@booking-web/booking/public-booking-meeting-types";
+import { rememberOneTimeToken } from "@booking-web/booking/public-booking-one-time-link";
 import {
   type PublicBookingSearch,
   tokenFromGuestActionUrl,
@@ -82,6 +83,8 @@ export function usePublicBookingFlow() {
   const keys = usePublicBookingSelectionKeys(search);
   const { guestTimeZone, monthKey, selectedSlotStart } = keys;
 
+  // Before the first request, so page, slots, and booking all carry it.
+  rememberOneTimeToken(slug, search.once);
   const pageQuery = usePublicBookingPageQuery(slug);
   const meetingType = pageQuery.data
     ? selectPublicMeetingType(pageQuery.data, search.type)

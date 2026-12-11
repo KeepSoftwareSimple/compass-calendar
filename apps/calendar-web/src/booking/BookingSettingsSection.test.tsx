@@ -620,6 +620,37 @@ describe("BookingSettingsSection", () => {
     ).toHaveAttribute("role", "alert");
   });
 
+  it("copies a fresh one-time link for a saved page", async () => {
+    const user = userEvent.setup({ delay: null });
+    const writeText = mock(() => Promise.resolve());
+    setClipboard({ writeText });
+    const onceUrl = "https://compasscalendar.com/meet/hostuser?once=abc123";
+    userMetadataActions.set(healthyGoogleMetadata);
+    server.use(
+      http.get(bookingPageUrl, () => HttpResponse.json(savedOffPage())),
+      http.post(`${bookingPageUrl}/one-time-links`, () =>
+        HttpResponse.json({ url: onceUrl }),
+      ),
+    );
+
+    const { wrapper, queryClient } = createStoreWrapper();
+    queryClient.setQueryData(calendarQueryKeys.all, [writableCalendar]);
+    render(
+      <HotkeysProvider>
+        <BookingSettingsSection />
+      </HotkeysProvider>,
+      { wrapper },
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Copy one-time link" }),
+    );
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(onceUrl);
+    });
+  });
+
   it("renders a live page with the Meeting link field and no Live at line", async () => {
     userMetadataActions.set(healthyGoogleMetadata);
 

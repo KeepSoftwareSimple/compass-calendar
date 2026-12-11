@@ -46,6 +46,7 @@ import { BookingMeetingLinkField } from "@web/booking/BookingMeetingLinkField";
 import { BookingMeetingTypesField } from "@web/booking/BookingMeetingTypesField";
 import { BookingMoreOptions } from "@web/booking/BookingMoreOptions";
 import { BookingNumberField } from "@web/booking/BookingNumberField";
+import { BookingOneTimeLinkButton } from "@web/booking/BookingOneTimeLinkButton";
 import { BookingSaveBar } from "@web/booking/BookingSaveBar";
 import { BookingSelectField } from "@web/booking/BookingSelectField";
 import { BookingStatusHeader } from "@web/booking/BookingStatusHeader";
@@ -842,6 +843,7 @@ export function BookingSettingsSection({
             slug={form.slug ?? ""}
           />
         ) : null}
+        {savedSlug != null ? <BookingOneTimeLinkButton /> : null}
 
         <BookingMeetingTypesField
           form={form}
