@@ -199,6 +199,24 @@ describe("PublicBookingConfirmationView", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("labels the guest's answer with the host's question", () => {
+    render(
+      <PublicBookingConfirmationView
+        durationMinutes={30}
+        guestName="Ada Lovelace"
+        guestQuestion="What should we cover?"
+        hostDisplayName="Tyler Dane"
+        notes="Pricing"
+        slotStart={slotStart}
+        timeZone={timeZone}
+      />,
+    );
+
+    expect(screen.getByText("What should we cover?")).toBeInTheDocument();
+    expect(screen.getByText("Pricing")).toBeInTheDocument();
+    expect(screen.queryByText("Notes")).not.toBeInTheDocument();
+  });
+
   it("shows notes and Edit details when provided", async () => {
     const user = userEvent.setup({ delay: null });
     const onEditDetails = mock(() => undefined);

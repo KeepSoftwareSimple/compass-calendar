@@ -4,6 +4,7 @@ import {
   AdminGetBookingPageSetupResponseSchema,
   AdminPutBookingPageInputSchema,
   allocateBookingSlug,
+  BOOKING_GUEST_QUESTION_MAX_LENGTH,
   BOOKING_MAX_HORIZON_DAYS,
   BOOKING_MAX_MIN_NOTICE_HOURS,
   BOOKING_PLACEHOLDER_CALENDAR_ID,
@@ -221,6 +222,7 @@ describe("PublicBookingPageSchema", () => {
       "maxHorizonDays",
       "createsGoogleMeet",
       "conference",
+      "guestQuestion",
     ]);
   });
 
@@ -240,6 +242,7 @@ describe("PublicBookingPageSchema", () => {
       maxHorizonDays: 60,
       createsGoogleMeet: true,
       conference: "meet",
+      guestQuestion: null,
     });
     expect(Object.keys(pub)).not.toContain("destinationCalendarId");
     expect(Object.keys(pub)).not.toContain("blockingCalendarIds");
@@ -261,6 +264,7 @@ describe("PublicBookingPageSchema", () => {
       maxHorizonDays: page.maxHorizonDays,
       meetingBufferMinutes: 0,
       dailyBookingLimit: null,
+      guestQuestion: null,
     });
     expect(pickAdminPutBookingPageInput(page)).not.toHaveProperty("id");
   });
@@ -289,6 +293,32 @@ describe("meeting pace settings", () => {
       dailyBookingLimit: 11,
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("guest question", () => {
+  it("stores a blank question as no question", () => {
+    const parsed = AdminPutBookingPageInputSchema.parse({
+      ...buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+      guestQuestion: "   ",
+    });
+    expect(parsed.guestQuestion).toBeNull();
+  });
+
+  it("trims the question and rejects one over the length cap", () => {
+    const base = buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC"));
+    expect(
+      AdminPutBookingPageInputSchema.parse({
+        ...base,
+        guestQuestion: "  What should we cover?  ",
+      }).guestQuestion,
+    ).toBe("What should we cover?");
+    expect(
+      AdminPutBookingPageInputSchema.safeParse({
+        ...base,
+        guestQuestion: "x".repeat(BOOKING_GUEST_QUESTION_MAX_LENGTH + 1),
+      }).success,
+    ).toBe(false);
   });
 });
 
@@ -344,6 +374,7 @@ describe("buildDefaultAdminPutInput", () => {
       maxHorizonDays: BOOKING_MAX_HORIZON_DAYS,
       meetingBufferMinutes: 0,
       dailyBookingLimit: null,
+      guestQuestion: null,
     });
     expect(AdminPutBookingPageInputSchema.safeParse(input).success).toBe(true);
   });

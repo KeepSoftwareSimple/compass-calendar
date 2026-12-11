@@ -60,6 +60,21 @@ export const BookingDailyLimitSchema = z
   .nullable();
 export type BookingDailyLimit = z.infer<typeof BookingDailyLimitSchema>;
 
+export const BOOKING_GUEST_QUESTION_MAX_LENGTH = 120;
+/**
+ * One question the host asks every guest. It labels the guest's notes field,
+ * so the answer travels as `notes`. Blank means no question ("Notes").
+ */
+export const BookingGuestQuestionSchema = z
+  .string()
+  .trim()
+  .max(BOOKING_GUEST_QUESTION_MAX_LENGTH, {
+    message: `Use ${BOOKING_GUEST_QUESTION_MAX_LENGTH} characters or fewer`,
+  })
+  .transform((question) => (question === "" ? null : question))
+  .nullable();
+export type BookingGuestQuestion = z.infer<typeof BookingGuestQuestionSchema>;
+
 export const BookingPageIdSchema =
   ObjectIdStringSchema.brand<"BookingPageId">();
 export type BookingPageId = z.infer<typeof BookingPageIdSchema>;
@@ -319,6 +334,7 @@ export const BookingPageSchema = z.strictObject({
     .default(BOOKING_MAX_HORIZON_DAYS),
   meetingBufferMinutes: BookingBufferMinutesSchema.default(0),
   dailyBookingLimit: BookingDailyLimitSchema.default(null),
+  guestQuestion: BookingGuestQuestionSchema.default(null),
   createdAt: DateTimeSchema,
   updatedAt: DateTimeSchema,
 });
@@ -333,6 +349,7 @@ export const PublicBookingPageSchema = z.strictObject({
   maxHorizonDays: z.number().int().positive().max(BOOKING_MAX_HORIZON_DAYS),
   createsGoogleMeet: z.boolean().default(true),
   conference: CalendarConferenceSchema.optional(),
+  guestQuestion: BookingGuestQuestionSchema.default(null),
 });
 export type PublicBookingPage = z.infer<typeof PublicBookingPageSchema>;
 
@@ -341,7 +358,7 @@ export const toPublicBookingPage = (
     BookingPage,
     "durationMinutes" | "timeZone" | "enabled" | "maxHorizonDays"
   > &
-    Partial<Pick<BookingPage, "meetingTypes">>,
+    Partial<Pick<BookingPage, "meetingTypes" | "guestQuestion">>,
   hostDisplayName: string,
   conference: CalendarConference,
 ): PublicBookingPage =>
@@ -354,6 +371,7 @@ export const toPublicBookingPage = (
     maxHorizonDays: page.maxHorizonDays,
     conference,
     createsGoogleMeet: createsGoogleMeetFromConference(conference),
+    guestQuestion: page.guestQuestion ?? null,
   });
 
 export const BookingReservationStatusSchema = z.enum([
@@ -468,6 +486,8 @@ export const PublicGetBookingReservationResponseSchema = z.strictObject({
   bookingSlug: BookingSlugSchema.optional(),
   guestName: z.string().trim().min(1).max(256),
   notes: z.string().trim().max(4000).nullable(),
+  /** The page's current question; labels `notes` when present. */
+  guestQuestion: BookingGuestQuestionSchema.default(null),
   createsGoogleMeet: z.boolean().default(true),
   conference: CalendarConferenceSchema.optional(),
 });
@@ -599,6 +619,7 @@ const AdminPutBookingPageInputObjectSchema = z.strictObject({
     .default(BOOKING_MAX_HORIZON_DAYS),
   meetingBufferMinutes: BookingBufferMinutesSchema.default(0),
   dailyBookingLimit: BookingDailyLimitSchema.default(null),
+  guestQuestion: BookingGuestQuestionSchema.default(null),
 });
 
 export const AdminPutBookingPageInputSchema = z.preprocess(
@@ -628,6 +649,7 @@ export function pickAdminPutBookingPageInput(source: {
   maxHorizonDays: AdminPutBookingPageInput["maxHorizonDays"];
   meetingBufferMinutes?: AdminPutBookingPageInput["meetingBufferMinutes"];
   dailyBookingLimit?: AdminPutBookingPageInput["dailyBookingLimit"];
+  guestQuestion?: AdminPutBookingPageInput["guestQuestion"];
 }): AdminPutBookingPageInput {
   return {
     ...(source.slug !== undefined ? { slug: source.slug } : {}),
@@ -644,6 +666,7 @@ export function pickAdminPutBookingPageInput(source: {
     maxHorizonDays: source.maxHorizonDays,
     meetingBufferMinutes: source.meetingBufferMinutes ?? 0,
     dailyBookingLimit: source.dailyBookingLimit ?? null,
+    guestQuestion: source.guestQuestion ?? null,
   };
 }
 
@@ -667,6 +690,7 @@ export function buildDefaultAdminPutInput(
     maxHorizonDays: BOOKING_MAX_HORIZON_DAYS,
     meetingBufferMinutes: 0,
     dailyBookingLimit: null,
+    guestQuestion: null,
   };
 }
 

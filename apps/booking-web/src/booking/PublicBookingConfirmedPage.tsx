@@ -149,6 +149,7 @@ export function PublicBookingConfirmedPage() {
       <PublicBookingEditDetailsForm
         guestName={reservation.guestName}
         notes={reservation.notes ?? ""}
+        guestQuestion={reservation.guestQuestion}
         disabled={patchReservation.isPending}
         error={saveError}
         onCancel={() => {
@@ -182,6 +183,7 @@ export function PublicBookingConfirmedPage() {
       hostDisplayName={reservation.hostDisplayName}
       guestName={reservation.guestName}
       notes={reservation.notes}
+      guestQuestion={reservation.guestQuestion}
       durationMinutes={reservation.durationMinutes}
       slotStart={reservation.slotStart}
       timeZone={reservation.guestTimeZone}

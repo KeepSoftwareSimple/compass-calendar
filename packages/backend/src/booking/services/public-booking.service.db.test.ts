@@ -1544,6 +1544,7 @@ describe("PublicBookingService", () => {
       bookingSlug: slug,
       guestName: "Ada Lovelace",
       notes: "secret notes",
+      guestQuestion: null,
       createsGoogleMeet: true,
       conference: "meet",
       meetingTypeLabel: "30 min meeting",
@@ -3748,6 +3749,7 @@ describe("Public booking routes", () => {
       bookingSlug: page.slug,
       guestName: "Ada Lovelace",
       notes: "secret notes",
+      guestQuestion: null,
       createsGoogleMeet: true,
       conference: "meet",
     });

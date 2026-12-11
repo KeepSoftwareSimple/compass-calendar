@@ -14,6 +14,7 @@ import {
   type AdminGetBookingPageResult,
   type AdminPutBookingPageInput,
   BOOKING_BUFFER_MINUTES,
+  BOOKING_GUEST_QUESTION_MAX_LENGTH,
   BOOKING_MAX_DAILY_BOOKING_LIMIT,
   BOOKING_MAX_HORIZON_DAYS,
   BOOKING_MAX_MIN_NOTICE_HOURS,
@@ -69,6 +70,7 @@ import {
   validateBookingForm,
 } from "@web/booking/booking.util";
 import { bookingAddressPrefix } from "@web/booking/booking-address.util";
+import { BOOKING_TEXT_INPUT_CLASS_NAME } from "@web/booking/booking-form.styles";
 import { copyMeetingLinkThenToast } from "@web/booking/booking-link-copy";
 import { setMeetingTypeDuration } from "@web/booking/booking-meeting-types.util";
 import {
@@ -954,6 +956,24 @@ export function BookingSettingsSection({
                 }
               />
             </div>
+          </div>
+
+          <div>
+            <BookingFieldLabel htmlFor="booking-guest-question">
+              Question for guests
+            </BookingFieldLabel>
+            <input
+              {...bookingFieldAttrs("question")}
+              className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full`}
+              id="booking-guest-question"
+              maxLength={BOOKING_GUEST_QUESTION_MAX_LENGTH}
+              onChange={(event) =>
+                updateForm({ guestQuestion: event.target.value || null })
+              }
+              placeholder="Optional, for example: What should we cover?"
+              type="text"
+              value={form.guestQuestion ?? ""}
+            />
           </div>
 
           <BookingBlockingCalendarsField

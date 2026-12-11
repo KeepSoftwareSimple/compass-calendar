@@ -475,6 +475,7 @@ const presentReservation = async (
     bookingSlug: page.bookingSlug,
     guestName: reservation.guestName,
     notes: reservation.notes,
+    guestQuestion: page.guestQuestion ?? null,
     createsGoogleMeet: createsGoogleMeetFromConference(conference),
     conference,
   });
