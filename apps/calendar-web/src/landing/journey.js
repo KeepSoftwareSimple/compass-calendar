@@ -149,6 +149,7 @@ const HELP = `COMMANDS
      menu         show the start menu
      about        what Compass is
      pricing      what it costs
+     status       check Compass services
      open         open Compass Calendar
      login        log in
      replay       restart the demo
@@ -160,6 +161,7 @@ const KNOWN_COMMANDS = [
   "menu",
   "about",
   "pricing",
+  "status",
   "demo",
   "open",
   "login",
@@ -530,6 +532,29 @@ function startDesktopDemo() {
     print([PRICING, link]);
   }
 
+  let statusLine;
+  let checkingStatusLine;
+  async function printStatus(command) {
+    if (!statusLine || statusLine !== transcript.lastElementChild) {
+      print(`compass:~$ ${command}`, "echo");
+      statusLine = print("Checking services…");
+    }
+    const line = statusLine;
+    if (line === checkingStatusLine) return;
+    checkingStatusLine = line;
+    try {
+      const { readLandingStatus, formatStatusReport } = await import(
+        "/start/service-status.js"
+      );
+      const report = formatStatusReport(await readLandingStatus());
+      if (line.textContent !== report) line.textContent = report;
+    } catch {
+      line.textContent = "Live status unavailable.";
+    } finally {
+      if (checkingStatusLine === line) checkingStatusLine = undefined;
+    }
+  }
+
   function run(raw) {
     const trimmed = raw.trim();
     const command = trimmed.toLowerCase().replace(/\s+/g, " ");
@@ -544,6 +569,7 @@ function startDesktopDemo() {
     const name = menuChoice[command] ?? command;
     const time = name === command ? parseTime(command) : null;
 
+    if (name === "status") return void printStatus(trimmed);
     if (name === "clear") {
       transcript.replaceChildren();
       if (!inMenu) resetDraft();

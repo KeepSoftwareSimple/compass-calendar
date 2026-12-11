@@ -113,35 +113,65 @@ button {
   font-size: 19px;
 }
 .service-status {
+  position: relative;
   color: var(--muted);
-  font-size: 0.85em;
-  text-decoration: none;
 }
-.service-status:hover {
+.service-status summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  width: fit-content;
+  cursor: pointer;
+  list-style: none;
+}
+.service-status summary::-webkit-details-marker {
+  display: none;
+}
+.service-status summary:hover {
   text-decoration: underline;
 }
-.service-status::before {
-  display: inline-block;
-  width: 0.36em;
-  height: 0.36em;
-  margin-inline-end: 0.4em;
+.service-status summary::before {
+  width: 0.4em;
+  height: 0.4em;
   background: currentColor;
   content: "";
 }
-.service-status[data-state="operational"]::before {
+.service-status[data-state="operational"] summary::before {
   background: #3a704c;
 }
-.service-status[data-state="degraded"]::before {
+.service-status[data-state="degraded"] summary::before {
   background: #956414;
 }
-.service-status[data-state="downtime"]::before {
+.service-status[data-state="downtime"] summary::before {
   background: #ab4436;
 }
-.desktop-status {
-  margin-inline-end: auto;
+.status-panel {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: 0;
+  bottom: 100%;
+  width: max-content;
+  max-width: min(26rem, calc(100vw - 2 * var(--gutter)));
+  max-height: 65vh;
+  overflow: auto;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--text);
+  box-shadow: 3px 3px var(--surface-panel);
+  font:
+    0.875rem / 1.35 ui-monospace,
+    monospace;
 }
-.mobile-status {
-  display: none;
+.status-panel code {
+  font: inherit;
+  color: var(--muted);
+}
+.status-panel pre {
+  margin: 8px 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .brand-mark {
@@ -830,7 +860,6 @@ button {
   .week-backdrop,
   .desktop-brand,
   .desktop-auth-link,
-  .desktop-status,
   .desktop-demo {
     display: none;
   }
@@ -861,6 +890,7 @@ button {
   .masthead .mobile-brand .brand-mark {
     animation: none;
   }
+  .service-status summary,
   .site-footer a:not(.desktop-auth-link) {
     display: inline-flex;
     align-items: center;
