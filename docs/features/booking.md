@@ -675,9 +675,8 @@ Authenticated (host session + writable billing, same as event writes):
 
 - More than three meeting types, or durations other than 15, 30, 45, 60
   and 90 minutes
-- Buffers between meetings, a daily meeting cap, date overrides, welcome
-  text, and guests inviting others (removed on purpose in Booking v1.8 to
-  keep the page simple)
+- Date overrides, a custom welcome message, and extra guests (removed on
+  purpose in Booking v1.8 to keep the page simple)
 - More than one intake question, required answers, or answer types other
   than free text
 - Paid booking
