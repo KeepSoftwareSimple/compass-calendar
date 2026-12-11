@@ -1547,11 +1547,51 @@ describe("PublicBookingService", () => {
       guestQuestion: null,
       createsGoogleMeet: true,
       conference: "meet",
+      meetLink: null,
       meetingTypeLabel: "30 min meeting",
     });
     expect(publicReservation).not.toHaveProperty("guestEmail");
     expect(publicReservation).not.toHaveProperty("cancelUrl");
     expect(publicReservation).not.toHaveProperty("rescheduleUrl");
+  });
+
+  it("returns the event's Meet link once the provider has added it", async () => {
+    const { slug } = await enableBookingPage();
+    const created = await service.createReservation(slug, {
+      slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "UTC",
+      durationMinutes: 30,
+    });
+    const reservation = await bookingReservationRepository.findById(
+      new ObjectId(created.reservationId),
+    );
+    const meetLink = "https://meet.google.com/abc-defg-hij";
+    syncSpies.push(
+      spyOn(
+        syncServiceFactory.getSyncServiceClient(),
+        "listFullEvents",
+      ).mockResolvedValue({
+        ok: true,
+        value: {
+          instances: [
+            {
+              eventId: reservation?.calendarEventId,
+              content: { conference: { url: meetLink, label: "Meet" } },
+            },
+          ],
+          nextCursor: null,
+        },
+      } as never),
+    );
+
+    const publicReservation = await service.getPublicReservation(
+      new ObjectId(created.reservationId),
+      guestReadToken(created.cancelUrl),
+    );
+
+    expect(publicReservation.meetLink).toBe(meetLink);
   });
 
   it("returns the booked slot duration after the host changes page duration", async () => {
@@ -3868,6 +3908,7 @@ describe("Public booking routes", () => {
       guestQuestion: null,
       createsGoogleMeet: true,
       conference: "meet",
+      meetLink: null,
     });
     expect(response.body).not.toHaveProperty("guestEmail");
     expect(response.body).not.toHaveProperty("cancelUrl");

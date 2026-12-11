@@ -199,6 +199,25 @@ describe("PublicBookingConfirmationView", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("offers the meeting link once it exists", () => {
+    render(
+      <PublicBookingConfirmationView
+        durationMinutes={30}
+        guestName="Ada Lovelace"
+        hostDisplayName="Tyler Dane"
+        meetLink="https://meet.google.com/abc-defg-hij"
+        notes={null}
+        slotStart={slotStart}
+        timeZone={timeZone}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: "Join meeting" })).toHaveAttribute(
+      "href",
+      "https://meet.google.com/abc-defg-hij",
+    );
+  });
+
   it("labels the guest's answer with the host's question", () => {
     render(
       <PublicBookingConfirmationView

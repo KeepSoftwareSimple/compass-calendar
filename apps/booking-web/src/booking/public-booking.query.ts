@@ -22,6 +22,7 @@ import {
   type BookingSlotsResponse,
   type CreateBookingReservationInput,
   type PatchBookingReservationInput,
+  type PublicGetBookingReservationResponse,
   type RescheduleBookingReservationInput,
 } from "@core/types/booking.contracts";
 
@@ -108,8 +109,28 @@ function publicBookingReservationQueryOptions(
     staleTime: PUBLIC_BOOKING_PAGE_STALE_TIME_MS,
     retry: retryUnlessNotFound,
     enabled: Boolean(reservationId && token),
+    refetchInterval: (query) =>
+      awaitsMeetLink(query.state.data) &&
+      query.state.dataUpdateCount < MEET_LINK_CHECKS
+        ? MEET_LINK_CHECK_INTERVAL_MS
+        : false,
   });
 }
+
+/**
+ * Google adds the Meet link a few seconds after the event exists, so a fresh
+ * confirmation checks back briefly. The invite email carries it either way.
+ */
+const MEET_LINK_CHECKS = 10;
+const MEET_LINK_CHECK_INTERVAL_MS = 3_000;
+
+const awaitsMeetLink = (
+  reservation: PublicGetBookingReservationResponse | undefined,
+): boolean =>
+  reservation?.status === "confirmed" &&
+  reservation.meetLink === null &&
+  reservation.conference !== undefined &&
+  reservation.conference !== "none";
 
 export function usePublicBookingReservationQuery(
   reservationId: string,

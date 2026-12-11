@@ -184,6 +184,7 @@ export function PublicBookingConfirmedPage() {
       guestName={reservation.guestName}
       notes={reservation.notes}
       guestQuestion={reservation.guestQuestion}
+      meetLink={reservation.meetLink}
       durationMinutes={reservation.durationMinutes}
       slotStart={reservation.slotStart}
       timeZone={reservation.guestTimeZone}

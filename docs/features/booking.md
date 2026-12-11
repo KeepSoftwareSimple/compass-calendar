@@ -261,7 +261,11 @@ destination supports one (Google Meet, Microsoft Teams, or none). The
 Google insert request includes `conferenceDataVersion: 1` so Meet is
 actually minted on the event. The provider emails the invite. Compass
 shows a confirmation screen with the booked time (guest timezone) and
-names that conference kind. Cancel and edit-details are present when the
+names that conference kind. Once the provider has added the video link to
+the event, the confirmation shows **Join meeting**. Google adds Meet a few
+seconds after insert, so a fresh confirmation re-reads the reservation
+every 3 seconds, at most 10 times, until `meetLink` arrives; the invite
+email carries the link either way. Cancel and edit-details are present when the
 permalink carries `?token=`. Reschedule links stay history state only.
 
 **Event title:** `{Guest name} and {Host name}`.
@@ -650,7 +654,9 @@ Unauthenticated:
   `409` as GET page and submits no create command.
 - `GET /api/booking/reservations/:id` — public confirmation payload
   (`slotStart`, `guestTimeZone`, `durationMinutes`, `hostDisplayName`,
-  `status`, `bookingSlug`, `guestName`, `notes`). `404` when missing. No
+  `status`, `bookingSlug`, `guestName`, `notes`, `guestQuestion`,
+  `meetLink`). `meetLink` is read from the destination event and is
+  `null` until the provider has added one. `404` when missing. No
   guest email or cancel token.
 - `PATCH /api/booking/reservations/:id` — `{token, name?, notes?}`. Verify
   token. Updates the reservation and rewrites the calendar event title and
@@ -706,9 +712,6 @@ Authenticated (host session + writable billing, same as event writes):
   `apps/booking-web` on shared infra)
 - Production billing packaging specific to booking (uses the existing
   calendar write gate)
-- Meet URL on the confirmation screen (Google creates conference
-  asynchronously; the invite email already has it once
-  `conferenceDataVersion` is forwarded on insert)
 
 ## Implementation
 
