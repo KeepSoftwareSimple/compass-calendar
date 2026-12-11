@@ -520,7 +520,7 @@ function startDesktopDemo() {
   }
 
   function printHelp() {
-    const footerStatus = footer.querySelector("details.service-status");
+    const statusHeading = document.querySelector(".status-overview-label");
     const parts = [
       `COMMANDS
      11a          draft an event at 11 AM
@@ -531,14 +531,8 @@ function startDesktopDemo() {
      pricing      what it costs
      status       check Compass services`,
     ];
-    if (
-      footerStatus?.dataset.state &&
-      footerStatus.dataset.state !== "unknown"
-    ) {
-      const badge = document.createElement("span");
-      badge.dataset.health = footerStatus.dataset.state;
-      badge.textContent = footerStatus.querySelector("summary").textContent;
-      parts.push(" (", badge, ")");
+    if (statusHeading && statusHeading.dataset.health !== "unknown") {
+      parts.push(" (", statusHeading.cloneNode(true), ")");
     }
     parts.push(`
      open         open Compass Calendar
