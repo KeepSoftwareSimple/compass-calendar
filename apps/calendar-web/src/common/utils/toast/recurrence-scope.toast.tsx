@@ -15,9 +15,6 @@ import {
 
 export const RECURRENCE_SCOPE_TOAST_ID = "recurrence-scope-opportunity";
 
-// Sized to its content instead of the full notice-stack width.
-const RECURRENCE_SCOPE_TOAST_CLASS = "recurrence-scope-toast-host";
-
 const MAX_EVENT_NAME_LENGTH = 28;
 
 const truncateEventName = (title: string) => {
@@ -101,7 +98,6 @@ const show = (content: ReactNode, toastId: Id, onClose?: () => void) => {
   toast(content, {
     ...getToastDefaultOptions(),
     toastId,
-    className: RECURRENCE_SCOPE_TOAST_CLASS,
     closeButton: false,
     closeOnClick: false,
     onClose,
@@ -109,7 +105,6 @@ const show = (content: ReactNode, toastId: Id, onClose?: () => void) => {
   toast.update(toastId, {
     render: content,
     autoClose: getToastDefaultOptions().autoClose,
-    className: RECURRENCE_SCOPE_TOAST_CLASS,
     closeButton: false,
     closeOnClick: false,
     onClose,
