@@ -7,7 +7,7 @@
   "main": "",
   "dependencies": {
     "@googleapis/calendar": "^20.2.0",
-    "@mongodb-js/zstd": "^7.0.0",
+    "@mongodb-js/zstd": "^7.0.1",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/exporter-logs-otlp-http": "^0.302.0",
     "@opentelemetry/resources": "^3.1.1",
