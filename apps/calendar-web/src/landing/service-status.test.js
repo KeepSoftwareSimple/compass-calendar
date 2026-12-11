@@ -1,6 +1,9 @@
+import { within } from "@testing-library/dom";
+import { JSDOM } from "jsdom";
 import {
   createStatusReader,
   formatStatusReport,
+  renderStatusOverview,
   serviceStatus,
 } from "@web/landing/service-status";
 import { expect, spyOn, test } from "bun:test";
@@ -110,5 +113,39 @@ test("shares in-flight readings and rate-limits retries after failure", async ()
   } finally {
     request.mockRestore();
     clock.mockRestore();
+  }
+});
+
+test("the footer gives a compact summary and replaces old service readings", () => {
+  const dom = new JSDOM(
+    "<details><summary>Status</summary><p>Live status unavailable.</p><ul aria-label='Services'></ul></details>",
+  );
+  try {
+    const footer = dom.window.document.body.firstElementChild;
+    const ui = within(footer);
+    footer.open = true;
+    for (const [state, label, reading] of [
+      ["operational", "All clear", "online"],
+      ["degraded", "Degraded", "degraded"],
+      ["downtime", "Outage", "offline"],
+      ["maintenance", "Maintenance", "maintenance"],
+    ]) {
+      renderStatusOverview(footer, serviceStatus(feed(state, state)));
+      expect(ui.getByText(label).getAttribute("aria-label")).toBe(
+        `${label}, service status`,
+      );
+      const rows = within(
+        ui.getByRole("list", { name: "Services" }),
+      ).getAllByRole("listitem");
+      expect(rows).toHaveLength(1);
+      expect(within(rows[0]).getByText("Meet")).toBeTruthy();
+      expect(within(rows[0]).getByText(reading).dataset.health).toBe(reading);
+    }
+    renderStatusOverview(footer, serviceStatus(null));
+    expect(ui.getByText("Status")).toBeTruthy();
+    expect(ui.queryByRole("list")).toBeNull();
+    expect(ui.getByText("Live status unavailable.").hidden).toBe(false);
+  } finally {
+    dom.window.close();
   }
 });

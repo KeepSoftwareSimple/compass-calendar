@@ -67,11 +67,19 @@ export async function copyStaticAssets(
     landingHtml = landingHtml.replace(
       "<!-- footer-service-status -->",
       `<details class="service-status">
-        <summary>Service status</summary>
+        <summary aria-label="Service status">Status</summary>
         <div class="status-panel">
-          <code>compass:~$ status</code>
-          <pre>Live status unavailable.</pre>
-          <a href="${url.origin}/" target="_blank" rel="noopener noreferrer">Full status history ↗<span class="sr-only"> (opens in a new tab)</span></a>
+          <div class="status-panel-heading">
+            <span id="status-list-heading">Services</span>
+            <a class="status-history" href="${url.origin}/" target="_blank" rel="noopener noreferrer" aria-label="Status history (opens in a new tab)">
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 2.5v3.8h3.8M2.3 6a5.9 5.9 0 1 1 .3 4.7M8 4.8V8l2.2 1.4" />
+              </svg>
+              <span class="status-history-tip" aria-hidden="true">Status history</span>
+            </a>
+          </div>
+          <p>Live status unavailable.</p>
+          <ul aria-labelledby="status-list-heading" hidden></ul>
         </div>
       </details>`,
     );
