@@ -6,10 +6,11 @@ calendar, and shares a `/meet/:username` link. Guests pick an open time,
 confirm, and can later cancel, edit their details, or reschedule from the
 links in the invite.
 
-Compass never emails the guest. The calendar provider emails the guest
-when Compass creates the calendar event with `invitation: "all"`. The
-host gets a short alert email from Compass when a guest books, cancels,
-or reschedules (see Host notice).
+The calendar provider emails the guest the invite when Compass creates
+the calendar event with `invitation: "all"`. The host gets a short alert
+email from Compass when a guest books, cancels, or reschedules (see Host
+notice). Compass emails the guest only when the host turns on guest
+emails (see Guest emails).
 
 ## Status
 
@@ -306,6 +307,7 @@ One booking-page record per user.
 | Buffer between meetings | `meetingBufferMinutes`: `0` / `5` / `10` / `15` / `30`. Default `0`. Kept free on both sides of every busy interval, Compass bookings included. |
 | Max meetings per day | `dailyBookingLimit`: `1` to `10`, or `null` for no limit (default). Counts confirmed Compass bookings per host-local day; a day at the limit offers no slots. |
 | Question for guests | `guestQuestion`: optional, up to 120 characters. Blank means none. Replaces the **Notes** label on the guest form, confirmation, and Edit details; the answer is stored and delivered as `notes`. |
+| Guest emails | `guestEmails`: default `false`. When on, Compass emails each guest a reminder and a follow-up (see Guest emails). |
 
 **Slot grid:** starts in the host timezone step by the meeting length,
 capped at 30 minutes (15-minute meetings every 15 minutes, longer ones on
@@ -363,7 +365,8 @@ scrolls, so the first wheel tick does not re-rasterize the backdrop.
   error; "Links using your old address will stop working." when the
   slug changes), destination calendar, meeting timezone, blocking
   calendars, minimum notice, maximum horizon, buffer between meetings,
-  max meetings per day, and question for guests. Jumping to a field
+  max meetings per day, question for guests, and the guest emails
+  checkbox. Jumping to a field
   inside it, or an invalid field in the group, opens it. Do not
   control the `open` prop from React: the jump-key code opens the
   element imperatively.
@@ -434,6 +437,25 @@ scrolls, so the first wheel tick does not re-rasterize the backdrop.
   changes?** instead of closing Settings. Cancel (Escape) keeps the
   edits. **Discard** (Shift+Escape or Mod+Enter) closes Settings without
   saving.
+
+## Guest emails
+
+With **Email guests a reminder the day before and a thank-you after**
+on, a confirmed booking queues two emails to the guest on the shared
+email queue (`booking-guest` sequence,
+`packages/backend/src/email/booking-guest-email.ts`):
+
+- **Reminder** 24 hours before the start: the time in the guest's
+  timezone, the video link when the event has one, and a pointer to the
+  invite's cancel and reschedule links. Skipped when the booking is less
+  than 24 hours away.
+- **Follow-up** one hour after the end: a thank-you with a link to book
+  another time. Skipped when the page is off.
+
+A reschedule queues fresh emails for the new time. At send time Compass
+cancels any email whose booking was cancelled or moved, or whose host
+turned guest emails off. The host unsubscribing from Compass email does
+not cancel guest emails.
 
 ## One-time links
 
@@ -559,7 +581,7 @@ upcoming bookings there and can cancel one.
   page duration); any other duration is `409`.
 - In-place Google PATCH of the existing event: same `calendarEventId`,
   same Meet URL, same attendees. `invitation: "all"`,
-  `attendeesEdit: "preserve"`. Compass still sends no email.
+  `attendeesEdit: "preserve"`. The provider emails the guest the update.
 - While choosing a new time, this reservation must not occupy slots.
   Other overlapping host events still occupy. The tokenized slots list
   excludes the reservation's current start (same-slot POST reschedule stays
@@ -706,7 +728,7 @@ Authenticated (host session + writable billing, same as event writes):
   than free text
 - Paid booking
 - Team pages and round-robin
-- Compass-sent email or SMS to guests
+- SMS to guests, or custom guest email text and timing
 - `guestsCanModify`
 - Standalone booking brand or domain (guest `/meet` SPA already ships in
   `apps/booking-web` on shared infra)

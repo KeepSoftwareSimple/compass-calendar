@@ -51,6 +51,7 @@ export const BookingPageRecordSchema = z.object({
   meetingBufferMinutes: BookingBufferMinutesSchema.optional(),
   dailyBookingLimit: BookingDailyLimitSchema.optional(),
   guestQuestion: BookingGuestQuestionSchema.optional(),
+  guestEmails: z.boolean().optional(),
   // Newest last, capped by the repository. Only hashes are stored.
   oneTimeLinks: z
     .array(

@@ -265,6 +265,7 @@ describe("PublicBookingPageSchema", () => {
       meetingBufferMinutes: 0,
       dailyBookingLimit: null,
       guestQuestion: null,
+      guestEmails: false,
     });
     expect(pickAdminPutBookingPageInput(page)).not.toHaveProperty("id");
   });
@@ -375,6 +376,7 @@ describe("buildDefaultAdminPutInput", () => {
       meetingBufferMinutes: 0,
       dailyBookingLimit: null,
       guestQuestion: null,
+      guestEmails: false,
     });
     expect(AdminPutBookingPageInputSchema.safeParse(input).success).toBe(true);
   });

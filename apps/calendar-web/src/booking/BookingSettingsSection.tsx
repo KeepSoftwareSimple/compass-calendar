@@ -39,6 +39,7 @@ import {
 } from "@web/auth/state/user-metadata.store";
 import { useAppAccess } from "@web/billing/useAppAccess";
 import { BookingBlockingCalendarsField } from "@web/booking/BookingBlockingCalendarsField";
+import { BookingCheckboxRow } from "@web/booking/BookingCheckboxRow";
 import { BookingConnectPrompt } from "@web/booking/BookingConnectPrompt";
 import { BookingDestinationCalendarField } from "@web/booking/BookingDestinationCalendarField";
 import { BookingFieldLabel } from "@web/booking/BookingFieldLabel";
@@ -977,6 +978,13 @@ export function BookingSettingsSection({
               value={form.guestQuestion ?? ""}
             />
           </div>
+
+          <BookingCheckboxRow
+            checked={form.guestEmails}
+            onChange={(guestEmails) => updateForm({ guestEmails })}
+          >
+            Email guests a reminder the day before and a thank-you after
+          </BookingCheckboxRow>
 
           <BookingBlockingCalendarsField
             availabilityCalendars={availabilityCalendars}

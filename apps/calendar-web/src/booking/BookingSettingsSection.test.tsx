@@ -525,6 +525,9 @@ describe("BookingSettingsSection", () => {
       "What should we cover?",
     );
     await user.click(
+      screen.getByRole("checkbox", { name: /Email guests a reminder/ }),
+    );
+    await user.click(
       screen.getByRole("button", { name: BOOKING_SAVE_CHANGES_LABEL }),
     );
 
@@ -536,6 +539,7 @@ describe("BookingSettingsSection", () => {
       meetingBufferMinutes: 10,
       dailyBookingLimit: 4,
       guestQuestion: "What should we cover?",
+      guestEmails: true,
     });
     expect(Object.keys(savedBodies[1] ?? {}).sort()).toEqual([
       "blockingCalendarIds",
@@ -543,6 +547,7 @@ describe("BookingSettingsSection", () => {
       "destinationCalendarId",
       "durationMinutes",
       "enabled",
+      "guestEmails",
       "guestQuestion",
       "maxHorizonDays",
       "meetingBufferMinutes",

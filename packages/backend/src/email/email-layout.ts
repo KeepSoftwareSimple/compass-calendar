@@ -27,6 +27,8 @@ export type PlainEmailContent = {
   /** Footer opt-out link. Label defaults to "Unsubscribe". */
   unsubscribe?: { httpsUrl: string; label?: string };
   firstName?: string;
+  /** Closing line. Defaults to Tyler; guest emails sign as Compass. */
+  signOff?: string;
 };
 
 /**
@@ -43,6 +45,7 @@ export function renderPlainEmail(content: PlainEmailContent): {
   text: string;
 } {
   const { cta, unsubscribe } = content;
+  const signOff = content.signOff ?? "Tyler";
   const greeting = `Hey ${content.firstName?.trim() || "there"},`;
   const inline = cta && content.paragraphs.some((p) => p.includes(cta.label));
   const unsubscribeLabel = unsubscribe?.label ?? "Unsubscribe";
@@ -69,7 +72,7 @@ export function renderPlainEmail(content: PlainEmailContent): {
           ),
         ),
         ...(cta && !inline ? [paragraph(link(cta.href, cta.label))] : []),
-        paragraph("Tyler"),
+        paragraph(escapeHtml(signOff)),
         ...(unsubscribe
           ? [
               paragraph(
@@ -91,7 +94,7 @@ export function renderPlainEmail(content: PlainEmailContent): {
       cta ? p.replace(cta.label, `${cta.label} (${cta.href})`) : p,
     ),
     ...(cta && !inline ? [`${cta.label}: ${cta.href}`] : []),
-    "Tyler",
+    signOff,
     ...(unsubscribe ? [`${unsubscribeLabel}: ${unsubscribe.httpsUrl}`] : []),
   ].join("\n\n");
 

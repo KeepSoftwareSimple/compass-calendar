@@ -199,7 +199,8 @@ class EmailSendRepository {
   async cancelQueuedForUser(userId: ObjectId): Promise<number> {
     const now = new Date();
     const result = await mongoService.emailSend.updateMany(
-      { userId, status: "queued" },
+      // Guest reminders belong to the host's guests, not the host's inbox.
+      { userId, status: "queued", sequence: { $ne: "booking-guest" } },
       {
         $set: { status: "canceled", updatedAt: now },
         $unset: { "reflection.prepared": "" },

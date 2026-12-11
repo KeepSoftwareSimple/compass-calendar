@@ -12,6 +12,7 @@ export const EmailSendStatusSchema = z.enum([
 export const EmailSendSequenceSchema = z.enum([
   "welcome",
   "booking-host",
+  "booking-guest",
   "reflection",
   "billing",
 ]);

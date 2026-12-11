@@ -348,6 +348,7 @@ export const BookingPageSchema = z.strictObject({
   meetingBufferMinutes: BookingBufferMinutesSchema.default(0),
   dailyBookingLimit: BookingDailyLimitSchema.default(null),
   guestQuestion: BookingGuestQuestionSchema.default(null),
+  guestEmails: z.boolean().default(false),
   createdAt: DateTimeSchema,
   updatedAt: DateTimeSchema,
 });
@@ -640,6 +641,8 @@ const AdminPutBookingPageInputObjectSchema = z.strictObject({
   meetingBufferMinutes: BookingBufferMinutesSchema.default(0),
   dailyBookingLimit: BookingDailyLimitSchema.default(null),
   guestQuestion: BookingGuestQuestionSchema.default(null),
+  /** Email guests a reminder the day before and a thank-you after. */
+  guestEmails: z.boolean().default(false),
 });
 
 export const AdminPutBookingPageInputSchema = z.preprocess(
@@ -670,6 +673,7 @@ export function pickAdminPutBookingPageInput(source: {
   meetingBufferMinutes?: AdminPutBookingPageInput["meetingBufferMinutes"];
   dailyBookingLimit?: AdminPutBookingPageInput["dailyBookingLimit"];
   guestQuestion?: AdminPutBookingPageInput["guestQuestion"];
+  guestEmails?: AdminPutBookingPageInput["guestEmails"];
 }): AdminPutBookingPageInput {
   return {
     ...(source.slug !== undefined ? { slug: source.slug } : {}),
@@ -687,6 +691,7 @@ export function pickAdminPutBookingPageInput(source: {
     meetingBufferMinutes: source.meetingBufferMinutes ?? 0,
     dailyBookingLimit: source.dailyBookingLimit ?? null,
     guestQuestion: source.guestQuestion ?? null,
+    guestEmails: source.guestEmails ?? false,
   };
 }
 
@@ -711,6 +716,7 @@ export function buildDefaultAdminPutInput(
     meetingBufferMinutes: 0,
     dailyBookingLimit: null,
     guestQuestion: null,
+    guestEmails: false,
   };
 }
 
