@@ -11,6 +11,131 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-11
+
+One finding, one PR: the booking meeting lengths were kept as four hand-synced
+copies (see below). The window the 2026-12-10 entry did not cover is twelve
+merges: #5356, #5482, #5483, #5484, #5485, #5486, #5488, #5489, #5490, #5491,
+#5492 and #5494. #5487 is that sweep's own output and is excluded; #5482 to
+#5486 are dependency bumps. Gate step 1 was clean on all three detectors
+before the finding: `bun knip` reports no unused files or exports (the same
+three standing config hints), `bun lint` passes every rule, `bun type-check`
+passes. Deepened to 372 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note.
+
+**The finding.** The set of meeting lengths a booking page can offer lived in
+four places that had to be edited together, and #5489 edited all four by hand
+to add 90 minutes:
+
+1. `BookingDurationMinutesSchema`, a `z.union` of `z.literal` values in
+   `packages/core/src/types/booking.contracts.ts`. The validator: the backend
+   parses every incoming duration through it.
+2. `BOOKING_MAX_DURATION_MINUTES = 90`, a bare literal in the same file.
+3. `BOOKING_DURATION_OPTIONS = [15, 30, 45, 60, 90]` in
+   `apps/calendar-web/src/booking/booking.util.ts`, typed
+   `readonly BookingDurationMinutes[]`, which feeds the picker, the setup
+   step, and the next-unused-type default.
+4. Two hardcoded ISO instants in
+   `packages/backend/src/booking/booking-reservation.repository.test.ts`,
+   which spell out 90 minutes of slack as wall-clock strings.
+
+The symptom when they diverge is silent and is not a matter of taste.
+`confirmedReservationScanRange` widens the confirmed-reservation overlap scan
+backwards by `BOOKING_MAX_DURATION_MINUTES`, and its own comment says why:
+"Meeting types can differ in length, so the range extends the longest allowed
+meeting before the window." Add a longer duration to the schema and leave the
+bound behind, and the scan starts too late to see a confirmed reservation that
+began before the window but still overlaps it, so the slot is offered twice.
+Nothing catches that: the options array is typed as an array of the union, so a
+*subset* type-checks, the bound is a plain number, and the repository test
+asserts a fixed instant rather than the relationship.
+
+Closed structurally rather than with a test. `BOOKING_DURATION_MINUTES` is now
+the one owner, declared ascending in core; the schema is
+`z.literal(BOOKING_DURATION_MINUTES)` (Zod 4 accepts the tuple and still
+rejects 20 and 120), the bound is `Math.max(...BOOKING_DURATION_MINUTES)`, and
+the web constant is that list. Sites 2 and 3 can no longer disagree with site 1
+because they are derived from it, which is better than a test that checks they
+agree.
+
+Site 4 was deliberately left as literal instants. Deriving the test's
+expectation from `BOOKING_MAX_DURATION_MINUTES` would restate the
+implementation and assert nothing. Left alone it becomes the tripwire the
+drift needed: adding a length to the owning list now moves the bound
+automatically, so the next duration change fails
+`confirmedReservationScanRange` loudly and makes the author confirm the new
+scan window on purpose. Behavior is identical today, with the same five
+lengths and the same 90-minute window.
+
+Areas examined and deliberately kept:
+
+- **#5489's slot stepping.** `MAX_SLOT_STEP_MINUTES = 30` with
+  `Math.min(durationMinutes, MAX_SLOT_STEP_MINUTES)` replaced a fixed
+  `SLOT_GRID_MINUTES = 15`. It is a product rule about where start times
+  land, owned in one place and commented, not a copy of the duration set.
+  Unrelated to the finding above and correct as written.
+
+- **#5488's uptime heartbeat thresholds.** `5 * 60_000` for booking,
+  `15 * 60_000` for email and sync, inline at the three
+  `reportUptimeHeartbeat` call sites. These look like one repeated constant
+  but are three independent judgments about how stale each queue may get
+  before its monitor should go red, and they sit beside the property each one
+  reads (`oldest_pending_age_ms`, `oldest_queued_age_ms`, `oldestDueAgeMs`).
+  `RECONCILE_STALE_AFTER_MS_DEFAULT` is also `15 * 60_000`, which is a
+  coincidence of a round number, not an owner being drifted from: it bounds
+  reconcile staleness, not monitor health. Folding them would couple three
+  product decisions that change for different reasons. `reportUptimeHeartbeat`
+  itself is the shared part and is already shared.
+
+- **#5490's hardcoded status host in `_deploy-environment.yml`.**
+  `vars.COMPASS_STATUS_PAGE_URL || (production && 'https://compass-calendar.betteruptime.com')`
+  restates the host that `ops/uptime/main.tf` builds from
+  `status_subdomain = "compass-calendar"`, so changing the subdomain in
+  Terraform would leave production builds pointing at the old origin. Real,
+  but not a sweep's to close: a GitHub workflow cannot read a Terraform local,
+  the genuine owner is the `COMPASS_STATUS_PAGE_URL` Actions variable, and the
+  literal exists only because that variable is unset. Agents cannot set
+  Actions variables (see the AGENTS.md note), so the fix is a human setting
+  the variable and deleting the fallback. Recorded here rather than shipped.
+
+- **#5494's landing status widget.** `service-status.js` rewritten around
+  `createStatusReader` and `formatStatusReport`, with the footer markup
+  injected by `copy-static-assets.ts` and read back via
+  `footer.querySelector("a").href`. The injection and the query are coupled,
+  but landing is off limits under the churn guard (#5436, 2026-12-04) and is
+  being rewritten daily. `refreshInterval = 180_000` and the `360_000`
+  max-age are the poll cadence and the staleness ceiling, two different
+  numbers, not a copy.
+
+- **#5492 (open location in the context menu).** The model of what this sweep
+  wants to see instead of a finding: the menu item takes its keycaps from
+  `APP_SHORTCUT_BINDINGS.editOpenLocation.keycaps` rather than spelling the
+  chord, and reuses `mapsUrlForLocation` and `openExternalUrl` rather than
+  rebuilding the URL. `hasFloatingLayerReason("contextMenu")` is a free-form
+  reason string, which the registry's API is by design (`floating-layer.test.ts`
+  uses `"a"` and `"b"`). Nothing restated.
+
+- **#5491 (SyncJobWorker determinism).** `syncIndexManifestForTests` derives
+  the test manifest from `SYNC_INDEX_MANIFEST` by filtering TTL indexes, so
+  there is no second manifest to drift. The `retrySleep` injection on
+  `MicrosoftGraphRequestInit` keeps production retry behavior and only lets
+  the test skip the wait. Both are the right shape.
+
+- **#5356 (mongo roundtrip timeouts).** One regex appended to the owned
+  `TRANSIENT_MONGO_MESSAGE_PATTERNS` list with the driver condition explained
+  in a comment, plus a test. Nothing to fold.
+
+- **Repo-wide.** `bun knip` reports no unused files or exports; `bun lint`
+  passes every rule, including the Tailwind semantic-color, barrel, and
+  locator checks; `bun type-check` passes.
+
+- **Pre-existing, not from this window.**
+  `packages/core/src/server/http-server.test.ts` "does not reject a request
+  that exceeds maxHeadersCount" fails on `origin/main` as well, with
+  `431 Request Header Fields Too Large`. Confirmed by stashing this sweep's
+  change and rerunning. Not caused by this window's merges and out of scope
+  for a sweep; flagged to the user instead.
+
 ## 2026-12-10
 
 One finding, one PR: the landing `pricing` command quoted the plan price and
