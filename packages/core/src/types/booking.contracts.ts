@@ -71,19 +71,23 @@ export const BookingSlugSchema = z
   );
 export type BookingSlug = z.infer<typeof BookingSlugSchema>;
 
-export const BookingDurationMinutesSchema = z.union([
-  z.literal(15),
-  z.literal(30),
-  z.literal(45),
-  z.literal(60),
-  z.literal(90),
-]);
+/**
+ * Meeting lengths a page can offer, ascending. The one owner of the set: the
+ * schema that validates a saved duration, the longest-meeting bound that sizes
+ * reservation overlap scans, and the web picker all derive from this list, so
+ * adding a length cannot leave one of them behind.
+ */
+export const BOOKING_DURATION_MINUTES = [15, 30, 45, 60, 90] as const;
+
+export const BookingDurationMinutesSchema = z.literal(BOOKING_DURATION_MINUTES);
 export type BookingDurationMinutes = z.infer<
   typeof BookingDurationMinutesSchema
 >;
 
 /** Longest meeting a page can offer; bounds reservation overlap scans. */
-export const BOOKING_MAX_DURATION_MINUTES = 90;
+export const BOOKING_MAX_DURATION_MINUTES = Math.max(
+  ...BOOKING_DURATION_MINUTES,
+);
 
 /** A page offers one to three meeting types. */
 export const BOOKING_MAX_MEETING_TYPES = 3;

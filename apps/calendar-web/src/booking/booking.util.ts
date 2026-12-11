@@ -2,6 +2,7 @@ import {
   type AdminGetBookingPageResponse,
   type AdminGetBookingPageResult,
   type AdminPutBookingPageInput,
+  BOOKING_DURATION_MINUTES,
   BOOKING_PLACEHOLDER_CALENDAR_ID,
   type BookingDurationMinutes,
   BookingSlugSchema,
@@ -18,9 +19,9 @@ import { getLocalCalendar } from "@web/calendars/calendar.util";
 export const BOOKING_AVAILABILITY_REQUIRED_MESSAGE =
   "Add weekly hours before turning on your meeting page.";
 
-export const BOOKING_DURATION_OPTIONS: readonly BookingDurationMinutes[] = [
-  15, 30, 45, 60, 90,
-];
+/** Every length the schema allows, in the order the picker offers them. */
+export const BOOKING_DURATION_OPTIONS: readonly BookingDurationMinutes[] =
+  BOOKING_DURATION_MINUTES;
 
 export function getAvailabilityReadableCalendars(
   calendars: Calendar[],
