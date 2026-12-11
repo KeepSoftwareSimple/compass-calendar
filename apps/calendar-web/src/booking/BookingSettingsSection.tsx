@@ -13,8 +13,11 @@ import {
 import {
   type AdminGetBookingPageResult,
   type AdminPutBookingPageInput,
+  BOOKING_BUFFER_MINUTES,
+  BOOKING_MAX_DAILY_BOOKING_LIMIT,
   BOOKING_MAX_HORIZON_DAYS,
   BOOKING_MAX_MIN_NOTICE_HOURS,
+  BookingBufferMinutesSchema,
   isSavedBookingPage,
 } from "@core/types/booking.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
@@ -43,6 +46,7 @@ import { BookingMeetingTypesField } from "@web/booking/BookingMeetingTypesField"
 import { BookingMoreOptions } from "@web/booking/BookingMoreOptions";
 import { BookingNumberField } from "@web/booking/BookingNumberField";
 import { BookingSaveBar } from "@web/booking/BookingSaveBar";
+import { BookingSelectField } from "@web/booking/BookingSelectField";
 import { BookingStatusHeader } from "@web/booking/BookingStatusHeader";
 import { BookingTimezoneField } from "@web/booking/BookingTimezoneField";
 import { BookingWeeklyHoursEditor } from "@web/booking/BookingWeeklyHoursEditor";
@@ -131,6 +135,18 @@ interface BookingSettingsSectionProps {
   onDiscardUnsaved?: () => void;
 }
 
+const BUFFER_OPTIONS = BOOKING_BUFFER_MINUTES.map((minutes) => ({
+  value: String(minutes),
+  label: minutes === 0 ? "None" : `${minutes} min`,
+}));
+
+const DAILY_LIMIT_OPTIONS = [
+  { value: "", label: "No limit" },
+  ...Array.from({ length: BOOKING_MAX_DAILY_BOOKING_LIMIT }, (_, index) => ({
+    value: String(index + 1),
+    label: String(index + 1),
+  })),
+];
 export function BookingSettingsSection({
   dismissGuardRef,
   onDiscardUnsaved,
@@ -899,6 +915,43 @@ export function BookingSettingsSection({
                   }
                 }}
                 value={horizonText}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <BookingSelectField
+                field="buffer"
+                id="booking-buffer"
+                label="Buffer between meetings"
+                onChange={(value) =>
+                  updateForm({
+                    meetingBufferMinutes: BookingBufferMinutesSchema.parse(
+                      Number(value),
+                    ),
+                  })
+                }
+                options={BUFFER_OPTIONS}
+                value={String(form.meetingBufferMinutes)}
+              />
+            </div>
+            <div className="min-w-0">
+              <BookingSelectField
+                field="daily-limit"
+                id="booking-daily-limit"
+                label="Max meetings per day"
+                onChange={(value) =>
+                  updateForm({
+                    dailyBookingLimit: value === "" ? null : Number(value),
+                  })
+                }
+                options={DAILY_LIMIT_OPTIONS}
+                value={
+                  form.dailyBookingLimit === null
+                    ? ""
+                    : String(form.dailyBookingLimit)
+                }
               />
             </div>
           </div>

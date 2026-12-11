@@ -23,6 +23,15 @@ export interface ComputeBookingSlotsInput {
   weeklyAvailability: WeeklyAvailability;
   minNoticeHours: number;
   maxHorizonDays: number;
+  /** Minutes kept free on both sides of every busy interval. */
+  bufferMinutes?: number;
+  /** Most bookings per host-local day; omitted or null means no limit. */
+  dailyBookingLimit?: number | null;
+  /**
+   * Confirmed bookings, counted per host-local day against
+   * `dailyBookingLimit`. Pass every booking on the days the window touches.
+   */
+  bookings?: readonly BookingBusyInterval[];
   busyIntervals: readonly BookingBusyInterval[];
   now: Date;
   windowStart: Date;
@@ -133,9 +142,22 @@ const localWallInstant = (wallStart: string, timeZone: string) => {
   return null;
 };
 
+const countBookingsByLocalDate = (
+  bookings: readonly BookingBusyInterval[],
+  timeZone: string,
+): Map<string, number> => {
+  const counts = new Map<string, number>();
+  for (const booking of bookings) {
+    const localDate = dayjs(booking.start).tz(timeZone).format("YYYY-MM-DD");
+    counts.set(localDate, (counts.get(localDate) ?? 0) + 1);
+  }
+  return counts;
+};
+
 /**
- * Pure slot engine: weekly hours, busy/reservation overlap, min notice,
- * and horizon. Returns UTC instants valid as slot starts.
+ * Pure slot engine: weekly hours, busy/reservation overlap plus buffer,
+ * daily booking limit, min notice, and horizon. Returns UTC instants valid
+ * as slot starts.
  */
 export const computeBookingSlots = (
   input: ComputeBookingSlotsInput,
@@ -146,6 +168,9 @@ export const computeBookingSlots = (
     weeklyAvailability,
     minNoticeHours,
     maxHorizonDays,
+    bufferMinutes = 0,
+    dailyBookingLimit = null,
+    bookings = [],
     busyIntervals,
     now,
     windowStart,
@@ -161,7 +186,14 @@ export const computeBookingSlots = (
   const minNoticeMs = minNoticeHours * 60 * 60_000;
   const horizonEnd = dayjs(now).add(maxHorizonDays, "day").toDate();
 
-  const blockedIntervals = mergeBookingBusyIntervals(busyIntervals);
+  const bufferMs = bufferMinutes * 60_000;
+  const blockedIntervals = mergeBookingBusyIntervals(
+    busyIntervals.map((interval) => ({
+      start: new Date(interval.start.getTime() - bufferMs),
+      end: new Date(interval.end.getTime() + bufferMs),
+    })),
+  );
+  const bookingsByLocalDate = countBookingsByLocalDate(bookings, timeZone);
 
   const slots: string[] = [];
   const seenStarts = new Set<number>();
@@ -172,7 +204,12 @@ export const computeBookingSlots = (
   while (dayCursor.isSameOrBefore(lastDay, "day")) {
     const weekday = toIsoWeekday(dayCursor);
     const localDate = dayCursor.format("YYYY-MM-DD");
-    const dayAvailability = availabilityForWeekday(weeklyAvailability, weekday);
+    const dayIsFull =
+      dailyBookingLimit !== null &&
+      (bookingsByLocalDate.get(localDate) ?? 0) >= dailyBookingLimit;
+    const dayAvailability = dayIsFull
+      ? []
+      : availabilityForWeekday(weeklyAvailability, weekday);
 
     for (const interval of dayAvailability) {
       const intervalStartMinutes = localTimeToMinutes(interval.start);

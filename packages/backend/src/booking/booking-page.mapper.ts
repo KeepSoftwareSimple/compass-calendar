@@ -47,6 +47,8 @@ export const mapBookingPageRecordToWire = (
     weeklyAvailability: record.weeklyAvailability,
     minNoticeHours: record.minNoticeHours,
     maxHorizonDays: record.maxHorizonDays,
+    meetingBufferMinutes: record.meetingBufferMinutes ?? 0,
+    dailyBookingLimit: record.dailyBookingLimit ?? null,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   });
@@ -75,6 +77,8 @@ export const mapBookingPageRecordToSetupResponse = (
     | "weeklyAvailability"
     | "minNoticeHours"
     | "maxHorizonDays"
+    | "meetingBufferMinutes"
+    | "dailyBookingLimit"
   >,
   suggestedSlug: string,
 ): AdminGetBookingPageSetupResponse => ({

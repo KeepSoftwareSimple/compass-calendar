@@ -126,6 +126,59 @@ describe("computeBookingSlots", () => {
     expect(slots).not.toContain("2026-09-07T16:30:00Z");
   });
 
+  it("keeps the buffer free on both sides of a busy interval", () => {
+    const slots = computeBookingSlots(
+      baseInput({
+        bufferMinutes: 15,
+        busyIntervals: [
+          {
+            start: new Date("2026-09-07T16:00:00.000Z"),
+            end: new Date("2026-09-07T16:30:00.000Z"),
+          },
+        ],
+        windowEnd: new Date("2026-09-08T06:00:00.000Z"),
+      }),
+    );
+
+    expect(slots).toEqual([
+      "2026-09-07T15:00:00Z",
+      "2026-09-07T17:00:00Z",
+      "2026-09-07T17:30:00Z",
+    ]);
+  });
+
+  it("closes a host-local day once it reaches the daily booking limit", () => {
+    // 23:00 Monday in Denver is already Tuesday in UTC; it still fills Monday.
+    const lateMondayBooking = {
+      start: new Date("2026-09-08T05:00:00.000Z"),
+      end: new Date("2026-09-08T05:30:00.000Z"),
+    };
+    const slots = computeBookingSlots(
+      baseInput({ dailyBookingLimit: 1, bookings: [lateMondayBooking] }),
+    );
+
+    expect(slots.some((slot) => slot.startsWith("2026-09-07"))).toBe(false);
+    expect(slots.filter((slot) => slot.startsWith("2026-09-09"))).toHaveLength(
+      6,
+    );
+  });
+
+  it("keeps a day open while it is under the daily booking limit", () => {
+    const slots = computeBookingSlots(
+      baseInput({
+        dailyBookingLimit: 2,
+        bookings: [
+          {
+            start: new Date("2026-09-07T15:00:00.000Z"),
+            end: new Date("2026-09-07T15:30:00.000Z"),
+          },
+        ],
+      }),
+    );
+
+    expect(slots).toContain("2026-09-07T17:00:00Z");
+  });
+
   it("enforces minimum notice", () => {
     const slots = computeBookingSlots(
       baseInput({
