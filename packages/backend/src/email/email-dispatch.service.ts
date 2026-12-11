@@ -1,6 +1,10 @@
 import { Logger } from "@core/logger/winston.logger";
 import { emailListIncludes } from "@core/util/email.util";
 import { logMongoNetworkError } from "@core/util/mongo-network-error.util";
+import { buildBookingUrl } from "@backend/booking/booking-page.mapper";
+import { bookingPageRepository } from "@backend/booking/booking-page.repository";
+import { bookingReservationRepository } from "@backend/booking/booking-reservation.repository";
+import { resolveMeetLinksByEventId } from "@backend/booking/services/owner-upcoming-meet-links";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import mongoService from "@backend/common/services/mongo.service";
 import {
@@ -8,6 +12,11 @@ import {
   billingConfirmationStillTrue,
   isBillingConfirmationKind,
 } from "@backend/email/billing-confirmation";
+import {
+  bookingGuestEmailSendAt,
+  isBookingGuestEmailKind,
+  renderBookingGuestEmail,
+} from "@backend/email/booking-guest-email";
 import { renderBookingHostEmail } from "@backend/email/booking-host-email.content";
 import { loadBookingHostEmailDispatchContext } from "@backend/email/booking-host-email.context";
 import { type BookingHostEmailKind } from "@backend/email/booking-host-email.id";
@@ -187,6 +196,9 @@ export class EmailDispatchService {
       switch (row.sequence) {
         case "booking-host":
           await this.#dispatchBookingHostRow(row);
+          break;
+        case "booking-guest":
+          await this.#dispatchBookingGuestRow(row);
           break;
         case "reflection":
           if (row.stepKey === REFLECTION_CONFIRMATION_STEP)
@@ -411,6 +423,115 @@ export class EmailDispatchService {
         html: rendered.html,
         text: rendered.text,
         headers,
+      },
+    });
+  }
+
+  async #dispatchBookingGuestRow(row: EmailSendRecord): Promise<void> {
+    const userIdHex = row.userId.toHexString();
+    const context: DispatchRowContext = {
+      row,
+      userIdHex,
+      label: "Booking guest email",
+      analyticsBase: { sequence: "booking-guest", kind: row.stepKey },
+    };
+    const skip = (reason: string) => this.#skipRow(context, reason);
+
+    const kind = row.stepKey;
+    const reservationId = row.reservationId;
+    if (!isBookingGuestEmailKind(kind) || !reservationId) {
+      await skip("Unknown booking guest email");
+      return;
+    }
+
+    // Cancelled, moved, or turned off since this row was queued: the row no
+    // longer describes a meeting the guest should hear about.
+    const isCurrent = async () => {
+      const reservation =
+        await bookingReservationRepository.findById(reservationId);
+      const page =
+        reservation &&
+        (await bookingPageRepository.findById(reservation.pageId));
+      if (
+        !reservation ||
+        !page?.guestEmails ||
+        reservation.status !== "confirmed" ||
+        bookingGuestEmailSendAt(kind, reservation).getTime() !==
+          row.sendAt.getTime()
+      ) {
+        return null;
+      }
+      return { reservation, page };
+    };
+
+    const current = await isCurrent();
+    if (!current) {
+      await emailSendRepository.markCanceled(row._id);
+      return;
+    }
+    const { reservation, page } = current;
+
+    const host = await mongoService.user.findOne(
+      { _id: page.userId },
+      { projection: { email: 1, name: 1, isSynthetic: 1 } },
+    );
+    const hostName = host?.name?.trim();
+    if (!host || !hostName) {
+      await skip("Missing host");
+      return;
+    }
+    if (isSyntheticAccount(host.email, host.isSynthetic)) {
+      await skip("Synthetic account");
+      return;
+    }
+    if (!isAllowlistedRecipient(reservation.guestEmail)) {
+      await skip("Recipient not allowlisted");
+      return;
+    }
+
+    const bookingUrl =
+      page.enabled && page.bookingSlug
+        ? buildBookingUrl(page.bookingSlug)
+        : null;
+    if (kind === "follow-up" && !bookingUrl) {
+      await skip("Booking page is off");
+      return;
+    }
+
+    let meetLink: string | null = null;
+    if (kind === "reminder" && reservation.calendarEventId) {
+      try {
+        const links = await resolveMeetLinksByEventId(
+          page.userId,
+          page.destinationCalendarId,
+          [reservation],
+        );
+        meetLink = links.get(reservation.calendarEventId) ?? null;
+      } catch {
+        // The calendar invite still has the link.
+      }
+    }
+
+    const rendered = renderBookingGuestEmail({
+      kind,
+      hostName,
+      guestName: reservation.guestName,
+      guestTimeZone: reservation.guestTimeZone,
+      slotStart: reservation.slotStart,
+      slotEnd: reservation.slotEnd,
+      meetLink,
+      bookingUrl,
+    });
+
+    await this.#deliverRow(context, {
+      stillSendable: async () => (await isCurrent()) !== null,
+      send: {
+        idempotencyKey: row._id,
+        to: reservation.guestEmail,
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+        headers: {},
       },
     });
   }

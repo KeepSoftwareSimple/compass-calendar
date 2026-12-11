@@ -97,6 +97,7 @@ import { resolveBookingDestinationConference } from "@backend/booking/services/d
 import { resolveMeetLinksByEventId } from "@backend/booking/services/owner-upcoming-meet-links";
 import mongoService from "@backend/common/services/mongo.service";
 import { toSyncPrincipal } from "@backend/common/services/sync-service/sync-principal";
+import { enqueueBookingGuestEmails } from "@backend/email/booking-guest-email";
 import { enqueueBookingHostEmail } from "@backend/email/booking-host-email.enrollment";
 import { EventMutationException } from "@backend/event/event.error";
 
@@ -474,7 +475,7 @@ const resolveReservationPublicPage = async (
   return { ...page, bookingSlug: page.bookingSlug };
 };
 
-const notifyHostByEmail = async (
+const notifyByEmail = async (
   page: BookingPageRecord,
   reservationId: ObjectId,
 ): Promise<void> => {
@@ -484,6 +485,7 @@ const notifyHostByEmail = async (
     return;
   }
   await enqueueBookingHostEmail(page, reservation);
+  await enqueueBookingGuestEmails(page, reservation);
 };
 
 const presentReservation = async (
@@ -1634,7 +1636,7 @@ export class PublicBookingService {
         throw reservationConflict();
       }
       await bookingOperationRepository.markStatus(current._id, "confirmed");
-      await notifyHostByEmail(page, updated._id);
+      await notifyByEmail(page, updated._id);
       return presentRescheduled(updated, page, hostDisplayName);
     } catch (error) {
       if (isDuplicateKeyError(error)) {
@@ -1855,7 +1857,7 @@ export class PublicBookingService {
     }
 
     await bookingOperationRepository.markStatus(current._id, "confirmed");
-    await notifyHostByEmail(page, current.reservationId);
+    await notifyByEmail(page, current.reservationId);
     return this.toCreateResponse(current);
   }
 
@@ -1956,7 +1958,7 @@ export class PublicBookingService {
     });
     await bookingReservationRepository.clearCalendarEventId(reservation._id);
     await bookingOperationRepository.markStatus(operation._id, "confirmed");
-    await notifyHostByEmail(page, reservation._id);
+    await notifyByEmail(page, reservation._id);
   }
 }
 
