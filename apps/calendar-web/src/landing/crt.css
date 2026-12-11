@@ -95,6 +95,9 @@ button {
   background: var(--surface);
 }
 .masthead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   border-bottom: 1px solid var(--border);
 }
 .masthead-inner,
@@ -938,6 +941,9 @@ button {
   .site-footer {
     background: transparent;
     border-color: var(--surface-panel);
+  }
+  .masthead {
+    background: #f8f3e8;
   }
   .masthead-inner,
   .site-footer-inner,
