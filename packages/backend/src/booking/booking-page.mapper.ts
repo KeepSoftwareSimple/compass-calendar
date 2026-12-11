@@ -49,6 +49,7 @@ export const mapBookingPageRecordToWire = (
     maxHorizonDays: record.maxHorizonDays,
     meetingBufferMinutes: record.meetingBufferMinutes ?? 0,
     dailyBookingLimit: record.dailyBookingLimit ?? null,
+    guestQuestion: record.guestQuestion ?? null,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   });
@@ -79,6 +80,7 @@ export const mapBookingPageRecordToSetupResponse = (
     | "maxHorizonDays"
     | "meetingBufferMinutes"
     | "dailyBookingLimit"
+    | "guestQuestion"
   >,
   suggestedSlug: string,
 ): AdminGetBookingPageSetupResponse => ({

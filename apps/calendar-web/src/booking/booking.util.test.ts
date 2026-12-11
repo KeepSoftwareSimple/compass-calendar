@@ -99,6 +99,7 @@ const bookingForm = (
     maxHorizonDays: 60,
     meetingBufferMinutes: 0,
     dailyBookingLimit: null,
+    guestQuestion: null,
     ...overrides,
   };
 };

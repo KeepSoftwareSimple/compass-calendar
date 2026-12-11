@@ -5,6 +5,7 @@ import {
   BookingBufferMinutesSchema,
   BookingDailyLimitSchema,
   BookingDurationMinutesSchema,
+  BookingGuestQuestionSchema,
   BookingMeetingTypesSchema,
   BookingSlugSchema,
   WeeklyAvailabilitySchema,
@@ -49,6 +50,7 @@ export const BookingPageRecordSchema = z.object({
   // Absent on pages saved before these settings: no buffer, no limit.
   meetingBufferMinutes: BookingBufferMinutesSchema.optional(),
   dailyBookingLimit: BookingDailyLimitSchema.optional(),
+  guestQuestion: BookingGuestQuestionSchema.optional(),
   createdAt: z.date(),
   updatedAt: z.date(),
   hostNoticedAt: z.date().optional(),

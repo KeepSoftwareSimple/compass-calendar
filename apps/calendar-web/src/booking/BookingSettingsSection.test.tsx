@@ -520,6 +520,10 @@ describe("BookingSettingsSection", () => {
       screen.getByLabelText("Max meetings per day"),
       "4 meetings",
     );
+    await user.type(
+      screen.getByLabelText("Question for guests"),
+      "What should we cover?",
+    );
     await user.click(
       screen.getByRole("button", { name: BOOKING_SAVE_CHANGES_LABEL }),
     );
@@ -531,6 +535,7 @@ describe("BookingSettingsSection", () => {
       durationMinutes: 15,
       meetingBufferMinutes: 10,
       dailyBookingLimit: 4,
+      guestQuestion: "What should we cover?",
     });
     expect(Object.keys(savedBodies[1] ?? {}).sort()).toEqual([
       "blockingCalendarIds",
@@ -538,6 +543,7 @@ describe("BookingSettingsSection", () => {
       "destinationCalendarId",
       "durationMinutes",
       "enabled",
+      "guestQuestion",
       "maxHorizonDays",
       "meetingBufferMinutes",
       "minNoticeHours",

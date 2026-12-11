@@ -1,3 +1,4 @@
+import { guestNotesLabel } from "@booking-web/booking/guest-question";
 import {
   trackBookingSubmitAttempted,
   trackBookingSubmitFailed,
@@ -22,6 +23,7 @@ interface PublicBookingGuestFormProps {
   showHeading?: boolean;
   durationMinutes: number;
   guestTimeZone: string;
+  guestQuestion?: string | null;
   values: PublicBookingGuestDetails;
   onChange: (values: PublicBookingGuestDetails) => void;
   onSubmit: (values: PublicBookingGuestFormValues) => void;
@@ -53,6 +55,7 @@ export function PublicBookingGuestForm({
   showHeading = true,
   durationMinutes,
   guestTimeZone,
+  guestQuestion,
   values,
   onChange,
   onSubmit,
@@ -164,7 +167,9 @@ export function PublicBookingGuestForm({
         ) : null}
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        <span className="text-text-muted">Notes (optional)</span>
+        <span className="text-text-muted">
+          {guestNotesLabel(guestQuestion)} (optional)
+        </span>
         <textarea
           rows={3}
           value={values.notes}

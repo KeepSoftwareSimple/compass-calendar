@@ -394,6 +394,28 @@ describe("PublicBookingPage", () => {
     expect(screen.getByLabelText("Email")).toHaveValue("ada@example.com");
   });
 
+  it("asks the host's question in place of Notes", async () => {
+    const user = userEvent.setup();
+    server.use(
+      pageHandler({ guestQuestion: "What should we cover?" }),
+      slotsInWindow([currentSlot]),
+    );
+
+    renderBookingRoute("/meet/tylerdane");
+
+    await screen.findByRole("heading", { name: "Meet with Tyler Dane" });
+    await user.click(
+      await screen.findByRole("button", {
+        name: slotButtonName(currentSlot.slotStart),
+      }),
+    );
+
+    expect(
+      screen.getByLabelText("What should we cover? (optional)"),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Notes (optional)")).not.toBeInTheDocument();
+  });
+
   it("names Teams on the duration line when the destination conference is teams", async () => {
     server.use(
       pageHandler({ conference: "teams" }),

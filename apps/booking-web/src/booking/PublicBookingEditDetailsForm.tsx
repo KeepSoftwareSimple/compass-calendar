@@ -1,3 +1,4 @@
+import { guestNotesLabel } from "@booking-web/booking/guest-question";
 import { PublicBookingLayout } from "@booking-web/booking/PublicBookingLayout";
 import { PUBLIC_BOOKING_HEADING_CLASS } from "@booking-web/booking/PublicBookingStatusMessage";
 import { useBookingHeadingFocus } from "@booking-web/booking/use-booking-heading-focus";
@@ -6,6 +7,7 @@ import { type FormEvent, useRef, useState } from "react";
 interface PublicBookingEditDetailsFormProps {
   guestName: string;
   notes: string;
+  guestQuestion: string | null;
   disabled: boolean;
   error: string | null;
   onCancel: () => void;
@@ -17,6 +19,7 @@ const INVALID_FIELD_CLASS_NAME = "c-field border-error";
 export function PublicBookingEditDetailsForm({
   guestName,
   notes,
+  guestQuestion,
   disabled,
   error,
   onCancel,
@@ -87,7 +90,9 @@ export function PublicBookingEditDetailsForm({
           ) : null}
         </label>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="text-text-muted">Notes (optional)</span>
+          <span className="text-text-muted">
+            {guestNotesLabel(guestQuestion)} (optional)
+          </span>
           <textarea
             rows={3}
             maxLength={4000}

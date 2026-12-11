@@ -163,6 +163,7 @@ export function PublicBookingPage() {
           slotStart={flow.selectedSlotStart}
           durationMinutes={durationMinutes}
           timeZone={flow.guestTimeZone}
+          guestQuestion={pageQuery.data?.guestQuestion ?? null}
           disabled={flow.createReservation.isPending}
           values={flow.guestDetails}
           onChange={flow.setGuestDetails}
@@ -212,6 +213,7 @@ export function PublicBookingPage() {
               submitDisabled={!flow.selectedSlotStart}
               durationMinutes={durationMinutes}
               guestTimeZone={flow.guestTimeZone}
+              guestQuestion={pageQuery.data?.guestQuestion ?? null}
               values={flow.guestDetails}
               onChange={flow.setGuestDetails}
               onSubmit={flow.handleSubmit}

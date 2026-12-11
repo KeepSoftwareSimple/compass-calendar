@@ -175,7 +175,7 @@ RSVP-aware grid cards below).
 The guest is unauthenticated. They open the public URL, pick a day on
 the **month grid** and a time from that day's list, shown in **their
 timezone** (browser default, overridable), enter name + email (optional
-notes), and confirm. They do not need a Compass account.
+notes, labelled with the host's question when one is set), and confirm. They do not need a Compass account.
 
 ```mermaid
 flowchart TD
@@ -301,6 +301,7 @@ One booking-page record per user.
 | Scheduling window | Minimum notice default **4 hours**, capped at **1440 hours** (the 60-day horizon in hours). Maximum horizon default **60 days**. The 60-day cap matches Sync's busy-query bound (`BUSY_QUERY_MAX_WINDOW_MS` in `packages/core/src/types/sync/availability.contracts.ts`). |
 | Buffer between meetings | `meetingBufferMinutes`: `0` / `5` / `10` / `15` / `30`. Default `0`. Kept free on both sides of every busy interval, Compass bookings included. |
 | Max meetings per day | `dailyBookingLimit`: `1` to `10`, or `null` for no limit (default). Counts confirmed Compass bookings per host-local day; a day at the limit offers no slots. |
+| Question for guests | `guestQuestion`: optional, up to 120 characters. Blank means none. Replaces the **Notes** label on the guest form, confirmation, and Edit details; the answer is stored and delivered as `notes`. |
 
 **Slot grid:** starts in the host timezone step by the meeting length,
 capped at 30 minutes (15-minute meetings every 15 minutes, longer ones on
@@ -358,7 +359,7 @@ scrolls, so the first wheel tick does not re-rasterize the backdrop.
   error; "Links using your old address will stop working." when the
   slug changes), destination calendar, meeting timezone, blocking
   calendars, minimum notice, maximum horizon, buffer between meetings,
-  and max meetings per day. Jumping to a field
+  max meetings per day, and question for guests. Jumping to a field
   inside it, or an invalid field in the group, opens it. Do not
   control the `open` prop from React: the jump-key code opens the
   element imperatively.
@@ -677,7 +678,8 @@ Authenticated (host session + writable billing, same as event writes):
 - Buffers between meetings, a daily meeting cap, date overrides, welcome
   text, and guests inviting others (removed on purpose in Booking v1.8 to
   keep the page simple)
-- Custom intake questions
+- More than one intake question, required answers, or answer types other
+  than free text
 - Paid booking
 - Team pages and round-robin
 - Compass-sent email or SMS to guests

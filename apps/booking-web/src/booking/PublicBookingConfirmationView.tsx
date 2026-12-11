@@ -1,3 +1,4 @@
+import { guestNotesLabel } from "@booking-web/booking/guest-question";
 import {
   PUBLIC_BOOKING_TEXT_LINK_CLASS,
   PublicBookingLayout,
@@ -16,6 +17,7 @@ interface PublicBookingConfirmationViewProps {
   hostDisplayName: string;
   guestName: string;
   notes: string | null;
+  guestQuestion?: string | null;
   durationMinutes: number;
   slotStart: string;
   timeZone: string;
@@ -30,6 +32,7 @@ export function PublicBookingConfirmationView({
   hostDisplayName,
   guestName,
   notes,
+  guestQuestion,
   durationMinutes,
   slotStart,
   timeZone,
@@ -75,7 +78,9 @@ export function PublicBookingConfirmationView({
           </div>
           {notes ? (
             <div className="mt-2">
-              <dt className="text-text-muted">Notes</dt>
+              <dt className="text-text-muted">
+                {guestNotesLabel(guestQuestion)}
+              </dt>
               <dd>{notes}</dd>
             </div>
           ) : null}
