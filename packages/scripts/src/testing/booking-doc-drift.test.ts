@@ -10,9 +10,12 @@ const BOOKING_SUPPORT_DOC_PATHS = [
   "docs/frontend/shortcut-commandments.md",
 ] as const;
 
-/** Stale v1.8 product terms; word boundaries avoid "module" and "buffering". */
+/**
+ * Stale v1.8 product terms. Buffer and max meetings per day came back as
+ * live settings, so they are no longer stale.
+ */
 const STALE_BOOKING_TERMS =
-  /\b(?:BookingAddressSetup|BookingLimitsFieldset|weekly-hours\.parse|9-12,\s*1-5|buffer|max meetings per day|welcome text|invite others)\b/i;
+  /\b(?:BookingAddressSetup|BookingLimitsFieldset|weekly-hours\.parse|9-12,\s*1-5|welcome text|invite others)\b/i;
 
 const STALE_V19_BOOKING_TERMS =
   /grouped weekly hours|weekly-hours\.rows|\bUnavailable:|\bLive at\b|Pending, maybe|keeps only the first interval|a weekday belongs to at most one row/i;

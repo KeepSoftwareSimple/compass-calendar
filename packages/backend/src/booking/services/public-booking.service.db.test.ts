@@ -1789,6 +1789,66 @@ describe("PublicBookingService", () => {
     );
   });
 
+  it("keeps the buffer free around a confirmed reservation", async () => {
+    const { slug, pageId } = await enableBookingPage("Buffer Host", {
+      meetingBufferMinutes: 15,
+    });
+    await seedConfirmedReservation(
+      pageId,
+      `${BOOKING_MONDAY}T10:00:00.000Z`,
+      `${BOOKING_MONDAY}T10:30:00.000Z`,
+    );
+
+    const response = await service.getSlots(slug, {
+      start: `${BOOKING_MONDAY}T09:00:00.000Z`,
+      end: `${BOOKING_MONDAY}T12:00:00.000Z`,
+      timeZone: "UTC",
+    });
+
+    expect(response.slots.map((slot) => slot.slotStart)).toEqual([
+      `${BOOKING_MONDAY}T09:00:00Z`,
+      `${BOOKING_MONDAY}T11:00:00Z`,
+      `${BOOKING_MONDAY}T11:30:00Z`,
+    ] as DateTime[]);
+    await expect(
+      service.createReservation(slug, {
+        slotStart: `${BOOKING_MONDAY}T10:30:00.000Z`,
+        guestName: "Ada Lovelace",
+        guestEmail: "ada@example.com",
+        guestTimeZone: "UTC",
+        durationMinutes: 30,
+      }),
+    ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
+  });
+
+  it("closes a day that reached the daily booking limit", async () => {
+    const { slug, pageId } = await enableBookingPage("Limit Host", {
+      dailyBookingLimit: 1,
+    });
+    await seedConfirmedReservation(
+      pageId,
+      `${BOOKING_MONDAY}T16:00:00.000Z`,
+      `${BOOKING_MONDAY}T16:30:00.000Z`,
+    );
+
+    const response = await service.getSlots(slug, {
+      start: `${BOOKING_MONDAY}T09:00:00.000Z`,
+      end: `${BOOKING_MONDAY}T12:00:00.000Z`,
+      timeZone: "UTC",
+    });
+
+    expect(response.slots).toEqual([]);
+    await expect(
+      service.createReservation(slug, {
+        slotStart: `${BOOKING_MONDAY}T09:00:00.000Z`,
+        guestName: "Ada Lovelace",
+        guestEmail: "ada@example.com",
+        guestTimeZone: "UTC",
+        durationMinutes: 30,
+      }),
+    ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
+  });
+
   const threeMeetingTypes = [
     { id: "intro", label: "Intro call", durationMinutes: 30 },
     { id: "deep", label: "Deep dive", durationMinutes: 60 },

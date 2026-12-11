@@ -97,6 +97,8 @@ const bookingForm = (
     weeklyAvailability: [],
     minNoticeHours: 4,
     maxHorizonDays: 60,
+    meetingBufferMinutes: 0,
+    dailyBookingLimit: null,
     ...overrides,
   };
 };

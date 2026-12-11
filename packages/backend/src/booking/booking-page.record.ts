@@ -2,6 +2,8 @@ import { z } from "zod/v4";
 import {
   BOOKING_MAX_HORIZON_DAYS,
   BOOKING_MAX_MIN_NOTICE_HOURS,
+  BookingBufferMinutesSchema,
+  BookingDailyLimitSchema,
   BookingDurationMinutesSchema,
   BookingMeetingTypesSchema,
   BookingSlugSchema,
@@ -18,6 +20,8 @@ const ObjectIdSchema = zObjectId;
 // Existing documents may still store leftover keys from removed host settings
 // (`welcomeText`, `bufferMinutes`, `maxBookingsPerDay`, `guestsCanInviteOthers`,
 // or `dateOverrides`); they are unused leftover storage, not live fields.
+// The live buffer and daily limit use new names (`meetingBufferMinutes`,
+// `dailyBookingLimit`) so those leftovers never come back into effect.
 // `z.object` strips unknown keys so those documents still parse.
 export const BookingPageRecordSchema = z.object({
   _id: ObjectIdSchema,
@@ -42,6 +46,9 @@ export const BookingPageRecordSchema = z.object({
     .nonnegative()
     .max(BOOKING_MAX_MIN_NOTICE_HOURS),
   maxHorizonDays: z.number().int().positive().max(BOOKING_MAX_HORIZON_DAYS),
+  // Absent on pages saved before these settings: no buffer, no limit.
+  meetingBufferMinutes: BookingBufferMinutesSchema.optional(),
+  dailyBookingLimit: BookingDailyLimitSchema.optional(),
   createdAt: z.date(),
   updatedAt: z.date(),
   hostNoticedAt: z.date().optional(),

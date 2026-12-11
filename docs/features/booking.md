@@ -299,11 +299,18 @@ One booking-page record per user.
 | Blocking calendars | Calendars whose busy intervals occupy slots. Any calendar the host can read availability for, including `freeBusyReader`. Default: every imported calendar on the destination account. |
 | General availability | Weekly intervals in the **host booking timezone**. Empty weekday = unavailable. Default Mon-Fri 09:00-17:00 as one block per weekday on the per-day list. Turning on requires at least one window (`AVAILABILITY_REQUIRED`). Default timezone: the timezone currently in the host's calendar view when they first enable booking, not UTC. An unconfigured admin GET uses the host's primary calendar timezone. |
 | Scheduling window | Minimum notice default **4 hours**, capped at **1440 hours** (the 60-day horizon in hours). Maximum horizon default **60 days**. The 60-day cap matches Sync's busy-query bound (`BUSY_QUERY_MAX_WINDOW_MS` in `packages/core/src/types/sync/availability.contracts.ts`). |
+| Buffer between meetings | `meetingBufferMinutes`: `0` / `5` / `10` / `15` / `30`. Default `0`. Kept free on both sides of every busy interval, Compass bookings included. |
+| Max meetings per day | `dailyBookingLimit`: `1` to `10`, or `null` for no limit (default). Counts confirmed Compass bookings per host-local day; a day at the limit offers no slots. |
 
 **Slot grid:** starts in the host timezone step by the meeting length,
 capped at 30 minutes (15-minute meetings every 15 minutes, longer ones on
-the hour and half hour), filtered so a slot of `duration` fits inside an availability interval after busy blocks.
-Back-to-back meetings are allowed.
+the hour and half hour), filtered so a slot of `duration` fits inside an availability interval after busy blocks
+(each widened by the buffer). Back-to-back meetings are allowed when the
+buffer is `0`.
+
+Older pages may still store `bufferMinutes` or `maxBookingsPerDay` from a
+removed earlier version. Those keys are ignored; the live settings use new
+names so a forgotten value never comes back into effect.
 
 ### Host Settings controls
 
@@ -350,7 +357,8 @@ scrolls, so the first wheel tick does not re-rasterize the backdrop.
   collapsed. It holds page address (the slug rule appears only as an
   error; "Links using your old address will stop working." when the
   slug changes), destination calendar, meeting timezone, blocking
-  calendars, minimum notice, and maximum horizon. Jumping to a field
+  calendars, minimum notice, maximum horizon, buffer between meetings,
+  and max meetings per day. Jumping to a field
   inside it, or an invalid field in the group, opens it. Do not
   control the `open` prop from React: the jump-key code opens the
   element imperatively.

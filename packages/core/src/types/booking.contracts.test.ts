@@ -259,8 +259,36 @@ describe("PublicBookingPageSchema", () => {
       weeklyAvailability: page.weeklyAvailability,
       minNoticeHours: page.minNoticeHours,
       maxHorizonDays: page.maxHorizonDays,
+      meetingBufferMinutes: 0,
+      dailyBookingLimit: null,
     });
     expect(pickAdminPutBookingPageInput(page)).not.toHaveProperty("id");
+  });
+});
+
+describe("meeting pace settings", () => {
+  it("defaults to no buffer and no daily limit", () => {
+    const parsed = AdminPutBookingPageInputSchema.parse(
+      buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+    );
+    expect(parsed.meetingBufferMinutes).toBe(0);
+    expect(parsed.dailyBookingLimit).toBeNull();
+  });
+
+  it("rejects a buffer outside the offered choices", () => {
+    const result = AdminPutBookingPageInputSchema.safeParse({
+      ...buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+      meetingBufferMinutes: 7,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a daily limit above the maximum", () => {
+    const result = AdminPutBookingPageInputSchema.safeParse({
+      ...buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+      dailyBookingLimit: 11,
+    });
+    expect(result.success).toBe(false);
   });
 });
 
@@ -314,6 +342,8 @@ describe("buildDefaultAdminPutInput", () => {
       weeklyAvailability: DEFAULT_WEEKLY_AVAILABILITY,
       minNoticeHours: 4,
       maxHorizonDays: BOOKING_MAX_HORIZON_DAYS,
+      meetingBufferMinutes: 0,
+      dailyBookingLimit: null,
     });
     expect(AdminPutBookingPageInputSchema.safeParse(input).success).toBe(true);
   });

@@ -564,6 +564,43 @@ const inFlightForGuestMutation = async (
 };
 
 /**
+ * How far around a slot window the engine needs facts. Busy time is read a
+ * buffer wider on each side, and bookings cover the whole host-local days
+ * the window touches so the daily limit counts every booking on them. The
+ * busy read stays within Sync's 60-day bound.
+ */
+const slotContextWindows = (
+  page: BookingPageRecord,
+  windowStart: Date,
+  windowEnd: Date,
+) => {
+  const bufferMs = (page.meetingBufferMinutes ?? 0) * 60_000;
+  const busyStart = new Date(windowStart.getTime() - bufferMs);
+  const busyEnd = new Date(
+    Math.min(
+      windowEnd.getTime() + bufferMs,
+      busyStart.getTime() + BUSY_QUERY_MAX_WINDOW_MS,
+    ),
+  );
+  const bookingsStart = new Date(
+    Math.min(
+      busyStart.getTime(),
+      dayjs(windowStart).tz(page.timeZone).startOf("day").valueOf(),
+    ),
+  );
+  const bookingsEnd = new Date(
+    Math.max(
+      windowEnd.getTime() + bufferMs,
+      dayjs(windowEnd).tz(page.timeZone).endOf("day").valueOf(),
+    ),
+  );
+  return {
+    busy: { start: busyStart, end: busyEnd },
+    bookings: { start: bookingsStart, end: bookingsEnd },
+  };
+};
+
+/**
  * Every page-derived knob the slot engine reads, in one place.
  *
  * `getSlots` and `createReservation` must agree exactly on what the engine is
@@ -583,6 +620,9 @@ const slotEngineInputForPage = (
   weeklyAvailability: page.weeklyAvailability,
   minNoticeHours: page.minNoticeHours,
   maxHorizonDays: page.maxHorizonDays,
+  bufferMinutes: page.meetingBufferMinutes ?? 0,
+  dailyBookingLimit: page.dailyBookingLimit ?? null,
+  bookings: confirmedReservations,
   busyIntervals: availability.intervals
     .filter((interval) => occupiesBookingSlot(interval))
     .map((interval) => ({
@@ -779,10 +819,11 @@ export class PublicBookingService {
     const windowEnd =
       requestedEnd.getTime() > horizonEnd.getTime() ? horizonEnd : requestedEnd;
 
+    const context = slotContextWindows(page, windowStart, windowEnd);
     const reconciled = await reconcileBookingPageBlockingCalendars(page);
     const probe = await probeBookability(
       reconciled,
-      { start: windowStart, end: windowEnd },
+      context.busy,
       this.calendarBooking,
       { excludeEventIds: options.excludeEventIds },
     );
@@ -818,8 +859,8 @@ export class PublicBookingService {
 
     const confirmed = await confirmedIntervalsForWindow(
       page,
-      windowStart,
-      windowEnd,
+      context.bookings.start,
+      context.bookings.end,
       options.omitReservationStart,
     );
     const slotStarts = computeBookingSlots(
@@ -865,12 +906,13 @@ export class PublicBookingService {
       throw slotNoLongerAvailable();
     }
 
+    const context = slotContextWindows(page, slotStart, slotEnd);
     const availability = await this.calendarBooking.getAvailability(
       reconciled.userId.toString(),
       {
         calendarIds: reconciled.blockingCalendarIds,
-        start: DateTimeSchema.parse(slotStart.toISOString()),
-        end: DateTimeSchema.parse(slotEnd.toISOString()),
+        start: DateTimeSchema.parse(context.busy.start.toISOString()),
+        end: DateTimeSchema.parse(context.busy.end.toISOString()),
         ...(options.excludeEventIds
           ? { excludeEventIds: options.excludeEventIds }
           : {}),
@@ -885,8 +927,8 @@ export class PublicBookingService {
 
     const confirmed = await confirmedIntervalsForWindow(
       page,
-      slotStart,
-      slotEnd,
+      context.bookings.start,
+      context.bookings.end,
       options.omitReservationStart,
     );
     const durationMinutes = Math.round(

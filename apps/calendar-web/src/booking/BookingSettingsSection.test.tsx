@@ -511,6 +511,15 @@ describe("BookingSettingsSection", () => {
     });
 
     await user.selectOptions(screen.getByLabelText("Duration"), "15");
+    await user.click(await screen.findByText(BOOKING_MORE_OPTIONS_LABEL));
+    await user.selectOptions(
+      screen.getByLabelText("Buffer between meetings"),
+      "10 min",
+    );
+    await user.selectOptions(
+      screen.getByLabelText("Max meetings per day"),
+      "4 meetings",
+    );
     await user.click(
       screen.getByRole("button", { name: BOOKING_SAVE_CHANGES_LABEL }),
     );
@@ -518,13 +527,19 @@ describe("BookingSettingsSection", () => {
     await waitFor(() => {
       expect(savedBodies).toHaveLength(2);
     });
-    expect(savedBodies[1]).toMatchObject({ durationMinutes: 15 });
+    expect(savedBodies[1]).toMatchObject({
+      durationMinutes: 15,
+      meetingBufferMinutes: 10,
+      dailyBookingLimit: 4,
+    });
     expect(Object.keys(savedBodies[1] ?? {}).sort()).toEqual([
       "blockingCalendarIds",
+      "dailyBookingLimit",
       "destinationCalendarId",
       "durationMinutes",
       "enabled",
       "maxHorizonDays",
+      "meetingBufferMinutes",
       "minNoticeHours",
       "slug",
       "timeZone",
@@ -532,7 +547,7 @@ describe("BookingSettingsSection", () => {
     ]);
   });
 
-  it("shows only destination calendar, blocking calendars, notice, and horizon in More options", async () => {
+  it("shows destination, blocking calendars, notice, horizon, buffer, and daily limit in More options", async () => {
     userMetadataActions.set(healthyGoogleMetadata);
 
     server.use(
@@ -557,13 +572,13 @@ describe("BookingSettingsSection", () => {
     expect(screen.getByText("Blocking calendars")).toBeInTheDocument();
     expect(screen.getByLabelText("Minimum notice (hours)")).toBeInTheDocument();
     expect(screen.getByLabelText("Maximum horizon (days)")).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Buffer between meetings" }),
+    ).toHaveDisplayValue("None");
+    expect(
+      screen.getByRole("combobox", { name: "Max meetings per day" }),
+    ).toHaveDisplayValue("No limit");
     expect(screen.queryByLabelText("Welcome text")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("checkbox", { name: /Buffer between appointments/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("checkbox", { name: /Max meetings per day/ }),
-    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("checkbox", { name: "Guest can invite others" }),
     ).not.toBeInTheDocument();

@@ -44,6 +44,22 @@ export const BOOKING_MAX_HORIZON_DAYS = 60;
 /** Hours in the longest bookable horizon; notice beyond this can never yield a slot. */
 export const BOOKING_MAX_MIN_NOTICE_HOURS = BOOKING_MAX_HORIZON_DAYS * 24;
 
+/** Minutes a host can keep free on both sides of every busy interval. */
+export const BOOKING_BUFFER_MINUTES = [0, 5, 10, 15, 30] as const;
+export const BookingBufferMinutesSchema = z.literal(BOOKING_BUFFER_MINUTES);
+export type BookingBufferMinutes = z.infer<typeof BookingBufferMinutesSchema>;
+
+/** Highest daily booking limit a host can pick. */
+export const BOOKING_MAX_DAILY_BOOKING_LIMIT = 10;
+/** Most bookings per host-local day; null means no limit. */
+export const BookingDailyLimitSchema = z
+  .number()
+  .int()
+  .positive()
+  .max(BOOKING_MAX_DAILY_BOOKING_LIMIT)
+  .nullable();
+export type BookingDailyLimit = z.infer<typeof BookingDailyLimitSchema>;
+
 export const BookingPageIdSchema =
   ObjectIdStringSchema.brand<"BookingPageId">();
 export type BookingPageId = z.infer<typeof BookingPageIdSchema>;
@@ -301,6 +317,8 @@ export const BookingPageSchema = z.strictObject({
     .positive()
     .max(BOOKING_MAX_HORIZON_DAYS)
     .default(BOOKING_MAX_HORIZON_DAYS),
+  meetingBufferMinutes: BookingBufferMinutesSchema.default(0),
+  dailyBookingLimit: BookingDailyLimitSchema.default(null),
   createdAt: DateTimeSchema,
   updatedAt: DateTimeSchema,
 });
@@ -579,6 +597,8 @@ const AdminPutBookingPageInputObjectSchema = z.strictObject({
     .positive()
     .max(BOOKING_MAX_HORIZON_DAYS)
     .default(BOOKING_MAX_HORIZON_DAYS),
+  meetingBufferMinutes: BookingBufferMinutesSchema.default(0),
+  dailyBookingLimit: BookingDailyLimitSchema.default(null),
 });
 
 export const AdminPutBookingPageInputSchema = z.preprocess(
@@ -606,6 +626,8 @@ export function pickAdminPutBookingPageInput(source: {
   weeklyAvailability: AdminPutBookingPageInput["weeklyAvailability"];
   minNoticeHours: AdminPutBookingPageInput["minNoticeHours"];
   maxHorizonDays: AdminPutBookingPageInput["maxHorizonDays"];
+  meetingBufferMinutes?: AdminPutBookingPageInput["meetingBufferMinutes"];
+  dailyBookingLimit?: AdminPutBookingPageInput["dailyBookingLimit"];
 }): AdminPutBookingPageInput {
   return {
     ...(source.slug !== undefined ? { slug: source.slug } : {}),
@@ -620,6 +642,8 @@ export function pickAdminPutBookingPageInput(source: {
     weeklyAvailability: source.weeklyAvailability,
     minNoticeHours: source.minNoticeHours,
     maxHorizonDays: source.maxHorizonDays,
+    meetingBufferMinutes: source.meetingBufferMinutes ?? 0,
+    dailyBookingLimit: source.dailyBookingLimit ?? null,
   };
 }
 
@@ -641,6 +665,8 @@ export function buildDefaultAdminPutInput(
     weeklyAvailability: DEFAULT_WEEKLY_AVAILABILITY,
     minNoticeHours: 4,
     maxHorizonDays: BOOKING_MAX_HORIZON_DAYS,
+    meetingBufferMinutes: 0,
+    dailyBookingLimit: null,
   };
 }
 
