@@ -64,12 +64,17 @@ export async function copyStaticAssets(
     ) {
       throw new Error("COMPASS_STATUS_PAGE_URL must be an HTTPS origin.");
     }
-    for (const placement of ["desktop", "mobile"]) {
-      landingHtml = landingHtml.replace(
-        `<!-- ${placement}-service-status -->`,
-        `<a class="service-status ${placement}-status" href="${url.origin}/">Service status</a>`,
-      );
-    }
+    landingHtml = landingHtml.replace(
+      "<!-- footer-service-status -->",
+      `<details class="service-status">
+        <summary>Service status</summary>
+        <div class="status-panel">
+          <code>compass:~$ status</code>
+          <pre>Live status unavailable.</pre>
+          <a href="${url.origin}/" target="_blank" rel="noopener noreferrer">Full status history ↗<span class="sr-only"> (opens in a new tab)</span></a>
+        </div>
+      </details>`,
+    );
     landingHtml = landingHtml.replace(
       "</body>",
       '<script type="module" src="/start/service-status.js"></script>\n</body>',
