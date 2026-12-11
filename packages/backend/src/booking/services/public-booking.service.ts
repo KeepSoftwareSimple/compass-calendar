@@ -511,7 +511,38 @@ const presentReservation = async (
     guestQuestion: page.guestQuestion ?? null,
     createsGoogleMeet: createsGoogleMeetFromConference(conference),
     conference,
+    meetLink:
+      reservation.status === "confirmed" && conference !== "none"
+        ? await meetLinkForReservation(page, reservation)
+        : null,
   });
+};
+
+/**
+ * The confirmation page's video link. Best effort: a Sync hiccup leaves the
+ * link out (the invite email still has it) instead of failing the page.
+ */
+const meetLinkForReservation = async (
+  page: BookingPageRecord,
+  reservation: BookingReservationRecord,
+): Promise<string | null> => {
+  if (!reservation.calendarEventId) {
+    return null;
+  }
+  try {
+    const links = await resolveMeetLinksByEventId(
+      page.userId,
+      page.destinationCalendarId,
+      [reservation],
+    );
+    return links.get(reservation.calendarEventId) ?? null;
+  } catch (error) {
+    logger.warn("Could not load the meeting link for a confirmation", {
+      reservationId: reservation._id.toHexString(),
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return null;
+  }
 };
 
 /**

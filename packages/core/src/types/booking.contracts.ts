@@ -505,6 +505,11 @@ export const PublicGetBookingReservationResponseSchema = z.strictObject({
   guestQuestion: BookingGuestQuestionSchema.default(null),
   createsGoogleMeet: z.boolean().default(true),
   conference: CalendarConferenceSchema.optional(),
+  /**
+   * The event's video link once the provider has created it (Google adds
+   * Meet a few seconds after insert). Null until then, or with no video.
+   */
+  meetLink: z.url().nullable().default(null),
 });
 export type PublicGetBookingReservationResponse = z.infer<
   typeof PublicGetBookingReservationResponseSchema

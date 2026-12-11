@@ -18,6 +18,7 @@ interface PublicBookingConfirmationViewProps {
   guestName: string;
   notes: string | null;
   guestQuestion?: string | null;
+  meetLink?: string | null;
   durationMinutes: number;
   slotStart: string;
   timeZone: string;
@@ -33,6 +34,7 @@ export function PublicBookingConfirmationView({
   guestName,
   notes,
   guestQuestion,
+  meetLink,
   durationMinutes,
   slotStart,
   timeZone,
@@ -92,6 +94,16 @@ export function PublicBookingConfirmationView({
             ]
           }
         </p>
+        {meetLink ? (
+          <a
+            href={meetLink}
+            target="_blank"
+            rel="noreferrer"
+            className="c-button c-button-primary self-start"
+          >
+            Join meeting
+          </a>
+        ) : null}
         {onEditDetails ? (
           <button
             type="button"
