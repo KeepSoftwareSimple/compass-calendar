@@ -39,7 +39,11 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   ).toBeHidden();
 
   await expect(prompt).toBeFocused();
-  await expect(page.getByText("COMPASS / LANDING PAGE")).toBeVisible();
+  const masthead = page.getByRole("banner");
+  await expect(masthead).toContainText(/\bCOMPASS\b/, { useInnerText: true });
+  await expect(
+    masthead.getByText("/ LANDING PAGE", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Terms" })).toBeVisible();
   const terminal = page.getByRole("main");
