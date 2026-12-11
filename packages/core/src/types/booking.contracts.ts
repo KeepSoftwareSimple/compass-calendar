@@ -75,6 +75,19 @@ export const BookingGuestQuestionSchema = z
   .nullable();
 export type BookingGuestQuestion = z.infer<typeof BookingGuestQuestionSchema>;
 
+/**
+ * A one-time link's secret (`?once=` on the guest URL). It opens the page
+ * even while it is off, and the first booking through it uses it up.
+ */
+export const BookingOneTimeTokenSchema = z.string().trim().min(1).max(128);
+
+export const CreateBookingOneTimeLinkResponseSchema = z.strictObject({
+  url: z.url(),
+});
+export type CreateBookingOneTimeLinkResponse = z.infer<
+  typeof CreateBookingOneTimeLinkResponseSchema
+>;
+
 export const BookingPageIdSchema =
   ObjectIdStringSchema.brand<"BookingPageId">();
 export type BookingPageId = z.infer<typeof BookingPageIdSchema>;
@@ -395,6 +408,7 @@ export const BookingSlotsQuerySchema = z.strictObject({
   timeZone: TimeZoneSchema,
   /** Missing or unknown ids fall back to type #1. */
   meetingTypeId: BookingMeetingTypeIdSchema.optional(),
+  oneTimeToken: BookingOneTimeTokenSchema.optional(),
 });
 export type BookingSlotsQuery = z.infer<typeof BookingSlotsQuerySchema>;
 
@@ -459,6 +473,7 @@ export const CreateBookingReservationInputSchema = z.strictObject({
   durationMinutes: BookingDurationMinutesSchema,
   /** Missing or unknown ids book type #1. */
   meetingTypeId: BookingMeetingTypeIdSchema.optional(),
+  oneTimeToken: BookingOneTimeTokenSchema.optional(),
 });
 export type CreateBookingReservationInput = z.infer<
   typeof CreateBookingReservationInputSchema

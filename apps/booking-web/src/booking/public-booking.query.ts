@@ -1,5 +1,6 @@
 import {
   PublicBookingApi,
+  PublicBookingLinkUsedError,
   PublicBookingNotFoundError,
 } from "@booking-web/api/public-booking.api";
 import { getErrorStatus } from "@booking-web/api/public-booking-http";
@@ -77,7 +78,9 @@ export type NextAvailableDate =
 
 /** A page or reservation that is gone stays gone; retry once for anything else. */
 const retryUnlessNotFound = (failureCount: number, error: Error): boolean =>
-  !(error instanceof PublicBookingNotFoundError) && failureCount < 1;
+  !(error instanceof PublicBookingNotFoundError) &&
+  !(error instanceof PublicBookingLinkUsedError) &&
+  failureCount < 1;
 
 function publicBookingPageQueryOptions(slug: string) {
   return queryOptions({

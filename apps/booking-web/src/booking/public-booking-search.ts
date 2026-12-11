@@ -16,6 +16,8 @@ export interface PublicBookingSearch {
   name?: string;
   /** Pre-fills the guest's email on the details step. */
   email?: string;
+  /** One-time link secret; opens the page once even while it is off. */
+  once?: string;
 }
 
 const prefillParam = (value: unknown, maxLength: number) => {
@@ -57,6 +59,7 @@ export function validatePublicBookingSearch(
       : undefined;
   const name = prefillParam(search["name"], 256);
   const email = prefillParam(search["email"], 320);
+  const once = prefillParam(search["once"], 128);
   return {
     month,
     date,
@@ -65,6 +68,7 @@ export function validatePublicBookingSearch(
     ...(type ? { type } : {}),
     ...(name ? { name } : {}),
     ...(email ? { email } : {}),
+    ...(once ? { once } : {}),
   };
 }
 

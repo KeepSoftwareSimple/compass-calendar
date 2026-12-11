@@ -8,12 +8,19 @@ import {
   type BookingNewMeetingsClaimResponse,
   BookingNewMeetingsClaimResponseSchema,
   buildDefaultAdminPutInput,
+  type CreateBookingOneTimeLinkResponse,
+  CreateBookingOneTimeLinkResponseSchema,
 } from "@core/types/booking.contracts";
 import { type TimeZone, TimeZoneSchema } from "@core/types/domain-primitives";
 import { isDuplicateKeyError } from "@core/util/mongo-duplicate-key.util";
 import { assertBillingAllowsWrites } from "@backend/billing/billing.guard";
 import { bookingError } from "@backend/booking/booking.error";
 import {
+  generateCancelToken,
+  hashCancelToken,
+} from "@backend/booking/booking-cancel-token";
+import {
+  buildBookingUrl,
   mapBookingPageRecordToAdminResponse,
   mapBookingPageRecordToSetupResponse,
   mapPutInputToRecordFields,
@@ -253,6 +260,24 @@ class BookingPageService {
       "INVALID_INPUT",
       "Could not persist meeting page due to slug collision",
     );
+  }
+
+  /**
+   * Mint a link that books once, even while the page is off. Needs a saved
+   * address; the raw token only ever lives in the returned URL.
+   */
+  async createOneTimeLink(
+    userId: ObjectId,
+  ): Promise<CreateBookingOneTimeLinkResponse> {
+    const page = await bookingPageRepository.findByUserId(userId);
+    if (!page?.bookingSlug) {
+      throw bookingError("PAGE_NOT_FOUND", "Save a meeting page address first");
+    }
+    const token = generateCancelToken();
+    await bookingPageRepository.addOneTimeLink(userId, hashCancelToken(token));
+    const url = new URL(buildBookingUrl(page.bookingSlug));
+    url.searchParams.set("once", token);
+    return CreateBookingOneTimeLinkResponseSchema.parse({ url: url.href });
   }
 
   async claimNewMeetings(

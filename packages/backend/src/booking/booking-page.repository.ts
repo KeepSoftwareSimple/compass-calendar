@@ -135,6 +135,41 @@ class BookingPageRepository {
     );
     return result !== null;
   }
+
+  /** Remember a new one-time link, keeping only the newest few. */
+  async addOneTimeLink(userId: ObjectId, tokenHash: string): Promise<void> {
+    await mongoService.bookingPage.updateOne(
+      { userId },
+      {
+        $push: {
+          oneTimeLinks: {
+            $each: [{ tokenHash, createdAt: new Date() }],
+            $slice: -BOOKING_ONE_TIME_LINKS_KEPT,
+          },
+        },
+      },
+    );
+  }
+
+  /** Use up an unused one-time link. False when it was already used. */
+  async markOneTimeLinkUsed(
+    pageId: ObjectId,
+    tokenHash: string,
+  ): Promise<boolean> {
+    const result = await mongoService.bookingPage.updateOne(
+      {
+        _id: pageId,
+        oneTimeLinks: {
+          $elemMatch: { tokenHash, usedAt: { $exists: false } },
+        },
+      },
+      { $set: { "oneTimeLinks.$.usedAt": new Date() } },
+    );
+    return result.modifiedCount === 1;
+  }
 }
+
+/** Older one-time links fall off once a host has minted this many newer. */
+export const BOOKING_ONE_TIME_LINKS_KEPT = 50;
 
 export const bookingPageRepository = new BookingPageRepository();

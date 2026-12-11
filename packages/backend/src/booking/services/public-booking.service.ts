@@ -8,6 +8,7 @@ import { BaseError } from "@core/errors/errors.base";
 import { Logger } from "@core/logger/winston.logger";
 import {
   BookingDurationMinutesSchema,
+  BookingOneTimeTokenSchema,
   type BookingPageStatusResponse,
   BookingPageStatusResponseSchema,
   BookingReservationSlotsQuerySchema,
@@ -284,14 +285,46 @@ const assertGuestEmail = (email: string): void => {
   }
 };
 
-const resolveEnabledPage = async (
+const ONE_TIME_LINK_USED_MESSAGE =
+  "This one-time link was already used. Ask for a new link.";
+
+/**
+ * The page a guest may book: a live page, or any saved page opened through
+ * one of its unused one-time links. A used link answers ONE_TIME_LINK_USED
+ * even on a live page, so the guest learns why it stopped working. Create
+ * passes `allowUsedOneTimeLink` so a retried confirm can still find the
+ * booking it already made; it checks the link itself after that.
+ */
+const resolveGuestPage = async (
   slug: string,
+  rawOneTimeToken: unknown,
+  options: { allowUsedOneTimeLink?: boolean } = {},
 ): Promise<BookingPageRecord & { bookingSlug: string }> => {
   const record = await bookingPageRepository.findBySlug(slug);
-  if (!record?.bookingSlug || !record.enabled) {
+  if (!record?.bookingSlug) {
     throw bookingError("PAGE_NOT_FOUND", "Meeting page not found");
   }
-  return { ...record, bookingSlug: record.bookingSlug };
+  const page = { ...record, bookingSlug: record.bookingSlug };
+  const token = BookingOneTimeTokenSchema.optional().safeParse(rawOneTimeToken);
+  if (!token.success || token.data === undefined) {
+    if (!page.enabled) {
+      throw bookingError("PAGE_NOT_FOUND", "Meeting page not found");
+    }
+    return page;
+  }
+  const link = findOneTimeLink(page, token.data);
+  if (!link) {
+    throw bookingError("PAGE_NOT_FOUND", "Meeting page not found");
+  }
+  if (link.usedAt && !options.allowUsedOneTimeLink) {
+    throw bookingError("ONE_TIME_LINK_USED", ONE_TIME_LINK_USED_MESSAGE);
+  }
+  return page;
+};
+
+const findOneTimeLink = (page: BookingPageRecord, token: string) => {
+  const tokenHash = hashCancelToken(token);
+  return page.oneTimeLinks?.find((link) => link.tokenHash === tokenHash);
 };
 
 const getHostDisplayName = async (userId: ObjectId): Promise<string> => {
@@ -674,16 +707,25 @@ export class PublicBookingService {
     });
   }
 
-  async getPublicPage(slug: string): Promise<PublicBookingPage> {
-    const page = await resolveEnabledPage(slug);
+  async getPublicPage(
+    slug: string,
+    oneTimeToken?: unknown,
+  ): Promise<PublicBookingPage> {
+    const page = await resolveGuestPage(slug, oneTimeToken);
     await assertHostAllowsGuestWrites(page.userId);
     const hostDisplayName = await getHostDisplayName(page.userId);
     const conference = await resolveBookingDestinationConference(
       page.userId,
       page.destinationCalendarId,
     );
+    // resolveGuestPage only returns an off page for a valid one-time link,
+    // and to that guest the page is open.
     return PublicBookingPageSchema.parse(
-      toPublicBookingPage(page, hostDisplayName, conference),
+      toPublicBookingPage(
+        { ...page, enabled: true },
+        hostDisplayName,
+        conference,
+      ),
     );
   }
 
@@ -759,8 +801,8 @@ export class PublicBookingService {
     slug: string,
     rawQuery: unknown,
   ): Promise<BookingSlotsResponse> {
-    const page = await resolveEnabledPage(slug);
     const query = parseSlotsQuery(rawQuery);
+    const page = await resolveGuestPage(slug, query.oneTimeToken);
     const meetingType = resolvePageMeetingType(page, query.meetingTypeId);
     return this.computeSlotsForPage(page, query, meetingType.durationMinutes);
   }
@@ -950,9 +992,11 @@ export class PublicBookingService {
   }
 
   async createReservation(slug: string, rawInput: unknown) {
-    const page = await resolveEnabledPage(slug);
-    await assertHostAllowsGuestWrites(page.userId);
     const input = CreateBookingReservationInputSchema.parse(rawInput);
+    const page = await resolveGuestPage(slug, input.oneTimeToken, {
+      allowUsedOneTimeLink: true,
+    });
+    await assertHostAllowsGuestWrites(page.userId);
     assertGuestEmail(input.guestEmail);
     const meetingType = resolvePageMeetingType(page, input.meetingTypeId);
     assertPinnedDuration(input.durationMinutes, meetingType.durationMinutes);
@@ -994,6 +1038,13 @@ export class PublicBookingService {
       }
     }
 
+    if (
+      input.oneTimeToken &&
+      findOneTimeLink(page, input.oneTimeToken)?.usedAt
+    ) {
+      throw bookingError("ONE_TIME_LINK_USED", ONE_TIME_LINK_USED_MESSAGE);
+    }
+
     await this.assertSlotAvailable(page, slotStart, slotEnd);
 
     const cancelToken = generateCancelToken();
@@ -1018,7 +1069,16 @@ export class PublicBookingService {
       meetingTypeId: meetingType.id,
       meetingTypeLabel: meetingType.label,
     });
-    return this.resumeCreateOperation(page, operation);
+    const response = await this.resumeCreateOperation(page, operation);
+    if (input.oneTimeToken) {
+      // Used up only once the booking stands. Two guests racing the same
+      // link in the same second could both book; a link is for one person.
+      await bookingPageRepository.markOneTimeLinkUsed(
+        page._id,
+        hashCancelToken(input.oneTimeToken),
+      );
+    }
+    return response;
   }
 
   async getPublicReservation(

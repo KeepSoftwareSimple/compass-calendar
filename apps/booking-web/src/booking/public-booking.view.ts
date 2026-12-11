@@ -1,4 +1,7 @@
-import { PublicBookingNotFoundError } from "@booking-web/api/public-booking.api";
+import {
+  PublicBookingLinkUsedError,
+  PublicBookingNotFoundError,
+} from "@booking-web/api/public-booking.api";
 import { type UseQueryResult } from "@tanstack/react-query";
 import {
   type BookingSlotsResponse,
@@ -24,6 +27,11 @@ export const PUBLIC_BOOKING_UNBOOKABLE: PublicBookingStatusCopy = {
  * that page; everything below reads the same wherever it appears, so it is
  * spelled once.
  */
+export const PUBLIC_BOOKING_LINK_USED: PublicBookingStatusCopy = {
+  title: "This link was already used",
+  description: "It was a one-time link. Ask the host for a new one.",
+};
+
 export const PUBLIC_BOOKING_LOAD_FAILED: PublicBookingStatusCopy = {
   title: "Could not load meeting",
   description: "Please refresh and try again.",
@@ -141,6 +149,9 @@ export const resolvePublicBookingPageView = (
   }
   if (pageQuery.error instanceof PublicBookingNotFoundError) {
     return { kind: "status", notFound: true, ...notFound };
+  }
+  if (pageQuery.error instanceof PublicBookingLinkUsedError) {
+    return { kind: "status", notFound: true, ...PUBLIC_BOOKING_LINK_USED };
   }
   if (!pageQuery.isSuccess) {
     return { kind: "status", retry: "page", ...PUBLIC_BOOKING_LOAD_FAILED };

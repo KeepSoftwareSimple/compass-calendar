@@ -1850,6 +1850,79 @@ describe("PublicBookingService", () => {
     ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
   });
 
+  const turnPageOffWithOneTimeLink = async (hostName: string) => {
+    const {
+      userId,
+      slug,
+      calendarId: destination,
+    } = await enableBookingPage(hostName);
+    const { url } = await bookingPageService.createOneTimeLink(userId);
+    await bookingPageService.putAdminPage(
+      userId,
+      samplePutInput({
+        enabled: false,
+        destinationCalendarId: destination,
+        blockingCalendarIds: [destination],
+      }),
+    );
+    const oneTimeToken = new URL(url).searchParams.get("once") ?? "";
+    return { slug, oneTimeToken, url };
+  };
+
+  it("opens an off page through a one-time link until it books once", async () => {
+    const { slug, oneTimeToken, url } =
+      await turnPageOffWithOneTimeLink("Once Host");
+    expect(url).toContain(`/meet/${slug}?once=`);
+
+    await expect(service.getPublicPage(slug)).rejects.toMatchObject({
+      bookingCode: "PAGE_NOT_FOUND",
+    });
+    expect(await service.getPublicPage(slug, oneTimeToken)).toMatchObject({
+      enabled: true,
+    });
+    const slots = await service.getSlots(slug, {
+      start: `${BOOKING_MONDAY}T09:00:00.000Z`,
+      end: `${BOOKING_MONDAY}T10:00:00.000Z`,
+      timeZone: "UTC",
+      oneTimeToken,
+    });
+    expect(slots.slots.length).toBeGreaterThan(0);
+
+    const booking = {
+      slotStart: `${BOOKING_MONDAY}T09:00:00.000Z`,
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "UTC",
+      durationMinutes: 30,
+      oneTimeToken,
+    };
+    const first = await service.createReservation(slug, booking);
+    // A retried confirm still answers with the booking it made.
+    expect(await service.createReservation(slug, booking)).toMatchObject({
+      reservationId: first.reservationId,
+    });
+
+    await expect(
+      service.getPublicPage(slug, oneTimeToken),
+    ).rejects.toMatchObject({ bookingCode: "ONE_TIME_LINK_USED" });
+    await expect(
+      service.createReservation(slug, {
+        ...booking,
+        slotStart: `${BOOKING_MONDAY}T11:00:00.000Z`,
+        guestEmail: "grace@example.com",
+      }),
+    ).rejects.toMatchObject({ bookingCode: "ONE_TIME_LINK_USED" });
+    expect(createBookingEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats an unknown one-time token as a missing page", async () => {
+    const { slug } = await turnPageOffWithOneTimeLink("Unknown Once Host");
+
+    await expect(
+      service.getPublicPage(slug, "not-a-real-token"),
+    ).rejects.toMatchObject({ bookingCode: "PAGE_NOT_FOUND" });
+  });
+
   const threeMeetingTypes = [
     { id: "intro", label: "Intro call", durationMinutes: 30 },
     { id: "deep", label: "Deep dive", durationMinutes: 60 },
@@ -3645,6 +3718,49 @@ describe("Public booking routes", () => {
     );
     return { connection, calendars: wired };
   };
+
+  it("GET slots offers the requested meeting type length", async () => {
+    const userId = await createNamedUser("Route Types Host");
+    const calendar = writableCalendar();
+    mockHealthySync([calendar]);
+    spyOn(billingGuard, "assertBillingAllowsWrites").mockResolvedValue(
+      undefined,
+    );
+    const page = await bookingPageService.putAdminPage(
+      userId,
+      samplePutInput({
+        destinationCalendarId: calendar.id,
+        blockingCalendarIds: [calendar.id],
+        meetingTypes: [
+          { id: "intro", label: "Intro call", durationMinutes: 30 },
+          { id: "deep", label: "Deep dive", durationMinutes: 60 },
+        ],
+      }),
+    );
+    const slug = "slug" in page ? page.slug : "";
+
+    // This block runs on the real clock; pin it before BOOKING_MONDAY.
+    setSystemTime(new Date("2026-09-07T08:00:00.000Z"));
+    try {
+      const response = await baseDriver
+        .getServer()
+        .get(`/api/booking/pages/${slug}/slots`)
+        .query({
+          start: `${BOOKING_MONDAY}T09:00:00.000Z`,
+          end: `${BOOKING_MONDAY}T11:00:00.000Z`,
+          timeZone: "UTC",
+          meetingTypeId: "deep",
+        })
+        .expect(Status.OK);
+
+      expect(response.body.slots[0]).toEqual({
+        slotStart: `${BOOKING_MONDAY}T09:00:00Z`,
+        slotEnd: `${BOOKING_MONDAY}T10:00:00.000Z`,
+      });
+    } finally {
+      setSystemTime();
+    }
+  });
 
   it("GET public page returns host info for enabled slug", async () => {
     const userId = await createNamedUser("Public Host");
