@@ -59,7 +59,7 @@
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^31.0.1",
     "msw": "^3.0.8",
-    "postcss": "^8.5.31",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.1.14",
     "typescript": "^7.0.2"
   },
