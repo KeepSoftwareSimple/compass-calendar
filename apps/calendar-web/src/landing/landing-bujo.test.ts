@@ -42,7 +42,7 @@ describe("bujo landing page", () => {
       'href="/week?from=bujo&amp;utm_source=landing&amp;utm_campaign=bujo"',
     );
     expect(html).toContain(
-      'href="/week?auth=signup&amp;utm_source=landing&amp;utm_campaign=bujo"',
+      'href="/week?auth=signup&amp;from=bujo&amp;utm_source=landing&amp;utm_campaign=bujo"',
     );
   });
 

@@ -1,0 +1,112 @@
+import * as Track from "@web/auth/posthog/track";
+import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
+import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
+import {
+  applyLandingCalendarOpenHandoff,
+  readLandingCalendarOpenSource,
+} from "@web/landing/landing-calendar-open.util";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+
+// Uses the real welcome and showcase storage rather than mock.module: a module
+// mock leaks into other files in the same bun test process and broke the
+// spyOn(Track, "track") assertion in useShiftHoldEventHints.quick-time.test.tsx.
+let track: ReturnType<typeof spyOn<typeof Track, "track">>;
+
+const clearOnboardingStorage = () => {
+  persistentBrowserStore.remove(STORAGE_KEYS.HAS_SEEN_WELCOME);
+  persistentBrowserStore.remove(STORAGE_KEYS.WELCOME_EXIT);
+  persistentBrowserStore.remove(STORAGE_KEYS.HAS_SEEN_SHORTCUT_SHOWCASE);
+  persistentBrowserStore.remove(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP);
+};
+
+const stored = (key: string) => persistentBrowserStore.get(key);
+
+describe("readLandingCalendarOpenSource", () => {
+  it("returns null off /week", () => {
+    expect(
+      readLandingCalendarOpenSource("/", new URLSearchParams("from=homepage")),
+    ).toBeNull();
+  });
+
+  it("allowlists homepage and bujo only", () => {
+    expect(
+      readLandingCalendarOpenSource(
+        "/week",
+        new URLSearchParams("from=homepage"),
+      ),
+    ).toBe("homepage");
+    expect(
+      readLandingCalendarOpenSource("/week", new URLSearchParams("from=bujo")),
+    ).toBe("bujo");
+    expect(
+      readLandingCalendarOpenSource("/week", new URLSearchParams("from=other")),
+    ).toBeNull();
+  });
+});
+
+describe("applyLandingCalendarOpenHandoff", () => {
+  beforeEach(() => {
+    clearOnboardingStorage();
+    track = spyOn(Track, "track").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    track.mockRestore();
+    clearOnboardingStorage();
+  });
+
+  it("marks welcome seen, queues practice, and tracks homepage for from=homepage", () => {
+    applyLandingCalendarOpenHandoff(
+      "/week",
+      new URLSearchParams("from=homepage&utm_source=landing"),
+    );
+
+    expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
+    expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("homepage");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBe("in-progress");
+    expect(track).toHaveBeenCalledWith("homepage_calendar_opened");
+  });
+
+  it("marks welcome seen, queues practice, and tracks bujo for from=bujo", () => {
+    applyLandingCalendarOpenHandoff(
+      "/week",
+      new URLSearchParams("from=bujo&utm_source=landing"),
+    );
+
+    expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
+    expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("bujo");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBe("in-progress");
+    expect(track).toHaveBeenCalledWith("bujo_calendar_opened");
+  });
+
+  it("does not re-queue practice for a guest who already played it", () => {
+    persistentBrowserStore.set(STORAGE_KEYS.HAS_SEEN_SHORTCUT_SHOWCASE, "true");
+
+    applyLandingCalendarOpenHandoff("/week", new URLSearchParams("from=bujo"));
+
+    expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBeNull();
+  });
+
+  it("still tracks when welcome was already dismissed", () => {
+    persistentBrowserStore.set(STORAGE_KEYS.HAS_SEEN_WELCOME, "true");
+    persistentBrowserStore.set(STORAGE_KEYS.WELCOME_EXIT, "explore");
+
+    applyLandingCalendarOpenHandoff(
+      "/week",
+      new URLSearchParams("from=homepage"),
+    );
+
+    expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("explore");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBeNull();
+    expect(track).toHaveBeenCalledWith("homepage_calendar_opened");
+  });
+
+  it("leaves onboarding storage alone for other sources", () => {
+    applyLandingCalendarOpenHandoff("/week", new URLSearchParams("from=other"));
+    applyLandingCalendarOpenHandoff("/", new URLSearchParams("from=bujo"));
+
+    expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBeNull();
+    expect(track).not.toHaveBeenCalled();
+  });
+});
