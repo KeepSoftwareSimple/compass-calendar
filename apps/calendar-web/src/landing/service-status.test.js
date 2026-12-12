@@ -6,7 +6,21 @@ import {
   renderStatusOverview,
   serviceStatus,
 } from "@web/landing/service-status";
+import { injectServiceStatusDisclosure } from "@web/landing/service-status.markup";
 import { expect, spyOn, test } from "bun:test";
+
+// The disclosure the build ships, wordmark and all, so a markup change that
+// hides `.status-overview-label` from the renderer fails here instead of
+// quietly overwriting the masthead brand in production.
+async function landingDisclosure() {
+  const html = injectServiceStatusDisclosure(
+    await Bun.file(new URL("index.html", import.meta.url)).text(),
+    "https://status.example",
+  );
+  const dom = new JSDOM(html);
+  // The same lookup service-status.js makes when the page loads.
+  return [dom, dom.window.document.querySelector("details.service-status")];
+}
 
 function feed(aggregate_state, ...statuses) {
   return {
@@ -116,15 +130,15 @@ test("shares in-flight readings and rate-limits retries after failure", async ()
   }
 });
 
-test("the panel updates its heading and readings while the Compass trigger stays intact", () => {
-  const dom = new JSDOM(
-    '<details><summary>Compass</summary><span class="status-overview-label">Status unavailable</span><ul aria-label="Service status" hidden></ul></details>',
-  );
+test("the panel updates its heading and readings while the Compass trigger stays intact", async () => {
+  const [dom, disclosure] = await landingDisclosure();
   try {
-    const disclosure = dom.window.document.body.firstElementChild;
     const ui = within(disclosure);
     disclosure.open = true;
-    const trigger = ui.getByText("Compass");
+    // The summary the brand wordmark and its logo live in. The renderer must
+    // leave it alone; its missing-heading fallback writes the status label here.
+    const trigger = disclosure.firstElementChild;
+    const brand = trigger.innerHTML;
     for (const [state, label, reading] of [
       ["operational", "All clear", "online"],
       ["degraded", "Degraded", "degraded"],
@@ -133,7 +147,7 @@ test("the panel updates its heading and readings while the Compass trigger stays
     ]) {
       renderStatusOverview(disclosure, serviceStatus(feed(state, state)));
       expect(ui.getByText(label).dataset.health).toBe(state);
-      expect(trigger.textContent).toBe("Compass");
+      expect(trigger.innerHTML).toBe(brand);
       const rows = within(
         ui.getByRole("list", { name: "Service status" }),
       ).getAllByRole("listitem");
@@ -144,7 +158,7 @@ test("the panel updates its heading and readings while the Compass trigger stays
     renderStatusOverview(disclosure, serviceStatus(null));
     expect(ui.getByText("Status unavailable").dataset.health).toBe("unknown");
     expect(ui.queryByRole("list")).toBeNull();
-    expect(trigger.textContent).toBe("Compass");
+    expect(trigger.innerHTML).toBe(brand);
   } finally {
     dom.window.close();
   }
