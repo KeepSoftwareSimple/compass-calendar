@@ -163,7 +163,7 @@ export const CalendarSelect = ({
   const hasError = Boolean(error);
 
   return (
-    <div className="relative">
+    <div className="@container relative w-full min-w-0 [container-name:calendar-select] [container-type:inline-size]">
       <button
         id={id}
         ref={refs.setReference}
@@ -210,7 +210,14 @@ export const CalendarSelect = ({
               displayedCalendar?.backgroundColor ?? "transparent",
           }}
         />
-        <span className="min-w-0 flex-1 truncate">
+        <span
+          className="min-w-0 flex-1 truncate"
+          title={
+            displayedCalendar
+              ? calendarOptionDescription(displayedCalendar, showAccount)
+              : undefined
+          }
+        >
           {displayedCalendar
             ? calendarOptionLabel(displayedCalendar)
             : "Select a calendar"}
@@ -238,7 +245,7 @@ export const CalendarSelect = ({
           })}
           id={dropdownId}
           aria-label="Calendar"
-          className="absolute top-full left-0 mt-1 min-w-[200px] rounded border border-border bg-surface py-1 shadow-lg"
+          className="absolute top-full left-0 mt-1 box-border w-full min-w-0 max-w-full overflow-hidden rounded border border-border bg-surface py-1 shadow-lg"
           role="listbox"
           style={{ zIndex: Z_INDEX_FLOATING_MENU }}
         >
@@ -261,7 +268,7 @@ export const CalendarSelect = ({
                 aria-selected={isSelected}
                 tabIndex={isActive ? 0 : -1}
                 className={classNames(
-                  "flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors",
+                  "flex w-full min-w-0 cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-xs transition-colors",
                   isSelected ? "text-accent" : "text-text-muted",
                   isActive ? "bg-text/10" : "hover:bg-text/10",
                 )}
@@ -271,12 +278,15 @@ export const CalendarSelect = ({
                   className="size-2.5 shrink-0 rounded-full"
                   style={{ backgroundColor: calendar.backgroundColor }}
                 />
-                <span className="min-w-0 flex-1 truncate">
+                <span
+                  className="min-w-0 flex-1 truncate"
+                  title={calendarOptionDescription(calendar, showAccount)}
+                >
                   {calendarOptionLabel(calendar)}
                 </span>
                 {showAccount && calendar.accountEmail ? (
                   <span
-                    className="min-w-0 shrink truncate text-text-muted"
+                    className="@min-[260px]:block hidden min-w-0 max-w-[45%] shrink truncate text-text-muted"
                     translate="no"
                   >
                     {calendar.accountEmail}
