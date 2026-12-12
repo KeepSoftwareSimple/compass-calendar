@@ -4,8 +4,7 @@ import {
   isGuestMeetStaticPath,
 } from "../apps/calendar-web/guest-meet-static-path";
 import {
-  BUJO_LANDING_HTML,
-  isBujoLandingRequest,
+  forPageHtml,
   isHomepageRequest,
   LANDING_HTML,
   redirectLegacyLanding,
@@ -320,14 +319,15 @@ const server = Bun.serve({
       }
     }
 
-    if (!servesGuestMeet && isBujoLandingRequest(url)) {
-      const bujoResponse = await fileResponse(
+    const forPage = servesGuestMeet ? undefined : forPageHtml(url);
+    if (forPage) {
+      const forResponse = await fileResponse(
         request,
-        path.join(root, BUJO_LANDING_HTML),
+        path.join(root, forPage),
         resolvedRoot,
       );
-      if (bujoResponse) {
-        return bujoResponse;
+      if (forResponse) {
+        return forResponse;
       }
     }
 

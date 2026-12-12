@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Compass Calendar pages for the people it was built around, starting with bullet journalers."
+    />
+    <link rel="canonical" href="https://www.compasscalendar.com/for" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="theme-color" content="#f3eee2" />
+    <title>Who Compass Is For | Compass Calendar</title>
+    <link rel="preload" href="/start/vt323-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/start/crt.css" />
+    <style>
+      .for-main {
+        flex: 1;
+        width: min(100% - 2 * var(--gutter), var(--measure));
+        margin-inline: auto;
+        padding-block: clamp(28px, 6vw, 56px);
+        font-family: var(--font);
+      }
+      .for-main h1 {
+        margin: 0 0 0.5em;
+        font: inherit;
+        font-size: 1.6em;
+        color: var(--accent);
+      }
+      .for-list {
+        margin: 0.4em 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .for-list li {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1em;
+      }
+      .for-list a {
+        min-width: 6ch;
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="site">
+      <header class="masthead">
+        <div class="masthead-inner">
+          <nav class="masthead-brand masthead-path" aria-label="Breadcrumb">
+            <a class="brand-name" href="/"
+              ><svg
+                class="brand-mark"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+                shape-rendering="crispEdges"
+                fill="currentColor"
+              >
+                <path
+                  d="M5 0h6v1H5zM3 1h2v1H3zm8 0h2v1h-2zM2 2h1v1H2zm11 0h1v1h-1zM1 3h1v2H1zm13 0h1v2h-1zM0 5h1v6H0zm15 0h1v6h-1zM1 11h1v2H1zm13 0h1v2h-1zM2 13h1v1H2zm11 0h1v1h-1zM3 14h2v1H3zm8 0h2v1h-2zM5 15h6v1H5zM7 3h2v2H7zM6 5h4v3H6z"
+                />
+                <path d="M6 8h4v2H6zm1 2h2v3H7z" opacity="0.4" /></svg
+              >COMPASS</a
+            >
+            <span class="dim" aria-hidden="true">/</span>
+            <span aria-current="page">FOR</span>
+          </nav>
+          <a class="desktop-auth-link" href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=for"
+            >Log in</a
+          >
+        </div>
+      </header>
+
+      <main class="for-main">
+        <h1>Who Compass is for</h1>
+        <p class="dim" aria-hidden="true">compass:~/for$ ls</p>
+        <ul class="for-list">
+          <li>
+            <a href="/for/bujo">bujo/</a>
+            <span class="dim">Bullet journalers. Think in your BuJo, schedule in Compass.</span>
+          </li>
+        </ul>
+      </main>
+
+      <footer class="site-footer">
+        <div class="site-footer-inner">
+          <nav aria-label="More about Compass">
+            <span class="site-pirate"><!-- footer-pirate --></span>
+            <a
+              class="desktop-auth-link"
+              data-signup
+              href="/week?auth=signup&amp;utm_source=landing&amp;utm_campaign=for"
+              >Create an account</a
+            >
+            <a href="/">Home</a>
+            <a href="/pricing" target="_blank" rel="noopener">Pricing</a>
+            <a href="/blog">Blog</a>
+            <a href="https://docs.compasscalendar.com/docs">Docs</a>
+            <a href="https://github.com/KeepSoftwareSimple/compass-calendar" target="_blank" rel="noopener">src</a>
+          </nav>
+          <nav aria-label="Legal">
+            <a href="https://www.compasscalendar.com/privacy">Privacy</a>
+            <a href="https://www.compasscalendar.com/terms">Terms</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
