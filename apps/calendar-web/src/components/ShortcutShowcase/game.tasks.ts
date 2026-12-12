@@ -151,7 +151,7 @@ export const RUN_TASKS: readonly GameTask[] = [
     type: "quickTime",
     title: "Coffee",
     instruction: "Type 930 for 9:30, then lock it in.",
-    hint: "Type 9 3 0 and Coffee appears at 9:30. Enter locks it.",
+    hint: "Type 9 3 0 and Coffee appears at 9:30. Enter locks it. Outside this practice grid, end a time with A or P (9a, 215p) to skip 24-hour time.",
     keycaps: ["9", "3", "0", "Enter"],
     piece: { id: "piece-coffee", title: "Coffee", color: "mint" },
     target: { dayIndex: 2, startMin: t(9, 30), endMin: t(10) },
