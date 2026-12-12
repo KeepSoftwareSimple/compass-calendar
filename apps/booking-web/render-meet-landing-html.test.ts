@@ -1,5 +1,6 @@
 import { renderMeetLandingHtml } from "./render-meet-landing-html";
 import {
+  MEET_LANDING_BENEFITS,
   MEET_LANDING_CANONICAL_URL,
   MEET_LANDING_HEADLINE,
   MEET_LANDING_HTML_TITLE,
@@ -25,6 +26,9 @@ describe("renderMeetLandingHtml", () => {
     expect(html).toContain(MEET_LANDING_HEADLINE);
     expect(html).toContain('type="application/ld+json"');
     expect(html).toContain("<noscript>");
+    for (const benefit of MEET_LANDING_BENEFITS) {
+      expect(html).toContain(`<li>${benefit}</li>`);
+    }
   });
 
   it("replaces generic shell SEO tags instead of stripping the landing ones", async () => {
