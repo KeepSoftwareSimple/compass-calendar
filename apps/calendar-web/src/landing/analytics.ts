@@ -1,7 +1,12 @@
 import { initPosthog } from "@web/auth/posthog/posthog.bootstrap";
 
 const posthog = initPosthog();
-posthog?.capture("homepage_viewed");
+const landing = document.body.dataset.landing;
+if (landing === "bujo") {
+  posthog?.capture("bujo_landing_viewed");
+} else {
+  posthog?.capture("homepage_viewed");
+}
 
 document.querySelector("[data-signup]")?.addEventListener("click", () => {
   posthog?.capture("homepage_signup_clicked", {}, { send_instantly: true });

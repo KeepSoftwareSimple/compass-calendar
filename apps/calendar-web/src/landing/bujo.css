@@ -1,0 +1,259 @@
+/* BuJo marketing page: calm essay layout on paper-toned dot grid. */
+
+body.bujo-landing {
+  background-color: #f6f1e6;
+  background-image: radial-gradient(
+    rgba(60, 47, 20, 0.13) 1.1px,
+    transparent 1.3px
+  );
+  background-size: 32px 32px;
+}
+
+body.bujo-landing::after {
+  display: none;
+}
+
+body.bujo-landing .site {
+  position: relative;
+  z-index: 1;
+}
+
+.bujo-main {
+  width: min(100% - 2 * var(--gutter), var(--measure));
+  margin-inline: auto;
+  padding-block: clamp(28px, 6vw, 48px) clamp(40px, 8vw, 72px);
+  font:
+    1.05rem / 1.55 "Rubik",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+}
+
+.bujo-main h1,
+.bujo-main h2 {
+  font:
+    1.75rem / 1.2 "Rubik",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  font-weight: 500;
+  color: var(--accent);
+  margin: 0 0 0.75rem;
+}
+
+.bujo-main h1 {
+  font-size: clamp(1.65rem, 4.5vw, 2.25rem);
+  max-width: 18ch;
+}
+
+.bujo-main p {
+  margin: 0 0 1rem;
+  max-width: 62ch;
+}
+
+.bujo-main a {
+  text-decoration-thickness: 1px;
+}
+
+.bujo-hero-figure {
+  margin: 0 0 clamp(24px, 5vw, 40px);
+}
+
+.bujo-hero-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  background: #faf6ee;
+}
+
+.bujo-section {
+  margin-block: clamp(36px, 7vw, 56px);
+}
+
+.bujo-section > .bujo-figure:first-child {
+  margin-top: 0;
+}
+
+.bujo-figure {
+  margin: 0 0 1.25rem;
+}
+
+.bujo-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  background: #faf6ee;
+}
+
+.bujo-figure figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.bujo-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 1.25rem;
+}
+
+.bujo-cta-row .dim {
+  font-size: 0.95rem;
+}
+
+.bujo-quiet-link {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.bujo-compare {
+  width: 100%;
+  max-width: 62rem;
+  border-collapse: collapse;
+  margin: 1rem 0 1.25rem;
+  font-size: 0.95rem;
+}
+
+.bujo-compare th,
+.bujo-compare td {
+  border: 1px solid var(--border);
+  padding: 0.65rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.bujo-compare thead th {
+  background: var(--surface);
+  font-weight: 500;
+}
+
+.bujo-compare tbody th {
+  font-weight: 500;
+  background: var(--surface-panel);
+  width: 22%;
+}
+
+.bujo-compare col:nth-child(3) {
+  background: rgb(231 224 207 / 35%);
+}
+
+.bujo-compare-scroll {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.bujo-faq {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 48rem;
+}
+
+.bujo-faq > li {
+  border-bottom: 1px solid var(--border);
+}
+
+.bujo-faq > li:first-child {
+  border-top: 1px solid var(--border);
+}
+
+.bujo-faq details {
+  padding: 0.85rem 0;
+}
+
+.bujo-faq summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--accent);
+  list-style: none;
+}
+
+.bujo-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.bujo-faq summary::after {
+  content: "+";
+  float: right;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.bujo-faq details[open] summary::after {
+  content: "−";
+}
+
+.bujo-faq p {
+  margin: 0.65rem 0 0;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.bujo-founder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 1.5rem;
+  align-items: flex-start;
+  max-width: 40rem;
+}
+
+.bujo-founder img {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--border);
+}
+
+.bujo-founder-text p {
+  margin-bottom: 0.75rem;
+}
+
+.bujo-founder-name {
+  font-weight: 500;
+  color: var(--accent);
+  margin-bottom: 0.35rem;
+}
+
+.bujo-disclaimer {
+  width: min(100% - 2 * var(--gutter), var(--measure));
+  margin: 0 auto;
+  padding-bottom: 1rem;
+  font:
+    0.85rem / 1.45 "Rubik",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  color: var(--muted);
+}
+
+@media (max-width: 540px) {
+  body.bujo-landing .masthead,
+  body.bujo-landing .site-footer {
+    background: var(--surface);
+  }
+
+  .bujo-main {
+    font-size: 1rem;
+  }
+
+  .bujo-compare {
+    table-layout: fixed;
+    font-size: 0.82rem;
+    overflow-wrap: break-word;
+  }
+
+  .bujo-compare th,
+  .bujo-compare td {
+    padding: 0.5rem 0.4rem;
+  }
+
+  .bujo-compare tbody th {
+    width: 28%;
+  }
+}
