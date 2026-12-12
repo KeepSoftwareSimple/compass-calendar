@@ -201,6 +201,7 @@ describe("CalendarBookingService", () => {
       calendarId: calendarId() as CalendarId,
       title: "Ada and Tyler",
       description,
+      location: "12 Main St",
       start: "2026-09-01T15:00:00.000Z" as DateTime,
       end: "2026-09-01T15:30:00.000Z" as DateTime,
       timeZone: "America/Denver" as TimeZone,
@@ -212,6 +213,7 @@ describe("CalendarBookingService", () => {
     const request = submitRequestFrom(submitCommand);
     const input = createInputFrom(request);
     expect(input.content.description).toBe(description);
+    expect(input.content.location).toBe("12 Main St");
     expect(input).toMatchObject({
       kind: "create",
       invitation: "all",

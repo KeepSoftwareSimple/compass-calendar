@@ -18,6 +18,7 @@ import {
   BOOKING_MAX_DAILY_BOOKING_LIMIT,
   BOOKING_MAX_HORIZON_DAYS,
   BOOKING_MAX_MIN_NOTICE_HOURS,
+  BOOKING_MEETING_LOCATION_MAX_LENGTH,
   BookingBufferMinutesSchema,
   isSavedBookingPage,
 } from "@core/types/booking.contracts";
@@ -959,6 +960,32 @@ export function BookingSettingsSection({
                 }
               />
             </div>
+          </div>
+
+          <div>
+            <BookingFieldLabel htmlFor="booking-meeting-location">
+              Location
+            </BookingFieldLabel>
+            <input
+              {...bookingFieldAttrs("location")}
+              aria-describedby="booking-meeting-location-hint"
+              className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full`}
+              id="booking-meeting-location"
+              maxLength={BOOKING_MEETING_LOCATION_MAX_LENGTH}
+              onChange={(event) =>
+                updateForm({ meetingLocation: event.target.value || null })
+              }
+              placeholder="Optional, for example: 12 Main St or +1 555 0100"
+              type="text"
+              value={form.meetingLocation ?? ""}
+            />
+            <p
+              className="mt-1 text-sm text-text-muted"
+              id="booking-meeting-location-hint"
+            >
+              For in-person or phone meetings. Guests see it instead of a video
+              link.
+            </p>
           </div>
 
           <div>

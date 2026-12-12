@@ -520,6 +520,7 @@ describe("BookingSettingsSection", () => {
       screen.getByLabelText("Max meetings per day"),
       "4 meetings",
     );
+    await user.type(screen.getByLabelText("Location"), "12 Main St");
     await user.type(
       screen.getByLabelText("Question for guests"),
       "What should we cover?",
@@ -539,6 +540,7 @@ describe("BookingSettingsSection", () => {
       meetingBufferMinutes: 10,
       dailyBookingLimit: 4,
       guestQuestion: "What should we cover?",
+      meetingLocation: "12 Main St",
       guestEmails: true,
     });
     expect(Object.keys(savedBodies[1] ?? {}).sort()).toEqual([
@@ -551,6 +553,7 @@ describe("BookingSettingsSection", () => {
       "guestQuestion",
       "maxHorizonDays",
       "meetingBufferMinutes",
+      "meetingLocation",
       "minNoticeHours",
       "slug",
       "timeZone",

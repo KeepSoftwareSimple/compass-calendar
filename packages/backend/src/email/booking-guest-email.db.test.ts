@@ -120,6 +120,16 @@ describe("booking guest emails", () => {
     expect(await mongoService.emailSend.countDocuments()).toBe(0);
   });
 
+  it("tells the guest where to meet when the page has a location", async () => {
+    await seed({ meetingLocation: "12 Main St" });
+
+    setSystemTime(new Date("2026-10-23T17:00:00.000Z"));
+    await new EmailDispatchService().dispatchDue();
+
+    const reminder = send.mock.calls[0]?.[0] as { text?: string };
+    expect(reminder.text).toContain("Where: 12 Main St");
+  });
+
   it("reminds the guest a day before and thanks them after", async () => {
     await seed();
 

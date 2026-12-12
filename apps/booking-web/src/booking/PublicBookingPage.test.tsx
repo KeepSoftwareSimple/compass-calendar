@@ -491,6 +491,17 @@ describe("PublicBookingPage", () => {
     expect(screen.queryByLabelText("Notes (optional)")).not.toBeInTheDocument();
   });
 
+  it("shows the host's meeting location under the duration", async () => {
+    server.use(
+      pageHandler({ conference: "none", meetingLocation: "12 Main St" }),
+      slotsInWindow([currentSlot]),
+    );
+
+    renderBookingRoute("/meet/tylerdane");
+
+    expect(await screen.findByText("Where: 12 Main St")).toBeInTheDocument();
+  });
+
   it("names Teams on the duration line when the destination conference is teams", async () => {
     server.use(
       pageHandler({ conference: "teams" }),

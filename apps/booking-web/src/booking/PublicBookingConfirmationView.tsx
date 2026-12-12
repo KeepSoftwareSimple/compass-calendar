@@ -18,6 +18,7 @@ interface PublicBookingConfirmationViewProps {
   guestName: string;
   notes: string | null;
   guestQuestion?: string | null;
+  meetingLocation?: string | null;
   meetLink?: string | null;
   durationMinutes: number;
   slotStart: string;
@@ -34,6 +35,7 @@ export function PublicBookingConfirmationView({
   guestName,
   notes,
   guestQuestion,
+  meetingLocation,
   meetLink,
   durationMinutes,
   slotStart,
@@ -74,6 +76,12 @@ export function PublicBookingConfirmationView({
           timeZone={timeZone}
         />
         <dl className="rounded-md border border-border bg-surface-panel px-3 py-2 text-sm text-text">
+          {meetingLocation ? (
+            <div className="mb-2">
+              <dt className="text-text-muted">Where</dt>
+              <dd>{meetingLocation}</dd>
+            </div>
+          ) : null}
           <div>
             <dt className="text-text-muted">Name</dt>
             <dd>{guestName}</dd>

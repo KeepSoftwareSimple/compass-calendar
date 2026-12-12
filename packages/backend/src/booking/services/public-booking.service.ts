@@ -493,10 +493,7 @@ const presentReservation = async (
   page: BookingPageRecord & { bookingSlug: string },
   hostDisplayName: string,
 ): Promise<PublicGetBookingReservationResponse> => {
-  const conference = await resolveBookingDestinationConference(
-    page.userId,
-    page.destinationCalendarId,
-  );
+  const conference = await resolveBookingDestinationConference(page);
   return PublicGetBookingReservationResponseSchema.parse({
     slotStart: reservation.slotStart.toISOString(),
     guestTimeZone: reservation.guestTimeZone,
@@ -511,6 +508,7 @@ const presentReservation = async (
     guestName: reservation.guestName,
     notes: reservation.notes,
     guestQuestion: page.guestQuestion ?? null,
+    meetingLocation: page.meetingLocation ?? null,
     createsGoogleMeet: createsGoogleMeetFromConference(conference),
     conference,
     meetLink:
@@ -747,10 +745,7 @@ export class PublicBookingService {
     const page = await resolveGuestPage(slug, oneTimeToken);
     await assertHostAllowsGuestWrites(page.userId);
     const hostDisplayName = await getHostDisplayName(page.userId);
-    const conference = await resolveBookingDestinationConference(
-      page.userId,
-      page.destinationCalendarId,
-    );
+    const conference = await resolveBookingDestinationConference(page);
     // resolveGuestPage only returns an off page for a valid one-time link,
     // and to that guest the page is open.
     return PublicBookingPageSchema.parse(
@@ -1494,6 +1489,7 @@ export class PublicBookingService {
                 cancelUrl,
                 rescheduleUrl,
               ),
+              location: page.meetingLocation ?? null,
               timeZone: page.timeZone,
               guest: {
                 email: reservation.guestEmail,
@@ -1778,10 +1774,7 @@ export class PublicBookingService {
         excludeEventIds: [current.eventId as EventId],
       });
       const hostDisplayName = await getHostDisplayName(page.userId);
-      const conference = await resolveBookingDestinationConference(
-        page.userId,
-        page.destinationCalendarId,
-      );
+      const conference = await resolveBookingDestinationConference(page);
       const { cancelUrl, rescheduleUrl } = guestActionUrls(
         current.reservationId.toString(),
         current.cancelToken,
@@ -1796,6 +1789,7 @@ export class PublicBookingService {
             cancelUrl,
             rescheduleUrl,
           ),
+          location: page.meetingLocation ?? null,
           start: DateTimeSchema.parse(current.slotStart.toISOString()),
           end: DateTimeSchema.parse(current.slotEnd.toISOString()),
           timeZone: page.timeZone,

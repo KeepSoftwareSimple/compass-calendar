@@ -423,6 +423,34 @@ describe("PublicBookingService", () => {
     expect(response.rescheduleUrl).toContain("/meet/reschedule/");
   });
 
+  it("puts the page location on the event and skips the video link", async () => {
+    const { slug } = await enableBookingPage("Host User", {
+      meetingLocation: "12 Main St",
+    });
+
+    const publicPage = await service.getPublicPage(slug);
+    expect(publicPage.meetingLocation).toBe("12 Main St");
+    expect(publicPage.conference).toBe("none");
+
+    const response = await service.createReservation(slug, {
+      slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "Europe/London",
+      durationMinutes: 30,
+    });
+
+    expect(
+      (createBookingEvent.mock.calls as unknown[][])[0]?.[1],
+    ).toMatchObject({ location: "12 Main St", createConference: false });
+    const reservation = await service.getPublicReservation(
+      new ObjectId(response.reservationId),
+      guestReadToken(response.cancelUrl),
+    );
+    expect(reservation.meetingLocation).toBe("12 Main St");
+    expect(reservation.meetLink).toBeNull();
+  });
+
   it("confirms at the pinned duration and calls createBookingEvent once", async () => {
     const { slug } = await enableBookingPage();
     const slotStart = `${BOOKING_MONDAY}T10:00:00.000Z` as DateTime;
@@ -1546,6 +1574,7 @@ describe("PublicBookingService", () => {
       guestName: "Ada Lovelace",
       notes: "secret notes",
       guestQuestion: null,
+      meetingLocation: null,
       createsGoogleMeet: true,
       conference: "meet",
       meetLink: null,
@@ -3907,6 +3936,7 @@ describe("Public booking routes", () => {
       guestName: "Ada Lovelace",
       notes: "secret notes",
       guestQuestion: null,
+      meetingLocation: null,
       createsGoogleMeet: true,
       conference: "meet",
       meetLink: null,
