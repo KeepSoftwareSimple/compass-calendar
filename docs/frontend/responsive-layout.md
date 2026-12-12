@@ -66,7 +66,8 @@ window position instead of the new one.
 ## Mobile Gate
 
 Below-desktop-width behavior above is distinct from mobile-OS gating —
-`isMobileOS()` blocks phones/tablets entirely (see
+`isMobileOS()` keeps phones off the calendar entirely; they get the
+mobile gate or the Meet page (see
 [Frontend Runtime Flow](./frontend-runtime-flow.md#root-view-responsibilities)).
 `useIsMobile` (768px) is unrelated to this window-width system; it is used
 only by LifeView layout.

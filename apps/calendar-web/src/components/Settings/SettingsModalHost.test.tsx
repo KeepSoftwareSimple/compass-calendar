@@ -10,7 +10,7 @@ import {
   settingsActions,
   useSettingsStore,
 } from "@web/settings/settings.store";
-import { beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 const renderHostTree = () => {
   server.use(
@@ -113,6 +113,47 @@ describe("SettingsModalHost", () => {
       await waitFor(() =>
         expect(window.history.state?.compassSettingsPage).toBeUndefined(),
       );
+    });
+  });
+
+  describe("on a phone", () => {
+    const IPHONE_UA =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+    const originalUserAgent = navigator.userAgent;
+    const setUserAgent = (value: string) => {
+      Object.defineProperty(window.navigator, "userAgent", {
+        value,
+        configurable: true,
+        writable: true,
+      });
+    };
+
+    beforeEach(() => {
+      setUserAgent(IPHONE_UA);
+    });
+
+    afterEach(() => {
+      act(() => {
+        settingsActions.closeSettings();
+      });
+      setUserAgent(originalUserAgent);
+    });
+
+    it("leaves the Meeting page to the full-screen phone view", async () => {
+      renderHostTree();
+      act(() => {
+        settingsActions.openSettings("booking");
+      });
+      expect(
+        screen.queryByRole("dialog", { name: "Settings" }),
+      ).not.toBeInTheDocument();
+
+      act(() => {
+        settingsActions.setSettingsPage("billing");
+      });
+      expect(
+        await screen.findByRole("dialog", { name: "Settings" }),
+      ).toBeInTheDocument();
     });
   });
 });

@@ -121,3 +121,66 @@ test("guest setup survives sign-up and fixes a taken address before going live",
     ),
   ).toBeNull();
 });
+
+test.describe("on a phone", () => {
+  test.use({
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "userAgentData", {
+        configurable: true,
+        value: { mobile: true },
+      });
+    });
+  });
+
+  test("a phone visitor sets up, signs up and goes live without the calendar", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const harness = await prepareGuestMeetingSetup(page);
+
+    // The meeting page fills the screen: no Settings modal, no mobile gate.
+    const meetPage = page.getByRole("main");
+    await expect(
+      meetPage.getByRole("heading", { name: "Your meeting page" }),
+    ).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole("dialog", { name: "Settings" })).toHaveCount(0);
+    await expect(meetPage.getByText(/^Step 1 of \d+$/)).toBeVisible();
+
+    const continueButton = meetPage.getByRole("button", {
+      name: SETUP_WIZARD_FORWARD_BUTTON,
+    });
+    await dispatchClick(continueButton);
+    await expect(meetPage.getByText(/^Step 2 of \d+$/)).toBeVisible();
+    await dispatchClick(continueButton);
+    await expect(meetPage.getByText(/^Step 3 of \d+$/)).toBeVisible();
+    await dispatchClick(continueButton);
+    await dispatchClick(meetPage.getByRole("button", { name: GUEST_GO_LIVE }));
+    await expect(
+      page.getByRole("heading", { name: /nice to meet you/i }),
+    ).toBeVisible();
+
+    await harness.completeSignUp();
+
+    await expect(
+      meetPage.getByRole("heading", { name: "Ready to go live" }),
+    ).toBeVisible({ timeout: 15000 });
+    await dispatchClick(
+      meetPage.getByRole("button", { name: /Turn on and copy link/ }),
+    );
+    await expect(
+      page.getByText("Your meeting page is live. Link copied."),
+    ).toBeVisible();
+    await expect(
+      meetPage.getByRole("textbox", { name: "Meeting link" }),
+    ).toHaveValue(/^https:\/\/compasscalendar\.com\/meet\//);
+  });
+});

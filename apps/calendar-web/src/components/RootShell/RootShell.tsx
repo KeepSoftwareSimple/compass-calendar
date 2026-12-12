@@ -224,7 +224,9 @@ export function RootShell() {
         billingGateClear && !checkoutRequested,
         isWelcomeGuideOpen,
       ),
-      connectCalendarPrompt: billingGateClear && connectCalendarPromptEligible,
+      // On a phone the Meeting page asks for a calendar itself.
+      connectCalendarPrompt:
+        billingGateClear && connectCalendarPromptEligible && !isMobile,
       firstEventPrompt: showCalendarOnboarding && firstEventPromptEligible,
       pointerHint: !isLifeView && !checkoutRequested && pointerHintEligible,
     };
@@ -242,6 +244,7 @@ export function RootShell() {
     connectCalendarPromptEligible,
     firstEventPromptEligible,
     isLifeView,
+    isMobile,
     pointerHintEligible,
   ]);
 

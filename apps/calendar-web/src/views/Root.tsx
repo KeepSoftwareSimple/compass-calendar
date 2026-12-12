@@ -1,6 +1,9 @@
 import { useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { useSession } from "@web/auth/compass/session/useSession";
+import { MobileMeetView } from "@web/booking/MobileMeetView";
 import { isMeetingSetupRequested } from "@web/booking/meeting-setup.search";
+import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
 import { isMobileOS } from "@web/common/utils/device/device.util";
 import { AuthenticatedLayout } from "@web/components/AuthenticatedLayout/AuthenticatedLayout";
 import { type AuthSearch } from "@web/components/AuthModal/hooks/useAuthModal";
@@ -8,9 +11,9 @@ import { GlobalShortcutsHost } from "@web/components/CompassProvider/CompassProv
 import { DocumentTitle } from "@web/components/DocumentTitle/DocumentTitle";
 import { MobileGate } from "@web/components/MobileGate/MobileGate";
 import {
-  createInitialMobileGameState,
-  skipToEnd,
-} from "@web/components/MobileGate/mobile-game.state";
+  selectGuestMeetingSetupActive,
+  useSettingsStore,
+} from "@web/settings/settings.store";
 import SSEProvider from "@web/sse/provider/SSEProvider";
 
 export const RootView = () => {
@@ -18,20 +21,21 @@ export const RootView = () => {
   // the responsive layout. Static per session, so no listener is needed.
   const isMobile = useMemo(() => isMobileOS(), []);
   const search = useSearch({ strict: false }) as AuthSearch;
+  const { authenticated } = useSession();
+  const guestMeetingSetupActive = useSettingsStore(
+    selectGuestMeetingSetupActive,
+  );
 
   if (isMobile) {
-    // A phone visitor who tapped "Set up your own meeting page" on a public
-    // /meet page skips the game and lands on the desktop handoff. The flag
-    // stays in the URL (useGuestMeetingSetupEntry leaves it alone on phones),
-    // so "Copy link for desktop" opens the wizard on a computer.
-    const skipToHandoff = isMeetingSetupRequested(search);
-    return (
-      <MobileGate
-        initialState={
-          skipToHandoff ? skipToEnd(createInitialMobileGameState()) : undefined
-        }
-      />
-    );
+    // Meetings work on a phone; the keyboard calendar does not. Visitors who
+    // tapped a Meet setup CTA, and anyone signed in, get the meeting page.
+    // Everyone else gets the mobile gate.
+    const showMeet =
+      IS_BOOKING_ENABLED &&
+      (authenticated ||
+        guestMeetingSetupActive ||
+        isMeetingSetupRequested(search));
+    return showMeet ? <MobileMeetView /> : <MobileGate />;
   }
 
   return (
