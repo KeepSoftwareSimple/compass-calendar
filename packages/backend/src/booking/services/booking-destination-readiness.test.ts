@@ -37,6 +37,30 @@ describe("destinationReadinessReason", () => {
     ).toBeNull();
   });
 
+  it("keeps a writable destination available during routine catch-up", () => {
+    const destination = calendarId();
+    expect(
+      destinationReadinessReason(destination, {
+        calendars: [catalogCalendar(destination)],
+        connections: [{ id: "conn-dest", state: "catchingUp" }],
+      }),
+    ).toBeNull();
+  });
+
+  it("still blocks a destination with delayed sync", () => {
+    const destination = calendarId();
+    expect(
+      destinationReadinessReason(destination, {
+        calendars: [catalogCalendar(destination)],
+        connections: [{ id: "conn-dest", state: "delayed" }],
+      }),
+    ).toMatchObject({
+      kind: "connection",
+      reason: "delayed",
+      connectionState: "delayed",
+    });
+  });
+
   it("does not let a healthy blocker mask a missing destination", () => {
     const destination = calendarId();
     const blocker = calendarId();
@@ -83,12 +107,12 @@ describe("destinationReadinessReason", () => {
     });
   });
 
-  it("reports a read-only destination", () => {
+  it("reports a read-only destination even during routine catch-up", () => {
     const destination = calendarId();
     expect(
       destinationReadinessReason(destination, {
         calendars: [catalogCalendar(destination, { canWriteEvents: false })],
-        connections: [{ id: "conn-dest", state: "healthy" }],
+        connections: [{ id: "conn-dest", state: "catchingUp" }],
       }),
     ).toMatchObject({
       kind: "calendar",

@@ -778,8 +778,18 @@ describe("PublicBookingService", () => {
 
     mockSyncCatalog(
       [destCalendar, blockerCalendar],
-      [destConnection, blockerConnection],
+      [{ ...destConnection, state: "catchingUp" }, blockerConnection],
     );
+
+    getAvailability.mockResolvedValueOnce({
+      ...busyResponse(false),
+      complete: false,
+      issues: [{ calendarId: blockerCalendar.id, reason: "stale" }],
+    });
+    await expect(service.getSlots(slug, slotQuery)).resolves.toEqual({
+      slots: [],
+      bookable: false,
+    });
 
     const recovered = await service.getSlots(slug, slotQuery);
     expect(recovered.bookable).toBe(true);
