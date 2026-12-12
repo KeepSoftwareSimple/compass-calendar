@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script>
+      (() => {
+        let auth;
+        try {
+          auth = JSON.parse(localStorage.getItem("compass.auth"));
+        } catch {
+          return;
+        }
+        const hasAuthenticated =
+          typeof auth?.hasAuthenticated === "boolean"
+            ? auth.hasAuthenticated
+            : auth?.isGoogleAuthenticated === true;
+        if (!hasAuthenticated) return;
+
+        const calendar = new URL("/week", window.location.origin);
+        calendar.searchParams.set("from", "bujo");
+        for (const [key, value] of new URLSearchParams(window.location.search)) {
+          if (key.startsWith("utm_")) calendar.searchParams.set(key, value);
+        }
+        window.location.replace(calendar.href);
+        document.documentElement.hidden = true;
+      })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Think in your BuJo, schedule in Compass. A calm, keyboard-first calendar built on principles you already practice. Syncs with Google Calendar."
+    />
+    <link rel="canonical" href="https://www.compasscalendar.com/for/bujo" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta property="og:title" content="Think in your BuJo. Schedule in Compass." />
+    <meta
+      property="og:description"
+      content="A calm, keyboard-first calendar built on the principles you already practice. Syncs with Google Calendar, so you lose nothing."
+    />
+    <meta property="og:image" content="https://www.compasscalendar.com/for/bujo/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A hand-drawn notebook daily log beside a Compass day view."
+    />
+    <meta property="og:url" content="https://www.compasscalendar.com/for/bujo" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Think in your BuJo. Schedule in Compass." />
+    <meta
+      name="twitter:description"
+      content="A calm, keyboard-first calendar built on the principles you already practice. Syncs with Google Calendar, so you lose nothing."
+    />
+    <meta name="twitter:image" content="https://www.compasscalendar.com/for/bujo/og.png" />
+    <meta name="theme-color" content="#f6f1e6" />
+    <title>Google Calendar Alternative for BuJo | Compass Calendar</title>
+    <link rel="preload" href="/start/rubik-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/start/crt.css" />
+    <link rel="stylesheet" href="/for/bujo/bujo.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Do I have to give up Google Calendar?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Compass syncs with Google Calendar and changes flow both ways. Use Compass in place of the Google Calendar site, or alongside it."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Compass a bullet journal app?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Compass is a calendar. It has no tasks, collections or index. Keep those in your notebook and let Compass hold your appointments and the shape of your week."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I migrate tasks?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Compass has events, not tasks, so nothing carries over on its own. You can move any event to another day, hour or week with the keyboard, and undo it."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is there a week view?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Week view shows seven days with a time grid. J goes to the previous week, K to the next, and T to today."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need an account?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. You can open the week view and try it without one. Events stay in your browser. Syncing Google or Microsoft calendars needs an account, which starts with a 7-day trial, then $79.99 a year or $7.99 a month."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it work on my phone?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Compass is built for desktop web browsers. There is no phone app."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it have tags or priorities?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not today. Events have eleven colors, and you can show or hide whole calendars to focus on one area."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Compass affiliated with Bullet Journal?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Compass Calendar is not affiliated with or endorsed by Bullet Journal® or Ryder Carroll."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="bujo-landing" data-landing="bujo">
+    <div class="site">
+      <header class="masthead">
+        <div class="masthead-inner">
+          <div class="masthead-brand">
+            <!-- brand-status-start -->
+            <span class="brand-name"
+              ><svg
+                class="brand-mark"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+                shape-rendering="crispEdges"
+                fill="currentColor"
+              >
+                <path
+                  d="M5 0h6v1H5zM3 1h2v1H3zm8 0h2v1h-2zM2 2h1v1H2zm11 0h1v1h-1zM1 3h1v2H1zm13 0h1v2h-1zM0 5h1v6H0zm15 0h1v6h-1zM1 11h1v2H1zm13 0h1v2h-1zM2 13h1v1H2zm11 0h1v1h-1zM3 14h2v1H3zm8 0h2v1h-2zM5 15h6v1H5zM7 3h2v2H7zM6 5h4v3H6z"
+                />
+                <path d="M6 8h4v2H6zm1 2h2v3H7z" opacity="0.4" /></svg
+              >COMPASS<span class="mobile-brand"> CALENDAR</span></span
+            >
+            <!-- brand-status-end -->
+            <span class="desktop-brand dim">/ FOR BUJO</span>
+          </div>
+          <a
+            class="desktop-auth-link"
+            href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=bujo"
+            aria-keyshortcuts="Alt+L"
+            >Log in</a
+          >
+        </div>
+      </header>
+
+      <main class="bujo-main">
+        <figure class="bujo-hero-figure">
+          <img
+            src="/for/bujo/hero.svg"
+            alt="Hand-drawn marker sketch: a notebook daily log on the left and an abstract Compass day view on the right, in warm greys"
+            width="1600"
+            height="900"
+            fetchpriority="high"
+          />
+        </figure>
+
+        <header class="bujo-section">
+          <h1>Think in your BuJo. Schedule in Compass.</h1>
+          <p>
+            You already have a calendar. It just wasn't designed around the things you love
+            about your notebook. Compass is. It's quiet, it's simple, and it syncs with Google
+            Calendar, so you lose nothing.
+          </p>
+          <div class="bujo-cta-row">
+            <a
+              class="open-calendar"
+              href="/week?from=bujo&amp;utm_source=landing&amp;utm_campaign=bujo"
+              >Open the calendar <span aria-hidden="true">→</span></a
+            >
+            <span class="dim">No signup required.</span>
+            <a class="bujo-quiet-link" href="/pricing" target="_blank" rel="noopener">See pricing</a>
+          </div>
+        </header>
+
+        <section class="bujo-section" aria-labelledby="bujo-already-heading">
+          <h2 id="bujo-already-heading">You already have a calendar</h2>
+          <p>
+            Your bullet journal asks a few honest questions. Is this important? Is it worth my
+            time? Do I need to keep doing it? Then it hands you a page and gets out of the way.
+          </p>
+          <p>
+            Most calendars are built to hold everything. A notebook is built to hold what
+            matters.
+          </p>
+          <p>
+            Compass starts from your questions instead. Use it in place of Google Calendar, or
+            as a calmer way to look at it. Either way your events come with you, because Compass
+            syncs with your Google Calendar.
+          </p>
+        </section>
+
+        <section class="bujo-section" aria-labelledby="bujo-notebook-heading">
+          <h2 id="bujo-notebook-heading">Built like your notebook</h2>
+          <figure class="bujo-figure">
+            <img
+              src="/for/bujo/principles.svg"
+              alt="Three hand-drawn panels labeled calm, flexible and keyboard-first"
+              width="1800"
+              height="620"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+          <p>
+            Open a notebook and look at the page. No toolbar. No feed. Just space, and whatever
+            you decided was worth writing down.
+          </p>
+          <p>
+            Compass keeps to that. The week is a single grid in warm paper tones. It stays
+            organized without getting in your way, and when plans change, an event slides to
+            another day or time with a few keystrokes. The sidebar is there when you want it and
+            gone when you press ]. And there's no AI offering to plan your day, because deciding
+            what goes in your day is the practice.
+          </p>
+          <p>Calm is a decision you keep making. So is leaving things out.</p>
+        </section>
+
+        <section class="bujo-section" aria-labelledby="bujo-tactile-heading">
+          <h2 id="bujo-tactile-heading">You can feel it in your hands</h2>
+          <figure class="bujo-figure">
+            <img
+              src="/for/bujo/tactile.svg"
+              alt="Hand-drawn keycaps: T for today, J and K for back and forward, Shift and an arrow to move, Cmd K to jump or find, Cmd Z to undo, and a question mark for every shortcut"
+              width="1600"
+              height="1000"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+          <p>
+            Paper has a feel. The pen drags a little. You turn a page and know where you are.
+            That bit of friction is part of why a notebook makes you pay attention.
+          </p>
+          <p>
+            Compass is built to feel that way, through the keyboard. Press T and you're on today.
+            J and K take you back and forward. Hold Shift and use the arrow keys to carry an event
+            to another day or nudge it 15 minutes. Type a time like 11a, press Enter, and you've
+            started a new event. Cmd K opens a small palette where you can find an event or jump
+            to a date, and ? shows every shortcut in one searchable list.
+            <a href="https://docs.compasscalendar.com/docs/acceptance/shortcuts" target="_blank" rel="noopener"
+              >See the shortcut list</a
+            >.
+          </p>
+          <p>
+            At first you look down at the keys. Then one day you don't. It's the same way a pen
+            stops being something you think about.
+          </p>
+        </section>
+
+        <section class="bujo-section" aria-labelledby="bujo-sunday-heading">
+          <h2 id="bujo-sunday-heading">A Sunday review</h2>
+          <p>
+            You probably look back before you look ahead. Compass can do a small version of that
+            with your calendar. Turn on weekly reflections and, every Sunday at 10:30 a.m., you
+            get a short email: highlights from your week, memories from the same week in past
+            years, your life in weeks, and a look at what's coming.
+          </p>
+          <p>
+            It's opt-in, it needs an account, and you can pause it any time. It won't write your
+            reflection for you. It's a nudge to sit down and write your own.
+          </p>
+        </section>
+
+        <section class="bujo-section" aria-labelledby="bujo-annual-heading">
+          <h2 id="bujo-annual-heading">Annual Reflection</h2>
+          <figure class="bujo-figure">
+            <img
+              src="/for/bujo/annual.png"
+              alt="Hand-drawn grid of dots, one dot per week, with one row of fifty-two weeks circled and labeled one year"
+              width="1600"
+              height="880"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+          <p>
+            Many bullet journalers end the year the same way. Pull out the old notebook, read it
+            through, and ask what worked, what didn't, and what you want more and less of next
+            year.
+          </p>
+          <p>
+            Compass has a place for that kind of looking back.
+            <a href="/life">Life view</a> draws your life as a grid of weeks: a dot for each week, a
+            row for each year. Add your birth date and the weeks you've lived fill in. Pick a week
+            and the sidebar shows the events you had in it.
+          </p>
+          <p>
+            Scroll back through the year and see where your time actually went. Compass shows
+            what was on your calendar. What it meant is still yours to write down, in your
+            notebook.
+          </p>
+        </section>
+
+        <section class="bujo-section" aria-labelledby="bujo-split-heading">
+          <h2 id="bujo-split-heading">Think in your BuJo, schedule in Compass.</h2>
+          <figure class="bujo-figure">
+            <img
+              src="/for/bujo/sync.svg"
+              alt="Hand-drawn notebook page labeled think, two arrows between, and a day view labeled schedule"
+              width="1600"
+              height="880"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+          <p>
+            Paper is where you think. It slows you down on purpose, and that's the point. It's
+            also where reflection happens, because a page in your own handwriting tells you things
+            a screen never will.
+          </p>
+          <p>
+            But paper can't tell you a meeting starts in ten minutes. It can't update when someone
+            moves it. It can't let a friend pick a time that works for you. That's time. Let
+            Compass track your appointments and schedule. It gives you a heads-up before an event
+            starts, and a
+            <a href="/meet">booking page</a> where people choose a time from your open slots.
+          </p>
+          <p>
+            You don't have to pick one. Plenty of bullet journalers already work this way, with a
+            notebook for the thinking and a digital calendar for the appointments. Compass is that
+            calendar, made on the same principles. It syncs with Google Calendar in both
+            directions, so what you've already scheduled is here on day one and what you add here
+            shows up there. Microsoft calendars work too. Nothing to rebuild. Nothing to give up.
+          </p>
+        </section>
+
+        <section class="bujo-section" aria-labelledby="bujo-compare-heading">
+          <h2 id="bujo-compare-heading">How Compass compares</h2>
+          <p>
+            You probably use Google Calendar already, and it's good at what it does. Here is how
+            the two sit side by side for someone who bullet journals.
+          </p>
+          <div class="bujo-compare-scroll">
+            <table class="bujo-compare">
+              <caption class="sr-only">
+                How Google Calendar and Compass Calendar compare for bullet journalers
+              </caption>
+              <colgroup>
+                <col />
+                <col />
+                <col />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col"></th>
+                  <th scope="col">Google Calendar</th>
+                  <th scope="col">Compass Calendar</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Reflection</th>
+                  <td>Scroll back through past weeks</td>
+                  <td>Opt-in Sunday email, and Life view for the year</td>
+                </tr>
+                <tr>
+                  <th scope="row">Feel</th>
+                  <td>Mouse first, with optional shortcuts</td>
+                  <td>Keyboard first: T, J, K, Shift and arrows</td>
+                </tr>
+                <tr>
+                  <th scope="row">Booking links</th>
+                  <td>One free page. More need a paid Google plan</td>
+                  <td>One page, included. Checks every connected calendar</td>
+                </tr>
+                <tr>
+                  <th scope="row">Price</th>
+                  <td>Free</td>
+                  <td>$7.99 a month or $79.99 a year, after a 7-day trial</td>
+                </tr>
+                <tr>
+                  <th scope="row">Speed</th>
+                  <td>Click a slot, then fill a form</td>
+                  <td>Keys, not clicks. Edits appear instantly, then sync</td>
+                </tr>
+                <tr>
+                  <th scope="row">Try it first</th>
+                  <td>Needs a Google account</td>
+                  <td>No account needed. Events stay in your browser</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Compass costs more than Google Calendar, which is free. The plan covers the booking
+            page, the Sunday reflection and Life view, and Compass syncs with Google, so you can
+            keep both.
+          </p>
+        </section>
+
+        <section class="bujo-section" aria-labelledby="bujo-faq-heading">
+          <h2 id="bujo-faq-heading">Questions</h2>
+          <ul class="bujo-faq">
+            <li>
+              <details>
+                <summary>Do I have to give up Google Calendar?</summary>
+                <p>
+                  No. Compass syncs with Google Calendar and changes flow both ways. Use Compass in
+                  place of the Google Calendar site, or alongside it.
+                </p>
+              </details>
+            </li>
+            <li>
+              <details>
+                <summary>Is Compass a bullet journal app?</summary>
+                <p>
+                  No. Compass is a calendar. It has no tasks, collections or index. Keep those in
+                  your notebook and let Compass hold your appointments and the shape of your week.
+                </p>
+              </details>
+            </li>
+            <li>
+              <details>
+                <summary>Can I migrate tasks?</summary>
+                <p>
+                  Compass has events, not tasks, so nothing carries over on its own. You can move
+                  any event to another day, hour or week with the keyboard, and undo it.
+                </p>
+              </details>
+            </li>
+            <li>
+              <details>
+                <summary>Is there a week view?</summary>
+                <p>
+                  Yes. Week view shows seven days with a time grid. J goes to the previous week, K
+                  to the next, and T to today.
+                </p>
+              </details>
+            </li>
+            <li>
+              <details>
+                <summary>Do I need an account?</summary>
+                <p>
+                  No. You can open the week view and try it without one. Events stay in your
+                  browser. Syncing Google or Microsoft calendars needs an account, which starts
+                  with a 7-day trial, then
+                  <a href="/pricing" target="_blank" rel="noopener">$79.99 a year or $7.99 a month</a>.
+                </p>
+              </details>
+            </li>
+            <li>
+              <details>
+                <summary>Does it work on my phone?</summary>
+                <p>Compass is built for desktop web browsers. There is no phone app.</p>
+              </details>
+            </li>
+            <li>
+              <details>
+                <summary>Does it have tags or priorities?</summary>
+                <p>
+                  Not today. Events have eleven colors, and you can show or hide whole calendars
+                  to focus on one area.
+                </p>
+              </details>
+            </li>
+            <li>
+              <details>
+                <summary>Is Compass affiliated with Bullet Journal?</summary>
+                <p>
+                  No. Compass Calendar is not affiliated with or endorsed by Bullet Journal® or
+                  Ryder Carroll.
+                </p>
+              </details>
+            </li>
+          </ul>
+        </section>
+
+        <section class="bujo-section" aria-labelledby="bujo-try-heading">
+          <h2 id="bujo-try-heading">Try a week in Compass.</h2>
+          <p>Open the calendar and add an event. You don't need an account.</p>
+          <div class="bujo-cta-row">
+            <a
+              class="open-calendar"
+              href="/week?from=bujo&amp;utm_source=landing&amp;utm_campaign=bujo"
+              >Open the calendar <span aria-hidden="true">→</span></a
+            >
+            <span class="dim">No signup required. Syncing starts a 7-day trial.</span>
+          </div>
+        </section>
+
+        <section class="bujo-section" aria-labelledby="bujo-founder-heading">
+          <h2 id="bujo-founder-heading">Built by a Bullet Journalist</h2>
+          <div class="bujo-founder">
+            <img
+              src="/for/bujo/tyler-dane.jpg"
+              alt="Tyler Dane"
+              width="140"
+              height="140"
+              loading="lazy"
+              decoding="async"
+            />
+            <div class="bujo-founder-text">
+              <p class="bujo-founder-name">Tyler Dane</p>
+              <p>
+                I started bullet journaling and building Compass at the same time in 2021. I tried
+                to incorporate the same principles I loved about BuJo into Compass, especially the
+                emphasis on simplicity and reflection. I still use my Bullet Journal for thinking,
+                but Compass is where I turn those thoughts into actions.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <p class="bujo-disclaimer">
+        Compass Calendar is not affiliated with or endorsed by Bullet Journal® or Ryder Carroll.
+      </p>
+
+      <footer class="site-footer">
+        <div class="site-footer-inner">
+          <nav aria-label="More about Compass">
+            <a
+              class="desktop-auth-link"
+              data-signup
+              href="/week?auth=signup&amp;utm_source=landing&amp;utm_campaign=bujo"
+              >Create an account</a
+            >
+            <a href="/">Home</a>
+            <a href="/pricing" target="_blank" rel="noopener">Pricing</a>
+            <a href="https://docs.compasscalendar.com/docs">Docs</a>
+            <a href="https://github.com/KeepSoftwareSimple/compass-calendar" target="_blank" rel="noopener">src</a>
+          </nav>
+          <nav aria-label="Legal">
+            <a href="https://www.compasscalendar.com/privacy">Privacy</a>
+            <a href="https://www.compasscalendar.com/terms">Terms</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

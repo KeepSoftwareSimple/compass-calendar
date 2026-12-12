@@ -1,0 +1,50 @@
+import { expect, test } from "@playwright/test";
+import { expectNoAxeViolations } from "../utils/axe-assertion";
+import path from "node:path";
+
+const HEADING = "Think in your BuJo. Schedule in Compass.";
+
+test.use({
+  storageState: { cookies: [], origins: [] },
+  reducedMotion: "reduce",
+});
+
+test("the BuJo landing page renders key sections and CTAs", async ({
+  page,
+}) => {
+  await page.goto("/for/bujo", { waitUntil: "domcontentloaded" });
+
+  await expect(
+    page.getByRole("heading", { level: 1, name: HEADING }),
+  ).toBeVisible();
+  await expect(page).toHaveTitle(/Google Calendar Alternative for BuJo/i);
+  await expect(
+    page.getByRole("heading", { name: "How Compass compares" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Built by a Bullet Journalist" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open the calendar" }).first(),
+  ).toHaveAttribute("href", /from=bujo/);
+  await expect(page.locator(".bujo-disclaimer")).toContainText(
+    /not affiliated with or endorsed by Bullet Journal/i,
+  );
+  await expectNoAxeViolations(page);
+});
+
+test("@artifact bujo landing screenshots", async ({ page }) => {
+  await page.goto("/for/bujo", { waitUntil: "networkidle" });
+  const out = "/opt/cursor/artifacts";
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.screenshot({
+    path: path.join(out, "bujo-landing-desktop.png"),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: path.join(out, "bujo-landing-mobile.png"),
+    fullPage: true,
+  });
+});

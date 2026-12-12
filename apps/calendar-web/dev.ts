@@ -2,6 +2,8 @@ import { loadCompassConfig } from "@core/config/compass.config";
 import { copyStaticAssets } from "./copy-static-assets";
 import { isGuestMeetStaticPath } from "./guest-meet-static-path";
 import {
+  BUJO_LANDING_HTML,
+  isBujoLandingRequest,
   isHomepageRequest,
   LANDING_HTML,
   redirectLegacyLanding,
@@ -96,6 +98,9 @@ await startStaticDevServer({
     if (redirect) return redirect;
     if (isHomepageRequest(url)) {
       return new Response(Bun.file(path.join(OUTDIR, LANDING_HTML)));
+    }
+    if (isBujoLandingRequest(url)) {
+      return new Response(Bun.file(path.join(OUTDIR, BUJO_LANDING_HTML)));
     }
     return isGuestMeetStaticPath(url.pathname)
       ? Response.redirect(

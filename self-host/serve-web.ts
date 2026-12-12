@@ -4,6 +4,8 @@ import {
   isGuestMeetStaticPath,
 } from "../apps/calendar-web/guest-meet-static-path";
 import {
+  BUJO_LANDING_HTML,
+  isBujoLandingRequest,
   isHomepageRequest,
   LANDING_HTML,
   redirectLegacyLanding,
@@ -315,6 +317,17 @@ const server = Bun.serve({
       );
       if (landingResponse) {
         return landingResponse;
+      }
+    }
+
+    if (!servesGuestMeet && isBujoLandingRequest(url)) {
+      const bujoResponse = await fileResponse(
+        request,
+        path.join(root, BUJO_LANDING_HTML),
+        resolvedRoot,
+      );
+      if (bujoResponse) {
+        return bujoResponse;
       }
     }
 

@@ -2,7 +2,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
 import { injectServiceStatusDisclosure } from "@web/landing/service-status.markup";
-import { LANDING_ASSET_DIR, LANDING_HTML } from "./landing-static-path";
+import {
+  BUJO_LANDING_ASSET_DIR,
+  BUJO_LANDING_HTML,
+  LANDING_ASSET_DIR,
+  LANDING_HTML,
+} from "./landing-static-path";
 import path from "node:path";
 
 // index.html references the bundle's outputs by fixed names: Bun names a JS
@@ -104,6 +109,67 @@ export async function copyStaticAssets(
     await Bun.write(
       path.join(outdir, LANDING_ASSET_DIR, asset),
       Bun.file(path.join(landingDir, asset)),
+    );
+  }
+
+  await copyBujoLanding(outdir, landingDir, statusPage, analyticsDefine);
+}
+
+async function copyBujoLanding(
+  outdir: string,
+  landingDir: string,
+  statusPage: string | undefined,
+  analyticsDefine: Record<string, string> | undefined,
+) {
+  const bujoDir = path.join(landingDir, "bujo");
+  const bujoOutAssets = path.join(outdir, BUJO_LANDING_ASSET_DIR);
+  let bujoHtml = await Bun.file(path.join(landingDir, "bujo.html")).text();
+
+  if (statusPage) {
+    const url = new URL(statusPage);
+    bujoHtml = injectServiceStatusDisclosure(bujoHtml, url.origin);
+    bujoHtml = bujoHtml.replace(
+      "</body>",
+      `<script type="module" src="/${BUJO_LANDING_ASSET_DIR}/service-status.js"></script>\n</body>`,
+    );
+    await Bun.write(
+      path.join(bujoOutAssets, "service-status.js"),
+      Bun.file(path.join(landingDir, "service-status.js")),
+    );
+  }
+
+  if (analyticsDefine) {
+    await Bun.build({
+      entrypoints: [path.join(landingDir, "analytics.ts")],
+      outdir: bujoOutAssets,
+      target: "browser",
+      minify: true,
+      define: analyticsDefine,
+    });
+    bujoHtml = bujoHtml.replace(
+      "</body>",
+      `  <script type="module" src="/${BUJO_LANDING_ASSET_DIR}/analytics.js"></script>\n</body>`,
+    );
+  }
+
+  await Bun.write(path.join(outdir, BUJO_LANDING_HTML), bujoHtml);
+  await Bun.write(
+    path.join(bujoOutAssets, "bujo.css"),
+    Bun.file(path.join(landingDir, "bujo.css")),
+  );
+
+  for (const asset of [
+    "hero.svg",
+    "tactile.svg",
+    "principles.svg",
+    "annual.png",
+    "sync.svg",
+    "og.png",
+    "tyler-dane.jpg",
+  ]) {
+    await Bun.write(
+      path.join(bujoOutAssets, asset),
+      Bun.file(path.join(bujoDir, asset)),
     );
   }
 }

@@ -26,6 +26,7 @@ import { getPosthogClient } from "@web/auth/posthog/posthog.bootstrap";
  */
 export type ProductEvent =
   | "homepage_viewed"
+  | "bujo_landing_viewed"
   | "homepage_calendar_opened"
   | "homepage_signup_clicked"
   | "homepage_desktop_reminder_sent"

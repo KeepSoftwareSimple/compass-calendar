@@ -2,6 +2,10 @@ export const LANDING_PATH = "/start";
 export const LANDING_HTML = "start.html";
 export const LANDING_ASSET_DIR = "start";
 
+export const BUJO_LANDING_PATH = "/for/bujo";
+export const BUJO_LANDING_HTML = "for/bujo.html";
+export const BUJO_LANDING_ASSET_DIR = "for/bujo";
+
 // These query links previously opened a tool or modal through the root SPA
 // route. Leave them with the router so their intent survives the new homepage.
 const appSearchKeys = [
@@ -31,4 +35,12 @@ export function redirectLegacyLanding(url: URL): Response | undefined {
     status: 302,
     headers: { Location: `/${url.search}`, "Cache-Control": "no-cache" },
   });
+}
+
+export function normalizeLandingPath(pathname: string): string {
+  return pathname.replace(/\/+$/, "") || "/";
+}
+
+export function isBujoLandingRequest(url: URL): boolean {
+  return normalizeLandingPath(url.pathname) === BUJO_LANDING_PATH;
 }

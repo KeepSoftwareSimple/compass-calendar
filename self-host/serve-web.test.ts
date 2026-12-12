@@ -1,7 +1,7 @@
 import { isCalendarSpaPath } from "../apps/calendar-web/spa-route-path";
 import { ROOT_ROUTES } from "../apps/calendar-web/src/common/constants/routes";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { brotliCompressSync, gzipSync } from "node:zlib";
@@ -243,6 +243,34 @@ describe("serve-web guest /meet cutover", () => {
     } finally {
       bookingServer.process.kill();
     }
+  });
+});
+
+describe("serve-web bujo landing", () => {
+  beforeEach(() => {
+    mkdirSync(join(buildRoot, "for"), { recursive: true });
+    writeFileSync(
+      join(buildRoot, "for/bujo.html"),
+      "<!doctype html><html><body>Think in your BuJo. Schedule in Compass.</body></html>",
+    );
+  });
+
+  it("serves /for/bujo as static HTML", async () => {
+    const response = await fetch(`${baseUrl}/for/bujo`);
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(
+      "Think in your BuJo. Schedule in Compass.",
+    );
+  });
+
+  it("serves /for/bujo/ with a trailing slash", async () => {
+    const response = await fetch(`${baseUrl}/for/bujo/`);
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(
+      "Think in your BuJo. Schedule in Compass.",
+    );
   });
 });
 
