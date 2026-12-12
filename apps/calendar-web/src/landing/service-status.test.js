@@ -9,12 +9,12 @@ import {
 import { injectServiceStatusDisclosure } from "@web/landing/service-status.markup";
 import { expect, spyOn, test } from "bun:test";
 
-// The disclosure the build ships, wordmark and all, so a markup change that
-// hides `.status-overview-label` from the renderer fails here instead of
-// quietly overwriting the masthead brand in production.
-async function landingDisclosure() {
+// The disclosure the build ships, footer pirate and all, so a markup change
+// that hides `.status-overview-label` from the renderer fails here instead of
+// quietly overwriting the pirate in production.
+async function landingDisclosure(page = "index.html") {
   const html = injectServiceStatusDisclosure(
-    await Bun.file(new URL("index.html", import.meta.url)).text(),
+    await Bun.file(new URL(page, import.meta.url)).text(),
     "https://status.example",
   );
   const dom = new JSDOM(html);
@@ -130,15 +130,32 @@ test("shares in-flight readings and rate-limits retries after failure", async ()
   }
 });
 
-test("the panel updates its heading and readings while the Compass trigger stays intact", async () => {
+test("the footer pirate opens the status and the COMPASS brand links home", async () => {
+  for (const page of ["index.html", "bujo.html", "for.html"]) {
+    const [dom, disclosure] = await landingDisclosure(page);
+    try {
+      const { document } = dom.window;
+      expect(disclosure.closest(".site-footer")).toBeTruthy();
+      expect(disclosure.querySelector("summary .site-pirate")).toBeTruthy();
+      const brand = document.querySelector(".brand-name");
+      expect(brand.tagName).toBe("A");
+      expect(brand.getAttribute("href")).toBe("/");
+      expect(brand.closest("details")).toBeNull();
+    } finally {
+      dom.window.close();
+    }
+  }
+});
+
+test("the panel updates its heading and readings while the pirate trigger stays intact", async () => {
   const [dom, disclosure] = await landingDisclosure();
   try {
     const ui = within(disclosure);
     disclosure.open = true;
-    // The summary the brand wordmark and its logo live in. The renderer must
-    // leave it alone; its missing-heading fallback writes the status label here.
+    // The summary the footer pirate lives in. The renderer must leave it
+    // alone; its missing-heading fallback writes the status label here.
     const trigger = disclosure.firstElementChild;
-    const brand = trigger.innerHTML;
+    const pirate = trigger.innerHTML;
     for (const [state, label, reading] of [
       ["operational", "All clear", "online"],
       ["degraded", "Degraded", "degraded"],
@@ -147,7 +164,7 @@ test("the panel updates its heading and readings while the Compass trigger stays
     ]) {
       renderStatusOverview(disclosure, serviceStatus(feed(state, state)));
       expect(ui.getByText(label).dataset.health).toBe(state);
-      expect(trigger.innerHTML).toBe(brand);
+      expect(trigger.innerHTML).toBe(pirate);
       const rows = within(
         ui.getByRole("list", { name: "Service status" }),
       ).getAllByRole("listitem");
@@ -158,7 +175,7 @@ test("the panel updates its heading and readings while the Compass trigger stays
     renderStatusOverview(disclosure, serviceStatus(null));
     expect(ui.getByText("Status unavailable").dataset.health).toBe("unknown");
     expect(ui.queryByRole("list")).toBeNull();
-    expect(trigger.innerHTML).toBe(brand);
+    expect(trigger.innerHTML).toBe(pirate);
   } finally {
     dom.window.close();
   }

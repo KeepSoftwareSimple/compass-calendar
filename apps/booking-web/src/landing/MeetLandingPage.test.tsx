@@ -11,7 +11,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { createStoreWrapper } from "@web/__tests__/render-with-store";
 import { describe, expect, it } from "bun:test";
 
@@ -64,6 +64,24 @@ describe("MeetLandingPage", () => {
         name: MEET_LANDING_HEADLINE,
       }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the compass / meet path with COMPASS linking home", async () => {
+    renderBookingRoute("/meet");
+    await screen.findByRole("heading", {
+      level: 1,
+      name: MEET_LANDING_HEADLINE,
+    });
+
+    const path = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(within(path).getByRole("link", { name: "COMPASS" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+    expect(within(path).getByText("MEET")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("links the setup CTA to guest meeting setup", async () => {
