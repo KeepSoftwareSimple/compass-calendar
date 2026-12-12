@@ -118,14 +118,17 @@ button {
 .masthead-inner {
   font-size: 19px;
 }
+.masthead-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
 .service-status {
   position: relative;
-  color: var(--muted);
 }
 .service-status summary {
   display: flex;
   align-items: center;
-  gap: 0.4em;
   width: fit-content;
   cursor: pointer;
   list-style: none;
@@ -135,22 +138,6 @@ button {
 }
 .service-status summary:hover {
   text-decoration: underline;
-}
-.service-status summary::before {
-  width: 0.4em;
-  height: 0.4em;
-  background: currentColor;
-  content: "";
-}
-.service-status[data-state="operational"] summary::before {
-  background: var(--health-good);
-}
-.service-status[data-state="degraded"] summary::before,
-.service-status[data-state="maintenance"] summary::before {
-  background: var(--health-warning);
-}
-.service-status[data-state="downtime"] summary::before {
-  background: var(--health-down);
 }
 [data-health] {
   color: var(--muted);
@@ -171,7 +158,7 @@ button {
   position: absolute;
   z-index: 3;
   inset-inline-start: 0;
-  bottom: 100%;
+  inset-block-start: 100%;
   width: max-content;
   max-width: calc(100vw - 2 * var(--gutter));
   max-height: 65vh;
@@ -181,7 +168,7 @@ button {
   background: var(--background);
   color: var(--text);
   box-shadow: 2px 2px var(--surface-panel);
-  font: inherit;
+  font-size: 17px;
 }
 .status-panel-heading,
 .status-panel li {
@@ -217,9 +204,6 @@ button {
   border-radius: 50%;
   background: currentColor;
   content: "";
-}
-.status-panel p {
-  margin: 6px 0 0;
 }
 .status-history {
   position: relative;
@@ -933,9 +917,11 @@ button {
   .desktop-demo {
     display: none;
   }
-  .mobile-home,
-  .mobile-brand {
+  .mobile-home {
     display: block;
+  }
+  .mobile-brand {
+    display: inline;
   }
   .masthead,
   .site-footer {
@@ -956,14 +942,18 @@ button {
     font-size: 1rem;
     padding-block: 4px;
   }
-  .mobile-brand {
+  .brand-name {
     color: var(--accent);
     font: 1.375rem / 1 var(--font);
   }
-  .masthead .mobile-brand .brand-mark {
+  .masthead .brand-mark {
     animation: none;
   }
+  .status-panel {
+    font-size: 0.875rem;
+  }
   .service-status summary,
+  .status-history,
   .site-footer a:not(.desktop-auth-link) {
     display: inline-flex;
     align-items: center;

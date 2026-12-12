@@ -65,12 +65,15 @@ export async function copyStaticAssets(
       throw new Error("COMPASS_STATUS_PAGE_URL must be an HTTPS origin.");
     }
     landingHtml = landingHtml.replace(
-      "<!-- footer-service-status -->",
-      `<details class="service-status">
-        <summary aria-label="Service status">Status</summary>
+      "<!-- brand-status-start -->",
+      '<details class="service-status"><summary>',
+    );
+    landingHtml = landingHtml.replace(
+      "<!-- brand-status-end -->",
+      `<span class="sr-only">, service status</span></summary>
         <div class="status-panel">
           <div class="status-panel-heading">
-            <span id="status-list-heading">Services</span>
+            <span class="status-overview-label" data-health="unknown">Status unavailable</span>
             <a class="status-history" href="${url.origin}/" target="_blank" rel="noopener noreferrer" aria-label="Status history (opens in a new tab)">
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 2.5v3.8h3.8M2.3 6a5.9 5.9 0 1 1 .3 4.7M8 4.8V8l2.2 1.4" />
@@ -78,8 +81,7 @@ export async function copyStaticAssets(
               <span class="status-history-tip" aria-hidden="true">Status history</span>
             </a>
           </div>
-          <p>Live status unavailable.</p>
-          <ul aria-labelledby="status-list-heading" hidden></ul>
+          <ul aria-label="Service status" hidden></ul>
         </div>
       </details>`,
     );

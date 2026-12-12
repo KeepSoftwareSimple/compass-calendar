@@ -116,35 +116,35 @@ test("shares in-flight readings and rate-limits retries after failure", async ()
   }
 });
 
-test("the footer gives a compact summary and replaces old service readings", () => {
+test("the panel updates its heading and readings while the Compass trigger stays intact", () => {
   const dom = new JSDOM(
-    "<details><summary>Status</summary><p>Live status unavailable.</p><ul aria-label='Services'></ul></details>",
+    '<details><summary>Compass</summary><span class="status-overview-label">Status unavailable</span><ul aria-label="Service status" hidden></ul></details>',
   );
   try {
-    const footer = dom.window.document.body.firstElementChild;
-    const ui = within(footer);
-    footer.open = true;
+    const disclosure = dom.window.document.body.firstElementChild;
+    const ui = within(disclosure);
+    disclosure.open = true;
+    const trigger = ui.getByText("Compass");
     for (const [state, label, reading] of [
       ["operational", "All clear", "online"],
       ["degraded", "Degraded", "degraded"],
       ["downtime", "Outage", "offline"],
       ["maintenance", "Maintenance", "maintenance"],
     ]) {
-      renderStatusOverview(footer, serviceStatus(feed(state, state)));
-      expect(ui.getByText(label).getAttribute("aria-label")).toBe(
-        `${label}, service status`,
-      );
+      renderStatusOverview(disclosure, serviceStatus(feed(state, state)));
+      expect(ui.getByText(label).dataset.health).toBe(state);
+      expect(trigger.textContent).toBe("Compass");
       const rows = within(
-        ui.getByRole("list", { name: "Services" }),
+        ui.getByRole("list", { name: "Service status" }),
       ).getAllByRole("listitem");
       expect(rows).toHaveLength(1);
       expect(within(rows[0]).getByText("Meet")).toBeTruthy();
       expect(within(rows[0]).getByText(reading).dataset.health).toBe(reading);
     }
-    renderStatusOverview(footer, serviceStatus(null));
-    expect(ui.getByText("Status")).toBeTruthy();
+    renderStatusOverview(disclosure, serviceStatus(null));
+    expect(ui.getByText("Status unavailable").dataset.health).toBe("unknown");
     expect(ui.queryByRole("list")).toBeNull();
-    expect(ui.getByText("Live status unavailable.").hidden).toBe(false);
+    expect(trigger.textContent).toBe("Compass");
   } finally {
     dom.window.close();
   }

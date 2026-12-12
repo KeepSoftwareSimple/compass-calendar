@@ -49,12 +49,12 @@ export function serviceStatus(feed) {
   return { ...unavailable, services };
 }
 
-const footerLabels = {
+const overviewLabels = {
   operational: "All clear",
   downtime: "Outage",
   degraded: "Degraded",
   maintenance: "Maintenance",
-  unknown: "Status",
+  unknown: "Status unavailable",
 };
 
 function stateText(doc, label, state) {
@@ -94,7 +94,7 @@ export function renderTerminalStatus(line, snapshot) {
   }
 }
 
-// One request per interval across the footer, the terminal and visibility changes.
+// One request per interval across the header, the terminal and visibility changes.
 // Cache failures too so typing "status" during an outage can't hammer the feed.
 export function createStatusReader(url) {
   let cached = unavailable;
@@ -128,24 +128,34 @@ export function createStatusReader(url) {
   };
 }
 
-const footer =
+const disclosure =
   typeof document !== "undefined" &&
   document.querySelector("details.service-status");
-const readStatus = footer
-  ? createStatusReader(new URL("index.json", footer.querySelector("a").href))
+const readStatus = disclosure
+  ? createStatusReader(
+      new URL("index.json", disclosure.querySelector("a").href),
+    )
   : async () => unavailable;
 
-export function renderStatusOverview(footer, result) {
-  const doc = footer.ownerDocument;
-  footer.dataset.state = result.state;
-  const summary = footer.querySelector("summary");
-  summary.textContent = footerLabels[result.state];
-  summary.setAttribute("aria-label", `${summary.textContent}, service status`);
+export function renderStatusOverview(disclosure, result) {
+  const doc = disclosure.ownerDocument;
+  disclosure.dataset.state = result.state;
+  const label = overviewLabels[result.state];
+  const heading = disclosure.querySelector(".status-overview-label");
+  if (heading) {
+    heading.textContent = label;
+    heading.dataset.health = result.state;
+  } else {
+    // A cached landing page may still use its footer summary for the reading.
+    const summary = disclosure.querySelector("summary");
+    summary.textContent = label;
+    summary.setAttribute("aria-label", `${label}, service status`);
+  }
 
-  const list = footer.querySelector("ul");
+  const list = disclosure.querySelector("ul");
   if (!list) {
-    // An already-open page can still have the previous footer markup.
-    const report = footer.querySelector("pre");
+    // An already-open page can still have the previous disclosure markup.
+    const report = disclosure.querySelector("pre");
     if (report) report.textContent = formatStatusReport(result);
     return;
   }
@@ -159,51 +169,52 @@ export function renderStatusOverview(footer, result) {
     }),
   );
   list.hidden = !result.services.length;
-  footer.querySelector("p").hidden = !list.hidden;
+  const fallback = disclosure.querySelector("p");
+  if (fallback) fallback.hidden = !list.hidden;
 }
 
 let displayed;
 function renderStatus(result) {
-  if (!footer || displayed === result) return;
-  renderStatusOverview(footer, result);
+  if (!disclosure || displayed === result) return;
+  renderStatusOverview(disclosure, result);
   displayed = result;
 }
 
 export async function readLandingStatus() {
   const result = await readStatus();
-  if (footer && !document.hidden) renderStatus(result);
+  if (disclosure && !document.hidden) renderStatus(result);
   return result;
 }
 
-if (footer) {
-  const summary = footer.querySelector("summary");
+if (disclosure) {
+  const summary = disclosure.querySelector("summary");
   function refresh() {
     if (document.hidden) renderStatus(unavailable);
     else void readLandingStatus();
   }
 
-  footer.addEventListener("pointerenter", (event) => {
-    if (event.pointerType === "mouse") footer.open = true;
+  disclosure.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "mouse") disclosure.open = true;
   });
-  footer.addEventListener("pointerleave", () => {
-    if (!footer.contains(document.activeElement)) footer.open = false;
+  disclosure.addEventListener("pointerleave", () => {
+    if (!disclosure.contains(document.activeElement)) disclosure.open = false;
   });
-  footer.addEventListener("focusin", (event) => {
-    if (event.target.matches(":focus-visible")) footer.open = true;
+  disclosure.addEventListener("focusin", (event) => {
+    if (event.target.matches(":focus-visible")) disclosure.open = true;
   });
-  footer.addEventListener("focusout", (event) => {
-    if (!footer.contains(event.relatedTarget)) footer.open = false;
+  disclosure.addEventListener("focusout", (event) => {
+    if (!disclosure.contains(event.relatedTarget)) disclosure.open = false;
   });
   document.addEventListener("pointerdown", (event) => {
-    if (!footer.contains(event.target)) footer.open = false;
+    if (!disclosure.contains(event.target)) disclosure.open = false;
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !footer.open) return;
-    if (footer.contains(document.activeElement)) summary.focus();
-    footer.open = false;
+    if (event.key !== "Escape" || !disclosure.open) return;
+    if (disclosure.contains(document.activeElement)) summary.focus();
+    disclosure.open = false;
   });
-  footer.addEventListener("toggle", () => {
-    if (footer.open) refresh();
+  disclosure.addEventListener("toggle", () => {
+    if (disclosure.open) refresh();
   });
   document.addEventListener("visibilitychange", refresh);
   window.addEventListener("pageshow", refresh);
