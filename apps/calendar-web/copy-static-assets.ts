@@ -50,10 +50,15 @@ export async function copyStaticAssets(
   // The homepage is served independently of the calendar bundle.
   const landingDir = path.resolve(import.meta.dir, "src/landing");
   let landingHtml = await Bun.file(path.join(landingDir, "index.html")).text();
-  landingHtml = landingHtml.replace(
-    "<!-- landing-pirate -->",
-    renderToStaticMarkup(createElement(PixelPirate)),
-  );
+  landingHtml = landingHtml
+    .replace(
+      "<!-- landing-pirate -->",
+      renderToStaticMarkup(createElement(PixelPirate)),
+    )
+    .replace(
+      "<!-- footer-pirate -->",
+      renderToStaticMarkup(createElement(PixelPirate, { decorative: true })),
+    );
   const statusPage = process.env.COMPASS_STATUS_PAGE_URL;
   if (statusPage) {
     const url = new URL(statusPage);
