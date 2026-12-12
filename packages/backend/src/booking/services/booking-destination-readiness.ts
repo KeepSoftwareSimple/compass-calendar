@@ -48,7 +48,9 @@ export const destinationReadinessReason = (
       (candidate.id as string) === (destination.connectionId as string),
   );
   const state: ConnectionState = connection?.state ?? "disconnected";
-  if (state !== "healthy") {
+  // Catch-up is queued read work, not loss of write authority. Sync still
+  // checks blocking-calendar freshness before listing or confirming a slot.
+  if (state !== "healthy" && state !== "catchingUp") {
     return BookingPageStatusReasonSchema.parse({
       kind: "connection",
       reason: state,

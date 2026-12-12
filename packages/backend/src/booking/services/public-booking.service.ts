@@ -275,6 +275,7 @@ export const publicBookingSlotsLog = {
     issueReasons: string[];
     issueCalendarIds: string[];
     connectionStates: string[];
+    destinationReason: string | null;
   }): void {
     logger.warn("Public booking slots unbookable", meta);
   },
@@ -917,6 +918,7 @@ export class PublicBookingService {
           connectionStates: probe.availability.connections.map(
             (connection) => connection.state,
           ),
+          destinationReason: probe.destinationReason?.reason ?? null,
         });
       }
       return BookingSlotsResponseSchema.parse({
