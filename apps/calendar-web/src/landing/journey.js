@@ -453,9 +453,10 @@ function startDesktopDemo() {
     transcript.replaceChildren();
   }
 
-  function placeDraft(time) {
+  function placeDraft(time, command) {
     inMenu = false;
     transcript.replaceChildren();
+    print(`compass:~$ ${command}`, "echo");
     draft = { day: 4, time };
     stage = 1;
     landedDay = null;
@@ -567,7 +568,8 @@ function startDesktopDemo() {
   function run(raw) {
     const trimmed = raw.trim();
     const command = trimmed.toLowerCase().replace(/\s+/g, " ");
-    if (!command) return;
+    // Like a shell, an empty Enter leaves a bare prompt behind.
+    if (!command) return void print("compass:~$", "echo");
     if (history.at(-1) !== trimmed) history.push(trimmed);
     if (history.length > 20) history.shift();
     cursor = history.length;
@@ -586,7 +588,7 @@ function startDesktopDemo() {
     }
     if (name === "menu") return showMenu();
     if (name === "demo" || name === "replay") return startDemo();
-    if (draftTimes.includes(time) && !draft) return placeDraft(time);
+    if (draftTimes.includes(time) && !draft) return placeDraft(time, trimmed);
 
     print(`compass:~$ ${trimmed}`, "echo");
     const [verb] = command.split(" ");
@@ -738,6 +740,30 @@ function startDesktopDemo() {
       event.preventDefault();
       act(event.key);
       return;
+    }
+    // The two shell keys every developer tries: Ctrl+C drops the line,
+    // Ctrl+L clears the screen. Ctrl+C with a selection still copies.
+    if (
+      event.target === input &&
+      event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.shiftKey
+    ) {
+      const selected = input.selectionStart !== input.selectionEnd;
+      if (event.code === "KeyC" && !selected) {
+        event.preventDefault();
+        print(`compass:~$ ${input.value}^C`, "echo");
+        input.value = "";
+        cursor = history.length;
+        unfinished = "";
+        return;
+      }
+      if (event.code === "KeyL") {
+        event.preventDefault();
+        transcript.replaceChildren();
+        return;
+      }
     }
     if (
       event.target !== input ||
