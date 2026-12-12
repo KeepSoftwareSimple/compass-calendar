@@ -1,4 +1,5 @@
 import {
+  MEET_LANDING_BENEFITS,
   MEET_LANDING_CTA_LABEL,
   MEET_LANDING_DOCUMENT_TITLE,
   MEET_LANDING_HEADLINE,
@@ -41,6 +42,9 @@ describe("MeetLandingPage", () => {
     ).toBeInTheDocument();
     expect(document.title).toBe(`${MEET_LANDING_DOCUMENT_TITLE} - Compass`);
     expect(screen.getAllByRole("main")).toHaveLength(1);
+    for (const benefit of MEET_LANDING_BENEFITS) {
+      expect(screen.getByText(benefit)).toBeInTheDocument();
+    }
     expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Set up your own meeting page" }),

@@ -1,6 +1,7 @@
 import { escapeHtml } from "@core/util/escape-html.util";
 import { meetingSetupRootHref } from "@web/booking/meeting-setup.search";
 import {
+  MEET_LANDING_BENEFITS,
   MEET_LANDING_CANONICAL_URL,
   MEET_LANDING_CTA_LABEL,
   MEET_LANDING_HEADLINE,
@@ -72,6 +73,7 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
       <main>
         <h1>${escapeHtml(MEET_LANDING_HEADLINE)}</h1>
         <p>${escapeHtml(MEET_LANDING_SUPPORTING)}</p>
+        <ul>${MEET_LANDING_BENEFITS.map((benefit) => `<li>${escapeHtml(benefit)}</li>`).join("")}</ul>
         <p><a href="${meetingSetupRootHref()}">${escapeHtml(MEET_LANDING_CTA_LABEL)}</a></p>
       </main>
     </noscript>`;

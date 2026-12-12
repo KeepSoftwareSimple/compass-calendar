@@ -12,7 +12,19 @@ export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass
 export const MEET_LANDING_HEADLINE = "Let people book time with you";
 
 export const MEET_LANDING_SUPPORTING =
-  "Set your booking hours and share your link. Guests pick an open time, and Compass adds the meeting to your calendar.";
+  "A simple Calendly alternative. Share one link, guests pick an open time, and the meeting lands on your calendar.";
+
+/** What a host gets. Only list features that ship (docs/features/booking.md). */
+export const MEET_LANDING_BENEFITS = [
+  "Guests book in their own time zone, no account needed",
+  "Only free times show, checked against your calendar",
+  "Up to three meeting lengths, from 15 to 90 minutes",
+  "Buffers between meetings and a daily meeting limit",
+  "A video link, or a place or phone number you set",
+  "Guests can cancel or reschedule, and you get an email",
+  "Optional reminder and thank-you emails to guests",
+  "One-time links for a single booking",
+] as const;
 
 export const MEET_LANDING_CTA_LABEL = "Set up your meeting page";
 
