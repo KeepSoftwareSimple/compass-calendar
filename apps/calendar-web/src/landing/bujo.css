@@ -87,6 +87,13 @@ body.bujo-landing .site {
   background: #faf6ee;
 }
 
+.bujo-figure figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
 .bujo-cta-row {
   display: flex;
   flex-wrap: wrap;
@@ -236,7 +243,14 @@ body.bujo-landing .site {
   }
 
   .bujo-compare {
-    font-size: 0.88rem;
+    table-layout: fixed;
+    font-size: 0.82rem;
+    overflow-wrap: break-word;
+  }
+
+  .bujo-compare th,
+  .bujo-compare td {
+    padding: 0.5rem 0.4rem;
   }
 
   .bujo-compare tbody th {

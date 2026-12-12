@@ -164,11 +164,11 @@ async function copyBujoLanding(
   );
 
   for (const asset of [
-    "hero.svg",
-    "tactile.svg",
-    "principles.svg",
+    "hero.png",
+    "tactile.png",
+    "principles.png",
     "annual.png",
-    "sync.svg",
+    "sync.png",
     "og.png",
     "tyler-dane.jpg",
   ]) {

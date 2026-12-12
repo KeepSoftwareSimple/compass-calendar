@@ -48,21 +48,37 @@ describe("bujo landing page", () => {
 
   it("lazy-loads below-the-fold art", async () => {
     const html = await Bun.file(BUJO_HTML).text();
-    const heroTag = html.match(/<img[^>]+hero\.svg[^>]*>/u)?.[0];
+    const heroTag = html.match(/<img[^>]+hero\.png[^>]*>/u)?.[0];
 
     expect(heroTag).toBeDefined();
     expect(heroTag).not.toContain('loading="lazy"');
     expect(heroTag).toContain('fetchpriority="high"');
     for (const asset of [
-      "principles.svg",
-      "tactile.svg",
+      "principles.png",
+      "tactile.png",
       "annual.png",
-      "sync.svg",
+      "sync.png",
     ]) {
       const tag = html.match(new RegExp(`<img[^>]+${asset}[^>]*>`, "u"))?.[0];
       expect(tag).toBeDefined();
       expect(tag).toContain('loading="lazy"');
     }
+  });
+
+  it("keeps the approved figure captions and ships raster art with baked-in labels", async () => {
+    const html = await Bun.file(BUJO_HTML).text();
+
+    for (const caption of [
+      "Calm, flexible, keyboard-first.",
+      "A few of the keys. Ctrl instead of Cmd on Windows.",
+      "Life view, drawn from memory: a dot for every week, a row for every year.",
+      "Paper for thinking. Compass for time.",
+    ]) {
+      expect(html).toContain(`<figcaption>${caption}</figcaption>`);
+    }
+    // The SVG art labels use Permanent Marker, which an <img> cannot load, so
+    // visitors would see a fallback font. The approved PNGs bake the labels in.
+    expect(html).not.toMatch(/\/for\/bujo\/[a-z]+\.svg/u);
   });
 
   it("quotes the monthly plan price and trial from billing constants", async () => {
