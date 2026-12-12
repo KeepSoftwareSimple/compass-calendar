@@ -674,6 +674,13 @@ function startDesktopDemo() {
   });
   const shell = form.closest(".shell");
   const terminal = shell.closest(".terminal");
+  // A click anywhere in the terminal puts you back at the prompt, unless it
+  // hit a control or selected some output to copy.
+  shell.addEventListener("click", (event) => {
+    if (form.hidden || event.target.closest("a, button, input, iframe")) return;
+    if (!getSelection()?.isCollapsed) return;
+    input.focus({ preventScroll: true });
+  });
   const clearHeldModifier = () =>
     terminal.removeAttribute("data-held-modifier");
   const showHeldModifier = (event) => {

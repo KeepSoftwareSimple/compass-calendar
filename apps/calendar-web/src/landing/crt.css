@@ -254,6 +254,7 @@ button {
 /* An opaque panel, so the week grid never shows through the terminal. */
 .shell {
   max-width: 560px;
+  cursor: text;
   padding: 12px 16px 8px;
   border: 1px solid var(--border);
   background: var(--background);
@@ -861,9 +862,9 @@ button {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* A few blinks on arrival or after typing, then a steady cursor. */
-  .command-entry input:placeholder-shown + .block-cursor {
-    animation: command-cursor 1s steps(1, end) 4;
+  /* Blinks while focused, and starts over each time focus comes back. */
+  .command-entry input:focus:placeholder-shown + .block-cursor {
+    animation: command-cursor 1s steps(1, end) infinite;
   }
   @keyframes command-cursor {
     0%,

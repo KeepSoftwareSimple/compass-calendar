@@ -87,6 +87,9 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await expect(page.getByText("0/3 complete")).toBeVisible();
   await expect(page.getByRole("button", { name: "Run 11a" })).toBeVisible();
   await expect(page.locator(".block-cursor")).toBeVisible();
+  await prompt.blur();
+  await page.locator("#demo-count").click();
+  await expect(prompt).toBeFocused();
   expect(
     await page.evaluate(
       async () => (await document.fonts.load("16px Rubik")).length,
