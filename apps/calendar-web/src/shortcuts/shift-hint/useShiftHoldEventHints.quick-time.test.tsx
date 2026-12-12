@@ -120,6 +120,7 @@ describe("typed-time ownership", () => {
   it("records create-typed-time once per commit, not once per digit", () => {
     const track = spyOn(Track, "track");
     const { createAt, type } = mountOwner();
+    track.mockClear();
 
     type(["1", "7", "0", "0"]);
 
