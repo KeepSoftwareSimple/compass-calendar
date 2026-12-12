@@ -30,6 +30,12 @@ const UNBACKED_CALENDAR_GENERATION = 0;
 // booking does not flap unbookable between hold-off expiry and the next pull.
 const HOLD_OFF_SWEEP_GRACE_MS = 15 * 60 * 1000;
 
+// Connection states whose stored busy data is safe to book against.
+const BOOKABLE_CONNECTION_STATES: ReadonlySet<ConnectionState> = new Set([
+  "healthy",
+  "catchingUp",
+]);
+
 // A normalized, half-open [start, end) busy interval on the UTC instant axis.
 export interface BusyInterval {
   start: Date;
@@ -355,9 +361,12 @@ export async function computeBusyAvailability(
   const complete = issues.length === 0 && !busyPage.truncated;
   // Every backing connection must be present in storage AND healthy. A missing
   // connection record (referenced by a resource but not found) fails closed.
+  // catchingUp counts as healthy: it only means read work (such as a routine
+  // calendar-list re-listing) is queued while stored data stays queryable.
+  // The per-calendar stale checks above still fail closed on old data.
   const allBackingHealthy =
     connections.length === backingConnectionIds.size &&
-    connections.every((c) => c.state === "healthy");
+    connections.every((c) => BOOKABLE_CONNECTION_STATES.has(c.state));
   const bookable = complete && allBackingHealthy;
 
   const emailByConnectionId = new Map(
