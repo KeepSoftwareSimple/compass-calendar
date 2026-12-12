@@ -28,6 +28,9 @@ export const BookingPageRecordSchema = z.object({
   _id: ObjectIdSchema,
   userId: ObjectIdSchema,
   bookingSlug: BookingSlugSchema.optional(),
+  // Addresses this host used before, newest last. Old links keep resolving to
+  // this page, and other hosts cannot claim them.
+  previousSlugs: z.array(BookingSlugSchema).readonly().optional(),
   enabled: z.boolean(),
   // Mirrors meetingTypes[0] so clients that predate meeting types keep
   // working. Pages saved before meeting types have no `meetingTypes`; read

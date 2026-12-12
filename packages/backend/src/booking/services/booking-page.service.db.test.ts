@@ -319,6 +319,45 @@ describe("BookingPageService", () => {
 
     const record = await bookingPageRepository.findByUserId(userId);
     expect(record?.bookingSlug).toBe("new-address");
+    expect(record?.previousSlugs).toEqual(["renamehost"]);
+    expect((await bookingPageRepository.findBySlug("renamehost"))?._id).toEqual(
+      record?._id,
+    );
+  });
+
+  it("keeps an old slug reserved for its host and lets them switch back", async () => {
+    const userId = await createNamedUser("Old Address Host");
+    const otherUserId = await createNamedUser("Other Host");
+    const calendar = writableCalendar();
+    mockHealthySync([calendar]);
+    const input = samplePutInput({
+      destinationCalendarId: calendar.id,
+      blockingCalendarIds: [calendar.id],
+    });
+    await bookingPageService.putAdminPage(userId, input);
+    await bookingPageService.putAdminPage(userId, {
+      ...input,
+      slug: "fresh-address",
+    });
+
+    await expect(
+      bookingPageService.putAdminPage(otherUserId, {
+        ...samplePutInput({
+          enabled: false,
+          destinationCalendarId: calendar.id,
+          blockingCalendarIds: [calendar.id],
+        }),
+        slug: "oldaddresshost",
+      }),
+    ).rejects.toMatchObject({ bookingCode: "SLUG_TAKEN" });
+
+    await bookingPageService.putAdminPage(userId, {
+      ...input,
+      slug: "oldaddresshost",
+    });
+    const record = await bookingPageRepository.findByUserId(userId);
+    expect(record?.bookingSlug).toBe("oldaddresshost");
+    expect(record?.previousSlugs).toEqual(["fresh-address"]);
   });
 
   it("rejects renaming to another host's slug", async () => {

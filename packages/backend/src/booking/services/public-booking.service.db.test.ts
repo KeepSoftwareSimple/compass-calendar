@@ -363,7 +363,7 @@ describe("PublicBookingService", () => {
     });
   });
 
-  it("returns PAGE_NOT_FOUND for the old slug after a rename", async () => {
+  it("keeps the old slug working after a rename", async () => {
     const userId = await createNamedUser("Rename Public Host");
     const calendar = writableCalendar();
     mockHealthySync([calendar]);
@@ -384,9 +384,10 @@ describe("PublicBookingService", () => {
     });
     expect("slug" in renamed && renamed.slug).toBe("new-public-slug");
 
-    await expect(service.getPublicPage(oldSlug)).rejects.toMatchObject({
-      bookingCode: "PAGE_NOT_FOUND",
-    });
+    // The old address keeps resolving to the same page after a rename.
+    expect(await service.getPublicPage(oldSlug)).toEqual(
+      expect.objectContaining({ hostDisplayName: "Rename Public Host" }),
+    );
 
     const publicPage = await service.getPublicPage("new-public-slug");
     expect(publicPage).toEqual(
