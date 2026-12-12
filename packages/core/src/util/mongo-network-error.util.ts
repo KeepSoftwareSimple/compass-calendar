@@ -47,9 +47,15 @@ const TRANSIENT_MONGO_MESSAGE_PATTERNS = [
   // Server code 290: a transaction outlived transactionLifetimeLimitSeconds
   // (Atlas default 60s), usually under load. The job retries from scratch.
   /transaction exceeded the configured 'transactionLifetimeLimitSeconds'/i,
+  // Server code 11601 (Interrupted): the bare "operation was interrupted"
+  // reply during an Atlas primary stepdown/failover. Anchored so it only
+  // matches the server's own message, not a wrapper or a longer variant.
+  /^operation was interrupted$/i,
 ];
 
-const TRANSACTION_LIFETIME_EXCEEDED_CODE = 290;
+// Server codes that clear on their own: 290 (transaction lifetime exceeded)
+// and 11601 (Interrupted, during a failover).
+const TRANSIENT_MONGO_SERVER_CODES = new Set<unknown>([290, 11601]);
 const TRANSIENT_TRANSACTION_LABEL = "TransientTransactionError";
 
 type MongoNetworkLogger = {
@@ -86,7 +92,7 @@ export function isTransientMongoNetworkError(error: unknown): boolean {
       code?: unknown;
       errorLabels?: unknown;
     };
-    if (code === TRANSACTION_LIFETIME_EXCEEDED_CODE) return true;
+    if (TRANSIENT_MONGO_SERVER_CODES.has(code)) return true;
     if (
       Array.isArray(errorLabels) &&
       errorLabels.includes(TRANSIENT_TRANSACTION_LABEL)

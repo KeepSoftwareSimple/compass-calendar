@@ -178,6 +178,26 @@ describe("isTransientMongoNetworkError", () => {
     expect(logger.error).not.toHaveBeenCalled();
   });
 
+  it("matches the server's 'operation was interrupted' reply during a failover", () => {
+    const interrupted = namedError(
+      "MongoServerError",
+      "operation was interrupted",
+    );
+    expect(isTransientMongoNetworkError(interrupted)).toBe(true);
+    // The sync job worker wraps the engine error with the message in front.
+    expect(
+      isTransientMongoNetworkError(
+        new Error(
+          "Sync job calendarListSync (job-1) attempt 1 failed: operation was interrupted",
+          { cause: interrupted },
+        ),
+      ),
+    ).toBe(true);
+    const byCode = new Error("interrupted");
+    Object.assign(byCode, { code: 11601 });
+    expect(isTransientMongoNetworkError(byCode)).toBe(true);
+  });
+
   it("rejects unrelated failures", () => {
     expect(
       isTransientMongoNetworkError(new Error("database unavailable")),
