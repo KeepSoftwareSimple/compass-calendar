@@ -6,6 +6,7 @@ import { AuthModalContext } from "@web/components/AuthModal/hooks/useAuthModal";
 import { NoticeCard } from "@web/components/BottomNoticeStack/NoticeCard";
 import { NoticeDismissButton } from "@web/components/BottomNoticeStack/NoticeDismissButton";
 import { NoticePrimaryButton } from "@web/components/BottomNoticeStack/NoticePrimaryButton";
+import { useFeaturePitchKindAllowed } from "@web/components/FeaturePitch/FeaturePitchChromeContext";
 import { localModeConnectPromptActions } from "@web/components/LocalModeConnectPrompt/local-mode-connect.store";
 import { useLocalModeConnectPromptEligible } from "@web/components/LocalModeConnectPrompt/useLocalModeConnectPromptEligible";
 import {
@@ -21,10 +22,18 @@ export const LOCAL_MODE_CONNECT_PROMPT_MESSAGE =
 
 export const LOCAL_MODE_CONNECT_PROMPT_CONNECT_LABEL = "Start free trial";
 
-export const LocalModeConnectPrompt: FC = () => {
+type LocalModeConnectPromptProps = {
+  slotAllowed?: boolean;
+};
+
+export const LocalModeConnectPrompt: FC<LocalModeConnectPromptProps> = ({
+  slotAllowed = true,
+}) => {
   const { isOpen: isAuthModalOpen, openModal } = useContext(AuthModalContext);
+  const pitchKindAllowed = useFeaturePitchKindAllowed("localModeConnect");
   const { isLive, writeCount } =
     useLocalModeConnectPromptEligible(isAuthModalOpen);
+  const isLivePitch = isLive && slotAllowed && pitchKindAllowed;
   const { closing, beginDismiss } = useDismissTransition(BANNER_DISMISS_MS);
 
   const dismiss = useCallback(() => {
@@ -41,21 +50,21 @@ export const LocalModeConnectPrompt: FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!isLive) return;
+    if (!isLivePitch) return;
     localModeConnectPromptActions.markShown(writeCount);
-  }, [isLive, writeCount]);
+  }, [isLivePitch, writeCount]);
 
   useNoticeActionShortcut(TOAST_PRIMARY_ACTION_KEY, startTrial, {
-    enabled: isLive && !closing,
+    enabled: isLivePitch && !closing,
   });
 
   useAppShortcut("Escape", dismiss, {
-    enabled: isLive && !closing,
+    enabled: isLivePitch && !closing,
     ignoreAppLock: true,
     preventDefault: true,
   });
 
-  if (!isLive) return null;
+  if (!isLivePitch) return null;
 
   return (
     <NoticeCard

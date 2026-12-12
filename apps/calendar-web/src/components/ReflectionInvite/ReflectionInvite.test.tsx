@@ -6,6 +6,7 @@ import { UserApi } from "@web/api/user.api";
 import { SessionContext } from "@web/auth/compass/session/session.context";
 import { UserContext } from "@web/auth/compass/user/context/UserContext";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
+import { markFirstEventDone } from "@web/components/FirstEventPrompt/first-event.storage";
 import {
   REFLECTION_INVITE_ACCEPT_LABEL,
   ReflectionInvite,
@@ -15,6 +16,7 @@ import {
   initialShortcutShowcaseState,
   useShortcutShowcaseStore,
 } from "@web/components/ShortcutShowcase/showcase.store";
+import { writeShortcutUsageProfile } from "@web/shortcuts/tips/shortcut-personalization.storage";
 import {
   afterEach,
   beforeEach,
@@ -26,6 +28,18 @@ import {
 } from "bun:test";
 
 const undecided = { available: true, paused: false, preferences: null };
+
+const seedEstablishedReflectionInviteUser = () => {
+  markShortcutShowcaseSeen("finished");
+  markFirstEventDone("completed");
+  writeShortcutUsageProfile({
+    version: 2,
+    actions: {
+      "calendar.week_nav": { invocations: 1, recentImpressions: 0 },
+    },
+    shortcuts: {},
+  });
+};
 
 const renderInvite = () =>
   render(
@@ -46,6 +60,7 @@ const findInvite = () =>
 beforeEach(() => {
   localStorage.clear();
   useShortcutShowcaseStore.setState(initialShortcutShowcaseState);
+  seedEstablishedReflectionInviteUser();
 });
 
 afterEach(() => {
@@ -95,7 +110,16 @@ describe("ReflectionInvite", () => {
     expect(get).not.toHaveBeenCalled();
   });
 
+  it("stays hidden for a new account without week use", () => {
+    localStorage.clear();
+    useShortcutShowcaseStore.setState(initialShortcutShowcaseState);
+    const get = spyOn(UserApi, "getReflectionPreferences");
+    renderInvite();
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it("waits for a later visit when onboarding was skipped this visit", () => {
+    seedEstablishedReflectionInviteUser();
     markShortcutShowcaseSeen("skipped");
     useShortcutShowcaseStore.setState({ hasSeenShowcase: true });
     const get = spyOn(UserApi, "getReflectionPreferences");

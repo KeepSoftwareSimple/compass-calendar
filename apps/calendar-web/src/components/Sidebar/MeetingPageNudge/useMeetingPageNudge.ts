@@ -4,6 +4,7 @@ import { useBookingPageQuery } from "@web/booking/booking.query";
 import { isLiveBookingPage } from "@web/booking/booking.util";
 import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
 import { isMobileOS } from "@web/common/utils/device/device.util";
+import { useFeaturePitchKindAllowed } from "@web/components/FeaturePitch/FeaturePitchChromeContext";
 import {
   selectFirstEventDone,
   useFirstEventPromptStore,
@@ -29,9 +30,11 @@ export function useMeetingPageNudge({
 }: MeetingPageNudgeOptions = {}): MeetingPageNudgeState {
   const { authenticated } = useSession();
   const firstEventDone = useFirstEventPromptStore(selectFirstEventDone);
+  const pitchKindAllowed = useFeaturePitchKindAllowed("meetingPageNudge");
   const [dismissed, setDismissed] = useState(hasDismissedMeetingPageNudge);
 
   const eligible =
+    pitchKindAllowed &&
     authenticated &&
     bookingEnabled &&
     !isMobile &&

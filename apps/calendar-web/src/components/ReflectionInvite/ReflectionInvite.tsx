@@ -14,6 +14,12 @@ import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
 import { NoticeCard } from "@web/components/BottomNoticeStack/NoticeCard";
 import { NoticeDismissButton } from "@web/components/BottomNoticeStack/NoticeDismissButton";
 import { NoticePrimaryButton } from "@web/components/BottomNoticeStack/NoticePrimaryButton";
+import { useFeaturePitchKindAllowed } from "@web/components/FeaturePitch/FeaturePitchChromeContext";
+import {
+  DEFAULT_TRIAL_LENGTH_DAYS,
+  readReflectionInviteEngagementDefaults,
+  reflectionInviteEstablishedUserEligible,
+} from "@web/components/FeaturePitch/feature-pitch-gate.util";
 import {
   hasDismissedReflectionInvite,
   markReflectionInviteDismissed,
@@ -36,12 +42,24 @@ export const REFLECTION_INVITE_ACCEPT_LABEL = "Send me weekly reflections";
  * of the way. Someone who skipped the Block Party onboarding this visit is
  * asked on a later visit instead, while they use their calendar.
  */
-export function ReflectionInvite() {
+type ReflectionInviteProps = {
+  /** RootShell reserves this bottom-notice slot for reflections. */
+  slotAllowed?: boolean;
+  trialEndsAt?: string | null;
+  trialLengthDays?: number;
+};
+
+export function ReflectionInvite({
+  slotAllowed = true,
+  trialEndsAt = null,
+  trialLengthDays = DEFAULT_TRIAL_LENGTH_DAYS,
+}: ReflectionInviteProps) {
   const { authenticated } = useSession();
   const account = useContext(UserContext);
   const userId = authenticated ? account?.userId : undefined;
   const isSynthetic = account?.isSynthetic ?? false;
   const timeZone = useEffectiveTimeZone();
+  const pitchKindAllowed = useFeaturePitchKindAllowed("reflectionInvite");
   const skippedOnboardingThisVisit = useShortcutShowcaseStore(
     (state) =>
       state.hasSeenShowcase && readShortcutShowcaseOutcome() === "skipped",
@@ -51,11 +69,20 @@ export function ReflectionInvite() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const { closing, beginDismiss } = useDismissTransition(BANNER_DISMISS_MS);
 
+  const establishedForPitch = reflectionInviteEstablishedUserEligible({
+    ...readReflectionInviteEngagementDefaults(),
+    trialEndsAt,
+    trialLengthDays,
+  });
+
   const wanted =
+    slotAllowed &&
+    pitchKindAllowed &&
     Boolean(userId) &&
     !isSynthetic &&
     !dismissed &&
-    !skippedOnboardingThisVisit;
+    !skippedOnboardingThisVisit &&
+    establishedForPitch;
 
   useEffect(() => {
     if (!wanted) return;

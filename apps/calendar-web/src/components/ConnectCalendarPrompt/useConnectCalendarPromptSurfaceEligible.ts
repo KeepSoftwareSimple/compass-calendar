@@ -20,6 +20,7 @@ import {
   useConnectCalendarPromptStore,
 } from "@web/components/ConnectCalendarPrompt/connect-calendar.store";
 import {
+  selectGuestMeetingSetupActive,
   selectIsAboutOpen,
   selectIsSettingsOpen,
   useSettingsStore,
@@ -45,6 +46,9 @@ export function useConnectCalendarPromptSurfaceEligible(
   const availableProviders = useAvailableConnectProviders();
   const isSettingsOpen = useSettingsStore(selectIsSettingsOpen);
   const isAboutOpen = useSettingsStore(selectIsAboutOpen);
+  const guestMeetingSetupActive = useSettingsStore(
+    selectGuestMeetingSetupActive,
+  );
   const isAppleFormOpen = useConnectAppleStore(selectConnectAppleOpen);
   const isMissingPermissionsOpen = useMissingPermissionsStore(
     selectIsMissingPermissionsOpen,
@@ -62,5 +66,6 @@ export function useConnectCalendarPromptSurfaceEligible(
     isAboutOpen,
     isAppleFormOpen,
     isMissingPermissionsOpen,
+    guestMeetingSetupActive,
   });
 }
