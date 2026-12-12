@@ -18,34 +18,38 @@ class BookingPageRepository {
     return BookingPageRecordSchema.parse(record);
   }
 
+  /** Resolves a current address first, then one the host used before. */
   async findBySlug(slug: string): Promise<BookingPageRecord | null> {
-    const record = await mongoService.bookingPage.findOne({
-      bookingSlug: slug,
-    });
+    const record =
+      (await mongoService.bookingPage.findOne({ bookingSlug: slug })) ??
+      (await mongoService.bookingPage.findOne({ previousSlugs: slug }));
     if (!record) return null;
     return BookingPageRecordSchema.parse(record);
   }
 
   async listTakenSlugs(): Promise<Set<string>> {
     const rows = await mongoService.bookingPage
-      .find({ bookingSlug: { $exists: true } })
-      .project({ bookingSlug: 1 })
+      .find({
+        $or: [
+          { bookingSlug: { $exists: true } },
+          { previousSlugs: { $exists: true } },
+        ],
+      })
+      .project({ bookingSlug: 1, previousSlugs: 1 })
       .toArray();
     return new Set(
       rows
-        .map((row) => row["bookingSlug"])
+        .flatMap((row) => [row["bookingSlug"], ...(row["previousSlugs"] ?? [])])
         .filter((slug): slug is string => typeof slug === "string"),
     );
   }
 
   async isSlugTakenByOther(slug: string, userId: ObjectId): Promise<boolean> {
     const record = await mongoService.bookingPage.findOne({
-      bookingSlug: slug,
+      userId: { $ne: userId },
+      $or: [{ bookingSlug: slug }, { previousSlugs: slug }],
     });
-    if (!record) {
-      return false;
-    }
-    return !record.userId.equals(userId);
+    return record !== null;
   }
 
   async upsertByUserId(

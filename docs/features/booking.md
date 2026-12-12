@@ -30,8 +30,9 @@ Example: `https://compasscalendar.com/meet/tyler-dane`
 
 The username is a `bookingSlug` on the host's Meeting page. Hosts choose it
 in Settings before or after enabling. Interior hyphens are allowed (for
-example `tyler-dane`). Changing the address overwrites the stored slug;
-old slug links stop working and there are no slug redirects.
+example `tyler-dane`). Changing the address keeps the old one (up to five, newest last, in
+`previousSlugs`): old links still open the same page, and no other host
+can claim them. The host can switch back to an old address.
 
 Legacy `/book` username, cancel, reschedule, and confirmed links still
 work through client-side redirect routes that keep the search params
@@ -362,7 +363,7 @@ scrolls, so the first wheel tick does not re-rasterize the backdrop.
   at 1440x900.
 - **More options:** an uncontrolled native `<details>` that starts
   collapsed. It holds page address (the slug rule appears only as an
-  error; "Links using your old address will stop working." when the
+  error; "Links using your old address will keep working." when the
   slug changes), destination calendar, meeting timezone, blocking
   calendars, minimum notice, maximum horizon, buffer between meetings,
   max meetings per day, question for guests, and the guest emails
@@ -929,9 +930,6 @@ browser funnels and server operations as one population.
   lives as a local ref plus DOM focus in the hint hook
   (`apps/calendar-web/src/shortcuts/shift-hint/event-jump.store.ts`). Enter has
   nothing in that store to check.
-- **Changing the booking address breaks old links.** The host may edit the
-  slug in Settings; the stored value is overwritten with no previous-slug
-  list and no redirect. Public resolution 404s the old slug after a rename.
 - **Host-edited events keep their schedule on guest notes edits.** Guest
   details PATCHes are content-only. Guest reschedule writes schedule only
   and claims the target interval with the same durable overlap primitive

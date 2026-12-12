@@ -25,6 +25,7 @@ import {
   mapBookingPageRecordToSetupResponse,
   mapPutInputToRecordFields,
 } from "@backend/booking/booking-page.mapper";
+import { type BookingPageRecord } from "@backend/booking/booking-page.record";
 import { bookingPageRepository } from "@backend/booking/booking-page.repository";
 import { bookingReservationRepository } from "@backend/booking/booking-reservation.repository";
 import {
@@ -137,6 +138,23 @@ const suggestSlugForUser = async (userId: ObjectId): Promise<string> => {
   );
 };
 
+/** Old addresses a host keeps after a rename, so shared links keep working. */
+const BOOKING_PREVIOUS_SLUGS_KEPT = 5;
+
+const nextPreviousSlugs = (
+  existing: BookingPageRecord | null,
+  bookingSlug: string | undefined,
+): { previousSlugs?: string[] } => {
+  const oldSlug = existing?.bookingSlug;
+  if (!oldSlug || !bookingSlug || oldSlug === bookingSlug) return {};
+  const kept = (existing.previousSlugs ?? []).filter(
+    (slug) => slug !== bookingSlug && slug !== oldSlug,
+  );
+  return {
+    previousSlugs: [...kept, oldSlug].slice(-BOOKING_PREVIOUS_SLUGS_KEPT),
+  };
+};
+
 const resolveSuggestedSlug = async (
   userId: ObjectId,
   bookingSlug: string | undefined,
@@ -239,6 +257,7 @@ class BookingPageService {
           ...fields,
           optedOutBlockingCalendarIds,
           ...(bookingSlug ? { bookingSlug } : {}),
+          ...nextPreviousSlugs(existing, bookingSlug),
         });
 
         return toAdminResult(

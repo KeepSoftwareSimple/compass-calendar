@@ -586,7 +586,7 @@ test.describe("settings booking section", () => {
     );
     await expect(
       settingsDialog.getByText(
-        "Links using your old address will stop working.",
+        "Links using your old address will keep working.",
       ),
     ).toBeVisible();
     await expectNoAxeViolations(page, {

@@ -135,11 +135,11 @@ test.describe("public booking page", () => {
     ).toBeVisible();
   });
 
-  test("old address is not found after a rename and the new address shows the picker", async ({
+  test("an unknown address is not found and a live address shows the picker", async ({
     page,
   }) => {
     await preparePublicBookingPage(page, {
-      slug: "old-address",
+      slug: "unknown-address",
       notFound: true,
     });
     await expect(
@@ -147,7 +147,7 @@ test.describe("public booking page", () => {
     ).toBeVisible();
 
     await page.unroute("**/api/**");
-    await preparePublicBookingPage(page, { slug: "new-address" });
+    await preparePublicBookingPage(page, { slug: "live-address" });
     await expect(
       page.getByRole("heading", { name: "Pick a time" }),
     ).toBeVisible();
