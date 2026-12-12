@@ -411,8 +411,14 @@ button {
   flex-wrap: wrap;
   gap: 6px 14px;
 }
-.site-pirate {
+.site-pirate,
+.site-footer .service-status {
   align-self: center;
+}
+/* The pirate sits in the footer, so its status panel opens upward. */
+.site-footer .status-panel {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + 6px);
 }
 .site-pirate svg {
   display: block;

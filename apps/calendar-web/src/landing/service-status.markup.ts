@@ -4,8 +4,8 @@
  * `renderStatusOverview` in `service-status.js` finds this structure by class
  * and tag (`details.service-status`, `.status-overview-label`, the `ul`), and
  * when the heading is missing it falls back to writing the status label into
- * `summary`. On the real page that summary holds the COMPASS wordmark and its
- * logo, so a renamed class replaces the masthead brand with "All clear".
+ * `summary`. On the real page that summary holds the footer pixel pirate, so a
+ * renamed class replaces the pirate with "All clear".
  *
  * Production used to be the only place this markup existed: the build injected
  * it as a string literal and the renderer's test built its own shorter
@@ -14,15 +14,15 @@
  * longer fire unnoticed.
  */
 
-export const SERVICE_STATUS_START_MARKER = "<!-- brand-status-start -->";
-export const SERVICE_STATUS_END_MARKER = "<!-- brand-status-end -->";
+export const SERVICE_STATUS_START_MARKER = "<!-- status-start -->";
+export const SERVICE_STATUS_END_MARKER = "<!-- status-end -->";
 
-/** Opens the disclosure in front of the brand wordmark the markers wrap. */
+/** Opens the disclosure in front of the footer pirate the markers wrap. */
 const disclosureOpen = '<details class="service-status"><summary>';
 
 /** Closes the trigger, then the panel `renderStatusOverview` fills. */
 const disclosurePanel = (statusOrigin: string): string =>
-  `<span class="sr-only">, service status</span></summary>
+  `<span class="sr-only">Service status</span></summary>
         <div class="status-panel">
           <div class="status-panel-heading">
             <span class="status-overview-label" data-health="unknown">Status unavailable</span>
@@ -38,7 +38,7 @@ const disclosurePanel = (statusOrigin: string): string =>
       </details>`;
 
 /**
- * Wraps the landing page's brand wordmark in the status disclosure. Function
+ * Wraps the landing page's footer pirate in the status disclosure. Function
  * replacers keep `$` sequences in the markup from being read as backreferences.
  */
 export function injectServiceStatusDisclosure(

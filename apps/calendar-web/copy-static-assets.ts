@@ -56,27 +56,11 @@ export async function copyStaticAssets(
   // The homepage is served independently of the calendar bundle.
   const landingDir = path.resolve(import.meta.dir, "src/landing");
   let landingHtml = await Bun.file(path.join(landingDir, "index.html")).text();
-  landingHtml = withFooterPirate(landingHtml).replace(
+  const statusOrigin = statusPageOrigin();
+  landingHtml = withFooter(landingHtml, statusOrigin).replace(
     "<!-- landing-pirate -->",
     renderToStaticMarkup(createElement(PixelPirate)),
   );
-  const statusPage = process.env.COMPASS_STATUS_PAGE_URL;
-  if (statusPage) {
-    const url = new URL(statusPage);
-    if (
-      url.protocol !== "https:" ||
-      url.username ||
-      url.password ||
-      url.href !== `${url.origin}/`
-    ) {
-      throw new Error("COMPASS_STATUS_PAGE_URL must be an HTTPS origin.");
-    }
-    landingHtml = injectServiceStatusDisclosure(landingHtml, url.origin);
-    landingHtml = landingHtml.replace(
-      "</body>",
-      '<script type="module" src="/start/service-status.js"></script>\n</body>',
-    );
-  }
   if (analyticsDefine) {
     await Bun.build({
       entrypoints: [path.join(landingDir, "analytics.ts")],
@@ -113,14 +97,39 @@ export async function copyStaticAssets(
     );
   }
 
-  await copyForPages(outdir, landingDir, analyticsDefine);
+  await copyForPages(outdir, landingDir, analyticsDefine, statusOrigin);
 }
 
-/** The small decorative pirate every landing footer starts with. */
-function withFooterPirate(html: string): string {
-  return html.replace(
+/** The status page origin, when COMPASS_STATUS_PAGE_URL is set. */
+function statusPageOrigin(): string | undefined {
+  const statusPage = process.env.COMPASS_STATUS_PAGE_URL;
+  if (!statusPage) return undefined;
+  const url = new URL(statusPage);
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.href !== `${url.origin}/`
+  ) {
+    throw new Error("COMPASS_STATUS_PAGE_URL must be an HTTPS origin.");
+  }
+  return url.origin;
+}
+
+/**
+ * Every landing footer has the small pixel pirate. When a status page is set,
+ * the pirate also opens the service status, so the COMPASS brand can stay a
+ * plain link home.
+ */
+function withFooter(html: string, statusOrigin: string | undefined): string {
+  const page = html.replace(
     "<!-- footer-pirate -->",
     renderToStaticMarkup(createElement(PixelPirate, { decorative: true })),
+  );
+  if (!statusOrigin) return page;
+  return injectServiceStatusDisclosure(page, statusOrigin).replace(
+    "</body>",
+    '<script type="module" src="/start/service-status.js"></script>\n</body>',
   );
 }
 
@@ -128,16 +137,21 @@ async function copyForPages(
   outdir: string,
   landingDir: string,
   analyticsDefine: Record<string, string> | undefined,
+  statusOrigin: string | undefined,
 ) {
   await Bun.write(
     path.join(outdir, FOR_INDEX_HTML),
-    withFooterPirate(await Bun.file(path.join(landingDir, "for.html")).text()),
+    withFooter(
+      await Bun.file(path.join(landingDir, "for.html")).text(),
+      statusOrigin,
+    ),
   );
 
   const bujoDir = path.join(landingDir, "bujo");
   const bujoOutAssets = path.join(outdir, BUJO_LANDING_ASSET_DIR);
-  let bujoHtml = withFooterPirate(
+  let bujoHtml = withFooter(
     await Bun.file(path.join(landingDir, "bujo.html")).text(),
+    statusOrigin,
   );
 
   if (analyticsDefine) {
