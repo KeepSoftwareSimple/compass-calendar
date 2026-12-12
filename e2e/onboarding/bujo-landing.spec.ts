@@ -33,6 +33,27 @@ test("the BuJo landing page renders key sections and CTAs", async ({
   await expectNoAxeViolations(page);
 });
 
+test("the BuJo masthead path links up to /for and home", async ({ page }) => {
+  await page.goto("/for/bujo", { waitUntil: "domcontentloaded" });
+  const path = page.getByRole("navigation", { name: "Breadcrumb" });
+
+  await expect(path.getByRole("link", { name: "COMPASS" })).toHaveAttribute(
+    "href",
+    "/",
+  );
+  await path.getByRole("link", { name: "FOR", exact: true }).click();
+
+  await expect(page).toHaveURL(/\/for$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Who Compass is for" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "bujo/" })).toHaveAttribute(
+    "href",
+    "/for/bujo",
+  );
+  await expectNoAxeViolations(page);
+});
+
 test("@artifact bujo landing screenshots", async ({ page }) => {
   await page.goto("/for/bujo", { waitUntil: "networkidle" });
   const out = "/opt/cursor/artifacts";

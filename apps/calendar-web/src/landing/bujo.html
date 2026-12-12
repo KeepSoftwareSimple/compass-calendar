@@ -134,9 +134,8 @@
     <div class="site">
       <header class="masthead">
         <div class="masthead-inner">
-          <div class="masthead-brand">
-            <!-- brand-status-start -->
-            <span class="brand-name"
+          <nav class="masthead-brand masthead-path" aria-label="Breadcrumb">
+            <a class="brand-name" href="/"
               ><svg
                 class="brand-mark"
                 viewBox="0 0 16 16"
@@ -148,11 +147,13 @@
                   d="M5 0h6v1H5zM3 1h2v1H3zm8 0h2v1h-2zM2 2h1v1H2zm11 0h1v1h-1zM1 3h1v2H1zm13 0h1v2h-1zM0 5h1v6H0zm15 0h1v6h-1zM1 11h1v2H1zm13 0h1v2h-1zM2 13h1v1H2zm11 0h1v1h-1zM3 14h2v1H3zm8 0h2v1h-2zM5 15h6v1H5zM7 3h2v2H7zM6 5h4v3H6z"
                 />
                 <path d="M6 8h4v2H6zm1 2h2v3H7z" opacity="0.4" /></svg
-              >COMPASS<span class="mobile-brand"> CALENDAR</span></span
+              >COMPASS</a
             >
-            <!-- brand-status-end -->
-            <span class="desktop-brand dim">/ FOR BUJO</span>
-          </div>
+            <span class="dim" aria-hidden="true">/</span>
+            <a class="dim" href="/for">FOR</a>
+            <span class="dim" aria-hidden="true">/</span>
+            <span aria-current="page">BUJO</span>
+          </nav>
           <a
             class="desktop-auth-link"
             href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=bujo"
@@ -532,6 +533,7 @@
       <footer class="site-footer">
         <div class="site-footer-inner">
           <nav aria-label="More about Compass">
+            <span class="site-pirate"><!-- footer-pirate --></span>
             <a
               class="desktop-auth-link"
               data-signup
@@ -540,6 +542,7 @@
             >
             <a href="/">Home</a>
             <a href="/pricing" target="_blank" rel="noopener">Pricing</a>
+            <a href="/blog">Blog</a>
             <a href="https://docs.compasscalendar.com/docs">Docs</a>
             <a href="https://github.com/KeepSoftwareSimple/compass-calendar" target="_blank" rel="noopener">src</a>
           </nav>

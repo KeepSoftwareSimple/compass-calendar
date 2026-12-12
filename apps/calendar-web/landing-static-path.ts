@@ -2,9 +2,15 @@ export const LANDING_PATH = "/start";
 export const LANDING_HTML = "start.html";
 export const LANDING_ASSET_DIR = "start";
 
-export const BUJO_LANDING_PATH = "/for/bujo";
+export const FOR_INDEX_HTML = "for.html";
 export const BUJO_LANDING_HTML = "for/bujo.html";
 export const BUJO_LANDING_ASSET_DIR = "for/bujo";
+
+// Static pages under /for, keyed by path, valued by their built HTML file.
+const forPages: Record<string, string> = {
+  "/for": FOR_INDEX_HTML,
+  "/for/bujo": BUJO_LANDING_HTML,
+};
 
 // These query links previously opened a tool or modal through the root SPA
 // route. Leave them with the router so their intent survives the new homepage.
@@ -41,6 +47,6 @@ export function normalizeLandingPath(pathname: string): string {
   return pathname.replace(/\/+$/, "") || "/";
 }
 
-export function isBujoLandingRequest(url: URL): boolean {
-  return normalizeLandingPath(url.pathname) === BUJO_LANDING_PATH;
+export function forPageHtml(url: URL): string | undefined {
+  return forPages[normalizeLandingPath(url.pathname)];
 }
