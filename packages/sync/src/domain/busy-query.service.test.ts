@@ -195,3 +195,70 @@ describe("computeBusyAvailability truncation", () => {
     expect(result.byCalendar[0]?.intervals).toHaveLength(1);
   });
 });
+
+describe("computeBusyAvailability connection state", () => {
+  const now = new Date("2026-07-14T12:00:00.000Z");
+  const calendarId = "calendar" as SyncEventCalendarId;
+  const connectionId = "connection" as ConnectionId;
+
+  const availabilityFor = (state: string) =>
+    computeBusyAvailability(
+      {
+        occurrences: {
+          listBusyOverlapping: async () => ({
+            intervals: [],
+            truncated: false,
+          }),
+        },
+        resources: {
+          listEventResourceFreshnessByCalendar: async () =>
+            new Map([
+              [
+                calendarId,
+                {
+                  connectionId,
+                  activeGeneration: 1,
+                  lastSuccessAt: now,
+                  cursorExpiredBackoffUntil: null,
+                  lastFullSnapshotAt: null,
+                  syncTokenUnsupportedAt: null,
+                },
+              ],
+            ]),
+        },
+        connections: {
+          listByPrincipal: async () => [
+            {
+              _id: connectionId,
+              state,
+              lastSyncedAt: now,
+              lastHealthyAt: now,
+              account: { email: "host@example.com" },
+            },
+          ],
+        },
+        calendars: { listByPrincipal: async () => [] },
+      } as unknown as BusyAvailabilityDeps,
+      {
+        tenantId: "tenant" as TenantId,
+        principalId: "principal" as PrincipalId,
+        calendarIds: [calendarId],
+        start: new Date("2026-07-14T00:00:00.000Z"),
+        end: new Date("2026-07-15T00:00:00.000Z"),
+        maxAgeMs: 60_000,
+        now,
+      },
+    );
+
+  // A routine calendar-list re-listing marks every connection catchingUp for
+  // a few seconds; fresh stored data must stay bookable through it.
+  it("stays bookable while a connection is catching up on fresh data", async () => {
+    const result = await availabilityFor("catchingUp");
+    expect(result.bookable).toBe(true);
+  });
+
+  it("fails closed when a connection is delayed", async () => {
+    const result = await availabilityFor("delayed");
+    expect(result.bookable).toBe(false);
+  });
+});

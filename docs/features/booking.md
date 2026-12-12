@@ -520,6 +520,9 @@ decides whether a busy interval occupies a slot
   unhealthy, or incomplete), the slot is not offered and confirm is
   rejected (`409`). See
   [Product Suite Boundaries](../architecture/product-suite-boundaries.md).
+  A connection that is `catchingUp` (queued read work such as a routine
+  calendar-list re-listing, with stored data still queryable) counts as
+  healthy here; stale or missing calendars still fail closed.
 - **Cursor-expiry hold-off freshness:** when Sync is holding off
   incremental pulls on a calendar because its watch cursor keeps expiring
   (`cursorExpiredBackoffUntil`), booking treats the resource as fresh for
