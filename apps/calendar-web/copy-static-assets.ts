@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
+import { injectServiceStatusDisclosure } from "@web/landing/service-status.markup";
 import { LANDING_ASSET_DIR, LANDING_HTML } from "./landing-static-path";
 import path from "node:path";
 
@@ -64,27 +65,7 @@ export async function copyStaticAssets(
     ) {
       throw new Error("COMPASS_STATUS_PAGE_URL must be an HTTPS origin.");
     }
-    landingHtml = landingHtml.replace(
-      "<!-- brand-status-start -->",
-      '<details class="service-status"><summary>',
-    );
-    landingHtml = landingHtml.replace(
-      "<!-- brand-status-end -->",
-      `<span class="sr-only">, service status</span></summary>
-        <div class="status-panel">
-          <div class="status-panel-heading">
-            <span class="status-overview-label" data-health="unknown">Status unavailable</span>
-            <a class="status-history" href="${url.origin}/" target="_blank" rel="noopener noreferrer" aria-label="Status history (opens in a new tab)">
-              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 2.5v3.8h3.8M2.3 6a5.9 5.9 0 1 1 .3 4.7M8 4.8V8l2.2 1.4" />
-              </svg>
-              <span class="status-history-tip" aria-hidden="true">Status history</span>
-            </a>
-          </div>
-          <ul aria-label="Service status" hidden></ul>
-        </div>
-      </details>`,
-    );
+    landingHtml = injectServiceStatusDisclosure(landingHtml, url.origin);
     landingHtml = landingHtml.replace(
       "</body>",
       '<script type="module" src="/start/service-status.js"></script>\n</body>',

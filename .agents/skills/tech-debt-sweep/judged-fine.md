@@ -11,6 +11,151 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-12
+
+One finding, one PR: the landing service-status disclosure's markup existed
+only in the build script and in an abridged test fixture (see below). The
+window the 2026-12-11 entry did not cover is fifteen merges: #5497, #5498,
+#5499, #5500, #5501, #5502, #5503, #5504, #5506, #5507, #5508, #5509, #5510,
+#5511 and #5512. #5495 is that sweep's own output and is excluded; #5503 is a
+dependency bump. Gate step 1 was clean on all three detectors before the
+finding: `bun knip` reports no unused files or exports (the same three
+standing config hints), `bun lint` passes every rule, `bun type-check`
+passes. Deepened to 350 commits with `git fetch --deepen=300` before trusting
+the churn guard, per the 2026-11-28 note. No `refactor:` commit has touched
+any file in this PR in 30 days; the four commits that have are all feature
+and fix work.
+
+**The finding.** The status disclosure's DOM existed in two hand-maintained
+copies that no check could compare:
+
+1. A template string inside `apps/calendar-web/copy-static-assets.ts`,
+   injected between the `brand-status-start` and `brand-status-end` markers in
+   `src/landing/index.html` at build time, and only when
+   `COMPASS_STATUS_PAGE_URL` is set. That variable is set in
+   `_deploy-environment.yml` for production, so this copy is the only one that
+   ever reaches a browser.
+2. A shorter JSDOM fixture in `src/landing/service-status.test.js`, which
+   supplied `.status-overview-label` and the `ul` as a bare `details` with a
+   stand-in `<summary>Compass</summary>` and none of the `.status-panel`
+   wrappers, the `.status-history` link, or the real wordmark.
+
+Nothing connected them. `bun test:web` never builds the landing page, and
+`e2e/onboarding/homepage.spec.ts` runs against a build with no
+`COMPASS_STATUS_PAGE_URL`, so no suite had ever rendered copy 1.
+
+The symptom when they diverge is silent and is visible on the homepage.
+`renderStatusOverview` reads the heading as `.status-overview-label` and falls
+back, when it is absent, to writing the status label into `summary`:
+
+```js
+const heading = disclosure.querySelector(".status-overview-label");
+if (heading) { /* ... */ } else {
+  // A cached landing page may still use its footer summary for the reading.
+  const summary = disclosure.querySelector("summary");
+  summary.textContent = label;
+```
+
+In production that `summary` holds the masthead brand: the pixel compass SVG,
+`COMPASS`, and the `mobile-brand` ` CALENDAR` span. Rename or restructure the
+heading in copy 1 and the fallback replaces the entire wordmark and its logo
+with the words "All clear", while the fixture in copy 2 still carries the old
+class and every check stays green.
+
+Closed structurally rather than with a test.
+`src/landing/service-status.markup.ts` is now the one owner of the disclosure,
+exporting the two markers and `injectServiceStatusDisclosure(html, origin)`.
+The build calls it, and the renderer's test builds its fixture by running it
+over the real `index.html`, so the test now renders exactly what production
+ships, wordmark included, and resolves the disclosure with the same
+`details.service-status` lookup `service-status.js` makes on page load. The
+test's trigger assertion compares the summary's `innerHTML` before and after
+each render instead of a hardcoded `"Compass"`, so the fallback firing is a
+failure rather than a passing test on a fixture that cannot show it.
+
+Verified both directions: the injected HTML is byte-identical to what
+HEAD's `copy-static-assets.ts` produced for the production origin, and
+renaming `status-overview-label` in the owning module now fails
+`service-status.test.js` where it previously passed.
+
+Areas examined and deliberately kept:
+
+- **The six-PR booking settings cluster** (#5498, #5499, #5500, #5501, #5502,
+  #5512). Adding one host setting touches the core contract, the backend
+  record, the mapper, `BookingSettingsSection.tsx`,
+  `booking-sequence.fields.ts`, and `docs/features/booking.md`. That is
+  shotgun surgery in shape only: every bound already derives from its core
+  owner (`BOOKING_BUFFER_MINUTES` builds `BUFFER_OPTIONS`,
+  `BOOKING_MAX_DAILY_BOOKING_LIMIT` builds the limit options,
+  `BOOKING_GUEST_QUESTION_MAX_LENGTH` is the input's `maxLength` and its
+  message), and `pickAdminPutBookingPageInput` already holds the web form
+  state and the record mapper to one field list. The six sites are a wide
+  contract, not a drifted copy.
+
+- **Per-field defaults stated twice.** Each new setting's default appears as a
+  Zod `.default()` on `BookingPageSchema` and
+  `AdminPutBookingPageInputObjectSchema`, and again as a `??` fallback in
+  `pickAdminPutBookingPageInput` and `mapBookingPageRecordToWire`. They are
+  the same value for two different readers: the schema default serves a wire
+  parse, the `??` serves callers that build the input before any parse. Making
+  the pick derive from the schema would mean running the schema inside it.
+  Left as is.
+
+- **`slotContextWindows`** (#5498). The widened busy and whole-host-local-day
+  booking windows are computed in one helper that both the listing path and
+  the confirm path call, which is exactly what keeps "offered" and "bookable"
+  agreeing. Correct as written.
+
+- **`BOOKING_MAX_HORIZON_DAYS` and `BUSY_QUERY_MAX_WINDOW_MS`.** Both are 60
+  days, declared independently in `booking.contracts.ts` and
+  `sync/availability.contracts.ts`. Not folded: a product horizon and a sync
+  query cost bound change for different reasons, and coupling them would make
+  raising one silently raise the other. Residual, for a human and not a
+  sweep: because `slotContextWindows` widens the busy read by the buffer on
+  both sides and then clamps `busyEnd` to `busyStart + BUSY_QUERY_MAX_WINDOW_MS`,
+  a maximal 60-day slots request on a page with a buffer drops up to
+  `2 x bufferMinutes` of busy facts at the far end of the window. Confirm
+  re-reads a short window around the slot, so the effect is a slot that is
+  offered and then refused, not a double booking. Deciding whether the listing
+  window should shrink or the busy bound should grow is a product call.
+
+- **The cached-markup fallbacks in `renderStatusOverview`** (#5506). The
+  `summary` and `pre` branches look like expired migration paths, since no
+  markup the build emits today has a `pre` or a bare `summary` reading. The
+  condition has not expired: the landing page is a static HTML file and the
+  script is fetched from the fixed path `/start/service-status.js`, so a
+  browser or CDN holding yesterday's HTML will run today's script. One day
+  old and deliberate. Kept, and the finding above is what makes the dangerous
+  one observable.
+
+- **`service-status.js`'s module-level DOM work.** The file mixes pure
+  functions with a module-scope `document.querySelector` and a block of
+  listener wiring. It is a plain-JS module loaded directly by a page with no
+  bundler and no framework, so the side effects at import are the page's
+  entry point. Load-bearing shape, not debt.
+
+- **The four-PR landing status churn** (#5494, #5497, #5506, #5511, three
+  days). Visual and behavioral iteration on a surface shipped last week, each
+  PR replacing the previous reading rather than patching around it. Feature
+  iteration, not a sweep lead. Worth watching only if a fifth PR reworks the
+  same reading again.
+
+- **One-time link hashing** (#5500). `tokenHash` reuses `hashCancelToken`, the
+  single owner, and `public-booking.service.db.test.ts` re-derives the digest
+  with `node:crypto` itself. A test that recomputes the primitive
+  independently is verification, not a second implementation.
+
+- **`BOOKING_ONE_TIME_LINKS_KEPT` (50) and `BOOKING_PREVIOUS_SLUGS_KEPT` (5).**
+  Each is declared once, next to the `$slice` or the `slice` that enforces it,
+  and bounds an unrelated list. Nothing to share.
+
+- **`mongo-network-error.util.ts`** (#5509). One owner for the transient
+  strings, extended with a test for the new one. Nothing to do.
+
+- **#5504, #5507 and #5510.** A toast width rule moved to CSS, a landing
+  header `position`, and one word in a practice-game task list. Too small to
+  carry debt.
+
 ## 2026-12-11
 
 One finding, one PR: the booking meeting lengths were kept as four hand-synced
