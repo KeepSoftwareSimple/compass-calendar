@@ -328,6 +328,7 @@ button {
   position: relative;
   overflow: auto;
   overflow-wrap: anywhere;
+  scrollbar-width: thin;
   scrollbar-color: var(--border) transparent;
 }
 .transcript p {

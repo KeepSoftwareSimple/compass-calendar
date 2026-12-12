@@ -99,7 +99,11 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   );
   await page.keyboard.type("11a");
   await prompt.press("Enter");
+  await expect(output).toContainText("compass:~$ 11a");
   await expect(output).toContainText("Draft placed at 11:00 AM.");
+  await expect(
+    page.getByRole("list", { name: "Demo steps" }).getByRole("listitem"),
+  ).toHaveText(["✓ Draft", "2 Nudge", "3 Move"]);
   await expect(page.locator("#week-draft")).toBeVisible();
   await expect(page.getByText("1/3 complete")).toBeVisible();
   await expect(
@@ -171,6 +175,12 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await prompt.press("Enter");
   await expect(output).toBeEmpty();
   await expect(page.locator("#week-draft")).toBeHidden();
+  await prompt.fill("half a comm");
+  await prompt.press("Control+c");
+  await expect(output).toContainText("compass:~$ half a comm^C");
+  await expect(prompt).toHaveValue("");
+  await prompt.press("Control+l");
+  await expect(output).toBeEmpty();
   await prompt.fill("coffee");
   await prompt.press("Enter");
   await expect(output).toContainText("compass: coffee: command not found");
