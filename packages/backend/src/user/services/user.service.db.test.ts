@@ -125,6 +125,18 @@ describe("UserService", () => {
         UserError.UserNotFound.description,
       );
     });
+
+    it("derives signedUpAt from the user id when the field is absent", async () => {
+      const user = await UserDriver.createUser();
+      await mongoService.user.updateOne(
+        { _id: user._id },
+        { $unset: { signedUpAt: "" } },
+      );
+
+      const profile = await userService.getProfile(user._id);
+
+      expect(profile.signedUpAt).toBe(user._id.getTimestamp().toISOString());
+    });
   });
 
   describe("getCanonicalCompassUserId", () => {

@@ -1,12 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import {
   dispatchClick,
+  GUEST_MEETING_SETUP_HOST_USER_ID,
+  HOST_ACCOUNT_EMAIL,
   prepareGuestMeetingSetup,
   SETUP_WIZARD_FORWARD_BUTTON,
 } from "../booking/booking-harness";
 import { E2E_APP_CONFIG_VERSION } from "../utils/test-constants";
 
 const REFLECTION_INVITE = "Weekly reflections";
+const ESTABLISHED_SIGNED_UP_AT = new Date(
+  Date.now() - 30 * 86_400_000,
+).toISOString();
+const RECENT_SIGNED_UP_AT = new Date().toISOString();
 
 const jsonResponse = (body: unknown) => ({
   status: 200,
@@ -14,74 +20,17 @@ const jsonResponse = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 
-test("guest meeting setup does not show the weekly reflections pitch", async ({
-  page,
-}) => {
-  await page.route("**/api/user/reflection-preferences", async (route) => {
-    await route.fulfill(
-      jsonResponse({ available: true, paused: false, preferences: null }),
-    );
-  });
-
-  const harness = await prepareGuestMeetingSetup(page);
-  const settingsDialog = page.getByRole("dialog", { name: "Settings" });
-  const continueButton = settingsDialog.getByRole("button", {
-    name: SETUP_WIZARD_FORWARD_BUTTON,
-  });
-
-  await expect(settingsDialog.getByText(/^Step 1 of \d+$/)).toBeVisible({
-    timeout: 15000,
-  });
-  for (let step = 0; step < 3; step += 1) {
-    await dispatchClick(continueButton);
-  }
-  await expect(
-    settingsDialog.getByRole("heading", { name: "Ready to go live" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("complementary", { name: REFLECTION_INVITE }),
-  ).toHaveCount(0);
-
-  await dispatchClick(
-    settingsDialog.getByRole("button", { name: /Publish your meeting page/ }),
+const seedFinishedOnboarding = () => {
+  localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
+  localStorage.setItem("compass.onboarding.has-seen-shortcut-showcase", "true");
+  localStorage.setItem(
+    "compass.onboarding.shortcut-showcase-outcome",
+    "completed",
   );
-  await harness.completeSignUp();
-  await expect(settingsDialog).toBeVisible({ timeout: 15000 });
-  await expect(
-    page.getByRole("complementary", { name: REFLECTION_INVITE }),
-  ).toHaveCount(0);
-});
+  localStorage.setItem("compass.onboarding.first-event-done", "completed");
+};
 
-test("an established signed-in user can see the weekly reflections pitch", async ({
-  page,
-}) => {
-  const establishedSignedUpAt = new Date(
-    Date.now() - 10 * 86_400_000,
-  ).toISOString();
-
-  await page.addInitScript(() => {
-    (
-      window as Window & { __COMPASS_E2E_TEST__?: boolean }
-    ).__COMPASS_E2E_TEST__ = true;
-    localStorage.setItem(
-      "compass.auth",
-      JSON.stringify({
-        hasAuthenticated: true,
-        lastKnownEmail: "host@example.com",
-      }),
-    );
-    localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
-    localStorage.setItem(
-      "compass.onboarding.has-seen-shortcut-showcase",
-      "true",
-    );
-    localStorage.setItem(
-      "compass.onboarding.shortcut-showcase-outcome",
-      "completed",
-    );
-    localStorage.setItem("compass.onboarding.first-event-done", "completed");
-  });
-
+const stubSignedInWeekRoutes = async (page: Page, signedUpAt: string) => {
   await page.route("**/api/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/api/user/reflection-preferences")) {
@@ -92,14 +41,14 @@ test("an established signed-in user can see the weekly reflections pitch", async
     if (path.endsWith("/api/user/profile")) {
       return route.fulfill(
         jsonResponse({
-          userId: "e2e-user",
-          email: "host@example.com",
+          userId: GUEST_MEETING_SETUP_HOST_USER_ID,
+          email: HOST_ACCOUNT_EMAIL,
           name: "Host User",
           firstName: "Host",
           lastName: "User",
           locale: "en-US",
           picture: "",
-          signedUpAt: establishedSignedUpAt,
+          signedUpAt,
         }),
       );
     }
@@ -131,7 +80,7 @@ test("an established signed-in user can see the weekly reflections pitch", async
               stateReason: null,
               lastSyncedAt: null,
               lastHealthyAt: null,
-              accountEmail: "host@example.com",
+              accountEmail: HOST_ACCOUNT_EMAIL,
               connectionState: "HEALTHY",
               canSuggestContacts: false,
             },
@@ -147,7 +96,22 @@ test("an established signed-in user can see the weekly reflections pitch", async
     }
     return route.fulfill(jsonResponse({}));
   });
+};
 
+const signInOnWeekView = async (page: Page) => {
+  await page.addInitScript(seedFinishedOnboarding);
+  await page.addInitScript(() => {
+    (
+      window as Window & { __COMPASS_E2E_TEST__?: boolean }
+    ).__COMPASS_E2E_TEST__ = true;
+    localStorage.setItem(
+      "compass.auth",
+      JSON.stringify({
+        hasAuthenticated: true,
+        lastKnownEmail: "host@example.com",
+      }),
+    );
+  });
   const profileLoaded = page.waitForResponse(
     (response) => response.url().includes("/api/user/profile") && response.ok(),
   );
@@ -171,8 +135,66 @@ test("an established signed-in user can see the weekly reflections pitch", async
       }
     ).__COMPASS_E2E_HOOKS__?.setAuthenticated(true);
   });
+};
+
+const advanceGuestMeetingSetupToGoLive = async (
+  page: import("@playwright/test").Page,
+) => {
+  const settingsDialog = page.getByRole("dialog", { name: "Settings" });
+  const continueButton = settingsDialog.getByRole("button", {
+    name: SETUP_WIZARD_FORWARD_BUTTON,
+  });
+
+  await expect(settingsDialog.getByText(/^Step 1 of \d+$/)).toBeVisible({
+    timeout: 15000,
+  });
+  for (let step = 0; step < 3; step += 1) {
+    await dispatchClick(continueButton);
+  }
+  await expect(
+    settingsDialog.getByRole("heading", { name: "Ready to go live" }),
+  ).toBeVisible();
+  return settingsDialog;
+};
+
+test("hides weekly reflections for an established host during guest meeting setup", async ({
+  page,
+}) => {
+  const harness = await prepareGuestMeetingSetup(page, {
+    signedUpAt: ESTABLISHED_SIGNED_UP_AT,
+  });
+  const settingsDialog = await advanceGuestMeetingSetupToGoLive(page);
+
+  await dispatchClick(
+    settingsDialog.getByRole("button", { name: /Publish your meeting page/ }),
+  );
+  await harness.completeSignUp();
+  await expect(
+    settingsDialog.getByRole("heading", { name: "Ready to go live" }),
+  ).toBeVisible({ timeout: 15000 });
+  await expect(
+    page.getByRole("complementary", { name: REFLECTION_INVITE }),
+  ).toHaveCount(0);
+});
+
+test("shows weekly reflections for an established host on the week view", async ({
+  page,
+}) => {
+  await stubSignedInWeekRoutes(page, ESTABLISHED_SIGNED_UP_AT);
+  await signInOnWeekView(page);
 
   await expect(
     page.getByRole("complementary", { name: REFLECTION_INVITE }),
   ).toBeVisible({ timeout: 15000 });
+});
+
+test("hides weekly reflections for a new host on the week view", async ({
+  page,
+}) => {
+  await stubSignedInWeekRoutes(page, RECENT_SIGNED_UP_AT);
+  await signInOnWeekView(page);
+
+  await expect(
+    page.getByRole("complementary", { name: REFLECTION_INVITE }),
+  ).toHaveCount(0);
 });
