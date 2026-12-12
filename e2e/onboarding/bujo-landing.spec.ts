@@ -33,6 +33,20 @@ test("the BuJo landing page renders key sections and CTAs", async ({
   await expectNoAxeViolations(page);
 });
 
+test("new guests skip the welcome modal when opening from the BuJo landing", async ({
+  page,
+}) => {
+  await page.goto("/for/bujo", { waitUntil: "domcontentloaded" });
+  await page.getByRole("link", { name: "Open the calendar" }).first().click();
+  await expect(page).toHaveURL(/from=bujo/);
+  await expect(
+    page.getByRole("dialog", { name: "Welcome to Compass Calendar" }),
+  ).not.toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Timed events grid" }),
+  ).toBeVisible();
+});
+
 test("@artifact bujo landing screenshots", async ({ page }) => {
   await page.goto("/for/bujo", { waitUntil: "networkidle" });
   const out = "/opt/cursor/artifacts";

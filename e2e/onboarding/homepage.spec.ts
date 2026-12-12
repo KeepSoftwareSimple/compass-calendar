@@ -207,6 +207,21 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await expect(practice).toContainText("Task 2/12");
 });
 
+test("new guests skip the welcome modal when opening with from=homepage", async ({
+  page,
+}) => {
+  await page.goto(
+    "/week?from=homepage&utm_source=landing&utm_campaign=homepage",
+    { waitUntil: "domcontentloaded" },
+  );
+  await expect(
+    page.getByRole("dialog", { name: "Welcome to Compass Calendar" }),
+  ).not.toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Timed events grid" }),
+  ).toBeVisible();
+});
+
 test("returning guests bypass first-visit practice from the homepage", async ({
   page,
 }) => {
