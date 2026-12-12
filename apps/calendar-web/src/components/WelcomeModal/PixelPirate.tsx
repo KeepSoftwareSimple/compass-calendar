@@ -6,13 +6,21 @@ const white = "#E6EDF3";
 // Also used for the welcome and auth modals' pill button backgrounds
 const shirt = "#c2c6cc";
 
-export function PixelPirate({ className }: { className?: string }) {
+export function PixelPirate({
+  className,
+  decorative = false,
+}: {
+  className?: string;
+  /** Hide from assistive tech when the pirate is only ornament. */
+  decorative?: boolean;
+}) {
   return (
     <svg
       className={className}
       viewBox="0 0 16 16"
-      role="img"
-      aria-label="Pixel pirate cheering"
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : "Pixel pirate cheering"}
+      aria-hidden={decorative || undefined}
       shapeRendering="crispEdges"
     >
       {/* Hat with skull mark */}

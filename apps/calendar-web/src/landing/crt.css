@@ -403,6 +403,14 @@ button {
   flex-wrap: wrap;
   gap: 6px 14px;
 }
+.site-pirate {
+  align-self: center;
+}
+.site-pirate svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
 @media (max-width: 540px) {
   :root {
     font-size: 23px;
