@@ -220,6 +220,65 @@ describe("CalendarSelect", () => {
     );
   });
 
+  it("keeps duplicate calendar names distinguishable via accessible name when the account column may be hidden", async () => {
+    const miscGoogle = makeCalendar({
+      name: "miscellaneous",
+      accountEmail: "ahab@pequod.com",
+    });
+    const miscOther = makeCalendar({
+      name: "miscellaneous",
+      accountEmail: "ahab@gmail.com",
+    });
+
+    renderCalendarSelect([miscGoogle, miscOther], {
+      connections: [
+        makeConnection("ahab@pequod.com"),
+        makeConnection("ahab@gmail.com"),
+      ],
+    });
+    await openDropdown();
+
+    expect(
+      screen.getByRole("option", {
+        name: "miscellaneous on ahab@pequod.com",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", {
+        name: "miscellaneous on ahab@gmail.com",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTitle("miscellaneous on ahab@pequod.com"),
+    ).toBeInTheDocument();
+  });
+
+  it("marks multi-account option emails as container-width responsive", async () => {
+    const work = makeCalendar({
+      name: "Work",
+      accountEmail: "ahab@pequod.com",
+    });
+    const personal = makeCalendar({
+      name: "Personal",
+      accountEmail: "ahab@gmail.com",
+    });
+
+    renderCalendarSelect([work, personal], {
+      connections: [
+        makeConnection("ahab@pequod.com"),
+        makeConnection("ahab@gmail.com"),
+      ],
+    });
+    await openDropdown();
+
+    const emails = screen.getAllByText(/ahab@/);
+    expect(emails.length).toBeGreaterThan(0);
+    for (const email of emails) {
+      expect(email.className).toContain("hidden");
+      expect(email.className).toContain("@min-[260px]:block");
+    }
+  });
+
   it("names each option's account when two accounts are connected", async () => {
     // Both accounts have a calendar called "Work" with a primary; without the
     // account the two options would be indistinguishable.

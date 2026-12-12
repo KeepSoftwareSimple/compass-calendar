@@ -765,6 +765,98 @@ test("day view separates visible calendars into distinct columns", async ({
   expect(lastCalendarHeaderBorderRight).toBe(lastTimedColumnBorderRight);
 });
 
+/** Matches web `SIDEBAR_MIN_WIDTH` in sidebar-width.constants.ts */
+const SIDEBAR_MIN_WIDTH_PX = 240;
+
+async function readCalendarSelectDropdownLayout(page: Page) {
+  return page.evaluate(() => {
+    const panel = document.querySelector("aside");
+    const listboxEl = document.getElementById("calendar-select-dropdown");
+    if (!panel || !listboxEl) return null;
+    const panelRect = panel.getBoundingClientRect();
+    const listboxRect = listboxEl.getBoundingClientRect();
+    const accountSpans = Array.from(
+      listboxEl.querySelectorAll<HTMLElement>("span[translate='no']"),
+    );
+    return {
+      listboxFits: listboxRect.right <= panelRect.right + 1,
+      visibleAccountEmails: accountSpans
+        .filter((span) => {
+          const style = window.getComputedStyle(span);
+          return style.display !== "none" && style.visibility !== "hidden";
+        })
+        .map((span) => span.textContent ?? ""),
+    };
+  });
+}
+
+async function setupMultiAccountWritableCalendars(
+  page: Page,
+  sidebarWidth: number,
+) {
+  await page.addInitScript((width) => {
+    localStorage.setItem("compass.sidebar.width", String(width));
+  }, sidebarWidth);
+  await setupCalendarExperiencePage(page, [], {
+    extraCalendars: [microsoftCalendar()],
+    metadata: {
+      connections: [
+        {
+          id: "e2e-conn",
+          provider: "google",
+          state: "healthy",
+          stateReason: null,
+          lastSyncedAt: null,
+          lastHealthyAt: null,
+          accountEmail: GOOGLE_ACCOUNT_EMAIL,
+          connectionState: "HEALTHY",
+          canSuggestContacts: false,
+        },
+        microsoftConnectionSummary(),
+      ],
+    },
+  });
+}
+
+test("calendar select dropdown fits a minimum-width sidebar and hides account emails", async ({
+  page,
+}) => {
+  await setupMultiAccountWritableCalendars(page, SIDEBAR_MIN_WIDTH_PX);
+  await openTimedEventFormWithKeyboard(page);
+
+  const form = page.getByRole("form");
+  const trigger = form.getByRole("combobox", { name: /^Calendar:/ });
+  await trigger.click();
+  const listbox = page.getByRole("listbox", { name: "Calendar" });
+  await expect(listbox).toBeVisible();
+  await expect(listbox.getByRole("option")).toHaveCount(2);
+
+  const layout = await readCalendarSelectDropdownLayout(page);
+  expect(layout).not.toBeNull();
+  expect(layout?.listboxFits).toBe(true);
+  expect(layout?.visibleAccountEmails).toEqual([]);
+});
+
+test("calendar select shows account emails when the sidebar is wide enough", async ({
+  page,
+}) => {
+  await setupMultiAccountWritableCalendars(page, 380);
+  await openTimedEventFormWithKeyboard(page);
+
+  const form = page.getByRole("form");
+  const trigger = form.getByRole("combobox", { name: /^Calendar:/ });
+  await trigger.click();
+  const listbox = page.getByRole("listbox", { name: "Calendar" });
+  await expect(listbox).toBeVisible();
+
+  const layout = await readCalendarSelectDropdownLayout(page);
+  expect(layout).not.toBeNull();
+  expect(layout?.listboxFits).toBe(true);
+  expect(layout?.visibleAccountEmails).toEqual(
+    expect.arrayContaining([GOOGLE_ACCOUNT_EMAIL, MICROSOFT_ACCOUNT_EMAIL]),
+  );
+});
+
 test("a new event form offers only writable calendars", async ({ page }) => {
   await setupCalendarExperiencePage(page, []);
 
@@ -1175,6 +1267,34 @@ function microsoftHolidayCalendar(): FixtureCalendar {
     accountEmail: MICROSOFT_ACCOUNT_EMAIL,
   });
 }
+
+test("artifact: calendar select dropdown at minimum sidebar width", {
+  tag: "@artifact",
+}, async ({ page }) => {
+  await setupMultiAccountWritableCalendars(page, SIDEBAR_MIN_WIDTH_PX);
+  await openTimedEventFormWithKeyboard(page);
+  const form = page.getByRole("form");
+  await form.getByRole("combobox", { name: /^Calendar:/ }).click();
+  await expect(page.getByRole("listbox", { name: "Calendar" })).toBeVisible();
+  await page.screenshot({
+    path: "/opt/cursor/artifacts/calendar-select-dropdown-narrow.png",
+    fullPage: false,
+  });
+});
+
+test("artifact: calendar select dropdown at wide sidebar width", {
+  tag: "@artifact",
+}, async ({ page }) => {
+  await setupMultiAccountWritableCalendars(page, 380);
+  await openTimedEventFormWithKeyboard(page);
+  const form = page.getByRole("form");
+  await form.getByRole("combobox", { name: /^Calendar:/ }).click();
+  await expect(page.getByRole("listbox", { name: "Calendar" })).toBeVisible();
+  await page.screenshot({
+    path: "/opt/cursor/artifacts/calendar-select-dropdown-wide.png",
+    fullPage: false,
+  });
+});
 
 test("artifact: recurring all-day x hide screenshots at 1280px", {
   tag: "@artifact",
