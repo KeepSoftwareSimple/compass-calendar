@@ -136,6 +136,16 @@ Areas examined and deliberately kept:
   re-reads a short window around the slot, so the effect is a slot that is
   offered and then refused, not a double booking. Deciding whether the listing
   window should shrink or the busy bound should grow is a product call.
+  Checked after the fact, so the next sweep does not re-derive it: the clamp
+  cannot fire in product. `getPublicBookingMonthWindow` requests one
+  guest-timezone month at a time, clamped to `[today, now + maxHorizonDays]`,
+  so the widest window any client asks for is about 31 days and
+  `windowEnd + bufferMs` stays well inside `busyStart + 60 days`. Reaching the
+  gap takes a direct call to the public slots endpoint with a near-60-day
+  window against a buffered page. That is what keeps it off a sweep's list
+  rather than merely behavior-changing: it is narrow, self-correcting at
+  confirm, and `slotContextWindows` was a day old in a file under active work.
+  Filed for a human with both fix options rather than shipped.
 
 - **The cached-markup fallbacks in `renderStatusOverview`** (#5506). The
   `summary` and `pre` branches look like expired migration paths, since no
