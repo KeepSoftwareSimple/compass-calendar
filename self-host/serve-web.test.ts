@@ -253,6 +253,17 @@ describe("serve-web bujo landing", () => {
       join(buildRoot, "for/bujo.html"),
       "<!doctype html><html><body>Think in your BuJo. Schedule in Compass.</body></html>",
     );
+    writeFileSync(
+      join(buildRoot, "for.html"),
+      "<!doctype html><html><body>Who Compass is for</body></html>",
+    );
+  });
+
+  it("serves /for as the index of /for pages", async () => {
+    const response = await fetch(`${baseUrl}/for`);
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("Who Compass is for");
   });
 
   it("serves /for/bujo as static HTML", async () => {

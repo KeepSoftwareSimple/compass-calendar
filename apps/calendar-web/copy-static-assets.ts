@@ -5,6 +5,7 @@ import { injectServiceStatusDisclosure } from "@web/landing/service-status.marku
 import {
   BUJO_LANDING_ASSET_DIR,
   BUJO_LANDING_HTML,
+  FOR_INDEX_HTML,
   LANDING_ASSET_DIR,
   LANDING_HTML,
 } from "./landing-static-path";
@@ -55,15 +56,10 @@ export async function copyStaticAssets(
   // The homepage is served independently of the calendar bundle.
   const landingDir = path.resolve(import.meta.dir, "src/landing");
   let landingHtml = await Bun.file(path.join(landingDir, "index.html")).text();
-  landingHtml = landingHtml
-    .replace(
-      "<!-- landing-pirate -->",
-      renderToStaticMarkup(createElement(PixelPirate)),
-    )
-    .replace(
-      "<!-- footer-pirate -->",
-      renderToStaticMarkup(createElement(PixelPirate, { decorative: true })),
-    );
+  landingHtml = withFooterPirate(landingHtml).replace(
+    "<!-- landing-pirate -->",
+    renderToStaticMarkup(createElement(PixelPirate)),
+  );
   const statusPage = process.env.COMPASS_STATUS_PAGE_URL;
   if (statusPage) {
     const url = new URL(statusPage);
@@ -117,31 +113,32 @@ export async function copyStaticAssets(
     );
   }
 
-  await copyBujoLanding(outdir, landingDir, statusPage, analyticsDefine);
+  await copyForPages(outdir, landingDir, analyticsDefine);
 }
 
-async function copyBujoLanding(
+/** The small decorative pirate every landing footer starts with. */
+function withFooterPirate(html: string): string {
+  return html.replace(
+    "<!-- footer-pirate -->",
+    renderToStaticMarkup(createElement(PixelPirate, { decorative: true })),
+  );
+}
+
+async function copyForPages(
   outdir: string,
   landingDir: string,
-  statusPage: string | undefined,
   analyticsDefine: Record<string, string> | undefined,
 ) {
+  await Bun.write(
+    path.join(outdir, FOR_INDEX_HTML),
+    withFooterPirate(await Bun.file(path.join(landingDir, "for.html")).text()),
+  );
+
   const bujoDir = path.join(landingDir, "bujo");
   const bujoOutAssets = path.join(outdir, BUJO_LANDING_ASSET_DIR);
-  let bujoHtml = await Bun.file(path.join(landingDir, "bujo.html")).text();
-
-  if (statusPage) {
-    const url = new URL(statusPage);
-    bujoHtml = injectServiceStatusDisclosure(bujoHtml, url.origin);
-    bujoHtml = bujoHtml.replace(
-      "</body>",
-      `<script type="module" src="/${BUJO_LANDING_ASSET_DIR}/service-status.js"></script>\n</body>`,
-    );
-    await Bun.write(
-      path.join(bujoOutAssets, "service-status.js"),
-      Bun.file(path.join(landingDir, "service-status.js")),
-    );
-  }
+  let bujoHtml = withFooterPirate(
+    await Bun.file(path.join(landingDir, "bujo.html")).text(),
+  );
 
   if (analyticsDefine) {
     await Bun.build({

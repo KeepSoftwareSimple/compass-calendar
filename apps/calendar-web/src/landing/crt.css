@@ -123,6 +123,13 @@ button {
   align-items: baseline;
   gap: 0.4em;
 }
+/* Folder-style path, e.g. COMPASS / FOR / BUJO: each parent links up a level. */
+.masthead-path a {
+  text-decoration: none;
+}
+.masthead-path a:hover {
+  text-decoration: underline;
+}
 .service-status {
   position: relative;
 }
@@ -951,7 +958,8 @@ button {
     font-size: 1rem;
     padding-block: 4px;
   }
-  .brand-name {
+  .brand-name,
+  .masthead-path {
     color: var(--accent);
     font: 1.375rem / 1 var(--font);
   }
