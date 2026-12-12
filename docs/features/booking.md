@@ -140,6 +140,13 @@ signed-in host. While guest setup is active (including the sign-up
 hand-off) the first-visit welcome modal stays out of the way: that visitor
 came for a meeting page, not the keyboard pitch.
 
+On a phone the calendar is not available, so Meet runs on its own page:
+`MobileMeetView` shows Meeting settings full screen in place of the
+mobile gate for anyone signed in and for a visitor who followed a
+`/?meetingSetup=1` link. The same wizard, sign-up hand-off and live
+settings run there; Settings does not open its modal for Meeting on a
+phone. A short footer line points to the full calendar on a computer.
+
 Host administration lives in Settings as Meeting. The internal name
 remains Booking page (`SettingsPage` includes `"booking"` in
 `apps/calendar-web/src/settings/settings.store.ts`). There is no dedicated

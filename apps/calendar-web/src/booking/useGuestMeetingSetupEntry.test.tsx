@@ -11,17 +11,17 @@ import {
 } from "@web/settings/settings.store";
 import { afterEach, describe, expect, it } from "bun:test";
 
-function Probe({ isMobile }: { isMobile: boolean }) {
-  useGuestMeetingSetupEntry({ isMobile });
+function Probe() {
+  useGuestMeetingSetupEntry();
   return null;
 }
 
-async function renderEntry(isMobile: boolean) {
+async function renderEntry() {
   const router = createTestRouter(
     <SessionContext.Provider
       value={{ authenticated: false, setAuthenticated: () => {} }}
     >
-      <Probe isMobile={isMobile} />
+      <Probe />
     </SessionContext.Provider>,
     { initialEntries: ["/?meetingSetup=1"] },
   );
@@ -37,8 +37,8 @@ describe("useGuestMeetingSetupEntry", () => {
     settingsActions.closeSettings();
   });
 
-  it("opens the guest wizard and consumes the flag on a computer", async () => {
-    const router = await renderEntry(false);
+  it("opens the guest wizard and consumes the flag", async () => {
+    const router = await renderEntry();
 
     await waitFor(() => {
       expect(selectGuestMeetingSetupActive(useSettingsStore.getState())).toBe(
@@ -49,18 +49,5 @@ describe("useGuestMeetingSetupEntry", () => {
     await waitFor(() => {
       expect(router.state.location.search).toEqual({});
     });
-  });
-
-  it("leaves the flag in the URL and Settings closed on a phone", async () => {
-    const router = await renderEntry(true);
-
-    // The wizard dead-ends at sign-up on a phone; RootView shows the desktop
-    // handoff instead, and the flag must survive so the copied link opens
-    // the wizard on a computer.
-    expect(selectIsSettingsOpen(useSettingsStore.getState())).toBe(false);
-    expect(selectGuestMeetingSetupActive(useSettingsStore.getState())).toBe(
-      false,
-    );
-    expect(router.state.location.search).toEqual({ meetingSetup: 1 });
   });
 });

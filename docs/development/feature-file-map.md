@@ -239,6 +239,7 @@ the full picture.
 - User queries/services: `packages/backend/src/user`
 - User metadata service: `packages/backend/src/user/services/user-metadata.service.ts`
 - Mobile waitlist gate (web-only external link): `apps/calendar-web/src/components/MobileGate/MobileGate.tsx`
+- Phone Meet page (Meeting settings full screen): `apps/calendar-web/src/booking/MobileMeetView.tsx`
 
 ## Billing And Trial
 
