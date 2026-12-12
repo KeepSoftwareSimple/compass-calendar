@@ -245,7 +245,7 @@ export const CalendarSelect = ({
           })}
           id={dropdownId}
           aria-label="Calendar"
-          className="absolute top-full left-0 mt-1 box-border w-full max-w-full min-w-0 overflow-hidden rounded border border-border bg-surface py-1 shadow-lg"
+          className="absolute top-full left-0 mt-1 box-border w-full min-w-0 max-w-full overflow-hidden rounded border border-border bg-surface py-1 shadow-lg"
           role="listbox"
           style={{ zIndex: Z_INDEX_FLOATING_MENU }}
         >
@@ -286,7 +286,7 @@ export const CalendarSelect = ({
                 </span>
                 {showAccount && calendar.accountEmail ? (
                   <span
-                    className="hidden min-w-0 max-w-[45%] shrink truncate text-text-muted @min-[260px]:block"
+                    className="@min-[260px]:block hidden min-w-0 max-w-[45%] shrink truncate text-text-muted"
                     translate="no"
                   >
                     {calendar.accountEmail}
