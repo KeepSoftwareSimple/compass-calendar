@@ -230,3 +230,6 @@ export const selectOverlayOpenedFromPalette = (state: SettingsState) =>
 
 export const selectGuestMeetingSetupActive = (state: SettingsState) =>
   state.guestMeetingSetupActive;
+
+export const selectClosedForGuestAuthHandoff = (state: SettingsState) =>
+  state.closedForGuestAuthHandoff;

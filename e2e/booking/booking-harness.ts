@@ -1451,14 +1451,27 @@ export interface GuestMeetingSetupHarness {
  * and every public page footer point at. The API is stubbed for the host the
  * visitor becomes after sign-up; PUTs with `takenSlug` answer SLUG_TAKEN.
  */
+export const GUEST_MEETING_SETUP_HOST_USER_ID = "000000000000000000000002";
+
 export async function prepareGuestMeetingSetup(
   page: Page,
-  options: { takenSlug?: string } = {},
+  options: { takenSlug?: string; signedUpAt?: string } = {},
 ): Promise<GuestMeetingSetupHarness> {
   const putBodies: Array<Record<string, unknown>> = [];
   // Until sign-up every authed route answers 401, as the real API does for a
   // visitor without a session. A blanket 200 reads as a live session.
   let signedIn = false;
+  const hostSignedUpAt = options.signedUpAt ?? new Date().toISOString();
+  const hostProfile = () => ({
+    userId: GUEST_MEETING_SETUP_HOST_USER_ID,
+    email: HOST_ACCOUNT_EMAIL,
+    name: "Host User",
+    firstName: "Host",
+    lastName: "User",
+    locale: "en-US",
+    picture: "",
+    signedUpAt: hostSignedUpAt,
+  });
   const hostMetadata = {
     connections: [
       {
@@ -1549,12 +1562,24 @@ export async function prepareGuestMeetingSetup(
     if (path.endsWith("/api/user/metadata")) {
       return route.fulfill(jsonResponse(hostMetadata));
     }
+    if (path.endsWith("/api/user/profile")) {
+      return route.fulfill(jsonResponse(hostProfile()));
+    }
+    if (path.endsWith("/api/user/reflection-preferences")) {
+      return route.fulfill(
+        jsonResponse({ available: true, paused: false, preferences: null }),
+      );
+    }
     return route.fulfill(jsonResponse({}));
   });
 
   await page.goto("/?meetingSetup=1", { waitUntil: "domcontentloaded" });
 
   const completeSignUp = async () => {
+    const profileLoaded = page.waitForResponse(
+      (response) =>
+        response.url().includes("/api/user/profile") && response.ok(),
+    );
     signedIn = true;
     await page.waitForFunction(
       () =>
@@ -1588,6 +1613,7 @@ export async function prepareGuestMeetingSetup(
         }
       ).__COMPASS_E2E_STORE__?.userMetadata?.set(metadata);
     }, hostMetadata);
+    await profileLoaded;
   };
 
   return { putBodies, completeSignUp };

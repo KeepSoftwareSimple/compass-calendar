@@ -19,9 +19,19 @@ import {
   markReflectionInviteDismissed,
   shouldInviteToReflections,
 } from "@web/components/ReflectionInvite/reflection-invite.util";
+import {
+  reflectionInviteAccountOldEnough,
+  reflectionInviteChromeAllowsPitch,
+} from "@web/components/ReflectionInvite/reflection-invite-eligibility.util";
 import { ReflectionEmailPreview } from "@web/components/Settings/ReflectionEmailPreview";
 import { readShortcutShowcaseOutcome } from "@web/components/ShortcutShowcase/showcase.storage";
 import { useShortcutShowcaseStore } from "@web/components/ShortcutShowcase/showcase.store";
+import {
+  selectClosedForGuestAuthHandoff,
+  selectGuestMeetingSetupActive,
+  selectIsSettingsOpen,
+  useSettingsStore,
+} from "@web/settings/settings.store";
 import {
   TOAST_PRIMARY_ACTION_KEY,
   useNoticeActionShortcut,
@@ -42,6 +52,13 @@ export function ReflectionInvite() {
   const userId = authenticated ? account?.userId : undefined;
   const isSynthetic = account?.isSynthetic ?? false;
   const timeZone = useEffectiveTimeZone();
+  const guestMeetingSetupActive = useSettingsStore(
+    selectGuestMeetingSetupActive,
+  );
+  const closedForGuestAuthHandoff = useSettingsStore(
+    selectClosedForGuestAuthHandoff,
+  );
+  const isSettingsOpen = useSettingsStore(selectIsSettingsOpen);
   const skippedOnboardingThisVisit = useShortcutShowcaseStore(
     (state) =>
       state.hasSeenShowcase && readShortcutShowcaseOutcome() === "skipped",
@@ -55,7 +72,13 @@ export function ReflectionInvite() {
     Boolean(userId) &&
     !isSynthetic &&
     !dismissed &&
-    !skippedOnboardingThisVisit;
+    !skippedOnboardingThisVisit &&
+    reflectionInviteChromeAllowsPitch({
+      guestMeetingSetupActive,
+      closedForGuestAuthHandoff,
+      isSettingsOpen,
+    }) &&
+    reflectionInviteAccountOldEnough(account?.signedUpAt);
 
   useEffect(() => {
     if (!wanted) return;

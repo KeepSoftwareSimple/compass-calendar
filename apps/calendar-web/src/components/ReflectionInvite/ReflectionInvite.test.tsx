@@ -16,6 +16,10 @@ import {
   useShortcutShowcaseStore,
 } from "@web/components/ShortcutShowcase/showcase.store";
 import {
+  initialSettingsState,
+  useSettingsStore,
+} from "@web/settings/settings.store";
+import {
   afterEach,
   beforeEach,
   describe,
@@ -26,14 +30,21 @@ import {
 } from "bun:test";
 
 const undecided = { available: true, paused: false, preferences: null };
+const establishedSignedUpAt = "2020-01-01T00:00:00.000Z";
 
-const renderInvite = () =>
+const renderInvite = (
+  profile: { userId: string; isSynthetic: boolean; signedUpAt?: string } = {
+    userId: "user-1",
+    isSynthetic: false,
+    signedUpAt: establishedSignedUpAt,
+  },
+) =>
   render(
     <HotkeysProvider>
       <SessionContext.Provider
         value={{ authenticated: true, setAuthenticated: () => {} }}
       >
-        <UserContext.Provider value={{ userId: "user-1", isSynthetic: false }}>
+        <UserContext.Provider value={profile}>
           <ReflectionInvite />
         </UserContext.Provider>
       </SessionContext.Provider>
@@ -46,14 +57,15 @@ const findInvite = () =>
 beforeEach(() => {
   localStorage.clear();
   useShortcutShowcaseStore.setState(initialShortcutShowcaseState);
+  useSettingsStore.setState(initialSettingsState, true);
 });
 
 afterEach(() => {
-  // Unmount before resetting state, or the reset re-triggers the fetch.
   cleanup();
   mock.restore();
   localStorage.clear();
   useShortcutShowcaseStore.setState(initialShortcutShowcaseState);
+  useSettingsStore.setState(initialSettingsState, true);
 });
 
 describe("ReflectionInvite", () => {
@@ -91,6 +103,19 @@ describe("ReflectionInvite", () => {
   it("stays hidden after the user dismissed it", () => {
     localStorage.setItem(STORAGE_KEYS.REFLECTION_INVITE_DISMISSED, "true");
     const get = spyOn(UserApi, "getReflectionPreferences");
+    renderInvite();
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("stays hidden for a new account without signedUpAt", () => {
+    const get = spyOn(UserApi, "getReflectionPreferences");
+    renderInvite({ userId: "user-1", isSynthetic: false });
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("stays hidden while settings is open", () => {
+    const get = spyOn(UserApi, "getReflectionPreferences");
+    useSettingsStore.setState({ isSettingsOpen: true }, false);
     renderInvite();
     expect(get).not.toHaveBeenCalled();
   });
