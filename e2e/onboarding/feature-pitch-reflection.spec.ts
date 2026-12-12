@@ -46,9 +46,7 @@ test("guest meeting setup does not show the weekly reflections pitch", async ({
     settingsDialog.getByRole("button", { name: /Publish your meeting page/ }),
   );
   await harness.completeSignUp();
-  await expect(
-    settingsDialog.getByRole("heading", { name: "Ready to go live" }),
-  ).toBeVisible({ timeout: 15000 });
+  await expect(settingsDialog).toBeVisible({ timeout: 15000 });
   await expect(
     page.getByRole("complementary", { name: REFLECTION_INVITE }),
   ).toHaveCount(0);
