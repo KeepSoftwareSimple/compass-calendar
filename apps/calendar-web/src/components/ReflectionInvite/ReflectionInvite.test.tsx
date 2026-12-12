@@ -6,7 +6,6 @@ import { UserApi } from "@web/api/user.api";
 import { SessionContext } from "@web/auth/compass/session/session.context";
 import { UserContext } from "@web/auth/compass/user/context/UserContext";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
-import { markFirstEventDone } from "@web/components/FirstEventPrompt/first-event.storage";
 import {
   REFLECTION_INVITE_ACCEPT_LABEL,
   ReflectionInvite,
@@ -16,7 +15,10 @@ import {
   initialShortcutShowcaseState,
   useShortcutShowcaseStore,
 } from "@web/components/ShortcutShowcase/showcase.store";
-import { writeShortcutUsageProfile } from "@web/shortcuts/tips/shortcut-personalization.storage";
+import {
+  initialSettingsState,
+  useSettingsStore,
+} from "@web/settings/settings.store";
 import {
   afterEach,
   beforeEach,
@@ -28,26 +30,21 @@ import {
 } from "bun:test";
 
 const undecided = { available: true, paused: false, preferences: null };
+const establishedSignedUpAt = "2020-01-01T00:00:00.000Z";
 
-const seedEstablishedReflectionInviteUser = () => {
-  markShortcutShowcaseSeen("finished");
-  markFirstEventDone("completed");
-  writeShortcutUsageProfile({
-    version: 2,
-    actions: {
-      "calendar.week_nav": { invocations: 1, recentImpressions: 0 },
-    },
-    shortcuts: {},
-  });
-};
-
-const renderInvite = () =>
+const renderInvite = (
+  profile: { userId: string; isSynthetic: boolean; signedUpAt?: string } = {
+    userId: "user-1",
+    isSynthetic: false,
+    signedUpAt: establishedSignedUpAt,
+  },
+) =>
   render(
     <HotkeysProvider>
       <SessionContext.Provider
         value={{ authenticated: true, setAuthenticated: () => {} }}
       >
-        <UserContext.Provider value={{ userId: "user-1", isSynthetic: false }}>
+        <UserContext.Provider value={profile}>
           <ReflectionInvite />
         </UserContext.Provider>
       </SessionContext.Provider>
@@ -60,15 +57,15 @@ const findInvite = () =>
 beforeEach(() => {
   localStorage.clear();
   useShortcutShowcaseStore.setState(initialShortcutShowcaseState);
-  seedEstablishedReflectionInviteUser();
+  useSettingsStore.setState(initialSettingsState, true);
 });
 
 afterEach(() => {
-  // Unmount before resetting state, or the reset re-triggers the fetch.
   cleanup();
   mock.restore();
   localStorage.clear();
   useShortcutShowcaseStore.setState(initialShortcutShowcaseState);
+  useSettingsStore.setState(initialSettingsState, true);
 });
 
 describe("ReflectionInvite", () => {
@@ -110,16 +107,20 @@ describe("ReflectionInvite", () => {
     expect(get).not.toHaveBeenCalled();
   });
 
-  it("stays hidden for a new account without week use", () => {
-    localStorage.clear();
-    useShortcutShowcaseStore.setState(initialShortcutShowcaseState);
+  it("stays hidden for a new account without signedUpAt", () => {
     const get = spyOn(UserApi, "getReflectionPreferences");
+    renderInvite({ userId: "user-1", isSynthetic: false });
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("stays hidden while settings is open", () => {
+    const get = spyOn(UserApi, "getReflectionPreferences");
+    useSettingsStore.setState({ isSettingsOpen: true }, false);
     renderInvite();
     expect(get).not.toHaveBeenCalled();
   });
 
   it("waits for a later visit when onboarding was skipped this visit", () => {
-    seedEstablishedReflectionInviteUser();
     markShortcutShowcaseSeen("skipped");
     useShortcutShowcaseStore.setState({ hasSeenShowcase: true });
     const get = spyOn(UserApi, "getReflectionPreferences");

@@ -73,7 +73,6 @@ export type ConnectCalendarPromptEligibility = {
   isAboutOpen: boolean;
   isAppleFormOpen: boolean;
   isMissingPermissionsOpen: boolean;
-  guestMeetingSetupActive: boolean;
 };
 
 /** Whether the connect-calendar card should claim the onboarding surface slot. */
@@ -91,5 +90,4 @@ export const selectConnectCalendarPromptSurfaceEligible = (
   !input.isSettingsOpen &&
   !input.isAboutOpen &&
   !input.isAppleFormOpen &&
-  !input.isMissingPermissionsOpen &&
-  !input.guestMeetingSetupActive;
+  !input.isMissingPermissionsOpen;

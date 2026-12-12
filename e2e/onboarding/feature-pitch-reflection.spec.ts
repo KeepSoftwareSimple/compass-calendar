@@ -6,31 +6,24 @@ import {
 } from "../booking/booking-harness";
 import { E2E_APP_CONFIG_VERSION } from "../utils/test-constants";
 
+const REFLECTION_INVITE = "Weekly reflections";
+
 const jsonResponse = (body: unknown) => ({
   status: 200,
   contentType: "application/json",
   body: JSON.stringify(body),
 });
 
-const REFLECTION_INVITE = "Weekly reflections";
-
 test("guest meeting setup does not show the weekly reflections pitch", async ({
   page,
 }) => {
   await page.route("**/api/user/reflection-preferences", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        available: true,
-        paused: false,
-        preferences: null,
-      }),
-    });
+    await route.fulfill(
+      jsonResponse({ available: true, paused: false, preferences: null }),
+    );
   });
 
   const harness = await prepareGuestMeetingSetup(page);
-
   const settingsDialog = page.getByRole("dialog", { name: "Settings" });
   const continueButton = settingsDialog.getByRole("button", {
     name: SETUP_WIZARD_FORWARD_BUTTON,
@@ -39,31 +32,23 @@ test("guest meeting setup does not show the weekly reflections pitch", async ({
   await expect(settingsDialog.getByText(/^Step 1 of \d+$/)).toBeVisible({
     timeout: 15000,
   });
-  await dispatchClick(continueButton);
-  await dispatchClick(continueButton);
-  await dispatchClick(continueButton);
-
+  for (let step = 0; step < 3; step += 1) {
+    await dispatchClick(continueButton);
+  }
   await expect(
     settingsDialog.getByRole("heading", { name: "Ready to go live" }),
   ).toBeVisible();
-
   await expect(
     page.getByRole("complementary", { name: REFLECTION_INVITE }),
   ).toHaveCount(0);
-  await page.screenshot({
-    path: "/opt/cursor/artifacts/after-guest-meet-setup-no-reflection-pitch.png",
-    fullPage: true,
-  });
 
   await dispatchClick(
     settingsDialog.getByRole("button", { name: /Publish your meeting page/ }),
   );
   await harness.completeSignUp();
-
   await expect(
     settingsDialog.getByRole("heading", { name: "Ready to go live" }),
   ).toBeVisible({ timeout: 15000 });
-
   await expect(
     page.getByRole("complementary", { name: REFLECTION_INVITE }),
   ).toHaveCount(0);
@@ -72,6 +57,10 @@ test("guest meeting setup does not show the weekly reflections pitch", async ({
 test("an established signed-in user can see the weekly reflections pitch", async ({
   page,
 }) => {
+  const establishedSignedUpAt = new Date(
+    Date.now() - 10 * 86_400_000,
+  ).toISOString();
+
   await page.addInitScript(() => {
     (
       window as Window & { __COMPASS_E2E_TEST__?: boolean }
@@ -90,29 +79,29 @@ test("an established signed-in user can see the weekly reflections pitch", async
     );
     localStorage.setItem(
       "compass.onboarding.shortcut-showcase-outcome",
-      "finished",
+      "completed",
     );
     localStorage.setItem("compass.onboarding.first-event-done", "completed");
-    localStorage.setItem(
-      "compass.shortcuts.personalization",
-      JSON.stringify({
-        version: 2,
-        actions: {
-          "calendar.week_nav": { invocations: 3, recentImpressions: 0 },
-        },
-        shortcuts: {},
-      }),
-    );
   });
 
   await page.route("**/api/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/api/user/reflection-preferences")) {
       return route.fulfill(
+        jsonResponse({ available: true, paused: false, preferences: null }),
+      );
+    }
+    if (path.endsWith("/api/user/profile")) {
+      return route.fulfill(
         jsonResponse({
-          available: true,
-          paused: false,
-          preferences: null,
+          userId: "e2e-user",
+          email: "host@example.com",
+          name: "Host User",
+          firstName: "Host",
+          lastName: "User",
+          locale: "en-US",
+          picture: "",
+          signedUpAt: establishedSignedUpAt,
         }),
       );
     }
@@ -126,32 +115,10 @@ test("an established signed-in user can see the weekly reflections pitch", async
             apple: { signIn: false, connect: false },
           },
           billing: {
-            isConfigured: true,
+            isConfigured: false,
             enforcement: true,
             trialLengthDays: 7,
           },
-        }),
-      );
-    }
-    if (path.endsWith("/api/billing/status")) {
-      return route.fulfill(
-        jsonResponse({
-          subscriptionStatus: "trialing",
-          trialEndsAt: new Date(Date.now() - 1 * 86_400_000).toISOString(),
-          isReadOnly: false,
-        }),
-      );
-    }
-    if (path.endsWith("/api/user/profile")) {
-      return route.fulfill(
-        jsonResponse({
-          userId: "e2e-user",
-          email: "host@example.com",
-          name: "Host User",
-          firstName: "Host",
-          lastName: "User",
-          locale: "en-US",
-          picture: "",
         }),
       );
     }
@@ -160,7 +127,7 @@ test("an established signed-in user can see the weekly reflections pitch", async
         jsonResponse({
           connections: [
             {
-              id: "e2e-connection",
+              id: "e2e-connection-1",
               provider: "google",
               state: "healthy",
               stateReason: null,
@@ -183,11 +150,14 @@ test("an established signed-in user can see the weekly reflections pitch", async
     return route.fulfill(jsonResponse({}));
   });
 
+  const profileLoaded = page.waitForResponse(
+    (response) => response.url().includes("/api/user/profile") && response.ok(),
+  );
   await page.goto("/week", { waitUntil: "domcontentloaded" });
+  await profileLoaded;
   await expect(
     page.getByRole("heading", { level: 1 }).getByRole("button"),
   ).toBeVisible({ timeout: 15000 });
-
   await page.waitForFunction(
     () =>
       (
@@ -207,8 +177,4 @@ test("an established signed-in user can see the weekly reflections pitch", async
   await expect(
     page.getByRole("complementary", { name: REFLECTION_INVITE }),
   ).toBeVisible({ timeout: 15000 });
-  await page.screenshot({
-    path: "/opt/cursor/artifacts/established-user-reflection-pitch.png",
-    fullPage: true,
-  });
 });

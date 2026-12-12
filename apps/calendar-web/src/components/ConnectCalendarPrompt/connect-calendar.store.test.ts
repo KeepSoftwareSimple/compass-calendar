@@ -36,17 +36,7 @@ describe("selectConnectCalendarPromptSurfaceEligible", () => {
     isAboutOpen: false,
     isAppleFormOpen: false,
     isMissingPermissionsOpen: false,
-    guestMeetingSetupActive: false,
   };
-
-  it("stays hidden during guest meeting-page setup", () => {
-    expect(
-      selectConnectCalendarPromptSurfaceEligible({
-        ...base,
-        guestMeetingSetupActive: true,
-      }),
-    ).toBe(false);
-  });
 
   it("waits until the first-event onboarding step finishes", () => {
     persistentBrowserStore.remove("compass.onboarding.first-event-done");

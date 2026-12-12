@@ -1,24 +1,10 @@
 import { isBottomNoticeStackSuppressed } from "@web/components/BottomNoticeStack/bottom-notice-stack-suppressed";
-import { type FeaturePitchChromeInput } from "@web/components/FeaturePitch/feature-pitch-gate.util";
 import { describe, expect, it } from "bun:test";
 
-const clear: FeaturePitchChromeInput = {
+const clear = {
   isAuthModalOpen: false,
-  isSettingsOpen: false,
-  isAboutOpen: false,
-  guestMeetingSetupActive: false,
-  closedForGuestAuthHandoff: false,
-  activeOnboardingSurface: null,
-  isWelcomeGuideOpen: false,
-  welcomeModalEligible: false,
-  isWelcomeFirstVisitOpen: false,
-  isShortcutShowcaseActive: false,
-  showcaseInProgress: false,
-  checkoutRequested: false,
-  isCheckoutCelebration: false,
-  billingGateOpen: false,
-  showCalendarOnboarding: true,
-  authenticated: true,
+  welcomeModalOpen: false,
+  shortcutShowcaseOpen: false,
 };
 
 describe("isBottomNoticeStackSuppressed", () => {
@@ -32,22 +18,15 @@ describe("isBottomNoticeStackSuppressed", () => {
     ).toBe(true);
   });
 
-  it("is true while guest meeting setup is active", () => {
+  it("is true while the welcome modal is open", () => {
     expect(
-      isBottomNoticeStackSuppressed({
-        ...clear,
-        guestMeetingSetupActive: true,
-        isSettingsOpen: true,
-      }),
+      isBottomNoticeStackSuppressed({ ...clear, welcomeModalOpen: true }),
     ).toBe(true);
   });
 
   it("is true while the shortcut showcase is open", () => {
     expect(
-      isBottomNoticeStackSuppressed({
-        ...clear,
-        isShortcutShowcaseActive: true,
-      }),
+      isBottomNoticeStackSuppressed({ ...clear, shortcutShowcaseOpen: true }),
     ).toBe(true);
   });
 });

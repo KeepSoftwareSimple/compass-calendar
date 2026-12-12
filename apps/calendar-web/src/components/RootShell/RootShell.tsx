@@ -18,7 +18,6 @@ import { MissingPermissionsModal } from "@web/auth/providers/MissingPermissionsM
 import { BillingAwaitingCheckoutBanner } from "@web/billing/BillingAwaitingCheckoutBanner";
 import { BillingGateModal } from "@web/billing/BillingGateModal";
 import { BillingPastDueBanner } from "@web/billing/BillingPastDueBanner";
-import { useAppConfigQuery } from "@web/billing/billing.query";
 import { CheckoutCelebrationModal } from "@web/billing/CheckoutCelebrationModal";
 import { CheckoutOverlay } from "@web/billing/CheckoutOverlay";
 import {
@@ -44,13 +43,9 @@ import { BottomNoticeStack } from "@web/components/BottomNoticeStack/BottomNotic
 import { isBottomNoticeStackSuppressed } from "@web/components/BottomNoticeStack/bottom-notice-stack-suppressed";
 import { ConnectCalendarPromptGate } from "@web/components/ConnectCalendarPrompt/ConnectCalendarPromptGate";
 import { useConnectCalendarPromptSurfaceEligible } from "@web/components/ConnectCalendarPrompt/useConnectCalendarPromptSurfaceEligible";
-import { FeaturePitchGateProvider } from "@web/components/FeaturePitch/FeaturePitchChromeContext";
-import { DEFAULT_TRIAL_LENGTH_DAYS } from "@web/components/FeaturePitch/feature-pitch-gate.util";
-import { useFeaturePitchChrome } from "@web/components/FeaturePitch/useFeaturePitchChrome";
 import { FirstEventPrompt } from "@web/components/FirstEventPrompt/FirstEventPrompt";
 import { useFirstEventPromptSurfaceEligible } from "@web/components/FirstEventPrompt/useFirstEventPromptSurfaceEligible";
 import { LocalModeConnectPrompt } from "@web/components/LocalModeConnectPrompt/LocalModeConnectPrompt";
-import { useLocalModeConnectPromptEligible } from "@web/components/LocalModeConnectPrompt/useLocalModeConnectPromptEligible";
 import { PointerHint } from "@web/components/PointerHint/PointerHint";
 import { ReflectionInvite } from "@web/components/ReflectionInvite/ReflectionInvite";
 import {
@@ -146,11 +141,6 @@ export function RootShell() {
     selectWelcomeFirstVisitOpen,
   );
   const access = useAppAccess();
-  const reflectionTrialEndsAt =
-    access.kind === "server" ? access.trialEndsAt : null;
-  const reflectionTrialLengthDays =
-    useAppConfigQuery().data?.billing.trialLengthDays ??
-    DEFAULT_TRIAL_LENGTH_DAYS;
   const isCelebrating = useCheckoutCelebrationStore(selectIsCelebrating);
   const isShowcaseActive = useShortcutShowcaseStore(selectShowcaseActive);
   const pointerHintEligible = usePointerHintStore(
@@ -259,38 +249,13 @@ export function RootShell() {
   ]);
 
   const activeOnboardingSurface = selectActiveSurface(onboardingFlags);
-  const featurePitchChrome = useFeaturePitchChrome({
+  const noticeSuppression = {
     isAuthModalOpen,
-    checkoutRequested,
-    gateStatus,
-    showCalendarOnboarding,
-    activeOnboardingSurface,
-    welcomeModalEligible: onboardingFlags.welcomeModal,
-  });
-  const suppressBottomNoticeStack =
-    isBottomNoticeStackSuppressed(featurePitchChrome);
-  const localModeConnect = useLocalModeConnectPromptEligible(isAuthModalOpen);
-  const firstEventPitchLive = activeOnboardingSurface === "firstEventPrompt";
-  const localModePitchLive =
-    localModeConnect.isLive &&
-    !suppressBottomNoticeStack &&
-    !firstEventPitchLive;
-  const reflectionPitchSlotAllowed =
-    !suppressBottomNoticeStack &&
-    !firstEventPitchLive &&
-    !localModePitchLive &&
-    activeOnboardingSurface === null;
-  const featurePitchLive = {
-    firstEventPrompt: firstEventPitchLive,
-    connectCalendarPrompt: activeOnboardingSurface === "connectCalendarPrompt",
-    pointerHint: activeOnboardingSurface === "pointerHint",
-    shortcutShowcase: activeOnboardingSurface === "shortcutShowcase",
-    welcomeModal: activeOnboardingSurface === "welcomeModal",
-    welcomeGuide: activeOnboardingSurface === "welcomeGuide",
-    localModeConnect: localModePitchLive,
-    reflectionInvite: reflectionPitchSlotAllowed,
-    meetingPageNudge: false,
+    welcomeModalOpen: onboardingFlags.welcomeModal,
+    shortcutShowcaseOpen: onboardingFlags.shortcutShowcase,
   };
+  const suppressBottomNoticeStack =
+    isBottomNoticeStackSuppressed(noticeSuppression);
 
   // The gate and the celebration own the screen: the onboarding cards sit at
   // Z_INDEX_TOOLTIP (above Z_INDEX_MODAL), so leaving them mounted would let
@@ -299,66 +264,56 @@ export function RootShell() {
   // keeps Outlet's slot stable — swapping tree shapes remounts the whole
   // calendar.
   return (
-    <FeaturePitchGateProvider
-      chrome={featurePitchChrome}
-      livePitches={featurePitchLive}
-    >
-      <AuthModalProvider>
-        {showPastDue && <BillingPastDueBanner />}
-        {showAwaitingCheckoutBanner && <BillingAwaitingCheckoutBanner />}
-        <Outlet />
-        {(!checkoutRequested || sessionResolved) && <AuthModal />}
-        {checkoutRequested &&
-          sessionResolved &&
-          !isAuthModalOpen &&
-          !isCelebrating && (
-            <Suspense fallback={null}>
-              <OfferCheckoutOverlay />
-            </Suspense>
-          )}
-        <ConnectAppleForm />
-        <GoogleOAuthSignupScopesRecovery />
-        <MissingPermissionsModal />
-        {gateStatus === null && !checkoutRequested && <CheckoutOverlay />}
-        {showCalendarOnboarding && <ShowcasePlayLink />}
-        {activeOnboardingSurface === "billingGate" && gateStatus !== null && (
-          <BillingGateModal status={gateStatus} />
+    <AuthModalProvider>
+      {showPastDue && <BillingPastDueBanner />}
+      {showAwaitingCheckoutBanner && <BillingAwaitingCheckoutBanner />}
+      <Outlet />
+      {(!checkoutRequested || sessionResolved) && <AuthModal />}
+      {checkoutRequested &&
+        sessionResolved &&
+        !isAuthModalOpen &&
+        !isCelebrating && (
+          <Suspense fallback={null}>
+            <OfferCheckoutOverlay />
+          </Suspense>
         )}
-        {activeOnboardingSurface === "checkoutCelebration" && (
-          <CheckoutCelebrationModal />
-        )}
-        {activeOnboardingSurface === "welcomeModal" && <WelcomeModal />}
-        {activeOnboardingSurface === "shortcutShowcase" && <ShortcutShowcase />}
-        {activeOnboardingSurface === "welcomeGuide" && <WelcomeGuideModal />}
-        {activeOnboardingSurface === "connectCalendarPrompt" && (
-          <ConnectCalendarPromptGate />
-        )}
-        {activeOnboardingSurface === "pointerHint" && <PointerHint />}
-        {!isMobile && !checkoutRequested && !suppressBottomNoticeStack && (
-          <UpNextBanner />
-        )}
-        <BottomNoticeStack suppressed={suppressBottomNoticeStack}>
-          {/* Phone visitors only see MobileGate; a bottom notice card steals
+      <ConnectAppleForm />
+      <GoogleOAuthSignupScopesRecovery />
+      <MissingPermissionsModal />
+      {gateStatus === null && !checkoutRequested && <CheckoutOverlay />}
+      {showCalendarOnboarding && <ShowcasePlayLink />}
+      {activeOnboardingSurface === "billingGate" && gateStatus !== null && (
+        <BillingGateModal status={gateStatus} />
+      )}
+      {activeOnboardingSurface === "checkoutCelebration" && (
+        <CheckoutCelebrationModal />
+      )}
+      {activeOnboardingSurface === "welcomeModal" && <WelcomeModal />}
+      {activeOnboardingSurface === "shortcutShowcase" && <ShortcutShowcase />}
+      {activeOnboardingSurface === "welcomeGuide" && <WelcomeGuideModal />}
+      {activeOnboardingSurface === "connectCalendarPrompt" && (
+        <ConnectCalendarPromptGate />
+      )}
+      {activeOnboardingSurface === "pointerHint" && <PointerHint />}
+      {!isMobile && !checkoutRequested && !suppressBottomNoticeStack && (
+        <UpNextBanner />
+      )}
+      <BottomNoticeStack suppressed={suppressBottomNoticeStack}>
+        {/* Phone visitors only see MobileGate; a bottom notice card steals
             tray touches and breaks Time Block Party drag/tap. */}
-          {activeOnboardingSurface === "firstEventPrompt" && (
-            <FirstEventPrompt />
-          )}
-          {/* One ask at a time: the meeting setup flow ends in its own sign-up,
+        {activeOnboardingSurface === "firstEventPrompt" && <FirstEventPrompt />}
+        {/* One ask at a time: the meeting setup flow ends in its own sign-up,
             and the Life view shows its own intro to visitors who may not yet
             know what this app is. */}
-          {!isMobile && !isLifeView && !checkoutRequested && (
-            <LocalModeConnectPrompt slotAllowed={localModePitchLive} />
-          )}
-          {/* Weekly reflections are asked about last, once onboarding is done. */}
-          {!isMobile && !checkoutRequested && (
-            <ReflectionInvite
-              slotAllowed={reflectionPitchSlotAllowed}
-              trialEndsAt={reflectionTrialEndsAt}
-              trialLengthDays={reflectionTrialLengthDays}
-            />
-          )}
-        </BottomNoticeStack>
-      </AuthModalProvider>
-    </FeaturePitchGateProvider>
+        {!isMobile &&
+          !guestMeetingSetupActive &&
+          !isLifeView &&
+          !checkoutRequested && <LocalModeConnectPrompt />}
+        {/* Weekly reflections are asked about last, once onboarding is done. */}
+        {!isMobile &&
+          !checkoutRequested &&
+          activeOnboardingSurface === null && <ReflectionInvite />}
+      </BottomNoticeStack>
+    </AuthModalProvider>
   );
 }

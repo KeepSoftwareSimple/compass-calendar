@@ -11,6 +11,8 @@ export const UserProfileSchema = z.object({
   locale: z.string(),
   picture: z.string(),
   isSynthetic: z.boolean().optional(),
+  /** ISO-8601 signup time for client eligibility (e.g. reflection invite). */
+  signedUpAt: z.string().datetime().optional(),
 });
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 

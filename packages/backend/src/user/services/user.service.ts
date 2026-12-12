@@ -104,6 +104,7 @@ class UserService {
           email: 1,
           locale: 1,
           isSynthetic: 1,
+          signedUpAt: 1,
         },
       },
     );
@@ -111,9 +112,12 @@ class UserService {
     if (!user)
       throw error(UserError.UserNotFound, "Failed to return user profile");
 
+    const signedUpAt = (user as { signedUpAt?: Date }).signedUpAt;
+
     return {
       ...(user as unknown as UserProfile),
       picture: (user as { picture?: string }).picture ?? "",
+      ...(signedUpAt ? { signedUpAt: signedUpAt.toISOString() } : {}),
     };
   };
 
