@@ -26,6 +26,24 @@ the churn guard, per the 2026-11-28 note. No `refactor:` commit has touched
 any file in this PR in 30 days; the four commits that have are all feature
 and fix work.
 
+**Not a re-litigation, and why.** The 2026-12-11 entry saw this coupling
+("The injection and the query are coupled") and deferred it because "landing
+is off limits under the churn guard (#5436, 2026-12-04) and is being rewritten
+daily". Two things changed after that entry was written. #5506 moved the
+disclosure from the footer to the masthead, so the markup that bullet
+describes, and the `footer.querySelector("a").href` read it names, no longer
+exist; an entry closes a question only until that code's behavior changes, and
+it changed twice (#5506, #5511). And the consequence of divergence got worse
+in the move: the fallback now writes into a `summary` that holds the brand
+wordmark and its logo, where before it rewrote a footer label. The literal
+churn guard does not cover these files either. Sweep #5436 touched
+`journey.js` and added `landing-week-grid.test.ts`; no sweep has touched
+`copy-static-assets.ts`, `service-status.js`, or `service-status.test.js` in
+30 days, and #5436's own finding was this same shape, a build-time contract
+pinned by a test that had never rendered it. This PR also leaves
+`service-status.js` untouched, which is the file the daily iteration keeps
+rewriting.
+
 **The finding.** The status disclosure's DOM existed in two hand-maintained
 copies that no check could compare:
 
