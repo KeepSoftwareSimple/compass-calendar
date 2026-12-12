@@ -82,6 +82,7 @@ export function renderBookingGuestEmail(input: {
   slotStart: Date;
   slotEnd: Date;
   meetLink: string | null;
+  location?: string | null;
   bookingUrl: string | null;
 }): { subject: string; html: string; text: string } {
   const firstName = input.guestName.trim().split(/\s+/)[0];
@@ -112,6 +113,7 @@ export function renderBookingGuestEmail(input: {
     paragraphs: [
       `This is a reminder of your meeting with ${input.hostName}.`,
       `When: ${when}`,
+      ...(input.location ? [`Where: ${input.location}`] : []),
       "To reschedule or cancel, use the links in your calendar invite.",
     ],
     cta: input.meetLink

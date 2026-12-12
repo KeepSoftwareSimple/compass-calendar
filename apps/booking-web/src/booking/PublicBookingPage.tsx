@@ -141,6 +141,11 @@ export function PublicBookingPage() {
             resolveBookingConference(page.conference, page.createsGoogleMeet),
           )}
         </p>
+        {page.meetingLocation ? (
+          <p className="text-sm text-text-muted">
+            Where: {page.meetingLocation}
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-text-muted">
           <p>Times shown in your timezone</p>
           <PublicBookingTimezoneControl

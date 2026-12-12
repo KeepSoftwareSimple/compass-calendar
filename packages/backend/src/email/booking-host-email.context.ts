@@ -59,10 +59,7 @@ export async function loadBookingHostEmailDispatchContext(input: {
     return null;
   }
 
-  const conference = await resolveBookingDestinationConference(
-    page.userId,
-    page.destinationCalendarId,
-  );
+  const conference = await resolveBookingDestinationConference(page);
   const weekKey = weekDateKeyForInstant(reservation.slotStart, page.timeZone);
   const openInCompassUrl = `${CONFIG.FRONTEND_URL.replace(/\/$/, "")}/week/${weekKey}`;
 

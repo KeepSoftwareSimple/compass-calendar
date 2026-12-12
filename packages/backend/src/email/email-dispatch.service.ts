@@ -520,6 +520,7 @@ export class EmailDispatchService {
       slotStart: reservation.slotStart,
       slotEnd: reservation.slotEnd,
       meetLink,
+      location: page.meetingLocation ?? null,
       bookingUrl,
     });
 

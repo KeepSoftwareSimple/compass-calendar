@@ -57,7 +57,7 @@ const toBookingCreateSubmitRequest = (
       content: {
         title: input.title,
         description: input.description,
-        location: null,
+        location: input.location ?? null,
         organizer: null,
         attendees: [
           {
@@ -102,7 +102,7 @@ const toBookingUpdateSubmitRequest = (
             content: {
               title: input.title,
               description: input.description,
-              location: null,
+              location: input.location ?? null,
               organizer: null,
               attendees: [],
               conference: null,

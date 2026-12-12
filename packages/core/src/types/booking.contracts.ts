@@ -75,6 +75,24 @@ export const BookingGuestQuestionSchema = z
   .nullable();
 export type BookingGuestQuestion = z.infer<typeof BookingGuestQuestionSchema>;
 
+export const BOOKING_MEETING_LOCATION_MAX_LENGTH = 200;
+/**
+ * Where an in-person or phone meeting happens (an address, a phone number).
+ * When set, bookings skip the video link and the calendar event carries it as
+ * its location. Blank means none (video when the destination can mint one).
+ */
+export const BookingMeetingLocationSchema = z
+  .string()
+  .trim()
+  .max(BOOKING_MEETING_LOCATION_MAX_LENGTH, {
+    message: `Use ${BOOKING_MEETING_LOCATION_MAX_LENGTH} characters or fewer`,
+  })
+  .transform((location) => (location === "" ? null : location))
+  .nullable();
+export type BookingMeetingLocation = z.infer<
+  typeof BookingMeetingLocationSchema
+>;
+
 /**
  * A one-time link's secret (`?once=` on the guest URL). It opens the page
  * even while it is off, and the first booking through it uses it up.
@@ -348,6 +366,7 @@ export const BookingPageSchema = z.strictObject({
   meetingBufferMinutes: BookingBufferMinutesSchema.default(0),
   dailyBookingLimit: BookingDailyLimitSchema.default(null),
   guestQuestion: BookingGuestQuestionSchema.default(null),
+  meetingLocation: BookingMeetingLocationSchema.default(null),
   guestEmails: z.boolean().default(false),
   createdAt: DateTimeSchema,
   updatedAt: DateTimeSchema,
@@ -364,6 +383,7 @@ export const PublicBookingPageSchema = z.strictObject({
   createsGoogleMeet: z.boolean().default(true),
   conference: CalendarConferenceSchema.optional(),
   guestQuestion: BookingGuestQuestionSchema.default(null),
+  meetingLocation: BookingMeetingLocationSchema.default(null),
 });
 export type PublicBookingPage = z.infer<typeof PublicBookingPageSchema>;
 
@@ -372,7 +392,9 @@ export const toPublicBookingPage = (
     BookingPage,
     "durationMinutes" | "timeZone" | "enabled" | "maxHorizonDays"
   > &
-    Partial<Pick<BookingPage, "meetingTypes" | "guestQuestion">>,
+    Partial<
+      Pick<BookingPage, "meetingTypes" | "guestQuestion" | "meetingLocation">
+    >,
   hostDisplayName: string,
   conference: CalendarConference,
 ): PublicBookingPage =>
@@ -386,6 +408,7 @@ export const toPublicBookingPage = (
     conference,
     createsGoogleMeet: createsGoogleMeetFromConference(conference),
     guestQuestion: page.guestQuestion ?? null,
+    meetingLocation: page.meetingLocation ?? null,
   });
 
 export const BookingReservationStatusSchema = z.enum([
@@ -504,6 +527,7 @@ export const PublicGetBookingReservationResponseSchema = z.strictObject({
   notes: z.string().trim().max(4000).nullable(),
   /** The page's current question; labels `notes` when present. */
   guestQuestion: BookingGuestQuestionSchema.default(null),
+  meetingLocation: BookingMeetingLocationSchema.default(null),
   createsGoogleMeet: z.boolean().default(true),
   conference: CalendarConferenceSchema.optional(),
   /**
@@ -641,6 +665,7 @@ const AdminPutBookingPageInputObjectSchema = z.strictObject({
   meetingBufferMinutes: BookingBufferMinutesSchema.default(0),
   dailyBookingLimit: BookingDailyLimitSchema.default(null),
   guestQuestion: BookingGuestQuestionSchema.default(null),
+  meetingLocation: BookingMeetingLocationSchema.default(null),
   /** Email guests a reminder the day before and a thank-you after. */
   guestEmails: z.boolean().default(false),
 });
@@ -673,6 +698,7 @@ export function pickAdminPutBookingPageInput(source: {
   meetingBufferMinutes?: AdminPutBookingPageInput["meetingBufferMinutes"];
   dailyBookingLimit?: AdminPutBookingPageInput["dailyBookingLimit"];
   guestQuestion?: AdminPutBookingPageInput["guestQuestion"];
+  meetingLocation?: AdminPutBookingPageInput["meetingLocation"];
   guestEmails?: AdminPutBookingPageInput["guestEmails"];
 }): AdminPutBookingPageInput {
   return {
@@ -691,6 +717,7 @@ export function pickAdminPutBookingPageInput(source: {
     meetingBufferMinutes: source.meetingBufferMinutes ?? 0,
     dailyBookingLimit: source.dailyBookingLimit ?? null,
     guestQuestion: source.guestQuestion ?? null,
+    meetingLocation: source.meetingLocation ?? null,
     guestEmails: source.guestEmails ?? false,
   };
 }
@@ -716,6 +743,7 @@ export function buildDefaultAdminPutInput(
     meetingBufferMinutes: 0,
     dailyBookingLimit: null,
     guestQuestion: null,
+    meetingLocation: null,
     guestEmails: false,
   };
 }

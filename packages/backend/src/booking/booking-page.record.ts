@@ -6,6 +6,7 @@ import {
   BookingDailyLimitSchema,
   BookingDurationMinutesSchema,
   BookingGuestQuestionSchema,
+  BookingMeetingLocationSchema,
   BookingMeetingTypesSchema,
   BookingSlugSchema,
   WeeklyAvailabilitySchema,
@@ -54,6 +55,7 @@ export const BookingPageRecordSchema = z.object({
   meetingBufferMinutes: BookingBufferMinutesSchema.optional(),
   dailyBookingLimit: BookingDailyLimitSchema.optional(),
   guestQuestion: BookingGuestQuestionSchema.optional(),
+  meetingLocation: BookingMeetingLocationSchema.optional(),
   guestEmails: z.boolean().optional(),
   // Newest last, capped by the repository. Only hashes are stored.
   oneTimeLinks: z

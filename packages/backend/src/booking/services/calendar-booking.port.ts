@@ -29,6 +29,8 @@ export interface CalendarBookingCreateEventInput {
   calendarId: CalendarId;
   title: string;
   description: string;
+  /** The page's meeting location (address or phone), or null. */
+  location?: string | null;
   start: DateTime;
   end: DateTime;
   timeZone: string;
@@ -47,6 +49,7 @@ export interface CalendarBookingUpdateEventInput {
   timeZone: string;
   title?: string;
   description?: string;
+  location?: string | null;
   start?: DateTime;
   end?: DateTime;
   expectedVersion?: string | null;

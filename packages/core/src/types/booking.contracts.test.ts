@@ -7,6 +7,7 @@ import {
   BOOKING_GUEST_QUESTION_MAX_LENGTH,
   BOOKING_MAX_HORIZON_DAYS,
   BOOKING_MAX_MIN_NOTICE_HOURS,
+  BOOKING_MEETING_LOCATION_MAX_LENGTH,
   BOOKING_PLACEHOLDER_CALENDAR_ID,
   BookingGuestRsvpClaimResponseSchema,
   BookingNewMeetingsClaimResponseSchema,
@@ -223,6 +224,7 @@ describe("PublicBookingPageSchema", () => {
       "createsGoogleMeet",
       "conference",
       "guestQuestion",
+      "meetingLocation",
     ]);
   });
 
@@ -243,6 +245,7 @@ describe("PublicBookingPageSchema", () => {
       createsGoogleMeet: true,
       conference: "meet",
       guestQuestion: null,
+      meetingLocation: null,
     });
     expect(Object.keys(pub)).not.toContain("destinationCalendarId");
     expect(Object.keys(pub)).not.toContain("blockingCalendarIds");
@@ -265,6 +268,7 @@ describe("PublicBookingPageSchema", () => {
       meetingBufferMinutes: 0,
       dailyBookingLimit: null,
       guestQuestion: null,
+      meetingLocation: null,
       guestEmails: false,
     });
     expect(pickAdminPutBookingPageInput(page)).not.toHaveProperty("id");
@@ -323,6 +327,19 @@ describe("guest question", () => {
   });
 });
 
+describe("meeting location", () => {
+  it("trims the location, stores blank as none, and caps its length", () => {
+    const base = buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC"));
+    const parse = (meetingLocation: string) =>
+      AdminPutBookingPageInputSchema.safeParse({ ...base, meetingLocation });
+    expect(parse("  12 Main St  ").data?.meetingLocation).toBe("12 Main St");
+    expect(parse("   ").data?.meetingLocation).toBeNull();
+    expect(
+      parse("x".repeat(BOOKING_MEETING_LOCATION_MAX_LENGTH + 1)).success,
+    ).toBe(false);
+  });
+});
+
 describe("removed host settings keys", () => {
   it("strips buffer, max per day, welcome text, and guest invites from admin PUT output", () => {
     const parsed = AdminPutBookingPageInputSchema.parse({
@@ -376,6 +393,7 @@ describe("buildDefaultAdminPutInput", () => {
       meetingBufferMinutes: 0,
       dailyBookingLimit: null,
       guestQuestion: null,
+      meetingLocation: null,
       guestEmails: false,
     });
     expect(AdminPutBookingPageInputSchema.safeParse(input).success).toBe(true);

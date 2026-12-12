@@ -236,6 +236,23 @@ describe("PublicBookingConfirmationView", () => {
     expect(screen.queryByText("Notes")).not.toBeInTheDocument();
   });
 
+  it("shows where the meeting happens when the host set a location", () => {
+    render(
+      <PublicBookingConfirmationView
+        durationMinutes={30}
+        guestName="Ada Lovelace"
+        hostDisplayName="Tyler Dane"
+        meetingLocation="12 Main St"
+        notes={null}
+        slotStart={slotStart}
+        timeZone={timeZone}
+      />,
+    );
+
+    expect(screen.getByText("Where")).toBeInTheDocument();
+    expect(screen.getByText("12 Main St")).toBeInTheDocument();
+  });
+
   it("shows notes and Edit details when provided", async () => {
     const user = userEvent.setup({ delay: null });
     const onEditDetails = mock(() => undefined);

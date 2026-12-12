@@ -7,11 +7,23 @@ import calendarService from "@backend/calendar/services/calendar.service";
 import { toSyncPrincipal } from "@backend/common/services/sync-service/sync-principal";
 import { getSyncServiceClient } from "@backend/common/services/sync-service/sync-service.factory";
 
-/** Conference kind for a booking page destination (local, Meet, or Teams). */
-export async function resolveBookingDestinationConference(
-  userId: ObjectId,
-  destinationCalendarId: string,
-): Promise<CalendarConference> {
+/**
+ * Conference kind for a booking page: none when the host set a location
+ * (in person or by phone), otherwise what the destination can mint (local,
+ * Meet, or Teams).
+ */
+export async function resolveBookingDestinationConference({
+  userId,
+  destinationCalendarId,
+  meetingLocation,
+}: {
+  userId: ObjectId;
+  destinationCalendarId: string;
+  meetingLocation?: string | null;
+}): Promise<CalendarConference> {
+  if (meetingLocation) {
+    return "none";
+  }
   const local = await calendarService.getLocalCalendar(userId);
   if (local && local._id.toHexString() === destinationCalendarId) {
     return "none";

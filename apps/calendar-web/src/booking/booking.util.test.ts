@@ -100,6 +100,7 @@ const bookingForm = (
     meetingBufferMinutes: 0,
     dailyBookingLimit: null,
     guestQuestion: null,
+    meetingLocation: null,
     guestEmails: false,
     ...overrides,
   };

@@ -266,7 +266,9 @@ holds the app lock first.
 
 On confirm, Compass creates a timed event on the host's destination
 calendar, invites the guest, and adds a conference link when the
-destination supports one (Google Meet, Microsoft Teams, or none). The
+destination supports one (Google Meet, Microsoft Teams, or none). When the
+host set a **Location**, the event carries it as its location and gets no
+video link. The
 Google insert request includes `conferenceDataVersion: 1` so Meet is
 actually minted on the event. The provider emails the invite. Compass
 shows a confirmation screen with the booked time (guest timezone) and
@@ -314,6 +316,7 @@ One booking-page record per user.
 | Scheduling window | Minimum notice default **4 hours**, capped at **1440 hours** (the 60-day horizon in hours). Maximum horizon default **60 days**. The 60-day cap matches Sync's busy-query bound (`BUSY_QUERY_MAX_WINDOW_MS` in `packages/core/src/types/sync/availability.contracts.ts`). |
 | Buffer between meetings | `meetingBufferMinutes`: `0` / `5` / `10` / `15` / `30`. Default `0`. Kept free on both sides of every busy interval, Compass bookings included. |
 | Max meetings per day | `dailyBookingLimit`: `1` to `10`, or `null` for no limit (default). Counts confirmed Compass bookings per host-local day; a day at the limit offers no slots. |
+| Location | `meetingLocation`: optional, up to 200 characters (an address, a phone number). Blank means none. When set, meetings skip the video link; the location shows on the public page (`Where: …`), the confirmation, the calendar event's location, and the guest reminder email. Changing it updates the page and confirmation at once; existing events pick it up on their next Edit details. |
 | Question for guests | `guestQuestion`: optional, up to 120 characters. Blank means none. Replaces the **Notes** label on the guest form, confirmation, and Edit details; the answer is stored and delivered as `notes`. |
 | Guest emails | `guestEmails`: default `false`. When on, Compass emails each guest a reminder and a follow-up (see Guest emails). |
 
@@ -373,7 +376,7 @@ scrolls, so the first wheel tick does not re-rasterize the backdrop.
   error; "Links using your old address will keep working." when the
   slug changes), destination calendar, meeting timezone, blocking
   calendars, minimum notice, maximum horizon, buffer between meetings,
-  max meetings per day, question for guests, and the guest emails
+  max meetings per day, location, question for guests, and the guest emails
   checkbox. Jumping to a field
   inside it, or an invalid field in the group, opens it. Do not
   control the `open` prop from React: the jump-key code opens the
@@ -454,7 +457,8 @@ email queue (`booking-guest` sequence,
 `packages/backend/src/email/booking-guest-email.ts`):
 
 - **Reminder** 24 hours before the start: the time in the guest's
-  timezone, the video link when the event has one, and a pointer to the
+  timezone, the video link when the event has one, the location when the
+  page has one, and a pointer to the
   invite's cancel and reschedule links. Skipped when the booking is less
   than 24 hours away.
 - **Follow-up** one hour after the end: a thank-you with a link to book
@@ -689,7 +693,7 @@ Unauthenticated:
 - `GET /api/booking/reservations/:id` — public confirmation payload
   (`slotStart`, `guestTimeZone`, `durationMinutes`, `hostDisplayName`,
   `status`, `bookingSlug`, `guestName`, `notes`, `guestQuestion`,
-  `meetLink`). `meetLink` is read from the destination event and is
+  `meetingLocation`, `meetLink`). `meetLink` is read from the destination event and is
   `null` until the provider has added one. `404` when missing. No
   guest email or cancel token.
 - `PATCH /api/booking/reservations/:id` — `{token, name?, notes?}`. Verify
@@ -738,6 +742,8 @@ Authenticated (host session + writable billing, same as event writes):
   purpose in Booking v1.8 to keep the page simple)
 - More than one intake question, required answers, or answer types other
   than free text
+- More than one location, a guest-chosen location, or a location per
+  meeting type (one free-text location for the whole page)
 - Paid booking
 - Team pages and round-robin
 - SMS to guests, or custom guest email text and timing
