@@ -1,26 +1,25 @@
+import * as Track from "@web/auth/posthog/track";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
-import { afterEach, describe, expect, it, mock } from "bun:test";
+import {
+  applyLandingCalendarOpenHandoff,
+  readLandingCalendarOpenSource,
+} from "@web/landing/landing-calendar-open.util";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 
-const track = mock();
-mock.module("@web/auth/posthog/track", () => ({ track }));
+// Uses the real welcome and showcase storage rather than mock.module: a module
+// mock leaks into other files in the same bun test process and broke the
+// spyOn(Track, "track") assertion in useShiftHoldEventHints.quick-time.test.tsx.
+let track: ReturnType<typeof spyOn<typeof Track, "track">>;
 
-const markWelcomeSeen = mock();
-const hasSeenWelcome = mock(() => false);
-mock.module("@web/components/WelcomeModal/welcome.modal.util", () => ({
-  hasSeenWelcome,
-  markWelcomeSeen,
-}));
+const clearOnboardingStorage = () => {
+  persistentBrowserStore.remove(STORAGE_KEYS.HAS_SEEN_WELCOME);
+  persistentBrowserStore.remove(STORAGE_KEYS.WELCOME_EXIT);
+  persistentBrowserStore.remove(STORAGE_KEYS.HAS_SEEN_SHORTCUT_SHOWCASE);
+  persistentBrowserStore.remove(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP);
+};
 
-const markShowcaseInProgress = mock();
-const hasSeenShortcutShowcase = mock(() => false);
-mock.module("@web/components/ShortcutShowcase/showcase.storage", () => ({
-  hasSeenShortcutShowcase,
-  markShowcaseInProgress,
-}));
-
-const { applyLandingCalendarOpenHandoff, readLandingCalendarOpenSource } =
-  require("@web/landing/landing-calendar-open.util") as typeof import("@web/landing/landing-calendar-open.util");
+const stored = (key: string) => persistentBrowserStore.get(key);
 
 describe("readLandingCalendarOpenSource", () => {
   it("returns null off /week", () => {
@@ -46,48 +45,68 @@ describe("readLandingCalendarOpenSource", () => {
 });
 
 describe("applyLandingCalendarOpenHandoff", () => {
-  afterEach(() => {
-    track.mockClear();
-    markWelcomeSeen.mockClear();
-    markShowcaseInProgress.mockClear();
-    hasSeenWelcome.mockReset();
-    hasSeenWelcome.mockReturnValue(false);
-    hasSeenShortcutShowcase.mockReset();
-    hasSeenShortcutShowcase.mockReturnValue(false);
-    persistentBrowserStore.remove(STORAGE_KEYS.HAS_SEEN_WELCOME);
+  beforeEach(() => {
+    clearOnboardingStorage();
+    track = spyOn(Track, "track").mockImplementation(() => {});
   });
 
-  it("marks welcome seen and tracks homepage for from=homepage", () => {
+  afterEach(() => {
+    track.mockRestore();
+    clearOnboardingStorage();
+  });
+
+  it("marks welcome seen, queues practice, and tracks homepage for from=homepage", () => {
     applyLandingCalendarOpenHandoff(
       "/week",
       new URLSearchParams("from=homepage&utm_source=landing"),
     );
 
-    expect(markShowcaseInProgress).toHaveBeenCalledTimes(1);
-    expect(markWelcomeSeen).toHaveBeenCalledWith("homepage");
+    expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
+    expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("homepage");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBe("in-progress");
     expect(track).toHaveBeenCalledWith("homepage_calendar_opened");
   });
 
-  it("marks welcome seen and tracks bujo for from=bujo", () => {
+  it("marks welcome seen, queues practice, and tracks bujo for from=bujo", () => {
     applyLandingCalendarOpenHandoff(
       "/week",
       new URLSearchParams("from=bujo&utm_source=landing"),
     );
 
-    expect(markShowcaseInProgress).toHaveBeenCalledTimes(1);
-    expect(markWelcomeSeen).toHaveBeenCalledWith("bujo");
+    expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
+    expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("bujo");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBe("in-progress");
     expect(track).toHaveBeenCalledWith("bujo_calendar_opened");
   });
 
+  it("does not re-queue practice for a guest who already played it", () => {
+    persistentBrowserStore.set(STORAGE_KEYS.HAS_SEEN_SHORTCUT_SHOWCASE, "true");
+
+    applyLandingCalendarOpenHandoff("/week", new URLSearchParams("from=bujo"));
+
+    expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBeNull();
+  });
+
   it("still tracks when welcome was already dismissed", () => {
-    hasSeenWelcome.mockReturnValue(true);
+    persistentBrowserStore.set(STORAGE_KEYS.HAS_SEEN_WELCOME, "true");
+    persistentBrowserStore.set(STORAGE_KEYS.WELCOME_EXIT, "explore");
 
     applyLandingCalendarOpenHandoff(
       "/week",
       new URLSearchParams("from=homepage"),
     );
 
-    expect(markWelcomeSeen).not.toHaveBeenCalled();
+    expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("explore");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBeNull();
     expect(track).toHaveBeenCalledWith("homepage_calendar_opened");
+  });
+
+  it("leaves onboarding storage alone for other sources", () => {
+    applyLandingCalendarOpenHandoff("/week", new URLSearchParams("from=other"));
+    applyLandingCalendarOpenHandoff("/", new URLSearchParams("from=bujo"));
+
+    expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBeNull();
+    expect(track).not.toHaveBeenCalled();
   });
 });
