@@ -176,7 +176,7 @@ Product rules (hold-Mod discovery, "chip the field", typing always types):
 ## Welcome, Showcase, And First-Event Handoff
 
 Anonymous calendar onboarding (welcome modal with an opt-in practice link,
-the Block Party practice game, first-event prompt) lives under
+the shortcut practice game, first-event prompt) lives under
 `apps/calendar-web/src/components/{WelcomeModal,ShortcutShowcase,FirstEventPrompt}`.
 `WelcomeGuideModal` and `welcome.guide.store.ts` replay the guide for signed-in
 users. `ConnectCalendarPromptGate` mounts the connect prompt only when it wins

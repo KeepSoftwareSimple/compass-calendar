@@ -154,7 +154,7 @@ test.describe("animated command preview", () => {
   });
 });
 
-test("the terminal accepts real input, recalls history, and opens Block Party for a new guest", async ({
+test("the terminal accepts real input, recalls history, and opens shortcut practice for a new guest", async ({
   page,
 }) => {
   await page.goto("/start?utm_campaign=launch-test");
@@ -397,7 +397,7 @@ test("returning guests bypass first-visit practice from the homepage", async ({
   page,
 }) => {
   // Covers existing guests whose welcome was dismissed before this handoff
-  // was added, even if they have not played Block Party.
+  // was added, even if they have not played shortcut practice.
   await page.addInitScript(() => {
     localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
   });

@@ -197,7 +197,7 @@ export function RootShell() {
     !isMobile;
   const showPastDue = access.kind === "server" && access.status === "past_due";
 
-  // Also picks up the Block Party run a welcome sign-up queued, once the
+  // Also picks up the shortcut practice run a welcome sign-up queued, once the
   // sign-up and trial steps in the auth modal are out of the way.
   useEffect(() => {
     if (!showCalendarOnboarding || isAuthModalOpen || hasPlayDeepLink()) return;
@@ -301,7 +301,7 @@ export function RootShell() {
       )}
       <BottomNoticeStack suppressed={suppressBottomNoticeStack}>
         {/* Phone visitors only see MobileGate; a bottom notice card steals
-            tray touches and breaks Time Block Party drag/tap. */}
+            tray touches and breaks time blocking practice drag/tap. */}
         {activeOnboardingSurface === "firstEventPrompt" && <FirstEventPrompt />}
         {/* One ask at a time: the meeting setup flow ends in its own sign-up,
             and the Life view shows its own intro to visitors who may not yet

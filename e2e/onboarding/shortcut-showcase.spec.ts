@@ -33,13 +33,13 @@ const openPracticeViaPlayLink = async (page: Page) => {
   ).toBeHidden();
   const showcase = page.getByRole("region", { name: "Shortcut practice" });
   await expect(showcase).toBeVisible();
-  await expect(showcase).toContainText("Block Party");
+  await expect(showcase).toContainText("Shortcut practice");
   await expect(page).not.toHaveURL(/play=/);
 };
 
 const startPracticing = async (page: Page) => {
   const showcase = page.getByRole("region", { name: "Shortcut practice" });
-  await expect(showcase).toContainText("Block Party");
+  await expect(showcase).toContainText("Shortcut practice");
   await expect(
     showcase.getByRole("button", { name: "Start practicing" }),
   ).toBeVisible();
@@ -148,7 +148,9 @@ const clearTheQueue = async (page: Page) => {
   await expect(showcase).toContainText("You cleared the week!");
 };
 
-test("exploring without an account opens Block Party", async ({ page }) => {
+test("exploring without an account opens shortcut practice", async ({
+  page,
+}) => {
   await page.goto("/week", { waitUntil: "domcontentloaded" });
   await dismissWelcomeWithExplore(page);
   await startPracticing(page);
@@ -264,7 +266,7 @@ test("Skip to sign up leaves the game for the signup form", async ({
   await openPracticeViaPlayLink(page);
 
   const showcase = page.getByRole("region", { name: "Shortcut practice" });
-  await expect(showcase).toContainText("Block Party");
+  await expect(showcase).toContainText("Shortcut practice");
 
   await expect(
     showcase.getByRole("button", { name: /Skip to sign up/ }),
@@ -298,7 +300,7 @@ test("Escape leaves from the how-to card and it never auto-replays", async ({
   await openPracticeViaPlayLink(page);
 
   const showcase = page.getByRole("region", { name: "Shortcut practice" });
-  await expect(showcase).toContainText("Block Party");
+  await expect(showcase).toContainText("Shortcut practice");
 
   await page.keyboard.press("Escape");
   await expect(showcase).toBeVisible();
@@ -333,7 +335,7 @@ test("reloading mid-game re-offers a fresh run from the how-to card", async ({
   const resumed = page.getByRole("region", { name: "Shortcut practice" });
   await expect(resumed).toBeVisible();
   // A run has no mid-run resume: the attempt re-offers whole.
-  await expect(resumed).toContainText("Block Party");
+  await expect(resumed).toContainText("Shortcut practice");
   await expect(
     resumed.getByRole("button", { name: "Start practicing" }),
   ).toBeVisible();
@@ -352,7 +354,7 @@ test("a ?play=1 link starts the game directly, skipping the welcome modal", asyn
   ).toBeHidden();
   const showcase = page.getByRole("region", { name: "Shortcut practice" });
   await expect(showcase).toBeVisible();
-  await expect(showcase).toContainText("Block Party");
+  await expect(showcase).toContainText("Shortcut practice");
   // Consumed and stripped, so a reload does not restart the run.
   await expect(page).not.toHaveURL(/play=/);
 });

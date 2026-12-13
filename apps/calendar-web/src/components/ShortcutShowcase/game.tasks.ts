@@ -3,7 +3,7 @@ import { type EventColorSlot } from "@core/types/event-color.contracts";
 import { type PracticeEventBlock } from "@web/components/ShortcutShowcase/practice.state";
 
 /**
- * Block Party: one run against a fixed, authored queue of scheduling tasks.
+ * Shortcut practice: one run against a fixed, authored queue of scheduling tasks.
  * The first run is untimed practice; replays can race the clock.
  * Deterministic on purpose: ramped difficulty, and every run is scriptable
  * in tests. Keycaps derive from KEYMAP so a remap propagates to the cards.
@@ -22,7 +22,7 @@ const STREAK_X3_AT = 6;
 export const streakMultiplier = (streak: number): 1 | 2 | 3 =>
   streak >= STREAK_X3_AT ? 3 : streak >= STREAK_X2_AT ? 2 : 1;
 
-/** Shared by Block Party and Time Block Party so the two games stay in sync. */
+/** Shared by shortcut practice and time blocking practice so the two games stay in sync. */
 export const scorePlacement = (priorStreak: number, elapsedMs: number) => {
   const speedy = elapsedMs <= SPEED_BONUS_MS;
   const streak = speedy ? priorStreak + 1 : 0;

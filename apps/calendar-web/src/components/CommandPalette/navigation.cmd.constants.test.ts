@@ -36,11 +36,11 @@ describe("getNavigationCommandItems", () => {
       onShowWelcomeGuide: () => {},
     }).map((item) => item.label);
 
-    expect(labels).toContain("Play Block Party (practice shortcuts)");
+    expect(labels).toContain("Practice shortcuts");
     expect(labels).toContain("Show welcome guide");
-    expect(
-      labels.indexOf("Play Block Party (practice shortcuts)"),
-    ).toBeLessThan(labels.indexOf("Show welcome guide"));
+    expect(labels.indexOf("Practice shortcuts")).toBeLessThan(
+      labels.indexOf("Show welcome guide"),
+    );
   });
 
   it("can list only view navigation for non-calendar surfaces", () => {

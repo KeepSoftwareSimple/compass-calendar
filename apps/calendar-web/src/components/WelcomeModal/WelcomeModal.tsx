@@ -206,7 +206,7 @@ export function WelcomeModal() {
     });
   };
 
-  // New accounts learn the keys in Block Party before they see their week:
+  // New accounts learn the keys in shortcut practice before they see their week:
   // the game resumes once sign-up returns to the calendar.
   const queueShowcaseAfterSignup = () => {
     if (!hasSeenShortcutShowcase()) markShowcaseInProgress();
