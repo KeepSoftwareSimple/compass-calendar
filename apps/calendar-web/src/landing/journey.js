@@ -184,18 +184,10 @@ function parseTime(command) {
   return hours * 60 + minutes;
 }
 
-/** True when a user is probably trying to type a time instead of using Shift+arrow. */
-function looksLikeTimeInput(command) {
-  const normalized = command.trim().toLowerCase().replace(/\s+/g, " ");
-  if (!normalized) return false;
-  if (parseTime(normalized) !== null) return true;
-  return /^(noon|midday|midnight|12\s*noon)$/.test(normalized);
-}
-
-function makeDemoKeycap(children) {
+function makeDemoKeycap(children, { decorative = true } = {}) {
   const kbd = document.createElement("kbd");
   kbd.className = "demo-keycap desktop-key";
-  kbd.setAttribute("aria-hidden", "true");
+  if (decorative) kbd.setAttribute("aria-hidden", "true");
   for (const child of children) {
     if (typeof child === "string") kbd.append(child);
     else kbd.append(child);
@@ -203,18 +195,18 @@ function makeDemoKeycap(children) {
   return kbd;
 }
 
-function makeShiftKeycap() {
+function makeShiftKeycap({ decorative = true } = {}) {
   const shift = document.createElement("span");
   shift.dataset.modifierToken = "shift";
   shift.textContent = "Shift";
-  return makeDemoKeycap([shift]);
+  return makeDemoKeycap([shift], { decorative });
 }
 
-function makeSingleKeycap(label) {
+function makeSingleKeycap(label, { decorative = true } = {}) {
   const chord = document.createElement("span");
   chord.className = "chord-end";
   chord.textContent = label;
-  return makeDemoKeycap([chord]);
+  return makeDemoKeycap([chord], { decorative });
 }
 
 const ARROW_BY_DIRECTION = {
@@ -230,9 +222,9 @@ function setDraftHintGesture(element, before, direction, after) {
   element.append(
     before,
     " Hold ",
-    makeShiftKeycap(),
+    makeShiftKeycap({ decorative: false }),
     " and press ",
-    makeSingleKeycap(ARROW_BY_DIRECTION[direction]),
+    makeSingleKeycap(ARROW_BY_DIRECTION[direction], { decorative: false }),
     after,
   );
 }
@@ -250,7 +242,7 @@ function terminalGestureHint(stage, draftTime, draftDay, noon, maxDay) {
   return null;
 }
 
-function shouldRedirectToGestureHint(stage, name, command, time) {
+function shouldRedirectToGestureHint(stage, name, command) {
   if (stage !== 1 && stage !== 2) return false;
   if (KNOWN_COMMANDS.includes(name)) return false;
   if (name === "about" || name === "pricing" || command === "man compass") {
@@ -273,7 +265,9 @@ function shouldRedirectToGestureHint(stage, name, command, time) {
   }
   const verb = command.split(" ")[0];
   if (verb === "echo" || verb === "sudo") return false;
-  return looksLikeTimeInput(command) || time !== null || true;
+  if (KNOWN_COMMANDS.some((known) => oneEditApart(command, known)))
+    return false;
+  return true;
 }
 
 function startDesktopDemo() {
@@ -698,7 +692,7 @@ function startDesktopDemo() {
     print(`compass:~$ ${trimmed}`, "echo");
     const [verb] = command.split(" ");
     function printGestureHintIfNeeded() {
-      if (!draft || !shouldRedirectToGestureHint(stage, name, command, time)) {
+      if (!draft || !shouldRedirectToGestureHint(stage, name, command)) {
         return false;
       }
       const hint = terminalGestureHint(

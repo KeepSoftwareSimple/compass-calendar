@@ -10,10 +10,9 @@ async function loadJourneyHelpers() {
     source.indexOf("function startDesktopDemo"),
   );
   const runner = new Function(
-    `${block}\nreturn { looksLikeTimeInput, terminalGestureHint, shouldRedirectToGestureHint };`,
+    `${block}\nreturn { terminalGestureHint, shouldRedirectToGestureHint };`,
   );
   return runner() as {
-    looksLikeTimeInput: (command: string) => boolean;
     terminalGestureHint: (
       stage: number,
       draftTime: number,
@@ -25,41 +24,29 @@ async function loadJourneyHelpers() {
       stage: number,
       name: string,
       command: string,
-      time: number | null,
     ) => boolean;
   };
 }
 
 describe("landing demo gesture hints", () => {
-  it("detects common time-like typos during nudge", async () => {
-    const { looksLikeTimeInput } = await loadJourneyHelpers();
-    expect(looksLikeTimeInput("noon")).toBe(true);
-    expect(looksLikeTimeInput("12p")).toBe(true);
-    expect(looksLikeTimeInput("12pm")).toBe(true);
-    expect(looksLikeTimeInput("11:30")).toBe(true);
-    expect(looksLikeTimeInput("coffee")).toBe(false);
-  });
-
-  it("prints a shift-arrow terminal hint on the nudge step", async () => {
+  it("prints shift-arrow terminal hints for nudge and move", async () => {
     const { terminalGestureHint } = await loadJourneyHelpers();
     const noon = 12 * 60;
     expect(terminalGestureHint(1, 11 * 60, 4, noon, 6)).toBe(
       "To nudge the draft, hold Shift and press ↓ (or click Later).",
     );
+    expect(terminalGestureHint(2, noon, 4, noon, 6)).toBe(
+      "To move the draft, hold Shift and press → (or click Next day).",
+    );
   });
 
-  it("redirects unknown input on the nudge step but keeps help", async () => {
+  it("redirects unknown input on nudge/move but not help or near misses", async () => {
     const { shouldRedirectToGestureHint } = await loadJourneyHelpers();
-    expect(shouldRedirectToGestureHint(1, "noon", "noon", null)).toBe(true);
-    expect(shouldRedirectToGestureHint(1, "12p", "12p", 12 * 60)).toBe(true);
-    expect(shouldRedirectToGestureHint(1, "help", "help", null)).toBe(false);
-    expect(shouldRedirectToGestureHint(0, "noon", "noon", null)).toBe(false);
-  });
-
-  it("documents the explicit nudge copy in journey.js", async () => {
-    const journey = await Bun.file(JOURNEY_PATH).text();
-    expect(journey).toContain("Get it to noon.");
-    expect(journey).toContain("setDraftHintGesture");
-    expect(journey).toContain("to nudge it later.");
+    expect(shouldRedirectToGestureHint(1, "noon", "noon")).toBe(true);
+    expect(shouldRedirectToGestureHint(1, "12p", "12p")).toBe(true);
+    expect(shouldRedirectToGestureHint(1, "coffee", "coffee")).toBe(true);
+    expect(shouldRedirectToGestureHint(1, "help", "help")).toBe(false);
+    expect(shouldRedirectToGestureHint(1, "hlep", "hlep")).toBe(false);
+    expect(shouldRedirectToGestureHint(0, "noon", "noon")).toBe(false);
   });
 });
