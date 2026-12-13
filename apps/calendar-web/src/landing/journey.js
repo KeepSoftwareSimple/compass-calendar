@@ -184,6 +184,92 @@ function parseTime(command) {
   return hours * 60 + minutes;
 }
 
+function makeDemoKeycap(children, { decorative = true } = {}) {
+  const kbd = document.createElement("kbd");
+  kbd.className = "demo-keycap desktop-key";
+  if (decorative) kbd.setAttribute("aria-hidden", "true");
+  for (const child of children) {
+    if (typeof child === "string") kbd.append(child);
+    else kbd.append(child);
+  }
+  return kbd;
+}
+
+function makeShiftKeycap({ decorative = true } = {}) {
+  const shift = document.createElement("span");
+  shift.dataset.modifierToken = "shift";
+  shift.textContent = "Shift";
+  return makeDemoKeycap([shift], { decorative });
+}
+
+function makeSingleKeycap(label, { decorative = true } = {}) {
+  const chord = document.createElement("span");
+  chord.className = "chord-end";
+  chord.textContent = label;
+  return makeDemoKeycap([chord], { decorative });
+}
+
+const ARROW_BY_DIRECTION = {
+  ArrowDown: "↓",
+  ArrowUp: "↑",
+  ArrowLeft: "←",
+  ArrowRight: "→",
+};
+
+/** Plain-language hint for #draft-hint while nudging or moving. */
+function setDraftHintGesture(element, before, direction, after) {
+  element.replaceChildren();
+  element.append(
+    before,
+    " Hold ",
+    makeShiftKeycap({ decorative: false }),
+    " and press ",
+    makeSingleKeycap(ARROW_BY_DIRECTION[direction], { decorative: false }),
+    after,
+  );
+}
+
+/** Terminal line when the user types instead of Shift+arrow during nudge or move. */
+function terminalGestureHint(stage, draftTime, draftDay, noon, maxDay) {
+  if (stage === 1) {
+    const later = draftTime < noon;
+    return `To nudge the draft, hold Shift and press ${later ? "↓" : "↑"} (or click ${later ? "Later" : "Earlier"}).`;
+  }
+  if (stage === 2) {
+    const right = draftDay < maxDay;
+    return `To move the draft, hold Shift and press ${right ? "→" : "←"} (or click ${right ? "Next day" : "Previous day"}).`;
+  }
+  return null;
+}
+
+function shouldRedirectToGestureHint(stage, name, command) {
+  if (stage !== 1 && stage !== 2) return false;
+  if (KNOWN_COMMANDS.includes(name)) return false;
+  if (name === "about" || name === "pricing" || command === "man compass") {
+    return false;
+  }
+  if (
+    [
+      "help",
+      "?",
+      "man",
+      "open",
+      "login",
+      "cal",
+      "date",
+      "whoami",
+      "history",
+    ].includes(name)
+  ) {
+    return false;
+  }
+  const verb = command.split(" ")[0];
+  if (verb === "echo" || verb === "sudo") return false;
+  if (KNOWN_COMMANDS.some((known) => oneEditApart(command, known)))
+    return false;
+  return true;
+}
+
 function startDesktopDemo() {
   if (!desktopLanding.matches) return;
   const form = document.getElementById("prompt");
@@ -416,15 +502,28 @@ function startDesktopDemo() {
     demoVideo.hidden = stage !== 3;
     let nextKey;
     if (stage === 0) {
-      draftHint.textContent = "";
+      draftHint.replaceChildren();
     } else if (stage === 1) {
       const distance = Math.abs(draft.time - noon) / step;
       nextKey = draft.time < noon ? "ArrowDown" : "ArrowUp";
-      draftHint.textContent = `Get it to noon. ${distance} more ${distance === 1 ? "nudge" : "nudges"}.`;
+      setDraftHintGesture(
+        draftHint,
+        `Get it to noon. ${distance} more ${distance === 1 ? "nudge" : "nudges"}.`,
+        nextKey,
+        nextKey === "ArrowDown"
+          ? " to nudge it later."
+          : " to nudge it earlier.",
+      );
     } else if (stage === 2) {
       const right = draft.day < lastVisibleDay();
       nextKey = right ? "ArrowRight" : "ArrowLeft";
-      draftHint.textContent = `Move the draft to ${days[draft.day + (right ? 1 : -1)]}.`;
+      const targetDay = days[draft.day + (right ? 1 : -1)];
+      setDraftHintGesture(
+        draftHint,
+        `Move the draft to ${targetDay}.`,
+        nextKey,
+        " to move it.",
+      );
     } else {
       draftHint.textContent = "Demo complete.";
     }
@@ -679,12 +778,31 @@ function startDesktopDemo() {
 
     print(`compass:~$ ${trimmed}`, "echo");
     const [verb] = command.split(" ");
-    if (["1", "2", "3"].includes(name)) {
-      print(`compass: ${name}: command not found. Type menu for options.`);
-    } else if (time !== null && draft) {
-      print(
-        `compass: draft exists at ${days[draft.day]} ${formatTime(draft.time)}. Type clear to start over.`,
+    function printGestureHintIfNeeded() {
+      if (!draft || !shouldRedirectToGestureHint(stage, name, command)) {
+        return false;
+      }
+      const hint = terminalGestureHint(
+        stage,
+        draft.time,
+        draft.day,
+        noon,
+        lastVisibleDay(),
       );
+      if (!hint) return false;
+      print(hint);
+      return true;
+    }
+    if (["1", "2", "3"].includes(name)) {
+      if (!printGestureHintIfNeeded()) {
+        print(`compass: ${name}: command not found. Type menu for options.`);
+      }
+    } else if (time !== null && draft) {
+      if (!printGestureHintIfNeeded()) {
+        print(
+          `compass: draft exists at ${days[draft.day]} ${formatTime(draft.time)}. Type clear to start over.`,
+        );
+      }
     } else if (time !== null) {
       print("compass: demo drafts at 11a only. The calendar takes any time.");
     } else if (name === "about" || command === "man compass") {
@@ -715,7 +833,7 @@ function startDesktopDemo() {
       print(
         "guest is not in the sudoers file. This incident will be reported.",
       );
-    } else {
+    } else if (!printGestureHintIfNeeded()) {
       const guess = KNOWN_COMMANDS.find((known) =>
         oneEditApart(command, known),
       );

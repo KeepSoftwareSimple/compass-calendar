@@ -51,6 +51,7 @@ import { ReflectionInvite } from "@web/components/ReflectionInvite/ReflectionInv
 import {
   type OnboardingSurfaceFlags,
   selectActiveSurface,
+  shouldShowPointerHint,
 } from "@web/components/RootShell/onboarding-surface";
 import {
   hasPlayDeepLink,
@@ -294,7 +295,7 @@ export function RootShell() {
       {activeOnboardingSurface === "connectCalendarPrompt" && (
         <ConnectCalendarPromptGate />
       )}
-      {activeOnboardingSurface === "pointerHint" && <PointerHint />}
+      {shouldShowPointerHint(onboardingFlags) && <PointerHint />}
       {!isMobile && !checkoutRequested && !suppressBottomNoticeStack && (
         <UpNextBanner />
       )}

@@ -11,6 +11,44 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test("the desktop heading and tagline stay above the terminal in the same column", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const heading = page.getByRole("heading", {
+    level: 1,
+    name: "COMPASS CALENDAR",
+  });
+  const tagline = page.getByText(
+    "A keyboard calendar that makes scheduling almost fun.",
+    { exact: true },
+  );
+  const terminal = page.getByRole("region", {
+    name: "Interactive terminal demo",
+  });
+
+  for (const size of [
+    { width: 2047, height: 1327 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(size);
+    const [title, description, panel] = await Promise.all([
+      heading.boundingBox(),
+      tagline.boundingBox(),
+      terminal.boundingBox(),
+    ]);
+    if (!title || !description || !panel) {
+      throw new Error(
+        "The desktop heading, tagline, and terminal must be visible",
+      );
+    }
+    expect(title.x).toBeCloseTo(panel.x, 0);
+    expect(description.x).toBeCloseTo(panel.x, 0);
+    expect(title.y + title.height).toBeLessThan(description.y);
+    expect(description.y + description.height).toBeLessThan(panel.y);
+  }
+});
+
 test("Tab completes and cycles examples without running or trapping focus", async ({
   page,
 }) => {
@@ -238,8 +276,23 @@ test("the terminal accepts real input, recalls history, and opens shortcut pract
   await prompt.press("Shift+ArrowDown");
   await expect(output).toContainText("Thu 11:15 AM.");
   await expect(page.getByText("Get it to noon. 3 more nudges.")).toBeVisible();
+  const draftHint = page.locator("#draft-hint");
+  await expect(draftHint).toContainText("Shift");
+  await expect(draftHint).toContainText("↓");
+  await expect(prompt).toHaveAccessibleDescription(/Shift/);
+  await expect(prompt).toHaveAccessibleDescription(/↓/);
+  await prompt.fill("hlep");
+  await prompt.press("Enter");
+  await expect(output).toContainText(
+    "compass: hlep: command not found. Did you mean help?",
+  );
   const after = await slot.boundingBox();
   expect(after?.y).toBeGreaterThan(before!.y);
+  await prompt.fill("noon");
+  await prompt.press("Enter");
+  await expect(output).toContainText(
+    "To nudge the draft, hold Shift and press ↓ (or click Later).",
+  );
   await prompt.press("Shift+ArrowDown");
   await prompt.press("Shift+ArrowDown");
   await expect(page.getByText("Get it to noon. 1 more nudge.")).toBeVisible();
@@ -252,6 +305,13 @@ test("the terminal accepts real input, recalls history, and opens shortcut pract
   await expect(
     page.getByRole("button", { name: "Move draft to the next day" }),
   ).toBeVisible();
+  await expect(draftHint).toContainText("Shift");
+  await expect(draftHint).toContainText("→");
+  await prompt.fill("fri");
+  await prompt.press("Enter");
+  await expect(output).toContainText(
+    "To move the draft, hold Shift and press → (or click Next day).",
+  );
   await prompt.press("Shift+ArrowRight");
   await expect(output).toContainText("Scheduled for Fri. Fun!");
   expect((await slot.boundingBox())?.x).toBeGreaterThan(before!.x);

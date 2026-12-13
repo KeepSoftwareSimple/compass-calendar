@@ -248,17 +248,6 @@ button {
   padding-block: clamp(76px, 20vh, 172px) 36px;
 }
 .intro,
-.command-preview {
-  position: absolute;
-  inset: 50% auto auto 1ch;
-  transform: translateY(-50%);
-  color: var(--muted);
-  pointer-events: none;
-}
-.completion-hint kbd {
-  font: inherit;
-  color: var(--accent);
-}
 .try-area {
   max-width: 454px;
 }
@@ -390,6 +379,17 @@ button {
 }
 .command-entry input:focus:not(:placeholder-shown) {
   caret-color: var(--accent);
+}
+.command-preview {
+  position: absolute;
+  inset: 50% auto auto 1ch;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.completion-hint kbd {
+  font: inherit;
+  color: var(--accent);
 }
 .try-area {
   display: flex;
@@ -748,6 +748,10 @@ button {
 }
 .draft-actions p:empty {
   display: none;
+}
+.draft-actions #draft-hint {
+  margin: 0 0 4px;
+  color: var(--muted);
 }
 .week-success-column {
   position: absolute;
