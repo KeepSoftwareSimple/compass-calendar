@@ -34,10 +34,11 @@ export function monthOccurrences(
     const end = event.isAllDay
       ? null
       : inEffectiveTimeZone(event.endDate, timeZone);
+    // Compare instants: zoned Dayjs ordering can collapse the repeated hour.
     if (
       start &&
       end &&
-      (!start.isValid() || !end.isValid() || !end.isAfter(start))
+      (!start.isValid() || !end.isValid() || end.valueOf() <= start.valueOf())
     )
       continue;
     const firstKey = start?.format(DAY_FORMAT) ?? event.startDate.slice(0, 10);
