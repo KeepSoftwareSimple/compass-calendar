@@ -1,0 +1,469 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useBlocker } from "@tanstack/react-router";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import dayjs, { type Dayjs } from "@core/util/date/dayjs";
+import { isWriteLockedAtIntent } from "@web/billing/billing-write-lock";
+import { promptShortcutUpgrade } from "@web/billing/prompt-shortcut-upgrade";
+import { useCalendarsQuery } from "@web/calendars/calendar.query";
+import { useCalendarLookup } from "@web/calendars/useCalendarLookup";
+import { useDefaultTargetCalendar } from "@web/calendars/useDefaultTargetCalendar";
+import { ID_MAIN } from "@web/common/constants/web.constants";
+import { useHorizontalNavigation } from "@web/common/hooks/useHorizontalNavigation";
+import { useMinuteTick } from "@web/common/hooks/useMinuteTick";
+import { type GridEvent } from "@web/common/types/web.event.types";
+import { onViewCommand } from "@web/common/utils/dom/view-command-bus";
+import {
+  createAlldayDraft,
+  createTimedDraft,
+  startTimedDraftAt,
+  timedDraftEnd,
+} from "@web/common/utils/draft/draft.util";
+import { DirtyParser } from "@web/common/utils/parse/dirty.parser";
+import { CalendarConnectionBannerGate } from "@web/components/CalendarConnectionBanner/CalendarConnectionBannerGate";
+import { CalendarHeader } from "@web/components/CalendarHeader/CalendarHeader";
+import { CommandPalette } from "@web/components/CommandPalette/CommandPalette";
+import { COMMAND_PALETTE_PLACEHOLDER } from "@web/components/CommandPalette/more.cmd.constants";
+import { ContextMenuWrapper } from "@web/components/ContextMenu/GridContextMenuWrapper";
+import { DemoEventsBannerGate } from "@web/components/DemoEventsBanner/DemoEventsBannerGate";
+import { SidebarEventDetails } from "@web/components/Sidebar/EventDetails/SidebarEventDetails";
+import { ResizableSidebarPanel } from "@web/components/Sidebar/ResizableSidebarPanel";
+import { Sidebar } from "@web/components/Sidebar/Sidebar";
+import { useSidebarShortcuts } from "@web/components/Sidebar/useSidebarShortcuts";
+import { welcomeGuideActions } from "@web/components/WelcomeModal/welcome.guide.store";
+import { toDemoEventsRange } from "@web/events/demo-events.util";
+import {
+  editGridEventDraft,
+  gridEventDraftToGridEvent,
+} from "@web/events/grid-event-draft.adapter";
+import { findEventInCache } from "@web/events/queries/event.query.cache";
+import { useEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
+import {
+  draftActions,
+  selectGridDraft,
+  selectIsEventFormOpen,
+  useDraftStore,
+} from "@web/events/stores/draft.store";
+import {
+  selectIsSidebarOpen,
+  useViewStore,
+  viewActions,
+} from "@web/events/stores/view.store";
+import { nowCueActions } from "@web/grid/now-cue/now-cue.store";
+import { NotificationPermissionBannerGate } from "@web/notifications/NotificationPermissionBannerGate";
+import {
+  useAppShortcutUp,
+  WRITE_CREATE_SHORTCUT,
+} from "@web/shortcuts/useAppShortcut";
+import { useEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
+import {
+  calendarDateInEffectiveTimeZone,
+  inEffectiveTimeZone,
+} from "@web/timezone/in-time-zone";
+import { TimezoneMismatchBannerGate } from "@web/timezone/TimezoneMismatchBannerGate";
+import { DiscardUnsavedChangesDialog } from "@web/views/Forms/EventForm/DiscardUnsavedChangesDialog";
+import { MonthAgenda } from "@web/views/Month/MonthAgenda";
+import { MonthGrid } from "@web/views/Month/MonthGrid";
+import {
+  type MonthOccurrence,
+  monthOccurrences,
+} from "@web/views/Month/month-occurrences";
+import { useMonthEventShortcuts } from "@web/views/Month/useMonthEventShortcuts";
+import { useMonthEvents } from "@web/views/Month/useMonthEvents";
+import { useMonthKeys } from "@web/views/Month/useMonthKeys";
+import { useMonthNavigation } from "@web/views/Month/useMonthNavigation";
+import { Dedication } from "@web/views/Week/components/Dedication/Dedication";
+
+const DATE_FORMAT = dayjs.DateFormat.YEAR_MONTH_DAY_FORMAT;
+const EMPTY: readonly MonthOccurrence[] = [];
+const NO_HIDDEN = new Set<string>();
+
+export function MonthView() {
+  const { dateString, window, page, select, step } = useMonthNavigation();
+  const timeZone = useEffectiveTimeZone();
+  const now = useMinuteTick().tz(timeZone);
+  const today = now.format(DATE_FORMAT);
+  const selected = useMemo(
+    () => calendarDateInEffectiveTimeZone(dateString, timeZone),
+    [dateString, timeZone],
+  );
+  const start = useMemo(
+    () => calendarDateInEffectiveTimeZone(window.startKey, timeZone),
+    [window.startKey, timeZone],
+  );
+  const end = useMemo(
+    () =>
+      calendarDateInEffectiveTimeZone(
+        window.weeks.flat().at(-1) ?? dateString,
+        timeZone,
+      ).endOf("day"),
+    [window, timeZone, dateString],
+  );
+  const { occurrences, isPending, isPlaceholderData, isError, refetch } =
+    useMonthEvents(window, timeZone);
+  const { data: calendars, isPending: calendarsLoading } = useCalendarsQuery();
+  const calendarLookup = useCalendarLookup();
+  const defaultCalendar = useDefaultTargetCalendar(calendars ?? []);
+  const source = useEventRepositorySource();
+  const queryClient = useQueryClient();
+  const isSidebarOpen = useViewStore(selectIsSidebarOpen);
+  const isFormOpen = useDraftStore(selectIsEventFormOpen);
+  const draft = useDraftStore(selectGridDraft);
+  const [agendaDate, setAgendaDate] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const selectedCell = useRef<HTMLTableCellElement>(null);
+  const agendaRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const focusGridNext = useRef(true);
+  const focusAgendaNext = useRef(false);
+  const previousFormOpen = useRef(false);
+  const isAgendaOpen = agendaDate === dateString;
+  const agendaOccurrences = isAgendaOpen
+    ? (occurrences.get(dateString) ?? EMPTY)
+    : EMPTY;
+  const activeId = agendaOccurrences.some((item) => item.id === focusedId)
+    ? focusedId
+    : null;
+
+  const focusGrid = useCallback(() => selectedCell.current?.focus(), []);
+  const focusOccurrence = useCallback((id: string | null) => {
+    if (!agendaRef.current) return;
+    const target = id
+      ? agendaRef.current.querySelector<HTMLElement>(
+          `[data-month-interaction-event-id="${CSS.escape(id)}"]`,
+        )
+      : null;
+    if (target) target.focus();
+    else agendaRef.current.focus();
+  }, []);
+  useLayoutEffect(() => {
+    if (isFormOpen) {
+      previousFormOpen.current = true;
+      return;
+    }
+    if (isAgendaOpen && (focusAgendaNext.current || previousFormOpen.current)) {
+      focusAgendaNext.current = false;
+      focusOccurrence(activeId ?? agendaOccurrences[0]?.id ?? null);
+    } else if (focusGridNext.current || previousFormOpen.current) {
+      focusGridNext.current = false;
+      focusGrid();
+    }
+    previousFormOpen.current = false;
+  }, [
+    activeId,
+    agendaOccurrences,
+    focusGrid,
+    focusOccurrence,
+    isAgendaOpen,
+    isFormOpen,
+  ]);
+
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) => {
+      if (current.pathname === next.pathname) return false;
+      const liveDraft = useDraftStore.getState().gridDraft;
+      if (!liveDraft) return false;
+      if (
+        liveDraft.kind === "create" ||
+        DirtyParser.isGridDraftDirty(liveDraft)
+      )
+        return true;
+      draftActions.discard();
+      return false;
+    },
+    withResolver: true,
+    enableBeforeUnload: () => {
+      const liveDraft = useDraftStore.getState().gridDraft;
+      return Boolean(
+        liveDraft &&
+          (liveDraft.kind === "create" ||
+            DirtyParser.isGridDraftDirty(liveDraft)),
+      );
+    },
+  });
+  const previousPeriod = useCallback(() => {
+    focusGridNext.current = true;
+    page(-1);
+  }, [page]);
+  const nextPeriod = useCallback(() => {
+    focusGridNext.current = true;
+    page(1);
+  }, [page]);
+  const goToToday = useCallback(() => {
+    if (dateString === today) nowCueActions.pulse();
+    else {
+      focusGridNext.current = true;
+      select(today);
+    }
+  }, [dateString, select, today]);
+  useHorizontalNavigation({
+    containerRef: mainRef,
+    onNext: nextPeriod,
+    onPrevious: previousPeriod,
+  });
+  useSidebarShortcuts();
+
+  const openDate = (date: string, id: string | null = null) => {
+    focusAgendaNext.current = true;
+    setFocusedId(id);
+    setAgendaDate(date);
+    select(date);
+  };
+  const openOccurrence = (date: string, item: MonthOccurrence) => {
+    if (useDraftStore.getState().gridDraft) return;
+    const event = findEventInCache(queryClient, item.id, source);
+    const edit = event ? editGridEventDraft(event) : null;
+    if (!edit) return;
+    openDate(date, item.id);
+    draftActions.startGridDraft({ activity: "keyboardEdit", draft: edit });
+  };
+  const changeDate = (date: string) => {
+    if (date === dateString) return;
+    focusGridNext.current = true;
+    setAgendaDate(null);
+    select(date);
+  };
+
+  useMonthEventShortcuts({
+    gridRef,
+    agendaRef,
+    occurrences,
+    selected,
+    followNudge: (event: GridEvent) => {
+      if (!mainRef.current || !event.startDate || !event._id) return;
+      const nextDate = event.isAllDay
+        ? event.startDate.slice(0, 10)
+        : inEffectiveTimeZone(event.startDate, timeZone).format(DATE_FORMAT);
+      openDate(nextDate, event._id);
+    },
+  });
+  const canCreate = useCallback(
+    () => !calendarsLoading && !useDraftStore.getState().gridDraft,
+    [calendarsLoading],
+  );
+  const createTimed = useCallback(() => {
+    if (canCreate())
+      createTimedDraft(selected, "createShortcut", defaultCalendar?.id);
+  }, [canCreate, defaultCalendar?.id, selected]);
+  const createAllDay = useCallback(() => {
+    if (canCreate())
+      createAlldayDraft(selected, "createShortcut", defaultCalendar?.id);
+  }, [canCreate, defaultCalendar?.id, selected]);
+  const createAt = (startTime: Dayjs) => {
+    if (!canCreate()) return;
+    if (isWriteLockedAtIntent()) {
+      promptShortcutUpgrade({
+        featureArea: "event_creation",
+        source: "keyboard",
+      });
+      return;
+    }
+    startTimedDraftAt(
+      startTime.format(),
+      timedDraftEnd(startTime).format(),
+      "createShortcut",
+      defaultCalendar?.id,
+    );
+  };
+  useEffect(() => {
+    const offTimed = onViewCommand("CREATE_TIMED_DRAFT", createTimed);
+    const offAllDay = onViewCommand("CREATE_ALLDAY_DRAFT", createAllDay);
+    return () => {
+      offTimed();
+      offAllDay();
+    };
+  }, [createAllDay, createTimed]);
+
+  useAppShortcutUp("J", previousPeriod, { shortcutId: "nav-previous" });
+  useAppShortcutUp("K", nextPeriod, { shortcutId: "nav-next" });
+  useAppShortcutUp("T", goToToday, { shortcutId: "nav-today" });
+  useAppShortcutUp("C", createTimed, {
+    ...WRITE_CREATE_SHORTCUT,
+    shortcutId: "create-timed",
+  });
+  useAppShortcutUp("Shift+C", createAllDay, {
+    ...WRITE_CREATE_SHORTCUT,
+    shortcutId: "create-allday",
+  });
+
+  const { announcement, handleCalendarKey, jump, resetJump, typedTime } =
+    useMonthKeys({
+      isFormOpen,
+      isAgendaOpen,
+      selected,
+      maxDay: selected.daysInMonth(),
+      activeCalendarFocus: () => {
+        const active = document.activeElement;
+        return (
+          active === document.body ||
+          Boolean(
+            gridRef.current?.contains(active) ||
+              agendaRef.current?.contains(active),
+          )
+        );
+      },
+      onStep: (days) => {
+        focusGridNext.current = true;
+        step(days);
+      },
+      onOpenDate: () => openDate(dateString),
+      onJumpDate: (day) =>
+        openDate(`${window.monthKey}-${String(day).padStart(2, "0")}`),
+      onJumpEvent: (i) => focusOccurrence(agendaOccurrences[i]?.id ?? null),
+      onStepEvent: (direction) => {
+        const index = agendaOccurrences.findIndex(
+          (item) => item.id === activeId,
+        );
+        const next =
+          agendaOccurrences[
+            Math.min(
+              Math.max(0, index + direction),
+              agendaOccurrences.length - 1,
+            )
+          ];
+        if (next) focusOccurrence(next.id);
+      },
+      onCloseAgenda: () => {
+        setAgendaDate(null);
+        focusGrid();
+      },
+      onCreateAt: createAt,
+    });
+
+  const preview = useMemo(() => {
+    if (!draft) return undefined;
+    const item = gridEventDraftToGridEvent(draft);
+    const entries = monthOccurrences(
+      window.weeks.flat(),
+      [item],
+      timeZone,
+      NO_HIDDEN,
+    );
+    const first = entries.entries().next().value;
+    return first?.[1][0]
+      ? { date: first[0], occurrence: first[1][0] }
+      : undefined;
+  }, [draft, timeZone, window]);
+
+  return (
+    <ContextMenuWrapper id="month-context-menu" disabled={isFormOpen}>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: The wrapper delegates keys to focusable calendar and agenda children. */}
+      <div
+        className="flex h-screen w-screen overflow-hidden"
+        onKeyDown={handleCalendarKey}
+      >
+        <CommandPalette
+          currentView="month"
+          onGoToToday={goToToday}
+          onShowShortcuts={viewActions.toggleShortcuts}
+          onShowWelcomeGuide={welcomeGuideActions.open}
+          placeholder={COMMAND_PALETTE_PLACEHOLDER}
+        />
+        <Dedication />
+        <main
+          id={ID_MAIN}
+          ref={mainRef}
+          className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background pt-5 pl-4 xl:pl-8"
+        >
+          <CalendarHeader
+            label={window.label}
+            onPrev={previousPeriod}
+            onNext={nextPeriod}
+            onToday={goToToday}
+            emphasizeDayLabel={dateString === today}
+            prevLabel="Previous month"
+            nextLabel="Next month"
+          />
+          <CalendarConnectionBannerGate />
+          <NotificationPermissionBannerGate />
+          <TimezoneMismatchBannerGate />
+          <DemoEventsBannerGate range={toDemoEventsRange(start, end)} />
+          <div className="relative flex min-h-0 flex-1 flex-col" ref={gridRef}>
+            <p className="sr-only" role="status">
+              {announcement ||
+                (isPending || isPlaceholderData ? "Loading month events." : "")}
+            </p>
+            {isError && (
+              <div className="absolute top-0 right-4 z-10 rounded border border-border bg-surface p-2 text-sm text-text">
+                Couldn’t load all events.{" "}
+                <button
+                  className="c-focus-ring underline"
+                  type="button"
+                  onClick={() => void refetch()}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+            {typedTime && (
+              <output className="absolute top-0 right-4 z-10 rounded border border-border bg-surface px-2 text-sm text-text">
+                {typedTime}
+              </output>
+            )}
+            <MonthGrid
+              window={window}
+              occurrences={occurrences}
+              calendarLookup={calendarLookup}
+              selectedDate={dateString}
+              today={today}
+              nowMinute={now.hour() * 60 + now.minute()}
+              onSelectDate={(date) => {
+                resetJump();
+                changeDate(date);
+              }}
+              onOpenDate={(date) => {
+                resetJump();
+                openDate(date);
+              }}
+              onOpenEvent={openOccurrence}
+              dayJump={jump === "date"}
+              preview={preview}
+              onSelectedCell={selectedCell}
+            />
+          </div>
+        </main>
+        <ResizableSidebarPanel
+          isOpen={isSidebarOpen || isFormOpen || isAgendaOpen}
+        >
+          <Sidebar
+            calendarDate={selected}
+            viewStart={start}
+            viewEnd={end}
+            onSelectDate={(date) => changeDate(date.format(DATE_FORMAT))}
+            eventDetails={<SidebarEventDetails />}
+            shortcutsViewLabel="Month"
+            shortcutSections={[]}
+            calendarContent={
+              isAgendaOpen && agendaDate ? (
+                <MonthAgenda
+                  date={agendaDate}
+                  occurrences={agendaOccurrences}
+                  focusedId={activeId}
+                  showLabels={jump === "event"}
+                  onFocus={setFocusedId}
+                  onOpen={(item) => openOccurrence(agendaDate, item)}
+                  agendaRef={agendaRef}
+                />
+              ) : undefined
+            }
+          />
+        </ResizableSidebarPanel>
+        <DiscardUnsavedChangesDialog
+          isOpen={blocker.status === "blocked"}
+          onCancel={() => blocker.reset?.()}
+          onDiscard={() => {
+            draftActions.discard();
+            blocker.proceed?.();
+          }}
+        />
+      </div>
+    </ContextMenuWrapper>
+  );
+}

@@ -152,7 +152,7 @@ const CommandPaletteContent = ({
         to: paletteEventRoute(currentView),
         params: {
           dateString:
-            currentView === "day"
+            currentView === "day" || currentView === "month"
               ? dateString
               : weekViewDateString(dayjs(dateString)),
         },

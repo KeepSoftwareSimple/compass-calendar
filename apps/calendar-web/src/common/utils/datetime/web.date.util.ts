@@ -413,9 +413,9 @@ export const goToDatePaletteLabel = (date: Dayjs): string =>
 
 export const goToDateAnnouncement = (
   date: Dayjs,
-  view: "day" | "week" | "life",
+  view: "day" | "week" | "life" | "month",
 ): string =>
-  view === "day"
+  view === "day" || view === "month"
     ? `Showing ${date.format("dddd, MMMM D, YYYY")}`
     : `Showing week of ${date.format("dddd, MMMM D, YYYY")}`;
 

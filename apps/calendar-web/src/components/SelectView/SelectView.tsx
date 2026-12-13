@@ -51,7 +51,7 @@ export const SelectView = ({
   const { pulsing, pulseKey } = useNowCuePulse();
   const pulseDayLabel = pulsing && emphasizeDayLabel;
 
-  const getCurrentView = (): "Day" | "Week" | "Life" => {
+  const getCurrentView = (): "Day" | "Week" | "Month" | "Life" => {
     const pathname = location.pathname;
     if (
       pathname === ROOT_ROUTES.DAY ||
@@ -61,6 +61,12 @@ export const SelectView = ({
     }
     if (pathname === ROOT_ROUTES.WEEK) {
       return "Week";
+    }
+    if (
+      pathname === ROOT_ROUTES.MONTH ||
+      pathname.startsWith(`${ROOT_ROUTES.MONTH}/`)
+    ) {
+      return "Month";
     }
     if (pathname === ROOT_ROUTES.LIFE) {
       return "Life";
@@ -96,6 +102,17 @@ export const SelectView = ({
       onSelect: () => navigate({ to: VIEW_SHORTCUTS.week.route }),
       shortcutId: "nav-week-view" as const,
     },
+    ...(currentView === "Month"
+      ? [
+          {
+            label: "Month",
+            view: "Month" as const,
+            key: "m",
+            onSelect: () => {},
+            shortcutId: undefined,
+          },
+        ]
+      : []),
     {
       label: LIFE_SHORTCUT.label,
       view: "Life" as const,

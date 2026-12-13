@@ -150,14 +150,8 @@ function useMoveEventShortcut(
   });
 }
 
-const isFocusInSidebar = () =>
+const isFocusInSidebarRegion = () =>
   Boolean(document.activeElement?.closest(`#${ID_SIDEBAR}`));
-
-/** Form-open, typing in the form, or sidebar focus: grid edit keys stand down. */
-const isGridEditShortcutBlocked = (keyboardEvent: KeyboardEvent) =>
-  isEventFormOpen() ||
-  isEventFormKeyboardTarget(keyboardEvent) ||
-  isFocusInSidebar();
 
 const claimShortcut = (keyboardEvent: KeyboardEvent) => {
   keyboardEvent.preventDefault();
@@ -263,6 +257,7 @@ export type GridEventEditDayBoundary =
  */
 export function useGridEventEditShortcuts({
   allDayEvents = [],
+  calendarSurface,
   dayBoundary,
   dependencies = {},
   getPasteTargetDay,
@@ -272,6 +267,11 @@ export function useGridEventEditShortcuts({
   timedEvents,
 }: {
   allDayEvents?: GridEvent[];
+  calendarSurface?: {
+    ownsSidebarFocus(): boolean;
+    ownsCursorArrows: boolean;
+    onNudgeApplied(event: GridEvent): void;
+  };
   dayBoundary: GridEventEditDayBoundary;
   dependencies?: EventMutationDependencies;
   /**
@@ -300,6 +300,10 @@ export function useGridEventEditShortcuts({
   };
   timedEvents: GridEvent[];
 }) {
+  const isFocusInSidebar = () =>
+    isFocusInSidebarRegion() && !calendarSurface?.ownsSidebarFocus();
+  const isGridEditShortcutBlocked = (event: KeyboardEvent) =>
+    isEventFormOpen() || isEventFormKeyboardTarget(event) || isFocusInSidebar();
   const calendarLookup = useCalendarLookup();
   const { data: calendars } = useCalendarsQuery();
   const defaultCalendar = useDefaultTargetCalendar(calendars ?? []);
@@ -575,10 +579,25 @@ export function useGridEventEditShortcuts({
   const commitNudge = (
     keyboardEvent: KeyboardEvent,
     nudgedEvent: GridEvent,
+    original?: GridEvent,
   ) => {
     const scopeAsk = isModKeyHeld(keyboardEvent) ? "skip" : "deferred";
-    updateEvent({ event: nudgedEvent, scopeAsk }, true, {
-      onOptimisticApplied: () => draftActions.discard(),
+    let started = true;
+    started = updateEvent({ event: nudgedEvent, scopeAsk }, true, {
+      onOptimisticApplied: () => {
+        draftActions.discard();
+        if (calendarSurface) {
+          // Some rejected writes close an existing preview synchronously.
+          // Wait for updateEvent's result before moving the cursor.
+          queueMicrotask(() => {
+            if (started) calendarSurface.onNudgeApplied(nudgedEvent);
+          });
+        }
+      },
+      onError:
+        original && calendarSurface
+          ? () => calendarSurface.onNudgeApplied(original)
+          : undefined,
     });
   };
 
@@ -613,7 +632,11 @@ export function useGridEventEditShortcuts({
   };
 
   const moveFocusedCalendarEvent = (keyboardEvent: KeyboardEvent) => {
-    if (isEventFormOpen() || movePastePlacement(keyboardEvent)) return;
+    if (
+      isGridEditShortcutBlocked(keyboardEvent) ||
+      movePastePlacement(keyboardEvent)
+    )
+      return;
 
     // Narrowed once: the week window's rules (refuse, or carry by shifting the
     // view) are read three times below, and re-testing the discriminant at each
@@ -642,6 +665,7 @@ export function useGridEventEditShortcuts({
           getVisibleGridStartMinute() ?? DEFAULT_TIMED_START_MINUTE;
         const dates = convertAllDayToTimedDates(event, startMinute);
         shortcutHintProgressActions.demonstrate("all-day-to-grid");
+        if (calendarSurface) return;
         commitNudge(keyboardEvent, { ...event, ...dates, isAllDay: false });
         refocusEventElement(event._id);
         return;
@@ -674,7 +698,7 @@ export function useGridEventEditShortcuts({
           shortcutHintProgressActions.demonstrate(
             keyboardEvent.altKey ? "nudge-hour" : "nudge",
           );
-          commitNudge(keyboardEvent, nudgedEvent);
+          commitNudge(keyboardEvent, nudgedEvent, event);
           followAcrossMidnight(previousStart, nudgedEvent);
           if (crossesWeekWindow && movement.days !== 0 && nudgedEvent._id) {
             clamp?.onCrossed?.(movement.days, nudgedEvent._id);
@@ -836,6 +860,7 @@ export function useGridEventEditShortcuts({
   }, []);
 
   const moveDraftOrFocusAdjacent = (keyboardEvent: KeyboardEvent) => {
+    if (calendarSurface?.ownsCursorArrows) return;
     if (
       isEditableKeyboardTarget(keyboardEvent) ||
       // Radio groups (RSVP, color) move their selection with arrows natively.

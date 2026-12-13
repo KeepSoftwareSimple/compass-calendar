@@ -102,6 +102,7 @@ export const MonthGridCell = memo(function MonthGridCell({
   const { pulsing, pulseKey } = useNowCuePulse();
   const dateLabel = dayjs.utc(date).format("dddd, MMMM D, YYYY");
   const activatable = (item: MonthGridOccurrence) => ({
+    "data-month-interaction-event-id": item.id,
     onClick: (event: MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
       onOpenEvent(date, item);

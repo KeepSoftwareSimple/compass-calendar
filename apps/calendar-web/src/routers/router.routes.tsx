@@ -15,11 +15,13 @@ import { ShortcutsCatalogView } from "@web/components/ShortcutsPage/ShortcutsCat
 import {
   loadAuthenticated,
   loadDayDate,
+  loadMonthDate,
   loadWeekDate,
   loadWeekEvents,
   redirectToDefaultCalendar,
   redirectToToday,
   validateDayDateParam,
+  validateMonthDateParam,
   validateWeekDateParam,
 } from "@web/routers/loaders";
 import { validateLifeSearch } from "@web/views/Life/life-search";
@@ -127,6 +129,33 @@ export const weekIndexRoute = createRoute({
   path: "/",
 });
 
+export const monthRoute = createRoute({
+  getParentRoute: () => authenticatedLayoutRoute,
+  path: ROOT_ROUTES.MONTH,
+  beforeLoad: () => {
+    if (!IS_DEV && process.env.NODE_ENV !== "test") {
+      throw redirect({ to: ROOT_ROUTES.WEEK, replace: true });
+    }
+  },
+});
+
+export const monthDateRoute = createRoute({
+  getParentRoute: () => monthRoute,
+  path: "$dateString",
+  beforeLoad: validateMonthDateParam,
+  loader: loadMonthDate,
+  component: lazyRouteComponent(
+    () => import("@web/views/Month/MonthView"),
+    "MonthView",
+  ),
+});
+
+export const monthIndexRoute = createRoute({
+  getParentRoute: () => monthRoute,
+  path: "/",
+  beforeLoad: () => redirectToToday(ROOT_ROUTES.MONTH_DATE),
+});
+
 export const rootIndexRoute = createRoute({
   getParentRoute: () => authenticatedLayoutRoute,
   path: "/",
@@ -163,6 +192,7 @@ export const appleAuthCallbackRoute = createRoute({
 const authenticatedRoute = authenticatedLayoutRoute.addChildren([
   dayRoute.addChildren([dayDateRoute, dayIndexRoute]),
   weekRoute.addChildren([weekDateRoute, weekIndexRoute]),
+  monthRoute.addChildren([monthIndexRoute, monthDateRoute]),
   rootIndexRoute,
 ]);
 

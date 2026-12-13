@@ -9,6 +9,7 @@ import { VideoCameraIcon } from "@phosphor-icons/react/dist/csr/VideoCamera";
 import { type Icon } from "@phosphor-icons/react/dist/lib/types";
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { type Dayjs } from "@core/util/date/dayjs";
+import { ROOT_ROUTES } from "@web/common/constants/routes";
 import {
   goToDatePaletteLabel,
   parseUserDate,
@@ -55,6 +56,13 @@ const commandPaletteViews: Record<
     route: VIEW_SHORTCUTS.week.route,
     shortcut: VIEW_SHORTCUTS.week.key,
     keywords: ["week view", "week page", "weekly", "calendar"],
+  },
+  month: {
+    icon: CalendarIcon,
+    label: "Month",
+    route: ROOT_ROUTES.MONTH,
+    shortcut: "m",
+    keywords: ["month view", "monthly", "calendar"],
   },
   life: {
     icon: HourglassSimpleIcon,
