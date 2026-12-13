@@ -57,7 +57,7 @@ it("exposes the selected date as the only tab stop and opens crowded days", asyn
   const calendar = screen.getByRole("grid", { name: "August 2026 calendar" });
   expect(within(calendar).getAllByRole("columnheader")).toHaveLength(7);
   const selected = within(calendar).getByRole("gridcell", {
-    name: /^Saturday, August 1, 2026, 2 events/,
+    name: "Saturday, August 1, 2026, 2 events",
     selected: true,
   });
   expect(selected).toHaveAttribute("aria-current", "date");

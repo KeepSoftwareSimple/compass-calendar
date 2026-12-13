@@ -104,6 +104,7 @@ export function MonthGrid({
   return (
     <div className="min-h-0 min-w-0 flex-1 overflow-auto" ref={container}>
       <table
+        aria-description="Arrow keys move between dates. Page Up and Page Down change the month. Enter or Space opens the day agenda."
         aria-label={`${dayjs.utc(`${monthKey}-01`).format("MMMM YYYY")} calendar`}
         className="grid h-full w-full min-w-[420px] grid-rows-[32px_minmax(0,1fr)] border-border border-l"
         // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a keyboard calendar is an interactive ARIA grid.

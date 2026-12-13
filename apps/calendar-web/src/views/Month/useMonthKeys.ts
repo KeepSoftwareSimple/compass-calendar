@@ -33,6 +33,8 @@ export function useMonthKeys({
   maxDay,
   agendaLength,
   activeCalendarFocus,
+  isAgendaTarget,
+  onPage,
   onStep,
   onOpenDate,
   onJumpDate,
@@ -47,6 +49,8 @@ export function useMonthKeys({
   maxDay: number;
   agendaLength: number;
   activeCalendarFocus: () => boolean;
+  isAgendaTarget: (target: EventTarget | null) => boolean;
+  onPage: (direction: -1 | 1) => void;
   onStep: Move;
   onOpenDate: () => void;
   onJumpDate: (day: number) => void;
@@ -183,24 +187,33 @@ export function useMonthKeys({
       commitTime(timeDigits.current);
       return;
     }
-    const step = ORIENT[event.key as keyof typeof ORIENT];
-    if (step) {
+    const inAgenda = isAgendaTarget(event.target);
+    if (!inAgenda && (key === "pageup" || key === "pagedown")) {
       claim();
       resetTime();
-      if (isAgendaOpen) {
-        if (step === -7 || step === 7) onStepEvent(step < 0 ? -1 : 1);
-      } else {
+      resetJump();
+      onPage(key === "pageup" ? -1 : 1);
+      return;
+    }
+    const step = ORIENT[event.key as keyof typeof ORIENT];
+    if (step) {
+      if (inAgenda && step !== -7 && step !== 7) return;
+      claim();
+      resetTime();
+      if (inAgenda) onStepEvent(step < 0 ? -1 : 1);
+      else {
         resetJump();
         onStep(step);
       }
       return;
     }
     if (
-      key === "enter" &&
-      !isAgendaOpen &&
-      !(event.target instanceof HTMLButtonElement)
+      (key === "enter" || key === " ") &&
+      event.target instanceof HTMLElement &&
+      event.target.getAttribute("role") === "gridcell"
     ) {
       claim();
+      resetTime();
       resetJump();
       onOpenDate();
     }

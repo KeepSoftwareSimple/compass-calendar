@@ -48,19 +48,30 @@ export function MonthAgenda({
                 onFocus={() => onFocus(item.id)}
                 onClick={() => onOpen(item)}
               >
-                <span className="w-12 shrink-0 text-text-muted text-xs tabular-nums">
-                  {item.event.isAllDay
-                    ? "All day"
-                    : dayjs
-                        .utc()
-                        .startOf("day")
-                        .add(item.startMinute, "minute")
-                        .format("h:mma")}
+                <span className="w-14 shrink-0 text-text-muted text-xs tabular-nums">
+                  {item.event.isAllDay ? (
+                    "All day"
+                  ) : item.continuesBefore ? (
+                    <>
+                      <span aria-hidden>Continues</span>
+                      <span className="sr-only">
+                        Continues from yesterday:{" "}
+                      </span>
+                    </>
+                  ) : (
+                    dayjs
+                      .utc()
+                      .startOf("day")
+                      .add(item.startMinute, "minute")
+                      .format("h:mma")
+                  )}
                 </span>
                 <span className="min-w-0 flex-1 truncate">
-                  {item.hidden
-                    ? "Hidden event"
-                    : item.event.title || "Untitled event"}
+                  {item.event.isBusy
+                    ? "Busy"
+                    : item.hidden
+                      ? "Hidden event"
+                      : item.event.title || "Untitled event"}
                 </span>
                 {showLabels && (
                   <kbd className="shrink-0 text-text-muted text-xs">

@@ -130,7 +130,9 @@ export function MonthView() {
   const agendaRef = useRef<HTMLElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  const focusGridNext = useRef(true);
+  // Capture the departure date so closing the agenda cannot consume the
+  // focus request on the old cell before the new date commits.
+  const focusGridFrom = useRef<string | null>("");
   const focusAgendaNext = useRef(false);
   const previousFormOpen = useRef(false);
   const pendingEdit = useRef<{ date: string; draft: GridEventDraft } | null>(
@@ -147,12 +149,18 @@ export function MonthView() {
   const setSelectedCell = useCallback(
     (node: HTMLTableCellElement | null) => {
       selectedCell.current = node;
-      if (node && focusGridNext.current && !isFormOpen && !isAgendaOpen) {
-        focusGridNext.current = false;
+      if (
+        node &&
+        focusGridFrom.current !== null &&
+        focusGridFrom.current !== dateString &&
+        !isFormOpen &&
+        !isAgendaOpen
+      ) {
+        focusGridFrom.current = null;
         node.focus();
       }
     },
-    [isAgendaOpen, isFormOpen],
+    [dateString, isAgendaOpen, isFormOpen],
   );
   const focusGrid = useCallback(() => selectedCell.current?.focus(), []);
   const focusOccurrence = useCallback((id: string | null) => {
@@ -224,17 +232,17 @@ export function MonthView() {
     },
   });
   const previousPeriod = useCallback(() => {
-    focusGridNext.current = true;
+    focusGridFrom.current = dateString;
     page(-1);
-  }, [page]);
+  }, [dateString, page]);
   const nextPeriod = useCallback(() => {
-    focusGridNext.current = true;
+    focusGridFrom.current = dateString;
     page(1);
-  }, [page]);
+  }, [dateString, page]);
   const goToToday = useCallback(() => {
     if (dateString === today) nowCueActions.pulse();
     else {
-      focusGridNext.current = true;
+      focusGridFrom.current = dateString;
       select(today);
     }
   }, [dateString, select, today]);
@@ -248,6 +256,10 @@ export function MonthView() {
   useCalendarUiFocusLeftShortcut(focusGrid);
 
   const openDate = (date: string, id: string | null = null) => {
+    if (agendaDate === date && isAgendaOpen && id === activeId) {
+      focusOccurrence(id ?? agendaOccurrences[0]?.id ?? null);
+      return;
+    }
     focusAgendaNext.current = true;
     setFocusedId(id);
     setAgendaDate(date);
@@ -298,7 +310,7 @@ export function MonthView() {
       select(date);
       return;
     }
-    focusGridNext.current = true;
+    focusGridFrom.current = dateString;
     setAgendaDate(null);
     select(date);
   };
@@ -420,8 +432,16 @@ export function MonthView() {
           )
         );
       },
+      isAgendaTarget: (target) =>
+        target instanceof Node && Boolean(agendaRef.current?.contains(target)),
+      onPage: (direction) => {
+        setAgendaDate(null);
+        if (direction === -1) previousPeriod();
+        else nextPeriod();
+      },
       onStep: (days) => {
-        focusGridNext.current = true;
+        setAgendaDate(null);
+        focusGridFrom.current = dateString;
         step(days);
       },
       onOpenDate: () => openDate(dateString),
@@ -578,6 +598,7 @@ export function MonthView() {
         <DiscardUnsavedChangesDialog
           isOpen={blocker.status === "blocked"}
           onCancel={() => {
+            focusGridFrom.current = null;
             cancelPendingNavigation();
             blocker.reset?.();
           }}

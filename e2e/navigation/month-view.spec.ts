@@ -126,6 +126,45 @@ test.describe("Month calendar", () => {
     await expect(page).toHaveURL(/\/month\/2027-02-11$/);
   });
 
+  test("supports standard paging and lets the focused surface own arrow keys", async ({
+    page,
+  }) => {
+    await setupMonthReferenceCalendarPage(page, "/month/2026-05-05");
+    const may = page.getByRole("grid", { name: "May 2026 calendar" });
+    const may5 = may.getByRole("gridcell", {
+      name: "Tuesday, May 5, 2026, 12 events",
+    });
+    await expect(may5).toBeFocused();
+
+    await page.keyboard.press("Space");
+    const agenda = page.getByRole("region", { name: "Day agenda" });
+    const items = agenda.getByRole("listitem");
+    await expect(items.first().getByRole("button")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(items.nth(1).getByRole("button")).toBeFocused();
+    await expect(page).toHaveURL(/\/month\/2026-05-05$/);
+
+    // Moving focus back to the grid does not require first closing the agenda.
+    await may5.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(
+      may.getByRole("gridcell", { name: /May 6, 2026/ }),
+    ).toBeFocused();
+    await expect(agenda).toBeHidden();
+
+    await page.keyboard.press("PageDown");
+    await expect(
+      page.getByRole("gridcell", { name: /June 6, 2026/ }),
+    ).toBeFocused();
+    await page.keyboard.press("PageUp");
+    const may6 = may.getByRole("gridcell", { name: /May 6, 2026/ });
+    await expect(may6).toBeFocused();
+
+    await page.emulateMedia({ forcedColors: "active" });
+    await expect(may6).toHaveCSS("outline-style", "solid");
+    await expect(may6).toHaveCSS("outline-width", "2px");
+  });
+
   test("preserves the preferred month day until the user explicitly selects a date", async ({
     page,
   }) => {
