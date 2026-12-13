@@ -6,18 +6,18 @@ import { useGridEventEditShortcuts } from "@web/grid/shortcuts/useGridEventEditS
 import { useGridEventFormFieldSequences } from "@web/grid/shortcuts/useGridEventFormFieldSequences";
 import { type MonthOccurrence } from "@web/views/Month/month-occurrences";
 
+export const MONTH_NUDGE_EVENT = "compass:month-nudge";
+
 export function useMonthEventShortcuts({
   gridRef,
   agendaRef,
   occurrences,
   selected,
-  followNudge,
 }: {
   gridRef: RefObject<HTMLDivElement | null>;
   agendaRef: RefObject<HTMLElement | null>;
   occurrences: ReadonlyMap<string, readonly MonthOccurrence[]>;
   selected: Dayjs;
-  followNudge: (nextEvent: GridEvent) => void;
 }) {
   const { allDayEvents, timedEvents, byId } = useMemo(() => {
     const byId = new Map<string, GridEvent>();
@@ -70,7 +70,11 @@ export function useMonthEventShortcuts({
       ownsSidebarFocus: () =>
         Boolean(agendaRef.current?.contains(document.activeElement)),
       ownsCursorArrows: true,
-      onNudgeApplied: followNudge,
+      onNudgeApplied: (event) => {
+        window.dispatchEvent(
+          new CustomEvent<GridEvent>(MONTH_NUDGE_EVENT, { detail: event }),
+        );
+      },
     },
   });
   useGridEventFormFieldSequences({ allDayEvents, timedEvents, targeting });

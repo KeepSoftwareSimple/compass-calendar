@@ -594,7 +594,7 @@ export function useGridEventEditShortcuts({
           });
         }
       },
-      onError:
+      onOptimisticRollback:
         original && calendarSurface
           ? () => calendarSurface.onNudgeApplied(original)
           : undefined,

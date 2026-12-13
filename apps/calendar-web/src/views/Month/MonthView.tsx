@@ -79,7 +79,10 @@ import {
   type MonthOccurrence,
   monthOccurrences,
 } from "@web/views/Month/month-occurrences";
-import { useMonthEventShortcuts } from "@web/views/Month/useMonthEventShortcuts";
+import {
+  MONTH_NUDGE_EVENT,
+  useMonthEventShortcuts,
+} from "@web/views/Month/useMonthEventShortcuts";
 import { useMonthEvents } from "@web/views/Month/useMonthEvents";
 import { useMonthKeys } from "@web/views/Month/useMonthKeys";
 import { useMonthNavigation } from "@web/views/Month/useMonthNavigation";
@@ -301,19 +304,22 @@ export function MonthView() {
     select(date);
   };
 
-  useMonthEventShortcuts({
-    gridRef,
-    agendaRef,
-    occurrences,
-    selected,
-    followNudge: (event: GridEvent) => {
-      if (!mainRef.current || !event.startDate || !event._id) return;
+  useMonthEventShortcuts({ gridRef, agendaRef, occurrences, selected });
+  useLayoutEffect(() => {
+    const followNudge = (signal: Event) => {
+      const { detail: event } = signal as CustomEvent<GridEvent>;
+      if (!event.startDate || !event._id) return;
       const nextDate = event.isAllDay
         ? event.startDate.slice(0, 10)
         : inEffectiveTimeZone(event.startDate, timeZone).format(DATE_FORMAT);
-      openDate(nextDate, event._id);
-    },
-  });
+      focusAgendaNext.current = true;
+      setFocusedId(event._id);
+      setAgendaDate(nextDate);
+      select(nextDate);
+    };
+    globalThis.addEventListener(MONTH_NUDGE_EVENT, followNudge);
+    return () => globalThis.removeEventListener(MONTH_NUDGE_EVENT, followNudge);
+  }, [select, timeZone]);
   const canCreate = useCallback(
     () => !calendarsLoading && !useDraftStore.getState().gridDraft,
     [calendarsLoading],
