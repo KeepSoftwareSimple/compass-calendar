@@ -1,6 +1,7 @@
 import { Origin } from "@core/constants/core.constants";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { gridEventDefaultPosition } from "@web/common/utils/event/event.util";
+import { timelinePosition } from "@web/views/Month/month-grid-layout";
 import { monthOccurrences } from "@web/views/Month/month-occurrences";
 import { describe, expect, test } from "bun:test";
 
@@ -77,6 +78,29 @@ describe("Month event projection", () => {
       },
     ]);
     expect(projected.has(dates[2])).toBe(false);
+  });
+
+  test("keeps a visible rail marker when the two fall-back 01:30 instants are an hour apart", () => {
+    const date = "2027-11-07";
+    const start = `${date}T01:30:00-04:00`;
+    const end = `${date}T01:30:00-05:00`;
+    expect(Date.parse(end) - Date.parse(start)).toBe(3_600_000);
+
+    const projected = monthOccurrences(
+      [date],
+      [event("repeated hour", start, end)],
+      zone,
+      new Set(),
+    );
+    const [item] = projected.get(date) ?? [];
+    expect(item).toMatchObject({
+      id: "repeated hour",
+      startMinute: 90,
+      endMinute: 91,
+    });
+    if (!item) throw new Error("Expected a fall-back rail marker");
+    const { width } = timelinePosition(item.startMinute, item.endMinute);
+    expect(Number.parseFloat(width)).toBeGreaterThan(0);
   });
 
   test("uses all-day civil keys and an exclusive end in any zone", () => {
