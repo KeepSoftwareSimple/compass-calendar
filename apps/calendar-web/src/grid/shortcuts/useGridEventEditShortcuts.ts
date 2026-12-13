@@ -271,6 +271,7 @@ export function useGridEventEditShortcuts({
     ownsSidebarFocus(): boolean;
     ownsCursorArrows: boolean;
     onNudgeApplied(event: GridEvent): void;
+    onNudgeRolledBack?(original: GridEvent, moved: GridEvent): void;
   };
   dayBoundary: GridEventEditDayBoundary;
   dependencies?: EventMutationDependencies;
@@ -596,7 +597,7 @@ export function useGridEventEditShortcuts({
       },
       onOptimisticRollback:
         original && calendarSurface
-          ? () => calendarSurface.onNudgeApplied(original)
+          ? () => calendarSurface.onNudgeRolledBack?.(original, nudgedEvent)
           : undefined,
     });
   };
