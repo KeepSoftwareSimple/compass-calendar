@@ -1,4 +1,4 @@
-import { track } from "@web/auth/posthog/track";
+import { type DirectTrackProductEvent, track } from "@web/auth/posthog/track";
 import {
   hasSeenShortcutShowcase,
   markShowcaseInProgress,
@@ -8,9 +8,25 @@ import {
   markWelcomeSeen,
 } from "@web/components/WelcomeModal/welcome.modal.util";
 
-export const LANDING_CALENDAR_OPEN_SOURCES = ["homepage", "bujo"] as const;
+/**
+ * Every landing page that hands the visitor off to the calendar, mapped to the
+ * activation event its arrivals are counted under.
+ *
+ * This map owns the source list: the source union is its keys, so a new
+ * landing page cannot join the handoff without naming the event it reports.
+ * Keep the `from` value in the page's `/week` links equal to its key here.
+ */
+const LANDING_CALENDAR_OPEN_EVENTS = {
+  homepage: "homepage_calendar_opened",
+  bujo: "bujo_calendar_opened",
+} satisfies Record<string, DirectTrackProductEvent>;
+
 export type LandingCalendarOpenSource =
-  (typeof LANDING_CALENDAR_OPEN_SOURCES)[number];
+  keyof typeof LANDING_CALENDAR_OPEN_EVENTS;
+
+export const LANDING_CALENDAR_OPEN_SOURCES = Object.keys(
+  LANDING_CALENDAR_OPEN_EVENTS,
+) as LandingCalendarOpenSource[];
 
 const landingCalendarOpenSourceSet = new Set<string>(
   LANDING_CALENDAR_OPEN_SOURCES,
@@ -45,7 +61,5 @@ export function applyLandingCalendarOpenHandoff(
     markWelcomeSeen(source);
   }
 
-  track(
-    source === "homepage" ? "homepage_calendar_opened" : "bujo_calendar_opened",
-  );
+  track(LANDING_CALENDAR_OPEN_EVENTS[source]);
 }

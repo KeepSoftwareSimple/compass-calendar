@@ -3,9 +3,11 @@ import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 import {
   applyLandingCalendarOpenHandoff,
+  LANDING_CALENDAR_OPEN_SOURCES,
   readLandingCalendarOpenSource,
 } from "@web/landing/landing-calendar-open.util";
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
 
 // Uses the real welcome and showcase storage rather than mock.module: a module
 // mock leaks into other files in the same bun test process and broke the
@@ -108,5 +110,39 @@ describe("applyLandingCalendarOpenHandoff", () => {
 
     expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBeNull();
     expect(track).not.toHaveBeenCalled();
+  });
+});
+
+// The static landing pages hand off by writing `from=` into their /week links,
+// which no type can check. Pin every page's value to the owning event map, so a
+// new landing page cannot ship a `from` the handoff silently ignores.
+describe("landing page /week links", () => {
+  const landingDir = `${import.meta.dir}`;
+  const knownSources: string[] = LANDING_CALENDAR_OPEN_SOURCES;
+  const htmlFiles = readdirSync(landingDir).filter((name) =>
+    name.endsWith(".html"),
+  );
+
+  const fromValues = (html: string): string[] =>
+    Array.from(html.matchAll(/href="\/week\?([^"]*)"/g)).flatMap((match) =>
+      Array.from(match[1].matchAll(/(?:^|&amp;|&)from=([^&"]+)/g)).map(
+        (from) => from[1],
+      ),
+    );
+
+  it("finds the landing pages and their calendar links", () => {
+    expect(htmlFiles.length).toBeGreaterThan(0);
+    const all = htmlFiles.flatMap((name) =>
+      fromValues(readFileSync(`${landingDir}/${name}`, "utf8")),
+    );
+    expect(all.length).toBeGreaterThan(0);
+  });
+
+  it.each(htmlFiles)("only uses known handoff sources in %s", (name) => {
+    const found = fromValues(readFileSync(`${landingDir}/${name}`, "utf8"));
+
+    for (const from of found) {
+      expect(knownSources).toContain(from);
+    }
   });
 });

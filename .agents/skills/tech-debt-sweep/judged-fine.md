@@ -11,6 +11,122 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-13
+
+One finding, one PR: the landing calendar handoff's source list and its
+telemetry event names were two parallel definitions, and the `from` values the
+static pages write were pinned to nothing. The window the 2026-12-12 entry did
+not cover is fourteen merges: #5514, #5515, #5516, #5517, #5518, #5519, #5520,
+#5521, #5522, #5523, #5524, #5525, #5526 and #5528. #5513 is that sweep's own
+output and is excluded; #5527 is a dependency bump and #5515 is a docs-only
+append to this file. Gate step 1 was clean on all three detectors before the
+finding: `bun knip` reports no unused files or exports (the same three standing
+config hints), `bun lint` passes every rule, `bun type-check` passes. Deepened
+to 366 commits with `git fetch --deepen=300` before trusting the churn guard,
+per the 2026-11-28 note. No `refactor:` commit has touched
+`landing-calendar-open.util.ts`, its test, or `track.ts` in 30 days; the
+commits that have are all feature and fix work.
+
+**The finding.** `landing-calendar-open.util.ts` (#5522, one day old) held the
+set of landing pages that hand off to the calendar as a literal tuple, and
+derived each one's activation event with a two-branch ternary whose else branch
+was a catch-all:
+
+```ts
+export const LANDING_CALENDAR_OPEN_SOURCES = ["homepage", "bujo"] as const;
+...
+track(
+  source === "homepage" ? "homepage_calendar_opened" : "bujo_calendar_opened",
+);
+```
+
+Two sites can disagree with no check between them.
+
+1. **The set and the event map.** Adding a third source to the tuple compiles
+   clean and silently reports that page's arrivals as `bujo_calendar_opened`.
+   Verified against HEAD: adding `"for"` to the tuple produced zero type
+   errors, and every `from=for` arrival would have landed in the BuJo funnel.
+   This is not hypothetical. `/for` shipped the day before this sweep (#5521)
+   with `utm_campaign=for` on its CTAs, so `from=for` is the obvious next
+   edit, and `ProductEvent` already carries no `for_calendar_opened` to catch
+   it.
+2. **The `from` values in the static pages.** `index.html`, `for.html` and
+   `bujo.html` write `from=` into their `/week` hrefs by hand. The only checks
+   were `landing-bujo.test.ts` string literals that mirror the href, so they
+   pin the HTML to itself rather than to the owning set. A page that writes a
+   `from` the util does not know gets no handoff at all: the welcome modal
+   appears where the landing page was meant to replace it, and no event fires.
+
+Closed mechanically in both directions, behavior preserved for the two current
+sources. The event map is now the single owner and the source union is its
+keys, so a new landing page cannot join the handoff without naming a real
+event: adding one with an unregistered name is now a type error at that line
+(verified, TS2820). And the util's test now globs `src/landing/*.html`,
+extracts every `from=` in a `/week` href, and asserts membership in
+`LANDING_CALENDAR_OPEN_SOURCES`, so it covers landing pages that do not exist
+yet. Verified failing: `from=for` in `for.html` and a typo'd `from=home` in
+`index.html` each fail the named page's case, where both passed on HEAD.
+
+**Residual, for a human and not a sweep: two CTAs that carry no `from`.**
+Fixing either changes behavior, so both are a product call, not debt.
+
+- `index.html`'s "Create an account" CTA is
+  `/week?auth=signup&utm_source=landing&utm_campaign=homepage`, with no
+  `from=homepage`, while "Open calendar" on the same page has it. #5522 added
+  `from=bujo` to exactly this CTA on the BuJo page and left the homepage one
+  behind, so today a new visitor who signs up from the homepage still gets the
+  welcome modal the landing page is supposed to replace, and
+  `homepage_calendar_opened` never fires for that path. Whether the signup
+  route should suppress the modal is the decision.
+- `for.html`'s signup and login CTAs carry no `from` at all, and `for` is not
+  a handoff source. Whether `/for` should hand off like the other two landing
+  pages is a product decision; if it should, the type gate above now forces
+  its event name to be named.
+
+Areas examined and deliberately kept:
+
+- **The compass wordmark SVG in four copies** (`index.html`, `for.html`,
+  `bujo.html`, and `MeetLandingPage.tsx` as of #5525). One 16x16
+  `aria-hidden` pixel-art path, duplicated per page. Three copies live in
+  static HTML with no bundler and cannot import anything, and the fourth is
+  React in another app, so the only way to share it is marker injection
+  through `copy-static-assets.ts`, which is off limits under the churn guard
+  (#5513, 2026-12-12) and is the file the landing work rewrites most. The
+  symptom when they diverge is a logo that differs between landing pages:
+  cosmetic, immediately visible, and not worth a build-time contract. A fix
+  larger than the problem.
+
+- **The landing status disclosure** (`copy-static-assets.ts`,
+  `service-status.markup.ts`, `service-status.test.js`). Off limits under the
+  churn guard: #5513 is a sweep commit from 2026-12-12. #5525 reworked it
+  again. See the note to the user below rather than a finding here.
+
+- **`landing-static-path.ts`.** The `/for` page map, the legacy `/start`
+  redirect and the homepage test are owned in one module that `dev.ts`,
+  `copy-static-assets.ts` and `self-host/serve-web.ts` all import rather than
+  re-implement. This is what the finding above should look like once fixed,
+  and it was already right when #5519 and #5521 added two pages to it.
+
+- **Booking meeting location** (#5517). A twenty-four-file diff for one host
+  setting, which is the same shotgun-surgery shape the 2026-12-12 entry
+  examined and kept, and the same answer: every bound derives from its core
+  owner. `BOOKING_MEETING_LOCATION_MAX_LENGTH` serves both the `.max()` and
+  its message, and `BookingMeetingLocationSchema` owns the blank-to-null
+  transform for all six readers. A wide contract, not a drifted copy.
+
+- **`reflection-invite-eligibility.util.ts`** (#5526). Both predicates are
+  single owners extracted out of the component, each with a test, and the
+  seven-day bound is stated once next to the comparison it bounds. Nothing
+  to share.
+
+- **`booking-destination-readiness.ts`** (#5516) and
+  **`meet-landing.copy.ts`** (#5520). One owner each, extended with a test
+  for the new case. Nothing to do.
+
+- **#5514, #5523, #5524 and #5528.** A mobile meet view behind an existing
+  entry hook, a dropdown `position` fix, a terminal focus listener, and a
+  one-line ownership file. Too small to carry debt.
+
 ## 2026-12-12
 
 One finding, one PR: the landing service-status disclosure's markup existed
