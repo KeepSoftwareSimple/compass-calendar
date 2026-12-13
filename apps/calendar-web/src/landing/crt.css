@@ -248,6 +248,17 @@ button {
   padding-block: clamp(76px, 20vh, 172px) 36px;
 }
 .intro,
+.command-preview {
+  position: absolute;
+  inset: 50% auto auto 1ch;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.completion-hint kbd {
+  font: inherit;
+  color: var(--accent);
+}
 .try-area {
   max-width: 454px;
 }

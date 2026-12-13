@@ -110,7 +110,7 @@
                 <li><button type="button" class="menu-option" data-menu-command="demo"><kbd class="demo-keycap" aria-hidden="true">2</kbd> Interactive demo</button></li>
                 <li><button type="button" class="menu-option" data-menu-command="pricing"><kbd class="demo-keycap" aria-hidden="true">3</kbd> Pricing</button></li>
               </ol>
-              <p class="instructions" id="menu-hint">Type a number, then press Enter.</p>
+              <p class="instructions" id="menu-hint">Type a number or try <code>demo</code>.</p>
             </div>
             <div class="demo-progress" id="demo-progress" hidden>
               <ol class="demo-steps" aria-label="Demo steps">
@@ -129,11 +129,13 @@
                 <span class="sr-only">Terminal command</span><span aria-hidden="true">compass:~$</span>
               </label>
               <div class="command-entry">
-                <input placeholder=" " id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-describedby="menu-hint shell-hint draft-hint" maxlength="40" />
+                <input placeholder=" " id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-describedby="menu-hint completion-hint" maxlength="40" />
                 <span class="block-cursor" aria-hidden="true"></span>
+                <span class="command-preview" id="command-preview" aria-hidden="true"></span>
               </div>
               <button type="submit" class="sr-only" tabindex="-1">Run command</button>
             </form>
+            <p class="instructions completion-hint" id="completion-hint" hidden><kbd>Tab</kbd> completes or cycles. <kbd>Enter</kbd> runs. <kbd>Esc</kbd> then <kbd>Tab</kbd> moves on.</p>
             <div class="draft-actions" id="draft-actions" hidden>
               <p id="draft-hint"></p>
               <fieldset class="draft-keys"><legend class="sr-only">Demo controls</legend>
