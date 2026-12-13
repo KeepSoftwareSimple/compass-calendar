@@ -64,8 +64,10 @@ hint is demonstrated, not described.
 - **App lock.** No hints while billing gate, auth modal, or another onboarding
   surface holds the app lock.
 - **One channel.** Hints use `PointerHint` in the `pointerHint` onboarding
-  slot (lowest priority). Attempts carry `source: "palette" | "pointer"`,
-  optional `message`, and `keys` for placeholder expansion.
+  slot (lowest priority). It also paints beside the first-event card, since
+  the pill sits top-center and the card sits in the bottom notice stack.
+  Attempts carry `source: "palette" | "pointer"`, optional `message`, and
+  `keys` for placeholder expansion.
 - **Surface slot.** Only one pill at a time; a visible pill blocks another pulse.
 
 Context menu **Edit**, **Duplicate**, **Delete**, **Hide**, and color swatches

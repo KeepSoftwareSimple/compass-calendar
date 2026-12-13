@@ -371,6 +371,32 @@ describe("RootShell calendar onboarding on /life", () => {
     );
   });
 
+  it("shows a click tip beside the first-event prompt on /week", async () => {
+    persistentBrowserStore.set(STORAGE_KEYS.HAS_SEEN_WELCOME, "true");
+
+    await renderShell("/week", { anonymous: true });
+    act(() => {
+      pointerHintActions.pulse({
+        shortcutKey: "c",
+        source: "pointer",
+        message: "Press c to create an event.",
+      });
+    });
+
+    expect(
+      screen.getByRole("complementary", {
+        name: "Create your first event",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("Press c to create an event."),
+    ).toBeInTheDocument();
+
+    act(() => {
+      pointerHintActions.hide();
+    });
+  });
+
   it("shows the first-event prompt on /week for a visitor who never saw the showcase", async () => {
     persistentBrowserStore.set(STORAGE_KEYS.HAS_SEEN_WELCOME, "true");
 

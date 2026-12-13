@@ -3,6 +3,7 @@ import {
   type OnboardingSurfaceFlags,
   type OnboardingSurfaceKind,
   selectActiveSurface,
+  shouldShowPointerHint,
 } from "@web/components/RootShell/onboarding-surface";
 import { describe, expect, it } from "bun:test";
 
@@ -37,6 +38,30 @@ describe("selectActiveSurface", () => {
     it(`prefers ${higher} over ${lower}`, () => {
       const flags = { ...none(), [higher]: true, [lower]: true };
       expect(selectActiveSurface(flags)).toBe(higher);
+    });
+  }
+});
+
+describe("shouldShowPointerHint", () => {
+  it("shows the hint in its own slot", () => {
+    expect(shouldShowPointerHint(only("pointerHint"))).toBe(true);
+  });
+
+  it("hides when the hint has nothing to show", () => {
+    expect(shouldShowPointerHint(only("firstEventPrompt"))).toBe(false);
+  });
+
+  it("shows beside the first-event card a new visitor always has up", () => {
+    const flags = { ...none(), firstEventPrompt: true, pointerHint: true };
+    expect(selectActiveSurface(flags)).toBe("firstEventPrompt");
+    expect(shouldShowPointerHint(flags)).toBe(true);
+  });
+
+  for (const kind of ONBOARDING_SURFACE_PRIORITY) {
+    if (kind === "pointerHint" || kind === "firstEventPrompt") continue;
+    it(`stays hidden while ${kind} owns the screen`, () => {
+      const flags = { ...none(), [kind]: true, pointerHint: true };
+      expect(shouldShowPointerHint(flags)).toBe(false);
     });
   }
 });
