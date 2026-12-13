@@ -17,6 +17,7 @@ import {
 import { resolveGridEventCardChrome } from "@web/grid/grid-event-card-chrome";
 import { useNowCuePulse } from "@web/grid/now-cue/useNowCuePulse";
 import {
+  MONTH_EVENT_TARGET_SIZE,
   type MonthGridOccurrence,
   timelinePosition,
   type visibleMonthDay,
@@ -216,7 +217,10 @@ export const MonthGridCell = memo(function MonthGridCell({
       {preview && (
         <span className="sr-only">Event preview: {titleFor(preview)}</span>
       )}
-      <div className="relative" style={{ height: layout.used * 18 }}>
+      <div
+        className="relative"
+        style={{ height: layout.used * MONTH_EVENT_TARGET_SIZE }}
+      >
         {layout.allDay.map(({ item, lane }) => {
           const joinsLeft = item.continuesBefore && !isRowStart;
           const joinsRight = item.continuesAfter && !isRowEnd;
@@ -228,7 +232,7 @@ export const MonthGridCell = memo(function MonthGridCell({
             <button
               aria-label={`All-day: ${title}${item.continuesBefore ? ", continues from earlier" : ""}${item.continuesAfter ? ", continues after today" : ""}${chrome.labelSuffix}`}
               className={cn(
-                "absolute flex h-4 items-center gap-1 overflow-hidden border-border px-1 text-left text-text text-xs hover:brightness-110 focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
+                "absolute flex h-6 min-w-6 items-center gap-1 overflow-hidden border-border px-1 text-left text-text text-xs hover:brightness-110 focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
                 joinsLeft
                   ? "-left-2 rounded-l-none"
                   : "left-0 rounded-l-sm border-l",
@@ -239,7 +243,7 @@ export const MonthGridCell = memo(function MonthGridCell({
               )}
               key={item.id}
               style={{
-                top: lane * 18,
+                top: lane * MONTH_EVENT_TARGET_SIZE,
                 backgroundColor: `color-mix(in srgb, ${chrome.fill} 35%, var(--color-background))`,
               }}
               tabIndex={-1}
@@ -269,7 +273,7 @@ export const MonthGridCell = memo(function MonthGridCell({
         const chrome = chromeFor(calendarLookup, item);
         return (
           <button
-            className="c-focus-ring flex h-4.5 w-full min-w-0 items-center gap-1 overflow-hidden px-0.5 text-left text-text text-xs hover:bg-surface"
+            className="c-focus-ring flex h-6 w-full min-w-6 items-center gap-1 overflow-hidden px-0.5 text-left text-text text-xs hover:bg-surface"
             key={item.id}
             tabIndex={-1}
             type="button"
@@ -301,7 +305,7 @@ export const MonthGridCell = memo(function MonthGridCell({
       {layout.overflow > 0 && (
         <button
           aria-label={`Show +${layout.overflow} more ${layout.overflow === 1 ? "event" : "events"} for ${dateLabel}`}
-          className="c-focus-ring flex h-4.5 max-w-full items-center px-0.5 text-left font-medium text-accent text-xs hover:underline"
+          className="c-focus-ring flex h-6 w-full min-w-6 items-center px-0.5 text-left font-medium text-accent text-xs hover:underline"
           onClick={(event) => {
             event.stopPropagation();
             onOpenDate(date);

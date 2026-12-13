@@ -12,6 +12,7 @@ export interface MonthGridOccurrence {
 }
 
 export const DAY_MINUTES = 24 * 60;
+export const MONTH_EVENT_TARGET_SIZE = 24;
 
 export function timelinePosition(start: number, end: number) {
   const from = Math.min(DAY_MINUTES, Math.max(0, start));

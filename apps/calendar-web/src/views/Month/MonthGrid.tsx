@@ -12,6 +12,7 @@ import dayjs from "@core/util/date/dayjs";
 import { MonthGridCell } from "@web/views/Month/MonthGridCell";
 import {
   layoutMonthWeeks,
+  MONTH_EVENT_TARGET_SIZE,
   type MonthGridOccurrence,
   visibleMonthDay,
 } from "@web/views/Month/month-grid-layout";
@@ -40,7 +41,6 @@ const EMPTY_LAYOUT = visibleMonthDay(undefined, 1);
 const HEADER_HEIGHT = 32;
 const ROW_MIN_HEIGHT = 72;
 const CELL_FIXED_HEIGHT = 47;
-const EVENT_LINE_HEIGHT = 18;
 
 export function MonthGrid({
   window,
@@ -88,7 +88,7 @@ export function MonthGrid({
       );
       const heightCapacity = Math.max(
         1,
-        Math.floor((rowHeight - CELL_FIXED_HEIGHT) / EVENT_LINE_HEIGHT),
+        Math.floor((rowHeight - CELL_FIXED_HEIGHT) / MONTH_EVENT_TARGET_SIZE),
       );
       const columnWidth = viewport.clientWidth / 7;
       const widthCapacity = columnWidth < 84 ? 2 : columnWidth < 112 ? 3 : 5;
