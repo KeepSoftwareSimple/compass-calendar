@@ -325,6 +325,9 @@ test.describe("Month calendar", () => {
       `/month/${monthReferenceDates.packed}`,
       { sidebarOpen: false },
     );
+    // Date changes must not tear down the live Month interaction surface.
+    // A result can arrive as soon as history updates, before the new grid paints.
+    const monthSurface = await page.getByRole("main").elementHandle();
     let rejectMove = () => {};
     const response = new Promise<void>((resolve) => {
       rejectMove = resolve;
@@ -360,6 +363,7 @@ test.describe("Month calendar", () => {
     await expect(page).toHaveURL(/\/month\/2026-05-04$/);
     await expect(item).toBeFocused();
     await expect(packed).toBeVisible();
+    expect(await monthSurface?.evaluate((node) => node.isConnected)).toBe(true);
   });
 
   test("reaches event 12 through the dense agenda and passes an accessibility scan", async ({
