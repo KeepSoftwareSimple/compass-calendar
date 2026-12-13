@@ -167,7 +167,15 @@ export const MonthGridCell = memo(function MonthGridCell({
           </ShortcutHint>
         )}
       </div>
-      <div aria-hidden className="relative mb-1 h-2.5 rounded-xs bg-border/60">
+      <div
+        aria-hidden
+        className={cn(
+          "relative mb-1 h-2.5 rounded-xs",
+          layout.timeline.length > 0 || preview
+            ? "bg-border/60"
+            : "bg-border/30",
+        )}
+      >
         <span className="absolute inset-y-0 left-1/2 w-px bg-border-strong" />
         {layout.timeline.map((item) => {
           const available = laneEnds.findIndex(
@@ -291,7 +299,7 @@ export const MonthGridCell = memo(function MonthGridCell({
       })}
       {layout.overflow > 0 && (
         <button
-          aria-label={`Show ${layout.overflow} more events for ${dateLabel}`}
+          aria-label={`Show ${layout.overflow} more ${layout.overflow === 1 ? "event" : "events"} for ${dateLabel}`}
           className="c-focus-ring flex h-4.5 max-w-full items-center px-0.5 text-left font-medium text-accent text-xs hover:underline"
           onClick={(event) => {
             event.stopPropagation();

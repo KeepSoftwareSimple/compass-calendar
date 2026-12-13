@@ -105,15 +105,15 @@ export function MonthGrid({
     <div className="min-h-0 min-w-0 flex-1 overflow-auto" ref={container}>
       <table
         aria-label={`${dayjs.utc(`${monthKey}-01`).format("MMMM YYYY")} calendar`}
-        className="h-full w-full min-w-[420px] table-fixed border-separate border-spacing-0 border-border border-l"
+        className="grid h-full w-full min-w-[420px] grid-rows-[32px_minmax(0,1fr)] border-border border-l"
         // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: a keyboard calendar is an interactive ARIA grid.
         role="grid"
         style={{
           minHeight: HEADER_HEIGHT + weeks.length * ROW_MIN_HEIGHT,
         }}
       >
-        <thead>
-          <tr className="h-8 text-center align-bottom">
+        <thead className="block">
+          <tr className="grid h-full grid-cols-7 items-end text-center">
             {weekdays.map((day) => (
               <th
                 aria-label={day.format("dddd")}
@@ -126,9 +126,14 @@ export function MonthGrid({
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody
+          className="grid min-h-0"
+          style={{
+            gridTemplateRows: `repeat(${weeks.length}, minmax(${ROW_MIN_HEIGHT}px, 1fr))`,
+          }}
+        >
           {weeks.map((days, row) => (
-            <tr className="h-[72px]" key={days[0]}>
+            <tr className="grid min-h-0 grid-cols-7" key={days[0]}>
               {days.map((date, column) => (
                 <MonthGridCell
                   calendarLookup={calendarLookup}
