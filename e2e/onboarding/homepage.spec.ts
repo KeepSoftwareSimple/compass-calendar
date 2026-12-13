@@ -21,6 +21,9 @@ test("Tab completes and cycles examples without running or trapping focus", asyn
 
   await expect(prompt).toBeFocused();
   await expect(preview).toHaveText("demo");
+  await expect(prompt).toHaveAccessibleDescription(
+    /^Type a number or try demo\. Tab completes or cycles\./,
+  );
   await expect(prompt).toHaveValue("");
   await page.keyboard.press("Enter");
   await expect(output).toHaveText("compass:~$");
@@ -33,8 +36,9 @@ test("Tab completes and cycles examples without running or trapping focus", asyn
     await expect(output).toHaveText("compass:~$");
   }
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Open calendar" })).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
+  // Safari can skip links by default; don't override native focus order.
+  await expect(prompt).not.toBeFocused();
+  await prompt.focus();
   await expect(prompt).toBeFocused();
 
   await prompt.fill("ab");
@@ -42,15 +46,15 @@ test("Tab completes and cycles examples without running or trapping focus", asyn
   await expect(prompt).toHaveValue("about");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Open calendar" })).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
+  await expect(prompt).not.toBeFocused();
+  await prompt.focus();
   await page.keyboard.press("Enter");
   await expect(output).toContainText("compass - a keyboard calendar");
 
   await prompt.fill("not-a-command");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Open calendar" })).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
+  await expect(prompt).not.toBeFocused();
+  await prompt.focus();
   await expect(prompt).toHaveValue("not-a-command");
   await page.keyboard.press("Shift+Tab");
   // Chromium can put scrollable terminal output in the tab order.
@@ -187,6 +191,9 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await expect(menu).toBeHidden();
   await expect(page.getByText("0/3 complete")).toBeVisible();
   await expect(page.getByRole("button", { name: "Run 11a" })).toBeVisible();
+  await expect(prompt).toHaveAccessibleDescription(
+    /^Type 11a, then press Enter\./,
+  );
   await expect(page.locator(".block-cursor")).toBeVisible();
   await prompt.blur();
   await page.locator("#demo-count").click();

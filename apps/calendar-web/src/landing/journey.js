@@ -405,6 +405,12 @@ function startDesktopDemo() {
       else item.removeAttribute("aria-current");
     });
     hint.hidden = inMenu || stage !== 0;
+    const activeHint = inMenu
+      ? "menu-hint"
+      : stage === 0
+        ? "shell-hint"
+        : "draft-hint";
+    input.setAttribute("aria-describedby", `${activeHint} completion-hint`);
     example.hidden = stage !== 0;
     replay.hidden = stage !== 3;
     demoVideo.hidden = stage !== 3;
