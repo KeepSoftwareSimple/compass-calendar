@@ -140,6 +140,11 @@ export const weekIndexRoute = createRoute({
 export const monthRoute = createRoute({
   getParentRoute: () => authenticatedLayoutRoute,
   path: ROOT_ROUTES.MONTH,
+  // Keep the Month interaction state alive while dated child matches change.
+  component: lazyRouteComponent(
+    () => import("@web/views/Month/MonthView"),
+    "MonthView",
+  ),
   beforeLoad: () => {
     if (!IS_MONTH_PREVIEW_ENABLED) {
       throw redirect({ to: ROOT_ROUTES.WEEK, replace: true });
@@ -152,10 +157,6 @@ export const monthDateRoute = createRoute({
   path: "$dateString",
   beforeLoad: validateMonthDateParam,
   loader: loadMonthDate,
-  component: lazyRouteComponent(
-    () => import("@web/views/Month/MonthView"),
-    "MonthView",
-  ),
 });
 
 export const monthIndexRoute = createRoute({
