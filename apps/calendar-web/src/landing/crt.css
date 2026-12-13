@@ -749,6 +749,10 @@ button {
 .draft-actions p:empty {
   display: none;
 }
+.draft-actions #draft-hint {
+  margin: 0 0 4px;
+  color: var(--muted);
+}
 .week-success-column {
   position: absolute;
   z-index: 1;
