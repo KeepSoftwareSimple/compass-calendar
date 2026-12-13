@@ -48,6 +48,7 @@ test.describe("Month calendar", () => {
     await page.route("**/api/session/refresh", (route) =>
       route.fulfill({ status: 401 }),
     );
+    await page.clock.install();
     await page.goto("/month/2027-01-28", { waitUntil: "domcontentloaded" });
     const january = page.getByRole("grid", { name: "January 2027 calendar" });
     const january28 = january.getByRole("gridcell", {
@@ -64,7 +65,12 @@ test.describe("Month calendar", () => {
     await expect(february4).toBeFocused();
     await expect(page).toHaveURL(/\/month\/2027-02-04$/);
 
+    // Browser-runner scheduling must not turn four consecutive keystrokes
+    // into a pause after the ambiguous "11" prefix.
+    const beforeTyping = await page.evaluate(() => Date.now());
+    await page.clock.pauseAt(beforeTyping + 1_000);
     await page.keyboard.type("1130");
+    await page.clock.resume();
     const details = page.getByRole("region", { name: "Event details" });
     await expect(details).toBeVisible();
     const title = "Month keyboard review";
@@ -132,7 +138,7 @@ test.describe("Month calendar", () => {
     await setupMonthReferenceCalendarPage(page, "/month/2026-05-05");
     const may = page.getByRole("grid", { name: "May 2026 calendar" });
     const may5 = may.getByRole("gridcell", {
-      name: "Tuesday, May 5, 2026, 12 events",
+      name: /^Tuesday, May 5, 2026, 12 events/,
     });
     await expect(may5).toBeFocused();
 

@@ -122,11 +122,7 @@ export const MonthGridCell = memo(function MonthGridCell({
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the Month shortcut controller handles keyboard selection and activation for the composite grid.
     <td
-      aria-description={
-        preview ? `Event preview: ${titleFor(preview)}` : undefined
-      }
       aria-current={isToday ? "date" : undefined}
-      aria-label={`${dateLabel}, ${layout.count} ${layout.count === 1 ? "event" : "events"}`}
       aria-selected={isSelected}
       className={cn(
         "relative min-w-0 cursor-default border-border border-r border-b px-1.5 pb-1.5 align-top focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:-outline-offset-2",
@@ -142,6 +138,9 @@ export const MonthGridCell = memo(function MonthGridCell({
       role="gridcell"
       tabIndex={isSelected ? 0 : -1}
     >
+      <span className="sr-only">
+        {dateLabel}, {layout.count} {layout.count === 1 ? "event" : "events"}
+      </span>
       <div className="flex h-7 items-center justify-between gap-0.5 px-0.5">
         <span
           className={cn(
@@ -215,6 +214,9 @@ export const MonthGridCell = memo(function MonthGridCell({
           />
         )}
       </div>
+      {preview && (
+        <span className="sr-only">Event preview: {titleFor(preview)}</span>
+      )}
       <div
         className="relative"
         style={{ height: layout.used * MONTH_EVENT_TARGET_SIZE }}

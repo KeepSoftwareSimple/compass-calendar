@@ -256,10 +256,6 @@ export function MonthView() {
   useCalendarUiFocusLeftShortcut(focusGrid);
 
   const openDate = (date: string, id: string | null = null) => {
-    if (agendaDate === date && isAgendaOpen && id === activeId) {
-      focusOccurrence(id ?? agendaOccurrences[0]?.id ?? null);
-      return;
-    }
     focusAgendaNext.current = true;
     setFocusedId(id);
     setAgendaDate(date);
@@ -444,7 +440,13 @@ export function MonthView() {
         focusGridFrom.current = dateString;
         step(days);
       },
-      onOpenDate: () => openDate(dateString),
+      onOpenDate: () => {
+        if (isAgendaOpen) {
+          focusOccurrence(activeId ?? agendaOccurrences[0]?.id ?? null);
+        } else {
+          openDate(dateString);
+        }
+      },
       onJumpDate: (day) =>
         openDate(`${window.monthKey}-${String(day).padStart(2, "0")}`),
       onJumpEvent: (i) => focusOccurrence(agendaOccurrences[i]?.id ?? null),
