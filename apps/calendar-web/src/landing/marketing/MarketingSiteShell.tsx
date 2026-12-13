@@ -7,32 +7,25 @@ import {
   marketingLoginHref,
   marketingSignupHref,
 } from "@web/landing/marketing/marketing-chrome.copy";
-import { type MarketingMastheadConfig } from "@web/landing/marketing/marketing-masthead-path";
+import { type MarketingMastheadConfig } from "@web/landing/marketing/marketing-masthead.presets";
 
 export function MarketingSiteShell({
   children,
   masthead,
   campaign,
-  mainClassName,
+  mainClassName = "meet-landing-main",
 }: PropsWithChildren<{
   masthead: MarketingMastheadConfig;
   campaign: MarketingChromeCampaign;
   mainClassName?: string;
 }>) {
   return (
-    <div
-      className={
-        campaign === "meet"
-          ? "meet-landing-shell marketing-site site"
-          : "marketing-site site"
-      }
-      data-document-scroll
-    >
+    <div className="site" data-document-scroll>
       <MarketingMasthead
         config={masthead}
         loginHref={marketingLoginHref(campaign)}
       />
-      <main className={mainClassName ?? "marketing-site-main"}>{children}</main>
+      <main className={mainClassName}>{children}</main>
       <MarketingFooter signupHref={marketingSignupHref(campaign)} />
     </div>
   );

@@ -41,82 +41,54 @@ test.describe("Compass product menu", () => {
     await expect(page.getByRole("contentinfo")).toContainText("Pricing");
   });
 
-  test("@artifact desktop marketing pages and open menus", async ({ page }) => {
+  test("@artifact meet landing desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-
-    await page.goto("/");
-    await page
-      .getByRole("banner")
-      .getByRole("button", { name: /COMPASS/i })
-      .click();
-    await page.screenshot({
-      path: "/opt/cursor/artifacts/marketing-home-menu-desktop.png",
-      fullPage: true,
-    });
-    await page.keyboard.press("Escape");
-    await page.screenshot({
-      path: "/opt/cursor/artifacts/marketing-home-desktop.png",
-      fullPage: true,
-    });
-
     await page.goto(publicBookingAppUrl("/meet"));
+    const setupCta = page.getByRole("link", {
+      name: "Set up your meeting page",
+    });
+    await expect(setupCta).toBeVisible();
+    await expect(setupCta).toHaveCSS("color", "rgb(246, 243, 234)");
+
+    const footer = page.getByRole("contentinfo");
+    const example = page.getByRole("heading", { name: /Meet with Alex Chen/i });
+    const footerBox = await footer.boundingBox();
+    const exampleBox = await example.boundingBox();
+    expect(footerBox && exampleBox).toBeTruthy();
+    if (footerBox && exampleBox) {
+      expect(footerBox.y).toBeGreaterThan(
+        exampleBox.y + exampleBox.height - 20,
+      );
+    }
+
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/marketing-meet-desktop.png",
+      fullPage: true,
+    });
     await page
-      .getByRole("banner")
+      .locator("header.masthead")
       .getByRole("button", { name: /COMPASS/i })
       .click();
     await page.screenshot({
       path: "/opt/cursor/artifacts/marketing-meet-menu-desktop.png",
       fullPage: true,
     });
-    await page.keyboard.press("Escape");
-    await page.screenshot({
-      path: "/opt/cursor/artifacts/marketing-meet-desktop.png",
-      fullPage: true,
-    });
-
-    await page.goto("/products");
-    await page.screenshot({
-      path: "/opt/cursor/artifacts/marketing-products-desktop.png",
-      fullPage: true,
-    });
   });
 
-  test("@artifact mobile marketing pages and open menus", async ({ page }) => {
+  test("@artifact meet landing mobile", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-
-    await page.goto("/");
-    await page
-      .getByRole("banner")
-      .getByRole("button", { name: /COMPASS/i })
-      .click();
-    await page.screenshot({
-      path: "/opt/cursor/artifacts/marketing-home-menu-mobile.png",
-      fullPage: true,
-    });
-    await page.keyboard.press("Escape");
-    await page.screenshot({
-      path: "/opt/cursor/artifacts/marketing-home-mobile.png",
-      fullPage: true,
-    });
-
     await page.goto(publicBookingAppUrl("/meet"));
-    await page
-      .getByRole("banner")
-      .getByRole("button", { name: /COMPASS/i })
-      .click();
-    await page.screenshot({
-      path: "/opt/cursor/artifacts/marketing-meet-menu-mobile.png",
-      fullPage: true,
-    });
-    await page.keyboard.press("Escape");
+
     await page.screenshot({
       path: "/opt/cursor/artifacts/marketing-meet-mobile.png",
       fullPage: true,
     });
-
-    await page.goto("/products");
+    await page
+      .locator("header.masthead")
+      .getByRole("button", { name: /COMPASS/i })
+      .click();
     await page.screenshot({
-      path: "/opt/cursor/artifacts/marketing-products-mobile.png",
+      path: "/opt/cursor/artifacts/marketing-meet-menu-mobile.png",
       fullPage: true,
     });
   });

@@ -6,7 +6,7 @@ import {
   marketingLoginHref,
   marketingSignupHref,
 } from "@web/landing/marketing/marketing-chrome.copy";
-import { type MarketingMastheadConfig } from "@web/landing/marketing/marketing-masthead-path";
+import { type MarketingMastheadConfig } from "@web/landing/marketing/marketing-masthead.presets";
 
 export function renderMarketingMastheadHtml(
   config: MarketingMastheadConfig,

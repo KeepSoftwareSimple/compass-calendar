@@ -1,4 +1,24 @@
-import { type MarketingMastheadConfig } from "@web/landing/marketing/marketing-masthead-path";
+/** Which Compass product the visitor is on (for the masthead menu). */
+export type MarketingProduct = "overview" | "calendar" | "meet";
+
+export const MARKETING_PRODUCTS_OVERVIEW_HREF = "/products";
+
+/** Last segment of the masthead folder path, after COMPASS /. */
+export type MarketingMastheadLeaf =
+  | "LANDING PAGE"
+  | "MEET"
+  | "PRODUCTS"
+  | "FOR"
+  | "BUJO";
+
+export type MarketingMastheadConfig = {
+  currentProduct: MarketingProduct;
+  leaf: MarketingMastheadLeaf;
+  /** Shown on mobile after COMPASS in the product menu trigger. */
+  mobileBrandSuffix?: string;
+  /** Extra path segments before the leaf, e.g. FOR on /for/bujo */
+  pathPrefix?: { label: string; href: string }[];
+};
 
 export const CALENDAR_LANDING_MASTHEAD = {
   currentProduct: "calendar",

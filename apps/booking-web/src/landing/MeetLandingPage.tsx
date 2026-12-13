@@ -29,11 +29,7 @@ export function MeetLandingPage() {
   }, []);
 
   return (
-    <MarketingSiteShell
-      masthead={MEET_LANDING_MASTHEAD}
-      campaign="meet"
-      mainClassName="marketing-site-main meet-landing-main"
-    >
+    <MarketingSiteShell masthead={MEET_LANDING_MASTHEAD} campaign="meet">
       <div className="flex flex-col items-start gap-3">
         <h1 className="text-balance font-[VT323,monospace] font-normal text-4xl leading-none sm:text-5xl">
           {MEET_LANDING_HEADLINE}

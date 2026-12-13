@@ -1,7 +1,7 @@
 import {
   MARKETING_PRODUCTS_OVERVIEW_HREF,
   type MarketingProduct,
-} from "@web/landing/marketing/marketing-product";
+} from "@web/landing/marketing/marketing-masthead.presets";
 
 export type MarketingProductMenuItem = {
   id: MarketingProduct;

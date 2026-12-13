@@ -1,3 +1,4 @@
+@import "./marketing/marketing-chrome.css";
 @font-face {
   font-family: "VT323";
   src: url("/start/vt323-latin.woff2") format("woff2");
@@ -84,173 +85,6 @@ button {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-.site {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-}
-.masthead,
-.site-footer {
-  background: var(--surface);
-}
-.masthead {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  border-bottom: 1px solid var(--border);
-}
-.masthead-inner,
-.site-footer-inner,
-.terminal {
-  width: min(100% - 2 * var(--gutter), var(--measure));
-  margin-inline: auto;
-}
-.masthead-inner,
-.site-footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 6px 18px;
-  padding-block: 8px;
-}
-.masthead-inner {
-  font-size: 19px;
-}
-.masthead-brand {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4em;
-}
-/* Folder-style path, e.g. COMPASS / FOR / BUJO: each parent links up a level. */
-.masthead-path a {
-  text-decoration: none;
-}
-.masthead-path a:hover {
-  text-decoration: underline;
-}
-.compass-product-menu {
-  position: relative;
-  display: inline-flex;
-  align-items: baseline;
-}
-.compass-product-menu__trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: none;
-}
-.compass-product-menu__trigger:hover {
-  text-decoration: underline;
-}
-.compass-product-menu__caret {
-  font-size: 0.85em;
-  color: var(--muted);
-}
-.compass-product-menu__panel {
-  position: absolute;
-  z-index: 4;
-  inset-inline-start: 0;
-  inset-block-start: calc(100% + 4px);
-  min-width: 11rem;
-  margin: 0;
-  padding: 6px 0;
-  list-style: none;
-  border: 1px solid var(--border);
-  background: var(--surface-panel);
-  box-shadow: 0 8px 20px rgb(43 42 39 / 12%);
-}
-.compass-product-menu__panel[hidden] {
-  display: none;
-}
-.compass-product-menu__item {
-  display: block;
-  padding: 6px 12px;
-  color: var(--accent);
-  text-decoration: none;
-}
-.compass-product-menu__item:hover {
-  background: rgb(43 42 39 / 6%);
-  text-decoration: none;
-}
-.compass-product-menu__item[aria-current="page"] {
-  font-weight: 500;
-  text-decoration: underline;
-}
-.products-main {
-  flex: 1;
-  width: min(100% - 2 * var(--gutter), var(--measure));
-  margin-inline: auto;
-  padding-block: clamp(28px, 6vw, 56px);
-}
-.products-main h1 {
-  margin: 0 0 0.75em;
-  font: inherit;
-  font-size: 1.6em;
-  color: var(--accent);
-}
-.products-tiles {
-  display: grid;
-  gap: 16px;
-  margin: 0 0 28px;
-  padding: 0;
-  list-style: none;
-}
-@media (min-width: 640px) {
-  .products-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.products-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  background: var(--surface-panel);
-}
-.products-tile h2 {
-  margin: 0;
-  font: inherit;
-  font-size: 1.25em;
-  color: var(--accent);
-}
-.products-tile p {
-  margin: 0;
-  flex: 1;
-  font-size: 0.95em;
-  line-height: 1.35;
-  color: var(--muted);
-}
-.products-tile a {
-  width: fit-content;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 10px;
-  background: var(--accent);
-  color: var(--on-accent);
-  text-decoration: none;
-}
-.products-tile a:hover {
-  color: var(--on-accent);
-  background: var(--accent-hover);
-}
-.products-plan-note {
-  margin: 0;
-  max-width: 42rem;
-  font-size: 0.95em;
-  line-height: 1.4;
-  color: var(--muted);
-}
-.products-plan-note a {
-  color: var(--accent);
 }
 .service-status {
   position: relative;
@@ -357,14 +191,6 @@ button {
   opacity: 1;
 }
 
-.brand-mark {
-  display: inline-block;
-  width: 0.8em;
-  height: 0.8em;
-  margin-inline-end: 0.4em;
-  color: var(--accent);
-  vertical-align: -0.08em;
-}
 .terminal {
   flex: 1;
   padding-block: clamp(76px, 20vh, 172px) 36px;
@@ -523,30 +349,6 @@ button {
   color: var(--on-accent);
   background: var(--accent-hover);
 }
-.site-footer {
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 17px;
-}
-.site-footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-.site-pirate,
-.site-footer .service-status {
-  align-self: center;
-}
-/* The pirate sits in the footer, so its status panel opens upward. */
-.site-footer .status-panel {
-  inset-block-start: auto;
-  inset-block-end: calc(100% + 6px);
-}
-.site-pirate svg {
-  display: block;
-  width: 18px;
-  height: 18px;
-}
 @media (max-width: 540px) {
   :root {
     font-size: 23px;
@@ -561,10 +363,6 @@ button {
 
 /* The whole page is a terminal over the same kind of week grid as the app.
  * The grid is decorative and does not compete with the live prompt. */
-.site {
-  position: relative;
-  z-index: 1;
-}
 .week-backdrop {
   --columns: 7;
   --hour-height: max(28px, calc((100dvh - 184px) / 13));
@@ -1034,11 +832,6 @@ button {
   .transcript p + p {
     margin-block-start: 2px;
   }
-}
-
-.mobile-brand,
-.mobile-home {
-  display: none;
 }
 
 /* Match the desktop demo's input capabilities in journey.js. */

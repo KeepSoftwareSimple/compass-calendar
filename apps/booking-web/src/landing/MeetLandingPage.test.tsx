@@ -46,6 +46,10 @@ describe("MeetLandingPage", () => {
       expect(screen.getByText(benefit)).toBeInTheDocument();
     }
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+    expect(
+      document.querySelector(".site[data-document-scroll]"),
+    ).not.toBeNull();
+    expect(document.querySelector(".meet-landing-shell")).toBeNull();
     expect(screen.getByRole("link", { name: "Pricing" })).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Set up your own meeting page" }),

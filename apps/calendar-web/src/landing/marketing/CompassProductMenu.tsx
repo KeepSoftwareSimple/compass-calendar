@@ -1,5 +1,5 @@
 import { CompassBrandMark } from "@web/landing/marketing/compass-brand-mark";
-import { type MarketingProduct } from "@web/landing/marketing/marketing-product";
+import { type MarketingProduct } from "@web/landing/marketing/marketing-masthead.presets";
 import {
   MARKETING_PRODUCT_MENU_ITEMS,
   type MarketingProductMenuItem,

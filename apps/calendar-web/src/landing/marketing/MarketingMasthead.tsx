@@ -1,5 +1,5 @@
 import { CompassProductMenu } from "@web/landing/marketing/CompassProductMenu";
-import { type MarketingMastheadConfig } from "@web/landing/marketing/marketing-masthead-path";
+import { type MarketingMastheadConfig } from "@web/landing/marketing/marketing-masthead.presets";
 
 export function MarketingMasthead({
   config,
