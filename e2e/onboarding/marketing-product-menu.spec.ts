@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { publicBookingAppUrl } from "../booking/booking-harness";
 
 test.use({
@@ -91,6 +91,58 @@ test.describe("Compass product menu", () => {
       path: "/opt/cursor/artifacts/marketing-meet-menu-mobile.png",
       fullPage: true,
     });
+  });
+
+  test.describe("mobile masthead path", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    const mobilePages = [
+      {
+        slug: "home",
+        goto: async (page: Page) => page.goto("/"),
+        suffix: "CALENDAR",
+      },
+      {
+        slug: "meet",
+        goto: async (page: Page) => page.goto(publicBookingAppUrl("/meet")),
+        suffix: "MEET",
+      },
+      {
+        slug: "products",
+        goto: async (page: Page) => page.goto("/products"),
+        suffix: "PRODUCTS",
+      },
+      {
+        slug: "for",
+        goto: async (page: import("@playwright/test").Page) =>
+          page.goto("/for"),
+        suffix: "FOR",
+      },
+      {
+        slug: "bujo",
+        goto: async (page: Page) => page.goto("/for/bujo"),
+        suffix: "BUJO",
+      },
+    ] as const;
+
+    for (const { slug, goto, suffix } of mobilePages) {
+      test(`no dangling slash in masthead path on ${slug}`, async ({
+        page,
+      }) => {
+        await goto(page);
+        const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+        await expect(breadcrumb).toBeVisible();
+        const pathText = (await breadcrumb.innerText())
+          .replace(/\s+/g, " ")
+          .trim();
+        expect(pathText).not.toMatch(/\/\s*$/);
+        expect(pathText).toMatch(new RegExp(`COMPASS\\s+${suffix}`, "i"));
+
+        await page.locator("header.masthead").screenshot({
+          path: `/opt/cursor/artifacts/marketing-mobile-header-${slug}.png`,
+        });
+      });
+    }
   });
 
   test("products overview lists both tiles", async ({ page }) => {

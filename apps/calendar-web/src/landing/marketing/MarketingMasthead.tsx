@@ -23,7 +23,10 @@ export function MarketingMasthead({
             mobileBrandSuffix={mobileBrandSuffix}
           />
           {pathPrefix?.map((segment) => (
-            <span key={segment.href} className="masthead-path__segment">
+            <span
+              key={segment.href}
+              className="masthead-path__segment desktop-brand"
+            >
               <span className="dim" aria-hidden="true">
                 /
               </span>
@@ -32,11 +35,13 @@ export function MarketingMasthead({
               </a>
             </span>
           ))}
-          <span className="dim" aria-hidden="true">
-            /
-          </span>
-          <span className="desktop-brand dim" aria-current="page">
-            {leaf}
+          <span className="desktop-brand">
+            <span className="dim" aria-hidden="true">
+              /
+            </span>
+            <span className="dim" aria-current="page">
+              {leaf}
+            </span>
           </span>
         </nav>
         <a

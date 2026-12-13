@@ -35,15 +35,18 @@ export const MEET_LANDING_MASTHEAD = {
 export const PRODUCTS_MASTHEAD = {
   currentProduct: "overview",
   leaf: "PRODUCTS",
+  mobileBrandSuffix: "PRODUCTS",
 } satisfies MarketingMastheadConfig;
 
 export const FOR_INDEX_MASTHEAD = {
   currentProduct: "calendar",
   leaf: "FOR",
+  mobileBrandSuffix: "FOR",
 } satisfies MarketingMastheadConfig;
 
 export const BUJO_LANDING_MASTHEAD = {
   currentProduct: "calendar",
   leaf: "BUJO",
+  mobileBrandSuffix: "BUJO",
   pathPrefix: [{ label: "FOR", href: "/for" }],
 } satisfies MarketingMastheadConfig;
