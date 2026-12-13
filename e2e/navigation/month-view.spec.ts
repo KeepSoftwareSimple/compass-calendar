@@ -9,6 +9,7 @@ import {
 } from "../utils/event-test-utils";
 import {
   monthReferenceDates,
+  monthReferenceEventIds,
   prepareMonthReferencePage,
   seedMonthReferenceLocalEvents,
   setupMonthReferenceCalendarPage,
@@ -160,6 +161,38 @@ test.describe("Month calendar", () => {
     ).toBeFocused();
   });
 
+  test("rejects an impossible time and keeps unsaved details when navigation is cancelled", async ({
+    page,
+  }) => {
+    await page.goto("/month/2027-02-01", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("gridcell", { name: /February 1, 2027/ }),
+    ).toBeFocused();
+    await page.keyboard.type("2967");
+    await expect(
+      page.getByRole("status").filter({ hasText: "That isn’t a valid time." }),
+    ).toBeVisible();
+    const details = page.getByRole("region", { name: "Event details" });
+    await expect(details).toHaveCount(0);
+    await page.keyboard.press("c");
+    await expect(details).toBeVisible();
+    const title = details.getByRole("textbox").first();
+    await title.fill("Keep this draft");
+    await page.getByRole("button", { name: "Next month" }).click();
+    const confirm = page.getByRole("dialog", {
+      name: "Discard unsaved changes?",
+    });
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await expect(title).toHaveValue("Keep this draft");
+    await expect(page).toHaveURL(/\/month\/2027-02-01$/);
+    await page.getByRole("button", { name: "Next month" }).click();
+    await confirm.getByRole("button", { name: "Discard" }).click();
+    await expect(page).toHaveURL(/\/month\/2027-03-01$/);
+    await expect(details).toHaveCount(0);
+    expect(await getSavedEventsByTitle(page, "Keep this draft")).toEqual([]);
+  });
+
   test("switches from a selected Week day by shortcut, header, and command palette", async ({
     page,
   }) => {
@@ -264,6 +297,51 @@ test.describe("Month calendar", () => {
     await page.keyboard.press("j");
     await expect(packed).toBeVisible();
     expect(listReads).toHaveLength(2);
+  });
+
+  test("rolls back an optimistically moved provider event to its date and focus", async ({
+    page,
+  }) => {
+    await setupMonthReferenceCalendarPage(
+      page,
+      `/month/${monthReferenceDates.packed}`,
+      { sidebarOpen: false },
+    );
+    let rejectMove = () => {};
+    const response = new Promise<void>((resolve) => {
+      rejectMove = resolve;
+    });
+    const eventId = monthReferenceEventIds.packed[0];
+    let attempts = 0;
+    await page.route(`**/api/event/${eventId}`, async (route) => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      attempts += 1;
+      await response;
+      await route.fulfill({
+        status: 409,
+        json: { message: "Calendar changed during the move" },
+      });
+    });
+
+    const packed = page.getByRole("gridcell", {
+      name: /May 4, 2026, 3 events/,
+    });
+    await packed.focus();
+    await page.keyboard.press("Enter");
+    const item = page
+      .getByRole("region", { name: "Day agenda" })
+      .getByRole("button", { name: /Packed: stand-up/ });
+    await expect(item).toBeFocused();
+    try {
+      await page.keyboard.press("Alt+Shift+ArrowLeft");
+      await expect.poll(() => attempts).toBe(1);
+      await expect(page).toHaveURL(/\/month\/2026-04-27$/);
+    } finally {
+      rejectMove();
+    }
+    await expect(page).toHaveURL(/\/month\/2026-05-04$/);
+    await expect(item).toBeFocused();
+    await expect(packed).toBeVisible();
   });
 
   test("reaches event 12 through the dense agenda and passes an accessibility scan", async ({

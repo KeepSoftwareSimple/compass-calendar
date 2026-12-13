@@ -176,7 +176,8 @@ describe("SelectView", () => {
       expect(shortcutHints[0]).toHaveTextContent("T");
       expect(shortcutHints[1]).toHaveTextContent("D");
       expect(shortcutHints[2]).toHaveTextContent("W");
-      expect(shortcutHints[3]).toHaveTextContent("L");
+      expect(shortcutHints[3]).toHaveTextContent("M");
+      expect(shortcutHints[4]).toHaveTextContent("L");
       expect(
         withinDropdown.getByRole("option", { name: /^week/i }),
       ).toBeInTheDocument();

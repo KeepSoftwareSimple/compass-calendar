@@ -13,9 +13,25 @@ export function useMonthNavigation() {
   const navigate = useNavigate();
   const { dateString } = useParams({ from: ROUTE_IDS.MONTH_DATE });
   const cursor = useRef<MonthCursor>(selectMonthDate(dateString));
-  // Refresh and Back derive the selection from the URL, not stale local state.
-  if (cursor.current.dateKey !== dateString)
-    cursor.current = selectMonthDate(dateString);
+  const committedDate = useRef(dateString);
+  const committedCursor = useRef(cursor.current);
+  const pending = useRef<{ token: symbol; target: string } | null>(null);
+  committedDate.current = dateString;
+  if (pending.current?.target === dateString) pending.current = null;
+  // Keep the newest cursor during a burst of key presses, even while an
+  // earlier URL change is still rendering. External Back/refresh uses
+  // the URL when this view doesn't own an outstanding navigation.
+  if (!pending.current) {
+    if (cursor.current.dateKey !== dateString)
+      cursor.current = selectMonthDate(dateString);
+    committedCursor.current = cursor.current;
+  } else if (committedCursor.current.dateKey !== dateString) {
+    committedCursor.current = selectMonthDate(dateString);
+  }
+  const cancelPendingNavigation = useCallback(() => {
+    pending.current = null;
+    cursor.current = committedCursor.current;
+  }, []);
   const monthKey = dateString.slice(0, 7);
   const window = useMemo(() => monthWindow(`${monthKey}-01`), [monthKey]);
 
@@ -23,13 +39,25 @@ export function useMonthNavigation() {
     (next: MonthCursor, replace: boolean) => {
       const alreadySelected = next.dateKey === cursor.current.dateKey;
       cursor.current = next;
-      if (alreadySelected) return;
+      if (alreadySelected) {
+        if (!pending.current) committedCursor.current = next;
+        return;
+      }
+      const token = Symbol("month navigation");
+      pending.current = { token, target: next.dateKey };
+      const finish = () => {
+        if (pending.current?.token !== token) return;
+        pending.current = null;
+        if (committedDate.current !== next.dateKey) {
+          cursor.current = selectMonthDate(committedDate.current);
+        }
+      };
       void navigate({
         to: ROOT_ROUTES.MONTH_DATE,
         params: { dateString: next.dateKey },
         replace,
         search: (prev) => prev,
-      });
+      }).then(finish, finish);
     },
     [navigate],
   );
@@ -51,5 +79,5 @@ export function useMonthNavigation() {
     },
     [change],
   );
-  return { dateString, window, page, select, step };
+  return { dateString, window, page, select, step, cancelPendingNavigation };
 }

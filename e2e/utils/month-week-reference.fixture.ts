@@ -272,6 +272,9 @@ export async function setupMonthReferenceCalendarPage(
   await page.addInitScript(() => {
     const testWindow = window as Window & { __COMPASS_E2E_TEST__?: boolean };
     testWindow.__COMPASS_E2E_TEST__ = true;
+    // This fixture represents an existing signed-in profile. Skip local demo
+    // boot so it cannot invalidate signed-in range reads while we count them.
+    localStorage.setItem("compass.migration.demo-data-seed-v2", "completed");
     localStorage.setItem(
       "compass.auth",
       JSON.stringify({

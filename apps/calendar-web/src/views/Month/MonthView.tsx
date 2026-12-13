@@ -40,6 +40,7 @@ import { useFocusSidebarShortcut } from "@web/components/Sidebar/useFocusSidebar
 import { useSidebarShortcuts } from "@web/components/Sidebar/useSidebarShortcuts";
 import { welcomeGuideActions } from "@web/components/WelcomeModal/welcome.guide.store";
 import { toDemoEventsRange } from "@web/events/demo-events.util";
+import { type GridEventDraft } from "@web/events/event-draft.types";
 import {
   editGridEventDraft,
   gridEventDraftToGridEvent,
@@ -89,7 +90,8 @@ const EMPTY: readonly MonthOccurrence[] = [];
 const NO_HIDDEN = new Set<string>();
 
 export function MonthView() {
-  const { dateString, window, page, select, step } = useMonthNavigation();
+  const { dateString, window, page, select, step, cancelPendingNavigation } =
+    useMonthNavigation();
   const timeZone = useEffectiveTimeZone();
   const now = useMinuteTick().tz(timeZone);
   const today = now.format(DATE_FORMAT);
@@ -129,6 +131,9 @@ export function MonthView() {
   const focusGridNext = useRef(true);
   const focusAgendaNext = useRef(false);
   const previousFormOpen = useRef(false);
+  const pendingEdit = useRef<{ date: string; draft: GridEventDraft } | null>(
+    null,
+  );
   const isAgendaOpen = agendaDate === dateString;
   const agendaOccurrences = isAgendaOpen
     ? (occurrences.get(dateString) ?? EMPTY)
@@ -180,8 +185,7 @@ export function MonthView() {
     ) {
       focusAgendaNext.current = false;
       focusOccurrence(activeId ?? agendaOccurrences[0]?.id ?? null);
-    } else if (focusGridNext.current || previousFormOpen.current) {
-      focusGridNext.current = false;
+    } else if (previousFormOpen.current) {
       focusGrid();
     }
     previousFormOpen.current = false;
@@ -253,8 +257,23 @@ export function MonthView() {
     const edit = event ? editGridEventDraft(event) : null;
     if (!edit) return;
     openDate(date, item.id);
+    if (date !== dateString) {
+      pendingEdit.current = { date, draft: edit };
+      return;
+    }
     draftActions.startGridDraft({ activity: "keyboardEdit", draft: edit });
   };
+  useEffect(() => {
+    const next = pendingEdit.current;
+    if (!next || next.date !== dateString) return;
+    pendingEdit.current = null;
+    if (!useDraftStore.getState().gridDraft) {
+      draftActions.startGridDraft({
+        activity: "keyboardEdit",
+        draft: next.draft,
+      });
+    }
+  }, [dateString]);
   // Undo/redo uses the shared mutation cache. If it moved the focused
   // occurrence, follow it in the dated agenda instead of leaving focus on an
   // empty date. A visibility change from the sidebar does not steal focus.
@@ -518,7 +537,10 @@ export function MonthView() {
         </ResizableSidebarPanel>
         <DiscardUnsavedChangesDialog
           isOpen={blocker.status === "blocked"}
-          onCancel={() => blocker.reset?.()}
+          onCancel={() => {
+            cancelPendingNavigation();
+            blocker.reset?.();
+          }}
           onDiscard={() => {
             draftActions.discard();
             blocker.proceed?.();
