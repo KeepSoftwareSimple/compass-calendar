@@ -130,8 +130,15 @@ test("the terminal accepts real input, recalls history, and opens Block Party fo
   await prompt.press("Shift+ArrowDown");
   await expect(output).toContainText("Thu 11:15 AM.");
   await expect(page.getByText("Get it to noon. 3 more nudges.")).toBeVisible();
+  await expect(page.locator("#draft-hint")).toContainText("Hold");
+  await expect(page.locator("#draft-hint .demo-keycap")).toHaveCount(2);
   const after = await slot.boundingBox();
   expect(after?.y).toBeGreaterThan(before!.y);
+  await prompt.fill("noon");
+  await prompt.press("Enter");
+  await expect(output).toContainText(
+    "To nudge the draft, hold Shift and press ↓ (or click Later).",
+  );
   await prompt.press("Shift+ArrowDown");
   await prompt.press("Shift+ArrowDown");
   await expect(page.getByText("Get it to noon. 1 more nudge.")).toBeVisible();
