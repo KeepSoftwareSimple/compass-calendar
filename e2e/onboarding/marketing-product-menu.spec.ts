@@ -41,6 +41,90 @@ test.describe("Compass product menu", () => {
     await expect(page.getByRole("contentinfo")).toContainText("Pricing");
   });
 
+  test.describe("desktop masthead path spacing", () => {
+    test.use({ viewport: { width: 1440, height: 900 } });
+
+    const desktopPages = [
+      {
+        slug: "home",
+        goto: async (page: Page) => page.goto("/"),
+        pattern: /COMPASS\s+\/\s+LANDING PAGE/,
+      },
+      {
+        slug: "meet",
+        goto: async (page: Page) => page.goto(publicBookingAppUrl("/meet")),
+        pattern: /COMPASS\s+\/\s+MEET/,
+      },
+      {
+        slug: "products",
+        goto: async (page: Page) => page.goto("/products"),
+        pattern: /COMPASS\s+\/\s+PRODUCTS/,
+      },
+      {
+        slug: "bujo",
+        goto: async (page: Page) => page.goto("/for/bujo"),
+        pattern: /COMPASS\s+\/\s+FOR\s+\/\s+BUJO/,
+      },
+    ] as const;
+
+    for (const { slug, goto, pattern } of desktopPages) {
+      test(`spaced path segments on ${slug}`, async ({ page }) => {
+        await goto(page);
+        const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+        await expect(breadcrumb).toBeVisible();
+        const pathText = (await breadcrumb.innerText()).replace(/\s+/g, " ");
+        expect(pathText).toMatch(pattern);
+      });
+    }
+  });
+
+  test.describe("mobile masthead path", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    const mobilePages = [
+      {
+        slug: "home",
+        goto: async (page: Page) => page.goto("/"),
+        suffix: "CALENDAR",
+      },
+      {
+        slug: "meet",
+        goto: async (page: Page) => page.goto(publicBookingAppUrl("/meet")),
+        suffix: "MEET",
+      },
+      {
+        slug: "products",
+        goto: async (page: Page) => page.goto("/products"),
+        suffix: "PRODUCTS",
+      },
+      {
+        slug: "for",
+        goto: async (page: Page) => page.goto("/for"),
+        suffix: "FOR",
+      },
+      {
+        slug: "bujo",
+        goto: async (page: Page) => page.goto("/for/bujo"),
+        suffix: "BUJO",
+      },
+    ] as const;
+
+    for (const { slug, goto, suffix } of mobilePages) {
+      test(`no dangling slash in masthead path on ${slug}`, async ({
+        page,
+      }) => {
+        await goto(page);
+        const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+        await expect(breadcrumb).toBeVisible();
+        const pathText = (await breadcrumb.innerText())
+          .replace(/\s+/g, " ")
+          .trim();
+        expect(pathText).not.toMatch(/\/\s*$/);
+        expect(pathText).toMatch(new RegExp(`COMPASS\\s+${suffix}`, "i"));
+      });
+    }
+  });
+
   test("@artifact meet landing desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(publicBookingAppUrl("/meet"));
@@ -93,54 +177,65 @@ test.describe("Compass product menu", () => {
     });
   });
 
-  test.describe("mobile masthead path", () => {
-    test.use({ viewport: { width: 390, height: 844 } });
-
-    const mobilePages = [
+  test("@artifact marketing masthead headers", async ({ page }) => {
+    const headerPages = [
       {
         slug: "home",
-        goto: async (page: Page) => page.goto("/"),
-        suffix: "CALENDAR",
+        viewport: { width: 1440, height: 900 } as const,
+        goto: async (p: Page) => p.goto("/"),
       },
       {
         slug: "meet",
-        goto: async (page: Page) => page.goto(publicBookingAppUrl("/meet")),
-        suffix: "MEET",
+        viewport: { width: 1440, height: 900 } as const,
+        goto: async (p: Page) => p.goto(publicBookingAppUrl("/meet")),
       },
       {
         slug: "products",
-        goto: async (page: Page) => page.goto("/products"),
-        suffix: "PRODUCTS",
+        viewport: { width: 1440, height: 900 } as const,
+        goto: async (p: Page) => p.goto("/products"),
       },
       {
         slug: "for",
-        goto: async (page: import("@playwright/test").Page) =>
-          page.goto("/for"),
-        suffix: "FOR",
+        viewport: { width: 1440, height: 900 } as const,
+        goto: async (p: Page) => p.goto("/for"),
       },
       {
         slug: "bujo",
-        goto: async (page: Page) => page.goto("/for/bujo"),
-        suffix: "BUJO",
+        viewport: { width: 1440, height: 900 } as const,
+        goto: async (p: Page) => p.goto("/for/bujo"),
+      },
+      {
+        slug: "home-mobile",
+        viewport: { width: 390, height: 844 } as const,
+        goto: async (p: Page) => p.goto("/"),
+      },
+      {
+        slug: "meet-mobile",
+        viewport: { width: 390, height: 844 } as const,
+        goto: async (p: Page) => p.goto(publicBookingAppUrl("/meet")),
+      },
+      {
+        slug: "products-mobile",
+        viewport: { width: 390, height: 844 } as const,
+        goto: async (p: Page) => p.goto("/products"),
+      },
+      {
+        slug: "for-mobile",
+        viewport: { width: 390, height: 844 } as const,
+        goto: async (p: Page) => p.goto("/for"),
+      },
+      {
+        slug: "bujo-mobile",
+        viewport: { width: 390, height: 844 } as const,
+        goto: async (p: Page) => p.goto("/for/bujo"),
       },
     ] as const;
 
-    for (const { slug, goto, suffix } of mobilePages) {
-      test(`no dangling slash in masthead path on ${slug}`, async ({
-        page,
-      }) => {
-        await goto(page);
-        const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
-        await expect(breadcrumb).toBeVisible();
-        const pathText = (await breadcrumb.innerText())
-          .replace(/\s+/g, " ")
-          .trim();
-        expect(pathText).not.toMatch(/\/\s*$/);
-        expect(pathText).toMatch(new RegExp(`COMPASS\\s+${suffix}`, "i"));
-
-        await page.locator("header.masthead").screenshot({
-          path: `/opt/cursor/artifacts/marketing-mobile-header-${slug}.png`,
-        });
+    for (const { slug, viewport, goto } of headerPages) {
+      await page.setViewportSize(viewport);
+      await goto(page);
+      await page.locator("header.masthead").screenshot({
+        path: `/opt/cursor/artifacts/marketing-header-${slug}.png`,
       });
     }
   });

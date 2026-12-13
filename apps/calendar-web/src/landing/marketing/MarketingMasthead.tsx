@@ -35,7 +35,7 @@ export function MarketingMasthead({
               </a>
             </span>
           ))}
-          <span className="desktop-brand">
+          <span className="masthead-path__leaf desktop-brand">
             <span className="dim" aria-hidden="true">
               /
             </span>

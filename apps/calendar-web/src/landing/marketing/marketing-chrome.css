@@ -64,6 +64,13 @@
   gap: 0.4em;
 }
 
+.masthead-path__segment,
+.masthead-path__leaf {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+}
+
 .masthead-path a {
   text-decoration: none;
 }
