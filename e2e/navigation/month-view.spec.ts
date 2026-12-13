@@ -26,7 +26,9 @@ test.describe("Month calendar", () => {
     page,
   }) => {
     await page.clock.install({ time: MONTH_REFERENCE_CLOCK });
-    const response = await page.goto("/month", { waitUntil: "domcontentloaded" });
+    const response = await page.goto("/month", {
+      waitUntil: "domcontentloaded",
+    });
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/month\/2026-05-05$/);
     const may = page.getByRole("grid", { name: "May 2026 calendar" });
