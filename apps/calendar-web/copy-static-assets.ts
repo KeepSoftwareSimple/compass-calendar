@@ -1,13 +1,26 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
-import { injectServiceStatusDisclosure } from "@web/landing/service-status.markup";
+import {
+  BUJO_LANDING_MASTHEAD,
+  CALENDAR_LANDING_MASTHEAD,
+  FOR_INDEX_MASTHEAD,
+  PRODUCTS_MASTHEAD,
+} from "@web/landing/marketing/marketing-masthead.presets";
+import { productsPlanNoteHtml } from "@web/landing/marketing/products.copy";
+import { injectMarketingChrome } from "@web/landing/marketing/render-marketing-chrome";
+import { resolveLandingCrtCss } from "@web/landing/resolve-landing-crt-css";
+import {
+  injectServiceStatusDisclosure,
+  wrapMarketingFooterPirateForStatus,
+} from "@web/landing/service-status.markup";
 import {
   BUJO_LANDING_ASSET_DIR,
   BUJO_LANDING_HTML,
   FOR_INDEX_HTML,
   LANDING_ASSET_DIR,
   LANDING_HTML,
+  PRODUCTS_HTML,
 } from "./landing-static-path";
 import path from "node:path";
 
@@ -55,8 +68,28 @@ export async function copyStaticAssets(
 
   // The homepage is served independently of the calendar bundle.
   const landingDir = path.resolve(import.meta.dir, "src/landing");
-  let landingHtml = await Bun.file(path.join(landingDir, "index.html")).text();
   const statusOrigin = statusPageOrigin();
+  const productMenuBundle = await Bun.build({
+    entrypoints: [
+      path.join(landingDir, "marketing/compass-product-menu.dom.ts"),
+    ],
+    outdir: path.join(outdir, LANDING_ASSET_DIR),
+    target: "browser",
+    minify: true,
+  });
+  const productMenuOutput = productMenuBundle.outputs[0];
+  if (!productMenuOutput) {
+    throw new Error("marketing-product-menu bundle produced no output");
+  }
+  await Bun.write(
+    path.join(outdir, LANDING_ASSET_DIR, "marketing-product-menu.js"),
+    await productMenuOutput.text(),
+  );
+
+  let landingHtml = injectMarketingChrome(
+    await Bun.file(path.join(landingDir, "index.html")).text(),
+    { masthead: CALENDAR_LANDING_MASTHEAD, campaign: "homepage" },
+  );
   landingHtml = withFooter(landingHtml, statusOrigin).replace(
     "<!-- landing-pirate -->",
     renderToStaticMarkup(createElement(PixelPirate)),
@@ -81,8 +114,11 @@ export async function copyStaticAssets(
     path.join(outdir, LANDING_ASSET_DIR, "config.js"),
     `window.COMPASS_API_BASEURL = ${JSON.stringify(apiBaseUrl)};\n`,
   );
+  await Bun.write(
+    path.join(outdir, LANDING_ASSET_DIR, "crt.css"),
+    await resolveLandingCrtCss(landingDir),
+  );
   for (const asset of [
-    "crt.css",
     "journey.js",
     "service-status.js",
     "homepage-preview.png",
@@ -122,10 +158,14 @@ function statusPageOrigin(): string | undefined {
  * plain link home.
  */
 function withFooter(html: string, statusOrigin: string | undefined): string {
-  const page = html.replace(
-    "<!-- footer-pirate -->",
-    renderToStaticMarkup(createElement(PixelPirate, { decorative: true })),
-  );
+  let page = html;
+  if (page.includes("<!-- footer-pirate -->")) {
+    page = page.replace(
+      "<!-- footer-pirate -->",
+      renderToStaticMarkup(createElement(PixelPirate, { decorative: true })),
+    );
+  }
+  page = wrapMarketingFooterPirateForStatus(page);
   if (!statusOrigin) return page;
   return injectServiceStatusDisclosure(page, statusOrigin).replace(
     "</body>",
@@ -142,7 +182,24 @@ async function copyForPages(
   await Bun.write(
     path.join(outdir, FOR_INDEX_HTML),
     withFooter(
-      await Bun.file(path.join(landingDir, "for.html")).text(),
+      injectMarketingChrome(
+        await Bun.file(path.join(landingDir, "for.html")).text(),
+        { masthead: FOR_INDEX_MASTHEAD, campaign: "for" },
+      ),
+      statusOrigin,
+    ),
+  );
+
+  await Bun.write(
+    path.join(outdir, PRODUCTS_HTML),
+    withFooter(
+      injectMarketingChrome(
+        (await Bun.file(path.join(landingDir, "products.html")).text()).replace(
+          "<!-- products-plan-note -->",
+          `<p class="products-plan-note">${productsPlanNoteHtml()}</p>`,
+        ),
+        { masthead: PRODUCTS_MASTHEAD, campaign: "products" },
+      ),
       statusOrigin,
     ),
   );
@@ -150,7 +207,10 @@ async function copyForPages(
   const bujoDir = path.join(landingDir, "bujo");
   const bujoOutAssets = path.join(outdir, BUJO_LANDING_ASSET_DIR);
   let bujoHtml = withFooter(
-    await Bun.file(path.join(landingDir, "bujo.html")).text(),
+    injectMarketingChrome(
+      await Bun.file(path.join(landingDir, "bujo.html")).text(),
+      { masthead: BUJO_LANDING_MASTHEAD, campaign: "bujo" },
+    ),
     statusOrigin,
   );
 

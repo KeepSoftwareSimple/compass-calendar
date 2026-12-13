@@ -209,6 +209,15 @@ export const KEYDOWN_LISTENER_ALLOWLIST: ConstraintAllow[] = [
     glob: "apps/calendar-web/src/views/Week/pointer-intent/attachPointerIntentTracker.ts",
     reason: "hover-hunt resets its sampling window on any keydown",
   },
+  {
+    glob: "apps/calendar-web/src/landing/marketing/compass-product-menu.dom.ts",
+    reason: "static marketing pages wire the product menu without React",
+  },
+  {
+    glob: "apps/calendar-web/src/landing/marketing/use-compass-product-menu.ts",
+    reason:
+      "marketing product switcher closes on Escape outside the app shortcut engine",
+  },
 ];
 
 const REEXPORT_FROM =

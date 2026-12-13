@@ -51,11 +51,15 @@ test("the BuJo masthead path links up to /for and home", async ({ page }) => {
   await page.goto("/for/bujo", { waitUntil: "domcontentloaded" });
   const path = page.getByRole("navigation", { name: "Breadcrumb" });
 
-  await expect(path.getByRole("link", { name: "COMPASS" })).toHaveAttribute(
-    "href",
-    "/",
-  );
-  await path.getByRole("link", { name: "FOR", exact: true }).click();
+  const compass = path.getByRole("button", { name: /COMPASS/i });
+  await expect(compass).toBeVisible();
+  await compass.click();
+  await page.getByRole("menuitem", { name: "Calendar" }).click();
+  await expect(page).toHaveURL("/");
+
+  await page.goto("/for/bujo", { waitUntil: "domcontentloaded" });
+  const pathAfterHome = page.getByRole("navigation", { name: "Breadcrumb" });
+  await pathAfterHome.getByRole("link", { name: "FOR", exact: true }).click();
 
   await expect(page).toHaveURL(/\/for$/);
   await expect(

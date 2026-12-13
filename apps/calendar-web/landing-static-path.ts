@@ -5,11 +5,13 @@ export const LANDING_ASSET_DIR = "start";
 export const FOR_INDEX_HTML = "for.html";
 export const BUJO_LANDING_HTML = "for/bujo.html";
 export const BUJO_LANDING_ASSET_DIR = "for/bujo";
+export const PRODUCTS_HTML = "products.html";
 
-// Static pages under /for, keyed by path, valued by their built HTML file.
-const forPages: Record<string, string> = {
+// Static marketing pages keyed by path.
+const marketingPages: Record<string, string> = {
   "/for": FOR_INDEX_HTML,
   "/for/bujo": BUJO_LANDING_HTML,
+  "/products": PRODUCTS_HTML,
 };
 
 // These query links previously opened a tool or modal through the root SPA
@@ -48,5 +50,5 @@ export function normalizeLandingPath(pathname: string): string {
 }
 
 export function forPageHtml(url: URL): string | undefined {
-  return forPages[normalizeLandingPath(url.pathname)];
+  return marketingPages[normalizeLandingPath(url.pathname)];
 }

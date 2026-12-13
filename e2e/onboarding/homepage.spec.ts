@@ -185,7 +185,7 @@ test("the terminal accepts real input, recalls history, and opens shortcut pract
   const masthead = page.getByRole("banner");
   await expect(masthead).toContainText(/\bCOMPASS\b/, { useInnerText: true });
   await expect(
-    masthead.getByText("/ LANDING PAGE", { exact: true }),
+    masthead.getByText("LANDING PAGE", { exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Terms" })).toBeVisible();

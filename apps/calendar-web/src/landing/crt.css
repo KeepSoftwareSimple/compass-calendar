@@ -1,3 +1,4 @@
+@import "./marketing/marketing-chrome.css";
 @font-face {
   font-family: "VT323";
   src: url("/start/vt323-latin.woff2") format("woff2");
@@ -84,51 +85,6 @@ button {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-.site {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-}
-.masthead,
-.site-footer {
-  background: var(--surface);
-}
-.masthead {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  border-bottom: 1px solid var(--border);
-}
-.masthead-inner,
-.site-footer-inner,
-.terminal {
-  width: min(100% - 2 * var(--gutter), var(--measure));
-  margin-inline: auto;
-}
-.masthead-inner,
-.site-footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 6px 18px;
-  padding-block: 8px;
-}
-.masthead-inner {
-  font-size: 19px;
-}
-.masthead-brand {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4em;
-}
-/* Folder-style path, e.g. COMPASS / FOR / BUJO: each parent links up a level. */
-.masthead-path a {
-  text-decoration: none;
-}
-.masthead-path a:hover {
-  text-decoration: underline;
 }
 .service-status {
   position: relative;
@@ -235,14 +191,6 @@ button {
   opacity: 1;
 }
 
-.brand-mark {
-  display: inline-block;
-  width: 0.8em;
-  height: 0.8em;
-  margin-inline-end: 0.4em;
-  color: var(--accent);
-  vertical-align: -0.08em;
-}
 .terminal {
   flex: 1;
   padding-block: clamp(76px, 20vh, 172px) 36px;
@@ -412,30 +360,6 @@ button {
   color: var(--on-accent);
   background: var(--accent-hover);
 }
-.site-footer {
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 17px;
-}
-.site-footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-.site-pirate,
-.site-footer .service-status {
-  align-self: center;
-}
-/* The pirate sits in the footer, so its status panel opens upward. */
-.site-footer .status-panel {
-  inset-block-start: auto;
-  inset-block-end: calc(100% + 6px);
-}
-.site-pirate svg {
-  display: block;
-  width: 18px;
-  height: 18px;
-}
 @media (max-width: 540px) {
   :root {
     font-size: 23px;
@@ -450,10 +374,6 @@ button {
 
 /* The whole page is a terminal over the same kind of week grid as the app.
  * The grid is decorative and does not compete with the live prompt. */
-.site {
-  position: relative;
-  z-index: 1;
-}
 .week-backdrop {
   --columns: 7;
   --hour-height: max(28px, calc((100dvh - 184px) / 13));
@@ -927,11 +847,6 @@ button {
   .transcript p + p {
     margin-block-start: 2px;
   }
-}
-
-.mobile-brand,
-.mobile-home {
-  display: none;
 }
 
 /* Match the desktop demo's input capabilities in journey.js. */

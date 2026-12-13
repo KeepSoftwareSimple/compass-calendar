@@ -41,21 +41,14 @@ describe("bujo landing page", () => {
     expect(html).toContain(
       'href="/week?from=bujo&amp;utm_source=landing&amp;utm_campaign=bujo"',
     );
-    expect(html).toContain(
-      'href="/week?auth=signup&amp;from=bujo&amp;utm_source=landing&amp;utm_campaign=bujo"',
-    );
+    expect(html).toContain("<!-- compass-marketing-footer -->");
   });
 
-  it("shows the masthead as a folder path where each parent links up a level", async () => {
+  it("uses shared marketing masthead markers for the bujo path", async () => {
     const html = await Bun.file(BUJO_HTML).text();
-    const path = html.match(
-      /<nav class="masthead-brand masthead-path"[\s\S]*?<\/nav>/u,
-    )?.[0];
 
-    expect(path).toBeDefined();
-    expect(path).toMatch(/<a class="brand-name" href="\/"[\s\S]*COMPASS<\/a/u);
-    expect(path).toContain('<a class="dim" href="/for">FOR</a>');
-    expect(path).toContain('<span aria-current="page">BUJO</span>');
+    expect(html).toContain("<!-- compass-marketing-masthead -->");
+    expect(html).toContain("<!-- compass-marketing-footer -->");
   });
 
   it("lazy-loads below-the-fold art", async () => {

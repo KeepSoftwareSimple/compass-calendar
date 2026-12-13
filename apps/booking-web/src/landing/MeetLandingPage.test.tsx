@@ -11,7 +11,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { createStoreWrapper } from "@web/__tests__/render-with-store";
 import { describe, expect, it } from "bun:test";
 
@@ -45,7 +45,12 @@ describe("MeetLandingPage", () => {
     for (const benefit of MEET_LANDING_BENEFITS) {
       expect(screen.getByText(benefit)).toBeInTheDocument();
     }
-    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
+    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
+    expect(
+      document.querySelector(".site[data-document-scroll]"),
+    ).not.toBeNull();
+    expect(document.querySelector(".meet-landing-shell")).toBeNull();
+    expect(screen.getByRole("link", { name: "Pricing" })).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Set up your own meeting page" }),
     ).not.toBeInTheDocument();
@@ -66,22 +71,16 @@ describe("MeetLandingPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the compass / meet path with COMPASS linking home", async () => {
+  it("shows COMPASS / MEET in the masthead path", async () => {
     renderBookingRoute("/meet");
     await screen.findByRole("heading", {
       level: 1,
       name: MEET_LANDING_HEADLINE,
     });
 
-    const path = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(path).getByRole("link", { name: "COMPASS" })).toHaveAttribute(
-      "href",
-      "/",
-    );
-    expect(within(path).getByText("MEET")).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    const masthead = document.querySelector("header.masthead");
+    expect(masthead).not.toBeNull();
+    expect(masthead).toHaveTextContent("MEET");
   });
 
   it("links the setup CTA to guest meeting setup", async () => {

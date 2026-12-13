@@ -1,4 +1,3 @@
-import { PublicBookingLayout } from "@booking-web/booking/PublicBookingLayout";
 import { useBookingDocumentTitle } from "@booking-web/booking/use-booking-document-title";
 import { MeetLandingExample } from "@booking-web/landing/MeetLandingExample";
 import {
@@ -14,41 +13,8 @@ import {
 } from "@booking-web/telemetry/guest-booking-funnel";
 import { useEffect, useRef } from "react";
 import { meetingSetupRootHref } from "@web/booking/meeting-setup.search";
-import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
-
-const PATH_LINK_CLASS = "c-focus-ring no-underline hover:underline";
-
-/**
- * The same folder path the other landing pages use: each part links one
- * level up. `/` is same-origin in every deploy.
- */
-function MeetLandingPath() {
-  return (
-    <nav
-      aria-label="Breadcrumb"
-      className="flex items-center gap-2 font-[VT323,monospace] text-text-muted text-xl leading-none"
-    >
-      <a
-        className={`${PATH_LINK_CLASS} inline-flex items-center gap-1.5 text-accent`}
-        href="/"
-      >
-        <svg
-          className="size-4"
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-          shapeRendering="crispEdges"
-          fill="currentColor"
-        >
-          <path d="M5 0h6v1H5zM3 1h2v1H3zm8 0h2v1h-2zM2 2h1v1H2zm11 0h1v1h-1zM1 3h1v2H1zm13 0h1v2h-1zM0 5h1v6H0zm15 0h1v6h-1zM1 11h1v2H1zm13 0h1v2h-1zM2 13h1v1H2zm11 0h1v1h-1zM3 14h2v1H3zm8 0h2v1h-2zM5 15h6v1H5zM7 3h2v2H7zM6 5h4v3H6z" />
-          <path d="M6 8h4v2H6zm1 2h2v3H7z" opacity="0.4" />
-        </svg>
-        COMPASS
-      </a>
-      <span aria-hidden="true">/</span>
-      <span aria-current="page">MEET</span>
-    </nav>
-  );
-}
+import { MarketingSiteShell } from "@web/landing/marketing/MarketingSiteShell";
+import { MEET_LANDING_MASTHEAD } from "@web/landing/marketing/marketing-masthead.presets";
 
 export function MeetLandingPage() {
   const setupHref = meetingSetupRootHref();
@@ -63,9 +29,8 @@ export function MeetLandingPage() {
   }, []);
 
   return (
-    <PublicBookingLayout showFooter={false} wide>
-      <header className="flex flex-col items-start gap-3">
-        <MeetLandingPath />
+    <MarketingSiteShell masthead={MEET_LANDING_MASTHEAD} campaign="meet">
+      <div className="flex flex-col items-start gap-3">
         <h1 className="text-balance font-[VT323,monospace] font-normal text-4xl leading-none sm:text-5xl">
           {MEET_LANDING_HEADLINE}
         </h1>
@@ -84,11 +49,8 @@ export function MeetLandingPage() {
         >
           {MEET_LANDING_CTA_LABEL}
         </a>
-      </header>
-      <MeetLandingExample />
-      <div className="flex justify-center border-border border-t pt-6">
-        <PixelPirate decorative className="size-[18px]" />
       </div>
-    </PublicBookingLayout>
+      <MeetLandingExample />
+    </MarketingSiteShell>
   );
 }
