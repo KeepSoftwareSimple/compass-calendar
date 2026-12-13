@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useBlocker } from "@tanstack/react-router";
+import { useBlocker, useRouter } from "@tanstack/react-router";
 import {
   useCallback,
   useEffect,
@@ -15,6 +15,7 @@ import { useIsTrialing } from "@web/billing/useIsTrialing";
 import { useCalendarsQuery } from "@web/calendars/calendar.query";
 import { useCalendarLookup } from "@web/calendars/useCalendarLookup";
 import { useDefaultTargetCalendar } from "@web/calendars/useDefaultTargetCalendar";
+import { ROOT_ROUTES } from "@web/common/constants/routes";
 import { ID_MAIN } from "@web/common/constants/web.constants";
 import { useHorizontalNavigation } from "@web/common/hooks/useHorizontalNavigation";
 import { useMinuteTick } from "@web/common/hooks/useMinuteTick";
@@ -79,10 +80,7 @@ import {
   type MonthOccurrence,
   monthOccurrences,
 } from "@web/views/Month/month-occurrences";
-import {
-  MONTH_NUDGE_EVENT,
-  useMonthEventShortcuts,
-} from "@web/views/Month/useMonthEventShortcuts";
+import { useMonthEventShortcuts } from "@web/views/Month/useMonthEventShortcuts";
 import { useMonthEvents } from "@web/views/Month/useMonthEvents";
 import { useMonthKeys } from "@web/views/Month/useMonthKeys";
 import { useMonthNavigation } from "@web/views/Month/useMonthNavigation";
@@ -96,6 +94,7 @@ export function MonthView() {
   const { dateString, window, page, select, step, cancelPendingNavigation } =
     useMonthNavigation();
   const timeZone = useEffectiveTimeZone();
+  const router = useRouter();
   const now = useMinuteTick().tz(timeZone);
   const today = now.format(DATE_FORMAT);
   const selected = useMemo(
@@ -304,22 +303,57 @@ export function MonthView() {
     select(date);
   };
 
-  useMonthEventShortcuts({ gridRef, agendaRef, occurrences, selected });
+  const activeMove = useRef<{
+    event: GridEvent;
+    origin: string;
+    destination: string;
+  } | null>(null);
   useLayoutEffect(() => {
-    const followNudge = (signal: Event) => {
-      const { detail: event } = signal as CustomEvent<GridEvent>;
-      if (!event.startDate || !event._id) return;
-      const nextDate = event.isAllDay
-        ? event.startDate.slice(0, 10)
-        : inEffectiveTimeZone(event.startDate, timeZone).format(DATE_FORMAT);
-      focusAgendaNext.current = true;
-      setFocusedId(event._id);
-      setAgendaDate(nextDate);
-      select(nextDate);
+    const move = activeMove.current;
+    if (move && dateString !== move.origin && dateString !== move.destination) {
+      activeMove.current = null;
+    }
+  }, [dateString]);
+  const monthMounted = useRef(false);
+  useLayoutEffect(() => {
+    monthMounted.current = true;
+    return () => {
+      monthMounted.current = false;
+      activeMove.current = null;
     };
-    globalThis.addEventListener(MONTH_NUDGE_EVENT, followNudge);
-    return () => globalThis.removeEventListener(MONTH_NUDGE_EVENT, followNudge);
-  }, [select, timeZone]);
+  }, []);
+  const getEventDate = (event: GridEvent) =>
+    event.isAllDay
+      ? event.startDate.slice(0, 10)
+      : inEffectiveTimeZone(event.startDate, timeZone).format(DATE_FORMAT);
+  useMonthEventShortcuts({
+    gridRef,
+    agendaRef,
+    occurrences,
+    selected,
+    onNudgeApplied: (event) => {
+      if (!monthMounted.current || !event.startDate || !event._id) return;
+      const destination = getEventDate(event);
+      activeMove.current = { event, origin: dateString, destination };
+      openDate(destination, event._id);
+    },
+    onNudgeRolledBack: (original, moved) => {
+      const move = activeMove.current;
+      if (!monthMounted.current || move?.event !== moved) return;
+      activeMove.current = null;
+      if (!original.startDate || !original._id) return;
+      const rollbackDate = getEventDate(original);
+      const currentPath = router.history.location.pathname;
+      // A fast 409 may precede the optimistic history change. Do not pull
+      // users back after they have moved on to an unrelated view or date.
+      if (
+        currentPath !== `${ROOT_ROUTES.MONTH}/${move.destination}` &&
+        currentPath !== `${ROOT_ROUTES.MONTH}/${move.origin}`
+      )
+        return;
+      openDate(rollbackDate, original._id);
+    },
+  });
   const canCreate = useCallback(
     () => !calendarsLoading && !useDraftStore.getState().gridDraft,
     [calendarsLoading],
