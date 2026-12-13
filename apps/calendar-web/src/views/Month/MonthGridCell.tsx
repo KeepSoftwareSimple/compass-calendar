@@ -122,7 +122,6 @@ export const MonthGridCell = memo(function MonthGridCell({
     // biome-ignore lint/a11y/useKeyWithClickEvents: the Month shortcut controller handles keyboard selection and activation for the composite grid.
     <td
       aria-current={isToday ? "date" : undefined}
-      aria-label={`${dateLabel}, ${layout.count} ${layout.count === 1 ? "event" : "events"}`}
       aria-selected={isSelected}
       className={cn(
         "relative min-w-0 cursor-default border-border border-r border-b px-1.5 pb-1.5 align-top focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset",
@@ -138,6 +137,9 @@ export const MonthGridCell = memo(function MonthGridCell({
       role="gridcell"
       tabIndex={isSelected ? 0 : -1}
     >
+      <span className="sr-only">
+        {dateLabel}, {layout.count} {layout.count === 1 ? "event" : "events"}
+      </span>
       <div className="flex h-7 items-center justify-between gap-0.5 px-0.5">
         <span
           className={cn(
@@ -267,7 +269,6 @@ export const MonthGridCell = memo(function MonthGridCell({
         const chrome = chromeFor(calendarLookup, item);
         return (
           <button
-            aria-label={`${time ?? "Continues from yesterday"}: ${title}${chrome.labelSuffix}`}
             className="c-focus-ring flex h-4.5 w-full min-w-0 items-center gap-1 overflow-hidden px-0.5 text-left text-text text-xs hover:bg-surface"
             key={item.id}
             tabIndex={-1}
@@ -284,16 +285,22 @@ export const MonthGridCell = memo(function MonthGridCell({
             />
             {time && (
               <span className="shrink-0 text-text-muted tabular-nums">
-                {time}
+                {time}{" "}
               </span>
             )}
+            {!time && (
+              <span className="sr-only">Continues from yesterday:</span>
+            )}
             <span className="min-w-0 truncate">{title}</span>
+            {chrome.labelSuffix && (
+              <span className="sr-only">{chrome.labelSuffix}</span>
+            )}
           </button>
         );
       })}
       {layout.overflow > 0 && (
         <button
-          aria-label={`Show ${layout.overflow} more ${layout.overflow === 1 ? "event" : "events"} for ${dateLabel}`}
+          aria-label={`Show +${layout.overflow} more ${layout.overflow === 1 ? "event" : "events"} for ${dateLabel}`}
           className="c-focus-ring flex h-4.5 max-w-full items-center px-0.5 text-left font-medium text-accent text-xs hover:underline"
           onClick={(event) => {
             event.stopPropagation();

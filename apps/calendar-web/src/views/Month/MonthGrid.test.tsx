@@ -57,7 +57,7 @@ it("exposes the selected date as the only tab stop and opens crowded days", asyn
   const calendar = screen.getByRole("grid", { name: "August 2026 calendar" });
   expect(within(calendar).getAllByRole("columnheader")).toHaveLength(7);
   const selected = within(calendar).getByRole("gridcell", {
-    name: "Saturday, August 1, 2026, 2 events",
+    name: /^Saturday, August 1, 2026, 2 events/,
     selected: true,
   });
   expect(selected).toHaveAttribute("aria-current", "date");
@@ -65,7 +65,7 @@ it("exposes the selected date as the only tab stop and opens crowded days", asyn
   await user.tab();
   expect(selected).toHaveFocus();
   await user.click(
-    within(selected).getByRole("button", { name: /show 2 more/i }),
+    within(selected).getByRole("button", { name: /show \+2 more/i }),
   );
   expect(openDate.mock.calls).toEqual([[selectedDate]]);
 });
@@ -81,7 +81,7 @@ it("redacts busy titles and routes visible event clicks with the date", async ()
       onOpenEvent={openEvent}
     />,
   );
-  const button = screen.getByRole("button", { name: "9 AM: Busy" });
+  const button = screen.getByRole("button", { name: /9 AM\s*Busy/ });
   expect(screen.queryByText("Internal meeting title")).not.toBeInTheDocument();
   await user.click(button);
   expect(openEvent.mock.calls).toEqual([[selectedDate, busy]]);
