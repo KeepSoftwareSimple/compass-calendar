@@ -11,6 +11,44 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test("the desktop heading and tagline stay above the terminal in the same column", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const heading = page.getByRole("heading", {
+    level: 1,
+    name: "COMPASS CALENDAR",
+  });
+  const tagline = page.getByText(
+    "A keyboard calendar that makes scheduling almost fun.",
+    { exact: true },
+  );
+  const terminal = page.getByRole("region", {
+    name: "Interactive terminal demo",
+  });
+
+  for (const size of [
+    { width: 2047, height: 1327 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(size);
+    const [title, description, panel] = await Promise.all([
+      heading.boundingBox(),
+      tagline.boundingBox(),
+      terminal.boundingBox(),
+    ]);
+    if (!title || !description || !panel) {
+      throw new Error(
+        "The desktop heading, tagline, and terminal must be visible",
+      );
+    }
+    expect(title.x).toBeCloseTo(panel.x, 0);
+    expect(description.x).toBeCloseTo(panel.x, 0);
+    expect(title.y + title.height).toBeLessThan(description.y);
+    expect(description.y + description.height).toBeLessThan(panel.y);
+  }
+});
+
 test("Tab completes and cycles examples without running or trapping focus", async ({
   page,
 }) => {
