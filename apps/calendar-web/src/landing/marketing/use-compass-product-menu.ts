@@ -40,7 +40,6 @@ export function useCompassProductMenu() {
   return {
     menuId,
     open,
-    setOpen,
     close,
     toggle,
     rootRef,

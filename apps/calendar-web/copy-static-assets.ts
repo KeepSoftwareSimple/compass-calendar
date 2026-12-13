@@ -9,6 +9,7 @@ import {
 } from "@web/landing/marketing/marketing-masthead.presets";
 import { productsPlanNoteHtml } from "@web/landing/marketing/products.copy";
 import { injectMarketingChrome } from "@web/landing/marketing/render-marketing-chrome";
+import { resolveLandingCrtCss } from "@web/landing/resolve-landing-crt-css";
 import {
   injectServiceStatusDisclosure,
   wrapMarketingFooterPirateForStatus,
@@ -113,8 +114,11 @@ export async function copyStaticAssets(
     path.join(outdir, LANDING_ASSET_DIR, "config.js"),
     `window.COMPASS_API_BASEURL = ${JSON.stringify(apiBaseUrl)};\n`,
   );
+  await Bun.write(
+    path.join(outdir, LANDING_ASSET_DIR, "crt.css"),
+    await resolveLandingCrtCss(landingDir),
+  );
   for (const asset of [
-    "crt.css",
     "journey.js",
     "service-status.js",
     "homepage-preview.png",
