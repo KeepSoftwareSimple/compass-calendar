@@ -164,34 +164,20 @@
           </header>
 
           <figure class="mobile-shortcut">
-            <figcaption>In the desktop demo</figcaption>
             <div class="mobile-keycaps">
               <kbd>11a</kbd><span>+</span><kbd><span aria-hidden="true">↵</span> Enter</kbd>
             </div>
             <p><span aria-hidden="true">✓</span> Draft at 11:00 AM</p>
           </figure>
 
-          <form class="mobile-reminder ph-no-capture" id="email-form" method="post">
-            <label for="email" class="sr-only">Your email</label>
-            <input id="email" name="email" type="email" inputmode="email" enterkeyhint="send" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Your email" maxlength="254" aria-describedby="email-help" required />
-            <button type="submit" id="send" disabled>Send me the desktop link <span aria-hidden="true">→</span></button>
-            <p class="mobile-email-help" id="email-help">One email with a link to try Compass.</p>
-            <div class="mobile-feedback">
-              <span id="email-pirate" aria-hidden="true" hidden><!-- landing-pirate --></span>
-              <p id="email-status" role="status" aria-atomic="true"></p>
-            </div>
-            <noscript>Enable JavaScript to email yourself the link.</noscript>
-          </form>
-
-          <p class="mobile-desktop-note">
-            <svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
-              <path d="M1 2h14v10H9v2h3v1H4v-1h3v-2H1zm2 2v6h10V4z" fill-rule="evenodd" />
-            </svg>
-            Built for desktop web browsers.
-          </p>
-
           <!-- biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics when markers are removed. -->
           <ul class="mobile-features" role="list" aria-label="Compass features">
+            <li class="mobile-desktop-note">
+              <svg class="mobile-feature-icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
+                <path d="M1 2h14v10H9v2h3v1H4v-1h3v-2H1zm2 2v6h10V4z" fill-rule="evenodd" />
+              </svg>
+              <p>Built for desktop web browsers.</p>
+            </li>
             <li>
               <svg class="mobile-feature-icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
                 <path d="M1 4h14v8H1zm1 1v6h12V5z" fill-rule="evenodd" />
@@ -223,6 +209,18 @@
               </div>
             </li>
           </ul>
+
+          <form class="mobile-reminder ph-no-capture" id="email-form" method="post">
+            <label for="email" class="sr-only">Your email</label>
+            <input id="email" name="email" type="email" inputmode="email" enterkeyhint="send" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Your email" maxlength="254" aria-describedby="email-help" required />
+            <button type="submit" id="send" disabled>Send me the desktop link <span aria-hidden="true">→</span></button>
+            <p class="mobile-email-help" id="email-help">One email with a link to try Compass.</p>
+            <div class="mobile-feedback">
+              <span id="email-pirate" aria-hidden="true" hidden><!-- landing-pirate --></span>
+              <p id="email-status" role="status" aria-atomic="true"></p>
+            </div>
+            <noscript>Enable JavaScript to email yourself the link.</noscript>
+          </form>
         </div>
       </main>
       <footer class="site-footer">

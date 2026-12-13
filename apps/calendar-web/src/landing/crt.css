@@ -1011,11 +1011,6 @@ button {
     color: var(--accent);
     font-family: var(--font);
   }
-  .mobile-shortcut figcaption {
-    color: var(--muted);
-    font-size: 1.125rem;
-    line-height: 1;
-  }
   .mobile-keycaps {
     display: flex;
     flex-wrap: wrap;
@@ -1043,6 +1038,7 @@ button {
     text-align: center;
   }
   .mobile-reminder {
+    margin-top: 12px;
     display: grid;
     gap: 8px;
   }
@@ -1099,16 +1095,6 @@ button {
     width: 32px;
     height: 32px;
   }
-  .mobile-desktop-note {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 16px 0 0;
-    font-weight: 600;
-  }
-  .mobile-desktop-note svg {
-    flex: none;
-  }
   .mobile-features {
     margin: 24px 0 0;
     padding: 0;
@@ -1120,6 +1106,10 @@ button {
     gap: 12px;
     padding-block: 16px;
     border-top: 1px solid var(--surface-panel);
+  }
+  .mobile-features .mobile-desktop-note {
+    align-items: center;
+    font-weight: 600;
   }
   .mobile-feature-icon {
     flex: none;

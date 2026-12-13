@@ -252,7 +252,7 @@ test.describe("on a phone", () => {
     isMobile: true,
   });
 
-  test("the mobile landing shows the pitch and email action without a tutorial", async ({
+  test("the mobile landing shows the features before the desktop link form", async ({
     page,
   }) => {
     await page.goto("/");
@@ -263,6 +263,23 @@ test.describe("on a phone", () => {
       "Your calendar. At the speed of thought.",
     );
     await expect(page.getByText("Draft at 11:00 AM")).toBeVisible();
+    await expect(page.getByText("In the desktop demo")).toHaveCount(0);
+    const features = page.getByRole("list", { name: "Compass features" });
+    const desktopRow = features.getByRole("listitem").filter({
+      hasText: "Built for desktop web browsers.",
+    });
+    const shortcutRow = features.getByRole("listitem").filter({
+      hasText: "Give your mouse a vacation.",
+    });
+    const iconBounds = (row: Element) => {
+      const icon = row.firstElementChild;
+      if (!(icon instanceof SVGElement)) throw new Error("Missing row icon");
+      const { x, width, height } = icon.getBoundingClientRect();
+      return { x, width, height };
+    };
+    expect(await desktopRow.evaluate(iconBounds)).toEqual(
+      await shortcutRow.evaluate(iconBounds),
+    );
     await expect(page.getByRole("log")).toBeHidden();
     await expect(page.getByText("Morning standup")).toBeHidden();
     await expect(
@@ -271,9 +288,16 @@ test.describe("on a phone", () => {
     await expect(
       page.getByRole("textbox", { name: "Your email" }),
     ).not.toBeFocused();
-    await expect(
-      page.getByRole("button", { name: "Send me the desktop link" }),
-    ).toBeInViewport({ ratio: 1 });
+    const send = page.getByRole("button", { name: "Send me the desktop link" });
+    await expect(send).toBeVisible();
+    await expect(send).not.toBeInViewport();
+    const email = await page
+      .getByRole("textbox", { name: "Your email" })
+      .boundingBox();
+    const featureBounds = await features.boundingBox();
+    expect(email!.y).toBeGreaterThanOrEqual(
+      featureBounds!.y + featureBounds!.height,
+    );
     await expect(page.getByRole("link", { name: "Log in" })).toHaveCount(0);
     await expect(
       page.getByRole("link", { name: "Create an account" }),
