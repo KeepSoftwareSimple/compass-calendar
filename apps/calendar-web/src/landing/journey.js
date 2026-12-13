@@ -189,6 +189,8 @@ function startDesktopDemo() {
   const form = document.getElementById("prompt");
   const input = document.getElementById("command");
   const transcript = document.getElementById("transcript");
+  const preview = document.getElementById("command-preview");
+  const completionHint = document.getElementById("completion-hint");
   const weekDraft = document.getElementById("week-draft");
   const example = document.getElementById("try-shortcut");
   const hint = document.getElementById("shell-hint");
@@ -261,6 +263,83 @@ function startDesktopDemo() {
   const history = [];
   let cursor = 0;
   let unfinished = "";
+
+  const examples = ["demo", "about", "pricing"];
+  let previewTimer;
+  let previewCommand;
+  let completions = [];
+  let completionIndex = 0;
+  let leaveOnTab = false;
+
+  function stopPreview() {
+    window.clearTimeout(previewTimer);
+    previewCommand = undefined;
+    preview.textContent = "";
+  }
+
+  // A brief, visual-only example. It never fills, submits, or enters history.
+  function showPreview(index = 0, characters = 1) {
+    const sample = examples[index];
+    previewCommand = sample;
+    if (reduceMotion.matches) {
+      preview.textContent = sample;
+      return;
+    }
+    preview.textContent = sample.slice(0, characters);
+    if (characters < sample.length) {
+      previewTimer = window.setTimeout(
+        () => showPreview(index, characters + 1),
+        75,
+      );
+    } else if (index + 1 < examples.length) {
+      previewTimer = window.setTimeout(() => showPreview(index + 1), 850);
+    } else {
+      previewTimer = window.setTimeout(() => {
+        previewCommand = examples[0];
+        preview.textContent = previewCommand;
+      }, 850);
+    }
+  }
+
+  function resetCompletion() {
+    completions = [];
+    completionIndex = 0;
+    leaveOnTab = false;
+  }
+
+  function completeCommand(event) {
+    if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey)
+      return;
+    if (leaveOnTab) return;
+    if (completionIndex === 0) {
+      const prefix = input.value.trim().toLowerCase();
+      const defaults = inMenu
+        ? examples
+        : draft
+          ? ["help", "replay", "menu"]
+          : ["11a", "1130", "help"];
+      if (prefix) {
+        const candidates = draft
+          ? KNOWN_COMMANDS
+          : [...KNOWN_COMMANDS, "11a", "1130"];
+        completions = candidates.filter((command) =>
+          command.startsWith(prefix),
+        );
+      } else {
+        const start = Math.max(0, defaults.indexOf(previewCommand));
+        completions = [...defaults.slice(start), ...defaults.slice(0, start)];
+      }
+    }
+    const next = completions[completionIndex];
+    // After a full pass, a normal Tab leaves the prompt. Shift+Tab also
+    // always leaves, and Escape lets visitors skip the pass entirely.
+    if (next === undefined) return;
+    event.preventDefault();
+    stopPreview();
+    input.value = next;
+    input.setSelectionRange(next.length, next.length);
+    completionIndex += 1;
+  }
 
   function print(value, className = "") {
     const line = document.createElement("p");
@@ -566,6 +645,8 @@ function startDesktopDemo() {
   }
 
   function run(raw) {
+    stopPreview();
+    resetCompletion();
     const trimmed = raw.trim();
     const command = trimmed.toLowerCase().replace(/\s+/g, " ");
     // Like a shell, an empty Enter leaves a bare prompt behind.
@@ -648,9 +729,48 @@ function startDesktopDemo() {
     label.textContent = /Mac/.test(navigator.platform) ? "⌥" : "Alt";
   }
   refreshDraft(false);
-  if (document.activeElement === document.body) {
-    input.focus({ preventScroll: true });
+  completionHint.hidden = false;
+  showPreview();
+  // An inactive tab can deny the first focus request. Retry only until focus
+  // lands or the visitor interacts, never over another focused control.
+  const initialFocus = new AbortController();
+  const initialFocusOptions = { signal: initialFocus.signal };
+  const finishInitialFocus = () => initialFocus.abort();
+  function focusInitialPrompt() {
+    if (document.hidden || !desktopLanding.matches) return;
+    if (
+      document.activeElement === document.body ||
+      document.activeElement === document.documentElement
+    ) {
+      input.focus({ preventScroll: true });
+    }
+    if (
+      document.activeElement !== document.body &&
+      document.activeElement !== document.documentElement
+    )
+      finishInitialFocus();
   }
+  window.addEventListener("focus", focusInitialPrompt, initialFocusOptions);
+  window.addEventListener("pageshow", focusInitialPrompt, initialFocusOptions);
+  document.addEventListener(
+    "visibilitychange",
+    focusInitialPrompt,
+    initialFocusOptions,
+  );
+  for (const type of ["pointerdown", "keydown", "focusin"])
+    document.addEventListener(type, finishInitialFocus, {
+      ...initialFocusOptions,
+      capture: true,
+    });
+  focusInitialPrompt();
+  input.addEventListener("input", () => {
+    stopPreview();
+    resetCompletion();
+  });
+  input.addEventListener("blur", () => {
+    stopPreview();
+    resetCompletion();
+  });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     run(input.value);
@@ -736,6 +856,17 @@ function startDesktopDemo() {
   window.addEventListener("resize", panDraftOnNarrowGrid);
   shell.addEventListener("keydown", (event) => {
     if (event.isComposing || event.defaultPrevented) return;
+    if (event.target === input) {
+      if (event.key === "Tab") {
+        completeCommand(event);
+        return;
+      }
+      if (event.key === "Escape") {
+        stopPreview();
+        leaveOnTab = true;
+        return;
+      }
+    }
     if (
       draft &&
       event.shiftKey &&
@@ -762,6 +893,8 @@ function startDesktopDemo() {
         event.preventDefault();
         print(`compass:~$ ${input.value}^C`, "echo");
         input.value = "";
+        stopPreview();
+        resetCompletion();
         cursor = history.length;
         unfinished = "";
         return;
@@ -779,6 +912,8 @@ function startDesktopDemo() {
     )
       return;
     event.preventDefault();
+    stopPreview();
+    resetCompletion();
     if (cursor === history.length) unfinished = input.value;
     cursor = Math.max(
       0,

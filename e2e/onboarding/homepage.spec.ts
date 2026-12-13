@@ -11,6 +11,107 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test("Tab completes and cycles examples without running or trapping focus", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const prompt = page.getByRole("textbox", { name: "Terminal command" });
+  const output = page.getByRole("log", { name: "Terminal output" });
+  const preview = page.locator("#command-preview");
+
+  await expect(prompt).toBeFocused();
+  await expect(preview).toHaveText("demo");
+  await expect(prompt).toHaveValue("");
+  await page.keyboard.press("Enter");
+  await expect(output).toHaveText("compass:~$");
+  await expect(page.getByText("0/3 complete")).toBeHidden();
+
+  for (const command of ["demo", "about", "pricing"]) {
+    await page.keyboard.press("Tab");
+    await expect(prompt).toBeFocused();
+    await expect(prompt).toHaveValue(command);
+    await expect(output).toHaveText("compass:~$");
+  }
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Open calendar" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(prompt).toBeFocused();
+
+  await prompt.fill("ab");
+  await page.keyboard.press("Tab");
+  await expect(prompt).toHaveValue("about");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Open calendar" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(output).toContainText("compass - a keyboard calendar");
+
+  await prompt.fill("not-a-command");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Open calendar" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(prompt).toHaveValue("not-a-command");
+  await page.keyboard.press("Shift+Tab");
+  // Chromium can put scrollable terminal output in the tab order.
+  await expect(prompt).not.toBeFocused();
+});
+
+test("the terminal retries initial focus without taking it from a visitor", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options) {
+      if (this.id === "command") {
+        HTMLElement.prototype.focus = original;
+        return;
+      }
+      original.call(this, options);
+    };
+  });
+  await page.goto("/");
+  const prompt = page.getByRole("textbox", { name: "Terminal command" });
+  await expect(prompt).toBeFocused();
+
+  const login = page.getByRole("link", { name: "Log in" });
+  await login.focus();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(login).toBeFocused();
+});
+
+test.describe("animated command preview", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("previews real commands and never types into the field", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("/");
+    const input = page.getByRole("textbox", { name: "Terminal command" });
+    const preview = page.locator("#command-preview");
+    const output = page.getByRole("log", { name: "Terminal output" });
+    await expect(input).toBeFocused();
+    await page.clock.runFor(350);
+    await expect(preview).toHaveText("demo");
+    await page.clock.runFor(850);
+    await expect(preview).toHaveText(/^a(?:b(?:o(?:u(?:t)?)?)?)?$/);
+    await expect(input).toHaveValue("");
+    await expect(output).toBeEmpty();
+
+    await page.keyboard.press("Tab");
+    await expect(input).toHaveValue("about");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("pr");
+    await page.clock.runFor(4000);
+    await expect(preview).toBeEmpty();
+    await expect(input).toHaveValue("pr");
+    await page.keyboard.press("Tab");
+    await expect(input).toHaveValue("pricing");
+    await expect(output).toBeEmpty();
+  });
+});
+
 test("the terminal accepts real input, recalls history, and opens Block Party for a new guest", async ({
   page,
 }) => {
