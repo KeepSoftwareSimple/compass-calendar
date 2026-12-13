@@ -119,6 +119,7 @@ export const MonthGridCell = memo(function MonthGridCell({
       : timelinePosition(nowMinute, nowMinute).left;
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the Month shortcut controller handles keyboard selection and activation for the composite grid.
     <td
       aria-current={isToday ? "date" : undefined}
       aria-label={`${dateLabel}, ${layout.count} ${layout.count === 1 ? "event" : "events"}`}
@@ -131,13 +132,6 @@ export const MonthGridCell = memo(function MonthGridCell({
       onClick={(event) => {
         event.currentTarget.focus();
         onSelectDate(date);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === "Enter" && event.target === event.currentTarget) {
-          event.preventDefault();
-          event.stopPropagation();
-          onOpenDate(date);
-        }
       }}
       ref={selectedRef}
       // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: this cell belongs to a focusable ARIA grid.

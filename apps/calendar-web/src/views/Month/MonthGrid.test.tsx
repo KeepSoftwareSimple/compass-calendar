@@ -64,12 +64,10 @@ it("exposes the selected date as the only tab stop and opens crowded days", asyn
   expect(within(selected).getByText("01")).toBeInTheDocument();
   await user.tab();
   expect(selected).toHaveFocus();
-  await user.keyboard("{Enter}");
-  expect(openDate.mock.calls).toEqual([[selectedDate]]);
   await user.click(
     within(selected).getByRole("button", { name: /show 2 more/i }),
   );
-  expect(openDate.mock.calls).toEqual([[selectedDate], [selectedDate]]);
+  expect(openDate.mock.calls).toEqual([[selectedDate]]);
 });
 
 it("redacts busy titles and routes visible event clicks with the date", async () => {
