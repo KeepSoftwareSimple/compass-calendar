@@ -21,8 +21,9 @@ export function useMonthNavigation() {
 
   const change = useCallback(
     (next: MonthCursor, replace: boolean) => {
-      if (next.dateKey === cursor.current.dateKey) return;
+      const alreadySelected = next.dateKey === cursor.current.dateKey;
       cursor.current = next;
+      if (alreadySelected) return;
       void navigate({
         to: ROOT_ROUTES.MONTH_DATE,
         params: { dateString: next.dateKey },

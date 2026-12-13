@@ -47,7 +47,7 @@ export function useCalendarViewNavigation() {
             calendarDateInEffectiveTimeZone(monthDate),
           ),
         },
-        search: { monthSelectedDay: monthDate },
+        search: (prev) => ({ ...prev, monthSelectedDay: monthDate }),
       });
     }
     if (view !== "month") return navigate({ to });
@@ -69,10 +69,12 @@ export function useCalendarViewNavigation() {
         typeof date === "string" && first <= date && date <= last;
       const { pointerDraftDateKey, activeDayKeys } =
         useEventJumpStore.getState();
-      const chosen = pointerDraftDateKey ?? activeDayKeys[0];
-      if (withinView(chosen)) return chosen;
-      if ("monthSelectedDay" in search && withinView(search.monthSelectedDay))
-        return search.monthSelectedDay;
+      if (withinView(pointerDraftDateKey)) return pointerDraftDateKey;
+      const handedOffDate =
+        "monthSelectedDay" in search ? search.monthSelectedDay : undefined;
+      if (withinView(activeDayKeys[0]) && activeDayKeys[0] !== handedOffDate)
+        return activeDayKeys[0];
+      if (typeof handedOffDate === "string") return handedOffDate;
       const focused = getFocusedCalendarEvent();
       const event = focused
         ? findEventInCache(queryClient, focused.eventId, source)
@@ -87,6 +89,14 @@ export function useCalendarViewNavigation() {
       if (withinView(today)) return today;
       return first;
     })();
-    return navigate({ to: ROOT_ROUTES.MONTH_DATE, params: { dateString } });
+    return navigate({
+      to: ROOT_ROUTES.MONTH_DATE,
+      params: { dateString },
+      search: (prev) => {
+        const { monthSelectedDay: _selection, ...rest } =
+          prev as typeof prev & { monthSelectedDay?: string };
+        return rest;
+      },
+    });
   };
 }

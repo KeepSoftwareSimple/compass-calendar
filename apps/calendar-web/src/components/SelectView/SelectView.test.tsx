@@ -157,7 +157,7 @@ describe("SelectView", () => {
       ).toBeInTheDocument();
     });
 
-    it("orders This Week, Day, Week, and Life options with shortcut hints", async () => {
+    it("orders This Week, Day, Week, Month, and Life options with shortcut hints", async () => {
       await renderWithRouter("July 2026");
 
       await openDropdown();
@@ -169,10 +169,10 @@ describe("SelectView", () => {
         withinDropdown
           .getAllByRole("option")
           .map((option) => option.textContent),
-      ).toEqual(["This WeekT", "DayD", "WeekW", "LifeL"]);
+      ).toEqual(["This WeekT", "DayD", "WeekW", "MonthM", "LifeL"]);
 
       const shortcutHints = withinDropdown.getAllByTestId("shortcut-hint");
-      expect(shortcutHints).toHaveLength(4);
+      expect(shortcutHints).toHaveLength(5);
       expect(shortcutHints[0]).toHaveTextContent("T");
       expect(shortcutHints[1]).toHaveTextContent("D");
       expect(shortcutHints[2]).toHaveTextContent("W");
@@ -228,7 +228,7 @@ describe("SelectView", () => {
       );
     });
 
-    it("shows Day, Week, and Life choices from the Life header", async () => {
+    it("shows Day, Week, Month, and Life choices from the Life header", async () => {
       await renderWithRouter("Life", ROOT_ROUTES.LIFE, false);
 
       await openDropdown();
@@ -237,7 +237,7 @@ describe("SelectView", () => {
         within(screen.getByTestId("view-select-dropdown"))
           .getAllByRole("option")
           .map((option) => option.textContent),
-      ).toEqual(["DayD", "WeekW", "LifeL"]);
+      ).toEqual(["DayD", "WeekW", "MonthM", "LifeL"]);
     });
 
     it("defaults to Week selected for unknown routes", async () => {
@@ -516,6 +516,7 @@ describe("SelectView", () => {
       const weekOption = screen.getByRole("option", { name: /^week/i });
       weekOption.focus();
 
+      await user.keyboard("{ArrowDown}");
       await user.keyboard("{ArrowDown}");
       await user.keyboard("{ArrowDown}");
       await user.keyboard(" ");

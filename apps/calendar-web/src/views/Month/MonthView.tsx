@@ -36,6 +36,7 @@ import { DemoEventsBannerGate } from "@web/components/DemoEventsBanner/DemoEvent
 import { SidebarEventDetails } from "@web/components/Sidebar/EventDetails/SidebarEventDetails";
 import { ResizableSidebarPanel } from "@web/components/Sidebar/ResizableSidebarPanel";
 import { Sidebar } from "@web/components/Sidebar/Sidebar";
+import { useFocusSidebarShortcut } from "@web/components/Sidebar/useFocusSidebarShortcut";
 import { useSidebarShortcuts } from "@web/components/Sidebar/useSidebarShortcuts";
 import { welcomeGuideActions } from "@web/components/WelcomeModal/welcome.guide.store";
 import { toDemoEventsRange } from "@web/events/demo-events.util";
@@ -59,6 +60,7 @@ import {
 import { nowCueActions } from "@web/grid/now-cue/now-cue.store";
 import { NotificationPermissionBannerGate } from "@web/notifications/NotificationPermissionBannerGate";
 import { getShortcutMenuSections } from "@web/shortcuts/shortcuts.registry";
+import { useCalendarUiFocusLeftShortcut } from "@web/shortcuts/ui-focus/useUiFocusShortcuts";
 import {
   useAppShortcutUp,
   WRITE_CREATE_SHORTCUT,
@@ -236,6 +238,8 @@ export function MonthView() {
     onPrevious: previousPeriod,
   });
   useSidebarShortcuts();
+  useFocusSidebarShortcut();
+  useCalendarUiFocusLeftShortcut(focusGrid);
 
   const openDate = (date: string, id: string | null = null) => {
     focusAgendaNext.current = true;
@@ -251,8 +255,28 @@ export function MonthView() {
     openDate(date, item.id);
     draftActions.startGridDraft({ activity: "keyboardEdit", draft: edit });
   };
+  // Undo/redo uses the shared mutation cache. If it moved the focused
+  // occurrence, follow it in the dated agenda instead of leaving focus on an
+  // empty date. A visibility change from the sidebar does not steal focus.
+  useEffect(() => {
+    if (!isAgendaOpen || isFormOpen || !focusedId || activeId) return;
+    const active = document.activeElement;
+    if (active !== document.body && !agendaRef.current?.contains(active))
+      return;
+    for (const [date, items] of occurrences) {
+      if (!items.some((item) => item.id === focusedId)) continue;
+      focusAgendaNext.current = true;
+      setAgendaDate(date);
+      select(date);
+      return;
+    }
+  }, [activeId, focusedId, isAgendaOpen, isFormOpen, occurrences, select]);
+
   const changeDate = (date: string) => {
-    if (date === dateString) return;
+    if (date === dateString) {
+      select(date);
+      return;
+    }
     focusGridNext.current = true;
     setAgendaDate(null);
     select(date);
@@ -326,6 +350,7 @@ export function MonthView() {
       isAgendaOpen,
       selected,
       maxDay: selected.daysInMonth(),
+      agendaLength: agendaOccurrences.length,
       activeCalendarFocus: () => {
         const active = document.activeElement;
         return (
@@ -389,6 +414,10 @@ export function MonthView() {
         <CommandPalette
           currentView="month"
           onGoToToday={goToToday}
+          onGoToCalendarDate={(date) => {
+            changeDate(date);
+            if (date === dateString) requestAnimationFrame(focusGrid);
+          }}
           onShowShortcuts={viewActions.toggleShortcuts}
           onShowWelcomeGuide={welcomeGuideActions.open}
           placeholder={COMMAND_PALETTE_PLACEHOLDER}

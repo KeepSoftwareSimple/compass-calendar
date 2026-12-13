@@ -13,6 +13,7 @@ import {
   isMeridiemKey,
   resolveQuickTimeStart,
 } from "@web/shortcuts/quick-time/quick-time.util";
+import { DIGIT_AMBIGUOUS_COMMIT_MS } from "@web/shortcuts/shift-hint/assign-shift-hint-keys";
 import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
 
 const ORIENT = {
@@ -30,6 +31,7 @@ export function useMonthKeys({
   isAgendaOpen,
   selected,
   maxDay,
+  agendaLength,
   activeCalendarFocus,
   onStep,
   onOpenDate,
@@ -43,6 +45,7 @@ export function useMonthKeys({
   isAgendaOpen: boolean;
   selected: Dayjs;
   maxDay: number;
+  agendaLength: number;
   activeCalendarFocus: () => boolean;
   onStep: Move;
   onOpenDate: () => void;
@@ -56,6 +59,7 @@ export function useMonthKeys({
   const [announcement, announce] = useState("");
   const [typedTime, setTypedTime] = useState("");
   const jumpDigits = useRef("");
+  const jumpTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timeDigits = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resetTime = () => {
@@ -64,13 +68,19 @@ export function useMonthKeys({
     timeDigits.current = "";
     setTypedTime("");
   };
+  const clearJumpTimer = () => {
+    if (jumpTimer.current !== null) clearTimeout(jumpTimer.current);
+    jumpTimer.current = null;
+  };
   const resetJump = () => {
+    clearJumpTimer();
     jumpDigits.current = "";
     setJump(null);
   };
   useEffect(
     () => () => {
       if (timer.current !== null) clearTimeout(timer.current);
+      if (jumpTimer.current !== null) clearTimeout(jumpTimer.current);
     },
     [],
   );
@@ -88,6 +98,7 @@ export function useMonthKeys({
     () => {
       if (!activeCalendarFocus() || isFormOpen || isFloatingLayerOpen()) return;
       resetTime();
+      clearJumpTimer();
       jumpDigits.current = "";
       setJump("date");
       announce("Type two digits to jump to a date.");
@@ -126,23 +137,30 @@ export function useMonthKeys({
     }
     if (jump && isDigit(key)) {
       claim();
+      clearJumpTimer();
       jumpDigits.current += key;
-      if (jumpDigits.current.length < 2) return;
       const index = Number(jumpDigits.current);
-      jumpDigits.current = "";
       if (jump === "date") {
+        if (jumpDigits.current.length < 2) return;
+        jumpDigits.current = "";
         if (index < 1 || index > maxDay) {
           resetJump();
           announce("That date isn’t in this month.");
         } else {
           setJump("event");
           onJumpDate(index);
-          announce(
-            "Day agenda opened. Type the two-digit label to focus an event.",
-          );
+          announce("Day agenda opened. Type an event’s number to focus it.");
         }
       } else {
-        onJumpEvent(index - 1);
+        const commit = () => {
+          jumpDigits.current = "";
+          if (index <= agendaLength && index > 0) onJumpEvent(index - 1);
+        };
+        if (index > 0 && index * 10 <= agendaLength) {
+          jumpTimer.current = setTimeout(commit, DIGIT_AMBIGUOUS_COMMIT_MS);
+        } else {
+          commit();
+        }
       }
       return;
     }
@@ -153,7 +171,11 @@ export function useMonthKeys({
       timeDigits.current = next;
       setTypedTime(next);
       if (isMeridiemKey(key) || !canQuickTimeBufferGrow(next)) commitTime(next);
-      else timer.current = setTimeout(() => commitTime(next), 650);
+      else
+        timer.current = setTimeout(
+          () => commitTime(next),
+          DIGIT_AMBIGUOUS_COMMIT_MS,
+        );
       return;
     }
     if (key === "enter" && timeDigits.current) {

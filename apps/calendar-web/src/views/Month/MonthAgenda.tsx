@@ -64,7 +64,7 @@ export function MonthAgenda({
                 </span>
                 {showLabels && (
                   <kbd className="shrink-0 text-text-muted text-xs">
-                    {String(index + 1).padStart(2, "0")}
+                    {index + 1}
                   </kbd>
                 )}
               </button>

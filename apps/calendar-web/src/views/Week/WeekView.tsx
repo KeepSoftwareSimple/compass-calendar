@@ -58,11 +58,15 @@ export const WeekView = () => {
 
   const { trackRef, visibleDayCount } = useVisibleDayCount();
 
-  const weekProps = useWeek(today, visibleDayCount);
   const monthSelectedDay = useLocation({
     select: ({ search }) =>
       "monthSelectedDay" in search ? search.monthSelectedDay : undefined,
   });
+  const weekProps = useWeek(
+    today,
+    visibleDayCount,
+    typeof monthSelectedDay === "string" ? monthSelectedDay : undefined,
+  );
   useEffect(() => {
     if (typeof monthSelectedDay !== "string") return;
     if (

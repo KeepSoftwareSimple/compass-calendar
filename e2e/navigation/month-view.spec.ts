@@ -1,21 +1,34 @@
 import { expect, test } from "@playwright/test";
+import { expectNoAxeViolations } from "../utils/axe-assertion";
 import {
   dismissOnboardingBeforeBoot,
   getSavedEventsByTitle,
+  getViewSwitcherButton,
   pressModEnterOnFocusedElement,
+  pressShortcut,
 } from "../utils/event-test-utils";
+import {
+  monthReferenceDates,
+  prepareMonthReferencePage,
+  seedMonthReferenceLocalEvents,
+  setupMonthReferenceCalendarPage,
+} from "../utils/month-week-reference.fixture";
 
 test.describe("Month calendar", () => {
   test.beforeEach(async ({ page }) => {
-    await dismissOnboardingBeforeBoot(page, {
-      calendarTimeZone: "America/Denver",
-    });
+    await dismissOnboardingBeforeBoot(page);
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
   test("keeps a single cursor, creates on the selected day and remembers it after reload", async ({
     page,
   }) => {
+    await dismissOnboardingBeforeBoot(page, {
+      calendarTimeZone: "America/Denver",
+    });
+    await page.route("**/api/session/refresh", (route) =>
+      route.fulfill({ status: 401 }),
+    );
     await page.goto("/month/2027-01-28", { waitUntil: "domcontentloaded" });
     const january = page.getByRole("grid", { name: "January 2027 calendar" });
     const january28 = january.getByRole("gridcell", {
@@ -62,6 +75,63 @@ test.describe("Month calendar", () => {
         Date.parse((await getSavedEventsByTitle(page, title))[0].startDate),
       )
       .toBe(Date.parse("2027-02-11T11:30:00-07:00"));
+
+    const modifier = await page.evaluate(() =>
+      navigator.platform.toLowerCase().includes("mac")
+        ? { metaKey: true }
+        : { ctrlKey: true },
+    );
+    await pressShortcut(page, "k", modifier);
+    await expect(
+      page.getByRole("option", { name: /Undo last change/ }),
+    ).toBeEnabled();
+    await page.keyboard.press("Escape");
+    await pressShortcut(page, "z", modifier);
+    await expect
+      .poll(async () =>
+        Date.parse((await getSavedEventsByTitle(page, title))[0].startDate),
+      )
+      .toBe(Date.parse("2027-02-04T11:30:00-07:00"));
+    await pressShortcut(page, "z", { ...modifier, shiftKey: true });
+    await expect
+      .poll(async () =>
+        Date.parse((await getSavedEventsByTitle(page, title))[0].startDate),
+      )
+      .toBe(Date.parse("2027-02-11T11:30:00-07:00"));
+    await expect(item).toBeFocused();
+    await page.keyboard.press("w");
+    await expect(
+      page.getByRole("button", { name: /Timed event: Month keyboard review/ }),
+    ).toBeVisible();
+    await page.keyboard.press("m");
+    await expect(page).toHaveURL(/\/month\/2027-02-11$/);
+  });
+
+  test("preserves the preferred month day until the user explicitly selects a date", async ({
+    page,
+  }) => {
+    await page.goto("/month/2027-01-31", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("gridcell", { name: /January 31, 2027/ }),
+    ).toBeFocused();
+    await page.keyboard.press("k");
+    await expect(
+      page.getByRole("gridcell", { name: /February 28, 2027/ }),
+    ).toBeFocused();
+    await page.keyboard.press("k");
+    await expect(
+      page.getByRole("gridcell", { name: /March 31, 2027/ }),
+    ).toBeFocused();
+    await page.keyboard.press("j");
+    const february28 = page.getByRole("gridcell", {
+      name: /February 28, 2027/,
+    });
+    await expect(february28).toBeFocused();
+    await february28.click();
+    await page.keyboard.press("k");
+    await expect(
+      page.getByRole("gridcell", { name: /March 28, 2027/ }),
+    ).toBeFocused();
   });
 
   test("opens a day by two-digit jump, returns to the same cursor, and does not create a draft", async ({
@@ -89,4 +159,177 @@ test.describe("Month calendar", () => {
       page.getByRole("gridcell", { name: /February 17, 2027/ }),
     ).toBeFocused();
   });
+
+  test("switches from a selected Week day by shortcut, header, and command palette", async ({
+    page,
+  }) => {
+    await page.goto("/week/2027-02-14", { waitUntil: "domcontentloaded" });
+    await expect(getViewSwitcherButton(page)).toBeVisible();
+    await page.keyboard.press("f");
+    await page.keyboard.press("m");
+    await expect(page).toHaveURL(/\/week\/2027-02-14$/);
+    await expect(page.locator('[title="20270215"]')).toHaveAttribute(
+      "data-jump-day",
+      "true",
+    );
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("m");
+    await expect(
+      page.getByRole("grid", { name: "February 2027 calendar" }),
+    ).toBeVisible();
+
+    const selected = page.getByRole("gridcell", { selected: true });
+    await expect(selected).toHaveCount(1);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(/\/month\/2027-02-20$/);
+    await page.setViewportSize({ width: 900, height: 768 });
+    await page.keyboard.press("w");
+    await expect(page).toHaveURL(
+      /\/week\/2027-02-\d\d\?monthSelectedDay=2027-02-20$/,
+    );
+    await expect(page.locator('[title="20270220"]')).toHaveAttribute(
+      "data-jump-day",
+      "true",
+    );
+    await page.keyboard.press("m");
+    await expect(page).toHaveURL(/\/month\/2027-02-20$/);
+    await page.keyboard.press("w");
+
+    await getViewSwitcherButton(page).click();
+    await page.getByRole("option", { name: "Month" }).click();
+    await expect(page).toHaveURL(/\/month\/2027-02-20$/);
+    await page.keyboard.press("w");
+    const modifier = await page.evaluate(() =>
+      navigator.platform.toLowerCase().includes("mac")
+        ? { metaKey: true }
+        : { ctrlKey: true },
+    );
+    await pressShortcut(page, "k", modifier);
+    await page.getByRole("option", { name: /Go to Month/ }).click();
+    await expect(page).toHaveURL(/\/month\/2027-02-20$/);
+  });
+
+  test("keeps the direct Block Party link working with a validated Month handoff", async ({
+    page,
+  }) => {
+    await page.goto("/week/2027-02-14?monthSelectedDay=2027-02-20&play=1", {
+      waitUntil: "domcontentloaded",
+    });
+    await expect(
+      page.getByRole("region", { name: "Shortcut practice" }),
+    ).toContainText("Block Party");
+    await expect(page).not.toHaveURL(/play=/);
+  });
+
+  test("keeps cached May results while the cursor moves without another range read", async ({
+    page,
+  }) => {
+    const listReads: string[] = [];
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      // Up Next has its own narrow read. Measure only calendar-month loads.
+      if (request.method() !== "GET" || url.pathname !== "/api/event") return;
+      const start = Date.parse(url.searchParams.get("start") ?? "");
+      const end = Date.parse(url.searchParams.get("end") ?? "");
+      if (end - start >= 28 * 24 * 60 * 60 * 1000) listReads.push(url.search);
+    });
+    await setupMonthReferenceCalendarPage(
+      page,
+      `/month/${monthReferenceDates.packed}`,
+      { sidebarOpen: false },
+    );
+    const packed = page.getByRole("gridcell", {
+      name: /May 4, 2026, 3 events/,
+    });
+    await expect(packed).toBeVisible();
+    expect(listReads).toHaveLength(1);
+    await packed.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowLeft");
+    await expect(
+      page.getByRole("gridcell", { name: /May 5, 2026, 12 events/ }),
+    ).toBeFocused();
+    expect(listReads).toHaveLength(1);
+    await page.keyboard.press("k");
+    await expect(
+      page.getByRole("grid", { name: "June 2026 calendar" }),
+    ).toBeVisible();
+    await expect.poll(() => listReads.length).toBe(2);
+    await page.keyboard.press("j");
+    await expect(packed).toBeVisible();
+    expect(listReads).toHaveLength(2);
+  });
+
+  test("reaches event 12 through the dense agenda and passes an accessibility scan", async ({
+    page,
+  }) => {
+    await prepareMonthReferencePage(page, false);
+    const path = `/month/${monthReferenceDates.crowded}`;
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("grid", { name: "May 2026 calendar" }),
+    ).toBeVisible();
+    await page.waitForFunction(
+      () =>
+        localStorage.getItem("compass.migration.demo-data-seed-v2") ===
+        "completed",
+    );
+    await seedMonthReferenceLocalEvents(page);
+    await page.reload({ waitUntil: "domcontentloaded" });
+
+    const crowded = page.getByRole("gridcell", {
+      name: /May 5, 2026, 12 events/,
+    });
+    await expect(crowded.getByRole("button", { name: /more/ })).toBeVisible();
+    await expectNoAxeViolations(page, { checkpoint: "Month grid" });
+    await crowded.focus();
+    await page.keyboard.press("f");
+    await page.keyboard.type("05");
+    const agenda = page.getByRole("region", { name: "Day agenda" });
+    await expect(agenda.getByRole("listitem")).toHaveCount(12);
+    await page.keyboard.type("12");
+    await expect(agenda.getByRole("button").nth(11)).toBeFocused();
+    await expectNoAxeViolations(page, { checkpoint: "Month agenda" });
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("region", { name: "Event details" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(agenda.getByRole("button").nth(11)).toBeFocused();
+  });
 });
+
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
+]) {
+  for (const sidebarOpen of [true, false]) {
+    test(`@artifact Month at ${viewport.width}px with sidebar ${sidebarOpen ? "open" : "closed"}`, async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await setupMonthReferenceCalendarPage(
+        page,
+        `/month/${monthReferenceDates.crowded}`,
+        { sidebarOpen },
+      );
+      const grid = page.getByRole("grid", { name: "May 2026 calendar" });
+      await expect(
+        grid.getByRole("gridcell", { name: /May 5, 2026, 12 events/ }),
+      ).toBeVisible();
+      await expect(grid.getByRole("columnheader")).toHaveCount(7);
+      await expect(grid.getByRole("row")).toHaveCount(7);
+      await page.screenshot({
+        path: testInfo.outputPath("month.png"),
+        animations: "disabled",
+      });
+    });
+  }
+}
