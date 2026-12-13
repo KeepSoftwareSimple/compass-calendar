@@ -8,10 +8,10 @@ import {
 import { scorePlacement } from "@web/components/ShortcutShowcase/game.tasks";
 
 /**
- * The Time Block Party reducer. Every function is pure and every timestamp
+ * The time blocking practice reducer. Every function is pure and every timestamp
  * arrives as an argument (no Date.now() in here), so a full run scripts
  * cleanly in tests without fake timers. Scoring constants are shared with
- * Block Party so the two games stay in sync.
+ * shortcut practice so the two games stay in sync.
  */
 
 export type MobileGamePhase = "intro" | "playing" | "levelClear" | "ended";

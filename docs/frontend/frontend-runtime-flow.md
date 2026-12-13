@@ -66,7 +66,7 @@ Files:
 
 `RootShell` builds onboarding flags and mounts at most one onboarding card or
 modal at a time via `selectActiveSurface` (billing gate and checkout
-celebration win first; then welcome, Block Party, welcome guide replay,
+celebration win first; then welcome, shortcut practice, welcome guide replay,
 connect-calendar prompt, first-event prompt, and palette `PointerHint`). Global
 navigation and calendar-shell shortcuts stay mounted separately. Calendar
 onboarding overlays are skipped on `/life` and on mobile OSes (they would paint
@@ -98,11 +98,11 @@ Welcome → signup → first-event contract:
   trip signs the user up *and* connects it, the moment the product starts
   being worth keeping
 - **On this device only** opens a keyboard-shortcuts screen, then continues
-  to the calendar without starting Block Party until the visitor opts in
+  to the calendar without starting shortcut practice until the visitor opts in
 - **Log in** opens the auth modal and leaves the showcase flags alone, so a
   returning user is not handed the practice or the first-event prompt
 - **Practice the shortcuts** in the welcome footer (or `?play=1`, or the
-  command palette replay) is the opt-in entry to Block Party
+  command palette replay) is the opt-in entry to shortcut practice
 - signing up (either route) does not start or defer the showcase
 - hosted signup with billing enforced continues to the **Start your N-day free
   trial** auth step (`StartTrialStep`, `?auth=trial`, `N = billing.trialLengthDays`):
@@ -114,7 +114,7 @@ Welcome → signup → first-event contract:
   **Finish starting your trial**. After Checkout completes, Compass polls
   billing status, shows the checkout celebration, and runs anonymous IndexedDB
   event migration once (`complete-checkout-session.ts`), not at signup time
-- the Shortcut Showcase is **Block Party**: a practice-only game whose state
+- the Shortcut Showcase is a practice-only game whose state
   never reaches real calendar storage. A run clears a fixed queue of
   scheduling tasks (create, typed quick-times, nudge, edge resize, delete,
   undo, plus discovery beats for the `?` legend, `F` flash jump keys, Mod-hold
@@ -134,7 +134,7 @@ Welcome → signup → first-event contract:
   while the auth modal is open and retires after the first genuine create.
   Users who finished or dismissed the retired onboarding checklist are read
   as already done via a legacy storage key, so they never see it
-- command palette can reopen practice (“Play Block Party”) or the welcome
+- command palette can reopen practice (“Practice shortcuts”) or the welcome
   guide (“Show welcome guide”)
 - users who already finished or skipped the retired guided tour are treated as
   having seen the showcase so it does not ambush them

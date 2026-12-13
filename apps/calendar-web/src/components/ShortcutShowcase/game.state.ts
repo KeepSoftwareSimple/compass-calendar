@@ -24,7 +24,7 @@ import {
 } from "@web/components/ShortcutShowcase/practice.state";
 
 /**
- * The Block Party reducer. Every function is pure and every timestamp
+ * The shortcut practice reducer. Every function is pure and every timestamp
  * arrives as an argument (no Date.now() in here), so a full run scripts
  * cleanly in tests without fake timers.
  */

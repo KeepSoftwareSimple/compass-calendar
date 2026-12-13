@@ -1,7 +1,7 @@
 import { type EventColorSlot } from "@core/types/event-color.contracts";
 
 /**
- * Time Block Party: the mobile landing game. Three short authored levels of
+ * Time blocking practice: the mobile landing game. Three short authored levels of
  * drag-to-place scheduling on a fake grid. Deterministic on purpose so a
  * full run scripts cleanly in tests.
  */

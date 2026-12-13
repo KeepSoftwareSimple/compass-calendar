@@ -1,6 +1,6 @@
 # Onboarding And Teaching Surfaces
 
-This runbook covers welcome, Block Party practice, sidebar tips, billing
+This runbook covers welcome, shortcut practice, sidebar tips, billing
 gates, and the rule that at most one onboarding card or modal is on screen at
 a time. Keyboard shortcut bindings themselves live in
 [Shortcuts](./shortcuts.md).
@@ -15,7 +15,7 @@ Use this guide to validate:
 - only one onboarding card or modal at a time (`RootShell` surface priority)
 - the billing gate and checkout celebration hiding lower-priority prompts
 - the welcome flow with the mouse (every control responds to clicks)
-- opt-in Block Party practice (`?play=1`, command palette, welcome footer)
+- opt-in shortcut practice (`?play=1`, command palette, welcome footer)
 - sidebar tip mute and five-minute rotation
 - palette **Next time, press …** teaching (see [Shortcuts scenario 25](./shortcuts.md#scenario-25-the-palette-teaches-its-shortcuts))
 
@@ -69,8 +69,8 @@ owns the screen (same app-lock behavior as the gate).
 1. Open `/week` as a first-time anonymous visitor.
 2. Confirm the welcome dialog is visible.
 3. Dismiss welcome with **Explore without an account**.
-4. Open the command palette and start **Play Block Party**.
-5. While Block Party is open, confirm no first-event card stacks on top.
+4. Open the command palette and start **Practice shortcuts**.
+5. While shortcut practice is open, confirm no first-event card stacks on top.
 
 ### Expected Results
 
@@ -102,9 +102,9 @@ not appear above or beside the gate.
 
 - The **Finish starting your trial** billing dialog is visible (or the
   subscribe variant for expired/canceled accounts).
-- No welcome dialog, Block Party region, connect-calendar prompt, or
+- No welcome dialog, shortcut practice region, connect-calendar prompt, or
   first-event card is present.
-- `?play=1` does not open Block Party while the gate is up.
+- `?play=1` does not open shortcut practice while the gate is up.
 
 ---
 
@@ -121,36 +121,36 @@ Every welcome control works with the mouse. No screen refuses clicks or shows
 2. Click **Get started for free**.
 3. Expand each FAQ row by clicking its question button.
 4. Click **Next**, then click **Practice the shortcuts** in the footer.
-5. On Block Party, click **Start practicing**.
+5. On shortcut practice, click **Start practicing**.
 
 ### Expected Results
 
 - Each click advances or toggles state; focus and `aria-expanded` update on
   FAQ rows.
-- Block Party opens from the footer link without requiring keyboard shortcuts.
+- Shortcut practice opens from the footer link without requiring keyboard shortcuts.
 - Covered by `e2e/onboarding/welcome-mouse.spec.ts`.
 
 ---
 
-## Scenario 4: Block Party Is Opt-In
+## Scenario 4: Shortcut Practice Is Opt-In
 
 ### UX
 
-Block Party does not auto-start when welcome closes or after signup. Entry
+Shortcut practice does not auto-start when welcome closes or after signup. Entry
 points are the welcome footer link, `?play=1`, and the command palette
-(**Play Block Party**).
+(**Practice shortcuts**).
 
 ### Steps
 
 1. Fresh profile on `/week`; complete welcome with **Explore without an account**.
-2. Confirm Block Party is closed.
+2. Confirm shortcut practice is closed.
 3. Open `/week?play=1`.
-4. Open the command palette and run **Play Block Party** after closing practice.
+4. Open the command palette and run **Practice shortcuts** after closing practice.
 
 ### Expected Results
 
 - Step 2: no Shortcut practice region.
-- Step 3: Block Party how-to card opens; `play=` is stripped from the URL.
+- Step 3: shortcut practice how-to card opens; `play=` is stripped from the URL.
 - Step 4: practice reopens from the palette.
 - Covered by `e2e/onboarding/shortcut-showcase.spec.ts`.
 

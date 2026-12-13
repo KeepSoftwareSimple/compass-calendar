@@ -30,7 +30,7 @@ test("phone users can skip the game, copy the desktop link, and join the waitlis
   // The game intro is the mobile landing page; the skip link goes straight
   // to the desktop handoff.
   await expect(
-    page.getByRole("heading", { name: "Time Block Party" }),
+    page.getByRole("heading", { name: "Time blocking practice" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Skip to desktop link" }).click();
 

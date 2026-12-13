@@ -82,7 +82,7 @@ const IDLE_HINT_MS = 7_000;
 const IDLE_ESCALATE_MS = 7_000;
 
 /**
- * Block Party: the full-screen practice arena shown before a new user ever
+ * Shortcut practice: the full-screen practice arena shown before a new user ever
  * sees the real calendar. One run against a fixed queue of scheduling
  * tasks, played entirely with the app's real keyboard verbs. Bindings come
  * from KEYMAP (shared with the real handlers); behavior is a deliberately
@@ -715,7 +715,7 @@ const ShowcaseTakeover: FC = () => {
             {game.phase === "howto" ? (
               <>
                 <p className="font-medium text-accent text-xs uppercase tracking-wide">
-                  Block Party
+                  Shortcut practice
                 </p>
                 <h2 className="font-semibold text-lg text-text">
                   Learn Compass by doing

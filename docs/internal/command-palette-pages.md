@@ -237,7 +237,7 @@ depend on WP-01.
 6. **Section order by frequency.** The root shows about thirty rows over
    six sections. Navigation is first but Create event, Undo and the meeting
    rows are the frequent ones. Move Common Actions above Navigation and
-   collect Show welcome guide, Play Block Party, Share Feedback, Book
+   collect Show welcome guide, Practice shortcuts, Share Feedback, Book
    personal onboarding and About into one Help section at the end, so a
    scan without typing lands on actions first. Recent already handles the
    individual case.

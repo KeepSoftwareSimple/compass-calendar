@@ -12,7 +12,7 @@ export const hasPlayDeepLink = (): boolean =>
   new URLSearchParams(window.location.search).has("play");
 
 /**
- * Consumes a shared ?play=1 link: an explicit request to play Block Party,
+ * Consumes a shared ?play=1 link: an explicit request to play shortcut practice,
  * so it skips the welcome modal (the end screen still carries the signup
  * CTA) and starts even for players who finished the game before. Consume
  * and strip, so a reload does not restart the run. Lives apart from

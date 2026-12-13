@@ -7,9 +7,9 @@ day-5 email, or via the CLI.
 ## How a user opts in
 
 - **In-app invite:** sign-up never asks. Once a signed-in user has finished
-  onboarding (Block Party and any onboarding prompts after it), a bottom
+  onboarding (shortcut practice and any onboarding prompts after it), a bottom
   notice card invites them, with a "See a sample" preview of the email. If
-  they skipped Block Party, the card waits for a later visit. It only shows to
+  they skipped shortcut practice, the card waits for a later visit. It only shows to
   accounts that have not opted in or paused, and closing it hides it for good
   on that device.
 - **Settings > Notifications:** preview a sample email with its Life in Weeks visual, then select "Weekly reflection emails".

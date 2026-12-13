@@ -574,7 +574,7 @@ describe("WelcomeModal", () => {
     expect(localStorage.getItem(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
   });
 
-  it("starts Block Party directly when exploring without an account", async () => {
+  it("starts shortcut practice directly when exploring without an account", async () => {
     const user = userEvent.setup();
 
     renderWelcomeModal();
@@ -641,7 +641,7 @@ describe("WelcomeModal", () => {
     ).not.toBe("true");
   });
 
-  it("queues Block Party for after sign-up instead of starting it now", async () => {
+  it("queues shortcut practice for after sign-up instead of starting it now", async () => {
     const user = userEvent.setup();
     renderWelcomeModal();
     await goToChooseScreen(user);

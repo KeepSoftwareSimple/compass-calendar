@@ -60,7 +60,10 @@ describe("MobileGate", () => {
         ),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("heading", { level: 2, name: "Time Block Party" }),
+        screen.getByRole("heading", {
+          level: 2,
+          name: "Time blocking practice",
+        }),
       ).toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: /^play$/i }),
@@ -85,7 +88,7 @@ describe("MobileGate", () => {
     });
   });
 
-  describe("Time Block Party placements", () => {
+  describe("time blocking practice placements", () => {
     const boardRect = {
       x: 0,
       y: 0,
@@ -257,7 +260,7 @@ describe("MobileGate", () => {
       );
 
       expect(
-        screen.getByRole("button", { name: /play time block party/i }),
+        screen.getByRole("button", { name: /try time blocking practice/i }),
       ).toBeInTheDocument();
     });
   });

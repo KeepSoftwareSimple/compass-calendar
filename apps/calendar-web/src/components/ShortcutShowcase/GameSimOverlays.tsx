@@ -11,7 +11,7 @@ const LEGEND_ROWS: readonly { label: string; keys: readonly string[] }[] = [
   { label: "Command palette", keys: KEYMAP.commandPalette.keycaps },
 ];
 
-const PALETTE_ROWS = ["Go to today", "Show shortcuts", "Play Block Party"];
+const PALETTE_ROWS = ["Go to today", "Show shortcuts", "Practice shortcuts"];
 
 /**
  * Simulated overlays for the discovery tasks: small stand-ins for the real

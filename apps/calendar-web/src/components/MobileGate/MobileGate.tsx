@@ -21,7 +21,7 @@ import { useAppLockReason } from "@web/shortcuts/app-lock";
 
 /**
  * The mobile landing experience: instead of a cold "use a desktop" wall,
- * visitors get Time Block Party, a short drag-the-event-into-place game, and
+ * visitors get time blocking practice, a short drag-the-event-into-place game, and
  * the desktop handoff (copy link + waitlist) arrives with their score at the
  * end. The intro leads with what Compass actually is (a keyboard
  * calendar) before pitching the game, so first-time phone visitors
@@ -84,7 +84,7 @@ export const MobileGate: React.FC<{
             </p>
             <div className="mb-6 w-full rounded border border-border bg-surface-overlay px-4 py-3">
               <h2 className="font-medium font-sans text-lg text-text">
-                Time Block Party
+                Time blocking practice
               </h2>
               <p className="mt-1 font-sans text-sm text-text-muted leading-relaxed">
                 Compass turns your week into blocks of time. Drag each event to
@@ -130,7 +130,7 @@ export const MobileGate: React.FC<{
                   data-game-final-score={game.score}
                 >
                   <div className="text-text-muted text-xs">
-                    Time Block Party
+                    Time blocking practice
                   </div>
                   <div className="font-medium text-2xl text-text">
                     {game.score.toLocaleString()} points
@@ -144,7 +144,7 @@ export const MobileGate: React.FC<{
             onClick={handleReplay}
             className={MOBILE_TEXT_BUTTON_COMPACT_CLASS}
           >
-            {game.skipped ? "Play Time Block Party" : "Play again"}
+            {game.skipped ? "Try time blocking practice" : "Play again"}
           </button>
         </div>
       )}

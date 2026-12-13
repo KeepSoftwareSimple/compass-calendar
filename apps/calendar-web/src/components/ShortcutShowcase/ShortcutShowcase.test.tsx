@@ -165,7 +165,7 @@ describe("ShortcutShowcase", () => {
     render(<ShortcutShowcase />);
     act(() => shortcutShowcaseActions.replay());
 
-    expect(screen.getByText("Block Party")).toBeTruthy();
+    expect(screen.getByText("Shortcut practice")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Start practicing" }),
     ).toBeTruthy();

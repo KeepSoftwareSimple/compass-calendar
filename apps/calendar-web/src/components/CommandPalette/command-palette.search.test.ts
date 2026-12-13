@@ -55,7 +55,7 @@ describe("filterSections", () => {
         items: [
           {
             id: "practice-shortcuts",
-            label: "Play Block Party (practice shortcuts)",
+            label: "Practice shortcuts",
             icon: PlusIcon,
             keywords: ["play", "game"],
           },

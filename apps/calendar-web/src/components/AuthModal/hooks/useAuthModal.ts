@@ -61,7 +61,7 @@ export interface AuthSearch {
   plan?: BillingCheckoutRequest["plan"];
   promo?: string;
   token?: string;
-  /** ?play=1 launches the Block Party practice game directly (any value). */
+  /** ?play=1 launches the shortcut practice game directly (any value). */
   play?: SearchFlag;
   /** ?meetingSetup=1 opens Meeting settings from the public /meet footer. */
   meetingSetup?: SearchFlag;

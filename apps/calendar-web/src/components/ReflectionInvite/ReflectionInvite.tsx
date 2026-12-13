@@ -43,7 +43,7 @@ export const REFLECTION_INVITE_ACCEPT_LABEL = "Send me weekly reflections";
 
 /**
  * Invites a signed-in user to weekly reflection emails once onboarding is out
- * of the way. Someone who skipped the Block Party onboarding this visit is
+ * of the way. Someone who skipped the shortcut practice onboarding this visit is
  * asked on a later visit instead, while they use their calendar.
  */
 export function ReflectionInvite() {

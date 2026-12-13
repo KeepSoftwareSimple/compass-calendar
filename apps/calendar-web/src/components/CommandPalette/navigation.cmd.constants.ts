@@ -145,7 +145,7 @@ export const getNavigationCommandItems = ({
   if (onPracticeShortcuts) {
     calendarItems.push({
       id: "practice-shortcuts",
-      label: "Play Block Party (practice shortcuts)",
+      label: "Practice shortcuts",
       icon: CompassIcon,
       keywords: [
         "onboarding",
@@ -159,7 +159,6 @@ export const getNavigationCommandItems = ({
         "shortcuts",
         "game",
         "play",
-        "block party",
       ],
       onClick: onPracticeShortcuts,
     });

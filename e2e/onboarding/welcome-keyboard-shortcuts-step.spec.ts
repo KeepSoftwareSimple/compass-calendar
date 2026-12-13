@@ -24,7 +24,7 @@ const openPractice = async (page: Page) => {
   return practice;
 };
 
-test("local explorers learn shortcuts in Block Party after the account choice", async ({
+test("local explorers learn shortcuts in shortcut practice after the account choice", async ({
   page,
 }) => {
   const practice = await openPractice(page);
