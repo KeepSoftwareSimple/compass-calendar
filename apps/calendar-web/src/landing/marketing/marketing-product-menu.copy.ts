@@ -1,0 +1,28 @@
+import {
+  MARKETING_PRODUCTS_OVERVIEW_HREF,
+  type MarketingProduct,
+} from "@web/landing/marketing/marketing-product";
+
+export type MarketingProductMenuItem = {
+  id: MarketingProduct;
+  label: string;
+  href: string;
+};
+
+export const MARKETING_PRODUCT_MENU_ITEMS: MarketingProductMenuItem[] = [
+  {
+    id: "overview",
+    label: "Compass",
+    href: MARKETING_PRODUCTS_OVERVIEW_HREF,
+  },
+  {
+    id: "calendar",
+    label: "Calendar",
+    href: "/",
+  },
+  {
+    id: "meet",
+    label: "Meet",
+    href: "/meet",
+  },
+];

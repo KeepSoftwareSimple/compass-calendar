@@ -49,3 +49,19 @@ export function injectServiceStatusDisclosure(
     .replace(SERVICE_STATUS_START_MARKER, () => disclosureOpen)
     .replace(SERVICE_STATUS_END_MARKER, () => disclosurePanel(statusOrigin));
 }
+
+/** Marketing footers render the pirate via React; wrap it for status injection. */
+export function wrapMarketingFooterPirateForStatus(html: string): string {
+  if (html.includes(SERVICE_STATUS_START_MARKER)) {
+    return html;
+  }
+  return html
+    .replace(
+      /(<nav aria-label="More about Compass">\s*)(<span class="site-pirate">)/u,
+      `$1${SERVICE_STATUS_START_MARKER}$2`,
+    )
+    .replace(
+      /(<span class="site-pirate">[\s\S]*?<\/span>)(\s*<a class="desktop-auth-link")/u,
+      `$1${SERVICE_STATUS_END_MARKER}$2`,
+    );
+}

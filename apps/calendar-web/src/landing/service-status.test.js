@@ -1,22 +1,43 @@
 import { within } from "@testing-library/dom";
 import { JSDOM } from "jsdom";
 import {
+  BUJO_LANDING_MASTHEAD,
+  CALENDAR_LANDING_MASTHEAD,
+  FOR_INDEX_MASTHEAD,
+} from "@web/landing/marketing/marketing-masthead.presets";
+import { injectMarketingChrome } from "@web/landing/marketing/render-marketing-chrome";
+import {
   createStatusReader,
   formatStatusReport,
   renderStatusOverview,
   serviceStatus,
 } from "@web/landing/service-status";
-import { injectServiceStatusDisclosure } from "@web/landing/service-status.markup";
+import {
+  injectServiceStatusDisclosure,
+  wrapMarketingFooterPirateForStatus,
+} from "@web/landing/service-status.markup";
 import { expect, spyOn, test } from "bun:test";
+
+const MARKETING_CHROME_BY_PAGE = {
+  "index.html": {
+    masthead: CALENDAR_LANDING_MASTHEAD,
+    campaign: "homepage",
+  },
+  "for.html": { masthead: FOR_INDEX_MASTHEAD, campaign: "for" },
+  "bujo.html": { masthead: BUJO_LANDING_MASTHEAD, campaign: "bujo" },
+};
 
 // The disclosure the build ships, footer pirate and all, so a markup change
 // that hides `.status-overview-label` from the renderer fails here instead of
 // quietly overwriting the pirate in production.
 async function landingDisclosure(page = "index.html") {
-  const html = injectServiceStatusDisclosure(
-    await Bun.file(new URL(page, import.meta.url)).text(),
-    "https://status.example",
-  );
+  const chrome = MARKETING_CHROME_BY_PAGE[page];
+  let html = await Bun.file(new URL(page, import.meta.url)).text();
+  if (chrome) {
+    html = injectMarketingChrome(html, chrome);
+    html = wrapMarketingFooterPirateForStatus(html);
+  }
+  html = injectServiceStatusDisclosure(html, "https://status.example");
   const dom = new JSDOM(html);
   // The same lookup service-status.js makes when the page loads.
   return [dom, dom.window.document.querySelector("details.service-status")];
@@ -130,17 +151,17 @@ test("shares in-flight readings and rate-limits retries after failure", async ()
   }
 });
 
-test("the footer pirate opens the status and the COMPASS brand links home", async () => {
+test("the footer pirate opens the status and the product menu trigger is not inside it", async () => {
   for (const page of ["index.html", "bujo.html", "for.html"]) {
     const [dom, disclosure] = await landingDisclosure(page);
     try {
       const { document } = dom.window;
       expect(disclosure.closest(".site-footer")).toBeTruthy();
       expect(disclosure.querySelector("summary .site-pirate")).toBeTruthy();
-      const brand = document.querySelector(".brand-name");
-      expect(brand.tagName).toBe("A");
-      expect(brand.getAttribute("href")).toBe("/");
-      expect(brand.closest("details")).toBeNull();
+      const brand = document.querySelector(".compass-product-menu__trigger");
+      expect(brand?.tagName).toBe("BUTTON");
+      expect(brand?.getAttribute("aria-haspopup")).toBe("menu");
+      expect(brand?.closest("details")).toBeNull();
     } finally {
       dom.window.close();
     }
