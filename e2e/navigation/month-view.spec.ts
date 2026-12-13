@@ -8,6 +8,7 @@ import {
   pressShortcut,
 } from "../utils/event-test-utils";
 import {
+  MONTH_REFERENCE_CLOCK,
   monthReferenceDates,
   monthReferenceEventIds,
   prepareMonthReferencePage,
@@ -19,6 +20,21 @@ test.describe("Month calendar", () => {
   test.beforeEach(async ({ page }) => {
     await dismissOnboardingBeforeBoot(page);
     await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test("opens a bare Month URL at today and keeps the dated URL on refresh", async ({
+    page,
+  }) => {
+    await page.clock.install({ time: MONTH_REFERENCE_CLOCK });
+    const response = await page.goto("/month", { waitUntil: "domcontentloaded" });
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveURL(/\/month\/2026-05-05$/);
+    const may = page.getByRole("grid", { name: "May 2026 calendar" });
+    const today = may.getByRole("gridcell", { name: /May 5, 2026/ });
+    await expect(today).toHaveAttribute("aria-selected", "true");
+    const refresh = await page.reload({ waitUntil: "domcontentloaded" });
+    expect(refresh?.status()).toBe(200);
+    await expect(today).toHaveAttribute("aria-selected", "true");
   });
 
   test("keeps a single cursor, creates on the selected day and remembers it after reload", async ({
