@@ -53,22 +53,20 @@ export function CompassProductMenu({
         className="brand-name compass-product-menu__trigger"
         ref={triggerRef}
         data-compass-product-menu-trigger
+        aria-label="Compass, open products menu"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
         onClick={toggle}
       >
         <CompassBrandMark />
-        COMPASS
+        <span aria-hidden="true">COMPASS</span>
         {mobileBrandSuffix ? (
           <span className="mobile-brand" aria-hidden="true">
             {" "}
             {mobileBrandSuffix}
           </span>
         ) : null}
-        <span className="compass-product-menu__caret" aria-hidden="true">
-          ▾
-        </span>
       </button>
       <div
         id={menuId}

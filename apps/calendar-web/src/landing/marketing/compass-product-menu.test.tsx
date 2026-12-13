@@ -6,7 +6,9 @@ describe("CompassProductMenu", () => {
   it("opens on click and marks the current product", () => {
     render(<CompassProductMenu current="meet" />);
 
-    const trigger = screen.getByRole("button", { name: /COMPASS/i });
+    const trigger = screen.getByRole("button", {
+      name: "Compass, open products menu",
+    });
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
     fireEvent.click(trigger);
@@ -30,7 +32,9 @@ describe("CompassProductMenu", () => {
   it("closes on Escape", () => {
     render(<CompassProductMenu current="calendar" />);
 
-    const trigger = screen.getByRole("button", { name: /COMPASS/i });
+    const trigger = screen.getByRole("button", {
+      name: "Compass, open products menu",
+    });
     fireEvent.click(trigger);
     fireEvent.keyDown(document, { key: "Escape" });
 
@@ -46,7 +50,9 @@ describe("CompassProductMenu", () => {
       </div>,
     );
 
-    const trigger = screen.getByRole("button", { name: /COMPASS/i });
+    const trigger = screen.getByRole("button", {
+      name: "Compass, open products menu",
+    });
     fireEvent.click(trigger);
     fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));
 
