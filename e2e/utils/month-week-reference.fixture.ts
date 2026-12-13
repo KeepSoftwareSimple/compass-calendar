@@ -168,7 +168,7 @@ export async function prepareMonthReferencePage(
   page: Page,
   sidebarOpen: boolean,
 ) {
-  await page.clock.setFixedTime(MONTH_REFERENCE_CLOCK);
+  await page.clock.install({ time: MONTH_REFERENCE_CLOCK });
   await page.addInitScript(
     ({ hidden, open }) => {
       localStorage.setItem("compass.view.sidebar-open", String(open));

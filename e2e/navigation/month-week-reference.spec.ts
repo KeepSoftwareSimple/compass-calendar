@@ -26,7 +26,7 @@ test.use({
   viewport: { width: 1440, height: 900 },
 });
 
-const draftTitle = "Month reference: selected-date draft";
+const draftTitle = "Project review";
 const week = (date: string) => `/week/${date}`;
 const grid = (page: Page) =>
   page.getByRole("region", { name: "Week calendar horizontal scroll area" });
@@ -37,6 +37,11 @@ const card = (page: Page, title: string) =>
 
 async function openSeededWeek(page: Page, date: string, sidebarOpen: boolean) {
   await prepareMonthReferencePage(page, sidebarOpen);
+  // The standalone web runner has no auth backend. Settle the SDK's logged-out
+  // check so create can finish recording local undo history.
+  await page.route("**/api/session/refresh", (route) =>
+    route.fulfill({ status: 401, json: { message: "unauthorised" } }),
+  );
   await page.goto(week(date), { waitUntil: "domcontentloaded" });
   await expect(grid(page)).toBeVisible();
   await seedMonthReferenceLocalEvents(page);
@@ -134,6 +139,9 @@ test("reference Week can create on the selected date, focus the saved card and u
   await openSeededWeek(page, monthReferenceDates.firstOccurrence, true);
   await expect(card(page, monthReferenceTitles.packed[0])).toBeVisible();
   await selectQuietDate(page);
+  await expect(
+    grid(page).getByRole("button", { name: /(?:Timed|All-day) event:/i }),
+  ).toHaveCount(0);
   await openTimedEventFormWithKeyboard(page);
   await expect(getEventFormTitleInput(page)).toBeFocused();
   await fillTitleAndSaveEventForm(page, draftTitle);
@@ -212,6 +220,8 @@ for (const viewport of [
         await selectQuietDate(page);
         await openTimedEventFormWithKeyboard(page);
         await getEventFormTitleInput(page).fill(draftTitle);
+        await page.keyboard.press("Tab");
+        await expect(getEventFormTitleInput(page)).toHaveValue(draftTitle);
         await page.screenshot({
           path: info.outputPath(`week-draft-${layout}.png`),
           animations: "disabled",
