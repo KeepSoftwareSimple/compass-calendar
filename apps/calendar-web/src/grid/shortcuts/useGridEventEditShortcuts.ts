@@ -633,7 +633,8 @@ export function useGridEventEditShortcuts({
 
   const moveFocusedCalendarEvent = (keyboardEvent: KeyboardEvent) => {
     if (
-      isGridEditShortcutBlocked(keyboardEvent) ||
+      isEventFormOpen() ||
+      (calendarSurface && isGridEditShortcutBlocked(keyboardEvent)) ||
       movePastePlacement(keyboardEvent)
     )
       return;

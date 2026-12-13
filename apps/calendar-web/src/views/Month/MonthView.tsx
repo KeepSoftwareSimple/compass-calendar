@@ -11,6 +11,7 @@ import {
 import dayjs, { type Dayjs } from "@core/util/date/dayjs";
 import { isWriteLockedAtIntent } from "@web/billing/billing-write-lock";
 import { promptShortcutUpgrade } from "@web/billing/prompt-shortcut-upgrade";
+import { useIsTrialing } from "@web/billing/useIsTrialing";
 import { useCalendarsQuery } from "@web/calendars/calendar.query";
 import { useCalendarLookup } from "@web/calendars/useCalendarLookup";
 import { useDefaultTargetCalendar } from "@web/calendars/useDefaultTargetCalendar";
@@ -57,6 +58,7 @@ import {
 } from "@web/events/stores/view.store";
 import { nowCueActions } from "@web/grid/now-cue/now-cue.store";
 import { NotificationPermissionBannerGate } from "@web/notifications/NotificationPermissionBannerGate";
+import { getShortcutMenuSections } from "@web/shortcuts/shortcuts.registry";
 import {
   useAppShortcutUp,
   WRITE_CREATE_SHORTCUT,
@@ -112,6 +114,7 @@ export function MonthView() {
   const defaultCalendar = useDefaultTargetCalendar(calendars ?? []);
   const source = useEventRepositorySource();
   const queryClient = useQueryClient();
+  const isTrialing = useIsTrialing();
   const isSidebarOpen = useViewStore(selectIsSidebarOpen);
   const isFormOpen = useDraftStore(selectIsEventFormOpen);
   const draft = useDraftStore(selectGridDraft);
@@ -132,6 +135,16 @@ export function MonthView() {
     ? focusedId
     : null;
 
+  const setSelectedCell = useCallback(
+    (node: HTMLTableCellElement | null) => {
+      selectedCell.current = node;
+      if (node && focusGridNext.current && !isFormOpen && !isAgendaOpen) {
+        focusGridNext.current = false;
+        node.focus();
+      }
+    },
+    [isAgendaOpen, isFormOpen],
+  );
   const focusGrid = useCallback(() => selectedCell.current?.focus(), []);
   const focusOccurrence = useCallback((id: string | null) => {
     if (!agendaRef.current) return;
@@ -143,12 +156,26 @@ export function MonthView() {
     if (target) target.focus();
     else agendaRef.current.focus();
   }, []);
+  const setAgendaElement = useCallback(
+    (node: HTMLElement | null) => {
+      agendaRef.current = node;
+      if (node && focusAgendaNext.current) {
+        focusAgendaNext.current = false;
+        focusOccurrence(activeId ?? agendaOccurrences[0]?.id ?? null);
+      }
+    },
+    [activeId, agendaOccurrences, focusOccurrence],
+  );
   useLayoutEffect(() => {
     if (isFormOpen) {
       previousFormOpen.current = true;
       return;
     }
-    if (isAgendaOpen && (focusAgendaNext.current || previousFormOpen.current)) {
+    if (
+      isAgendaOpen &&
+      agendaRef.current &&
+      (focusAgendaNext.current || previousFormOpen.current)
+    ) {
       focusAgendaNext.current = false;
       focusOccurrence(activeId ?? agendaOccurrences[0]?.id ?? null);
     } else if (focusGridNext.current || previousFormOpen.current) {
@@ -425,7 +452,7 @@ export function MonthView() {
               onOpenEvent={openOccurrence}
               dayJump={jump === "date"}
               preview={preview}
-              onSelectedCell={selectedCell}
+              onSelectedCell={setSelectedCell}
             />
           </div>
         </main>
@@ -439,7 +466,12 @@ export function MonthView() {
             onSelectDate={(date) => changeDate(date.format(DATE_FORMAT))}
             eventDetails={<SidebarEventDetails />}
             shortcutsViewLabel="Month"
-            shortcutSections={[]}
+            shortcutSections={getShortcutMenuSections({
+              view: "month",
+              isFormOpen,
+              isTrialing,
+              isViewingCurrentPeriod: dateString === today,
+            })}
             calendarContent={
               isAgendaOpen && agendaDate ? (
                 <MonthAgenda
@@ -449,7 +481,7 @@ export function MonthView() {
                   showLabels={jump === "event"}
                   onFocus={setFocusedId}
                   onOpen={(item) => openOccurrence(agendaDate, item)}
-                  agendaRef={agendaRef}
+                  agendaRef={setAgendaElement}
                 />
               ) : undefined
             }

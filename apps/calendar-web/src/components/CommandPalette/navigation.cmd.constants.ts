@@ -9,7 +9,7 @@ import { VideoCameraIcon } from "@phosphor-icons/react/dist/csr/VideoCamera";
 import { type Icon } from "@phosphor-icons/react/dist/lib/types";
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { type Dayjs } from "@core/util/date/dayjs";
-import { ROOT_ROUTES } from "@web/common/constants/routes";
+import { IS_MONTH_PREVIEW_ENABLED } from "@web/common/constants/env.constants";
 import {
   goToDatePaletteLabel,
   parseUserDate,
@@ -59,9 +59,9 @@ const commandPaletteViews: Record<
   },
   month: {
     icon: CalendarIcon,
-    label: "Month",
-    route: ROOT_ROUTES.MONTH,
-    shortcut: "m",
+    label: VIEW_SHORTCUTS.month.label,
+    route: VIEW_SHORTCUTS.month.route,
+    shortcut: VIEW_SHORTCUTS.month.key,
     keywords: ["month view", "monthly", "calendar"],
   },
   life: {
@@ -73,10 +73,9 @@ const commandPaletteViews: Record<
   },
 };
 
-const navigationViewOrder: ViewName[] = ["day", "week", "life"];
-
-export const getNavigationViewRoute = (viewName: ViewName) =>
-  commandPaletteViews[viewName].route;
+const navigationViewOrder: ViewName[] = IS_MONTH_PREVIEW_ENABLED
+  ? ["day", "week", "month", "life"]
+  : ["day", "week", "life"];
 
 /** Synthetic palette row while the query parses as a date. Not keyword-filtered. */
 export const getGoToDateCommandItem = (

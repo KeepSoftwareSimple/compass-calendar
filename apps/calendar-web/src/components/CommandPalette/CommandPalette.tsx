@@ -57,7 +57,6 @@ import {
   GO_TO_DATE_ITEM_ID,
   getGoToDateCommandItem,
   getNavigationCommandItems,
-  getNavigationViewRoute,
 } from "@web/components/CommandPalette/navigation.cmd.constants";
 import { pulsePaletteTaughtShortcut } from "@web/components/CommandPalette/palette-shortcut-telemetry";
 import {
@@ -84,6 +83,7 @@ import {
   recordHandledShortcutInvocation,
   recordShortcutUnavailableAttempt,
 } from "@web/shortcuts/tips/shortcut-telemetry";
+import { useCalendarViewNavigation } from "@web/shortcuts/useCalendarViewNavigation";
 import { useTimezoneCmdItems } from "@web/timezone/useTimezoneCmdItems";
 import { weekViewDateString } from "@web/views/Week/util/week-window.util";
 import { filterSections, getLabelMatchRanges } from "./command-palette.search";
@@ -440,6 +440,7 @@ export const CommandPalette = ({
   placeholder,
   mutationDependencies,
 }: CommandPaletteProps) => {
+  const navigateToCalendarView = useCalendarViewNavigation();
   const open = useSettingsStore(selectIsCmdPaletteOpen);
   const createMode = useSettingsStore(selectIsCmdPaletteCreateMode);
   const palettePlaceholder = createMode
@@ -471,7 +472,7 @@ export const CommandPalette = ({
             },
       )
     : eventCommandPaletteItems;
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const demoEventsCmdItems = useDemoEventsCmdItems();
   const authCmdItems = useAuthCmdItems();
   const showAccountsCmdItems = useShowAccountsCmdItems();
@@ -507,8 +508,9 @@ export const CommandPalette = ({
         ...getNavigationCommandItems({
           currentView,
           onGoToToday,
-          onNavigateToView: (viewName) =>
-            navigate({ to: getNavigationViewRoute(viewName) }),
+          onNavigateToView: (viewName) => {
+            void navigateToCalendarView(viewName);
+          },
           onShowShortcuts,
           onPracticeShortcuts: () => shortcutShowcaseActions.replay(),
           onShowWelcomeGuide,
@@ -615,7 +617,7 @@ export const LifeCommandPalette = ({
 }) => {
   const open = useSettingsStore(selectIsCmdPaletteOpen);
   useAppLockReason("commandPalette", open);
-  const navigate = useNavigate();
+  const navigateToCalendarView = useCalendarViewNavigation();
   const themeCmdItems = useThemeCmdItems();
   const discountCodeCmdItems = useDiscountCodeCmdItems();
   const timezoneCmdItems = useTimezoneCmdItems();
@@ -636,8 +638,9 @@ export const LifeCommandPalette = ({
           items: [
             ...getNavigationCommandItems({
               currentView: "life",
-              onNavigateToView: (viewName) =>
-                navigate({ to: getNavigationViewRoute(viewName) }),
+              onNavigateToView: (viewName) => {
+                void navigateToCalendarView(viewName);
+              },
             }),
             ...shortcutTipsCmdItems,
             ...legendCmdItems,

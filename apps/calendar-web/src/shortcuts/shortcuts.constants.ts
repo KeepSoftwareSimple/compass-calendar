@@ -12,6 +12,11 @@ export const VIEW_SHORTCUTS = {
     label: "Week",
     route: ROOT_ROUTES.WEEK,
   },
+  month: {
+    key: VIEW_SHORTCUT_KEYS.month,
+    label: "Month",
+    route: ROOT_ROUTES.MONTH,
+  },
 } as const;
 
 export const LIFE_SHORTCUT = {
@@ -20,4 +25,4 @@ export const LIFE_SHORTCUT = {
   route: ROOT_ROUTES.LIFE,
 } as const;
 
-export type ViewName = keyof typeof VIEW_SHORTCUTS | "life" | "month";
+export type ViewName = keyof typeof VIEW_SHORTCUTS | "life";

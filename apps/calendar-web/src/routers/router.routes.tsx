@@ -4,8 +4,12 @@ import {
   lazyRouteComponent,
   redirect,
 } from "@tanstack/react-router";
+import { zYearMonthDayString } from "@core/types/type.utils";
 import { APPLE_AUTH_CALLBACK_PATH } from "@web/auth/apple/authorization/apple-authorization.constants";
-import { IS_DEV } from "@web/common/constants/env.constants";
+import {
+  IS_DEV,
+  IS_MONTH_PREVIEW_ENABLED,
+} from "@web/common/constants/env.constants";
 import {
   DEFAULT_CALENDAR_ROUTE,
   ROOT_ROUTES,
@@ -110,6 +114,10 @@ export const dayIndexRoute = createRoute({
 export const weekRoute = createRoute({
   getParentRoute: () => authenticatedLayoutRoute,
   path: ROOT_ROUTES.WEEK,
+  validateSearch: (search): { monthSelectedDay?: string } => {
+    const date = zYearMonthDayString.safeParse(search.monthSelectedDay);
+    return date.success ? { monthSelectedDay: date.data } : {};
+  },
   loader: loadWeekEvents,
   component: lazyRouteComponent(
     () => import("@web/views/Week/WeekView"),
@@ -133,7 +141,7 @@ export const monthRoute = createRoute({
   getParentRoute: () => authenticatedLayoutRoute,
   path: ROOT_ROUTES.MONTH,
   beforeLoad: () => {
-    if (!IS_DEV && process.env.NODE_ENV !== "test") {
+    if (!IS_MONTH_PREVIEW_ENABLED) {
       throw redirect({ to: ROOT_ROUTES.WEEK, replace: true });
     }
   },
