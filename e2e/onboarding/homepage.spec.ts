@@ -361,9 +361,9 @@ test("the terminal accepts real input, recalls history, and opens shortcut pract
   await expect(output).toContainText("compass: coffee: command not found");
   await prompt.fill("help");
   await prompt.press("Enter");
-  await expect(output).toContainText("signup-count lifetime signup count");
+  await expect(output).toContainText("stats        Compass by the numbers");
   await expect(output).not.toContainText(
-    "signup-count lifetime signup count (",
+    "stats        Compass by the numbers (",
   );
   await expect(output).toContainText("open Compass Calendar");
 
@@ -382,22 +382,51 @@ test("the terminal accepts real input, recalls history, and opens shortcut pract
   await expect(practice).toContainText("Task 2/12");
 });
 
-test("signup-count command shows the lifetime signup total", async ({
+test("stats command shows signups, events, and days since first code", async ({
   page,
 }) => {
-  await page.route("**/api/public/signup-count", (route) =>
+  await page.route("**/api/public/stats", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ count: 1204 }),
+      body: JSON.stringify({ signups: 1204, events: 98_765 }),
     }),
   );
   await page.goto("/");
   const prompt = page.getByRole("textbox", { name: "Terminal command" });
   const output = page.getByRole("log", { name: "Terminal output" });
-  await prompt.fill("signup-count");
+  await prompt.fill("stats");
   await prompt.press("Enter");
   await expect(output).toContainText("1,204 people have signed up for Compass");
+  await expect(output).toContainText("98,765 events processed by Compass");
+  await expect(output).toContainText(
+    "days since the first line of code (Feb 1, 2021)",
+  );
+});
+
+test("stat tab completion cycles status and stats without collision", async ({
+  page,
+}) => {
+  await page.route("**/api/public/stats", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ signups: 42, events: 100 }),
+    }),
+  );
+  await page.goto("/");
+  const prompt = page.getByRole("textbox", { name: "Terminal command" });
+  const output = page.getByRole("log", { name: "Terminal output" });
+  await prompt.fill("stat");
+  await page.keyboard.press("Tab");
+  await expect(prompt).toHaveValue("status");
+  await page.keyboard.press("Tab");
+  await expect(prompt).toHaveValue("stats");
+  await prompt.press("Enter");
+  await expect(output).toContainText("42 people have signed up for Compass");
+  await prompt.fill("status");
+  await prompt.press("Enter");
+  await expect(output).toContainText("Checking services…");
 });
 
 test("new guests skip the welcome modal when opening with from=homepage", async ({

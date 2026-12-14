@@ -149,7 +149,7 @@ const KNOWN_COMMANDS = [
   "about",
   "pricing",
   "status",
-  "signup-count",
+  "stats",
   "demo",
   "open",
   "login",
@@ -174,7 +174,7 @@ function buildHelpParts(statusHeading) {
      status       check Compass services`,
     ...statusSuffix,
     `
-     signup-count lifetime signup count
+     stats        Compass by the numbers
      open         open Compass Calendar
      login        log in
      replay       restart the demo
@@ -739,10 +739,10 @@ function startDesktopDemo() {
   let signupCountLine;
   let checkingSignupCountLine;
   let readSignupCount;
-  function isSignupCountCommand(command) {
-    return command === "signup-count" || command === "compass signup-count";
+  function isStatsCommand(command) {
+    return command === "stats" || command === "compass stats";
   }
-  async function printSignupCount(command) {
+  async function printStats(command) {
     if (!signupCountLine || signupCountLine !== transcript.lastElementChild) {
       print(`compass:~$ ${command}`, "echo");
       signupCountLine = print("…");
@@ -751,14 +751,21 @@ function startDesktopDemo() {
     if (line === checkingSignupCountLine) return;
     checkingSignupCountLine = line;
     try {
-      const { createSignupCountReader, formatSignupCountLine } = await import(
-        "/start/signup-count.js"
+      const { createPublicStatsReader, formatPublicStatsOutput } = await import(
+        "/start/public-stats.js"
       );
       const apiBase = window.COMPASS_API_BASEURL ?? "/api";
-      readSignupCount ??= createSignupCountReader(apiBase);
-      line.textContent = formatSignupCountLine(await readSignupCount());
+      readSignupCount ??= createPublicStatsReader(apiBase);
+      line.textContent = formatPublicStatsOutput(await readSignupCount());
     } catch {
-      line.textContent = "Signup count unavailable.";
+      try {
+        const { formatPublicStatsOutput } = await import(
+          "/start/public-stats.js"
+        );
+        line.textContent = formatPublicStatsOutput(null);
+      } catch {
+        line.textContent = "Stats unavailable.\nStats unavailable.";
+      }
     } finally {
       if (checkingSignupCountLine === line) checkingSignupCountLine = undefined;
     }
@@ -802,7 +809,7 @@ function startDesktopDemo() {
     const time = name === command ? parseTime(command) : null;
 
     if (name === "status") return void printStatus(trimmed);
-    if (isSignupCountCommand(command)) return void printSignupCount(trimmed);
+    if (isStatsCommand(command)) return void printStats(trimmed);
     if (name === "clear") {
       transcript.replaceChildren();
       if (!inMenu) resetDraft();

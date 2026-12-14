@@ -20,7 +20,7 @@ function helpText(parts) {
 }
 
 describe("landing help output", () => {
-  it("puts the status suffix on status, not signup-count", async () => {
+  it("puts the status suffix on status, not stats", async () => {
     const buildHelpParts = await loadBuildHelpParts();
     const dom = new JSDOM("");
     const label = dom.window.document.createElement("span");
@@ -31,8 +31,8 @@ describe("landing help output", () => {
     const text = helpText(buildHelpParts(label));
 
     expect(text).toContain("status       check Compass services (All clear)");
-    expect(text).toContain("signup-count lifetime signup count");
-    expect(text).not.toMatch(/signup-count[^\n]*\(All clear\)/);
+    expect(text).toContain("stats        Compass by the numbers");
+    expect(text).not.toMatch(/stats[^\n]*\(All clear\)/);
   });
 
   it("omits the suffix when service health is unknown", async () => {

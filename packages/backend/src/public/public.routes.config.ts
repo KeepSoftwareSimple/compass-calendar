@@ -1,7 +1,10 @@
 import type express from "express";
 import rateLimit from "express-rate-limit";
 import { CommonRoutesConfig } from "@backend/common/common.routes.config";
-import { getPublicSignupCount } from "@backend/landing/signup-count.controller";
+import {
+  getPublicSignupCount,
+  getPublicStats,
+} from "@backend/landing/signup-count.controller";
 
 const publicReadLimiter = rateLimit({
   windowMs: 60_000,
@@ -19,6 +22,7 @@ export class PublicRoutes extends CommonRoutesConfig {
     this.app
       .route("/api/public/signup-count")
       .get(publicReadLimiter, getPublicSignupCount);
+    this.app.route("/api/public/stats").get(publicReadLimiter, getPublicStats);
 
     return this.app;
   }
