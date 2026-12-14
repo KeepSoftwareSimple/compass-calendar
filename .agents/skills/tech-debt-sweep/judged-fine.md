@@ -11,6 +11,107 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-14
+
+One finding, one PR: #5536's generated marketing footer writes `from=bujo` on
+the BuJo signup CTA, and yesterday's HTML glob never sees it. The window the
+2026-12-13 entry did not cover is six merges: #5533, #5534, #5535, #5536,
+#5537 and #5538. #5532 is that sweep's own output and is excluded. Gate step 1
+was clean on all three detectors before the finding: `bun knip` reports no
+unused files or exports (the same three standing config hints), `bun lint`
+passes every rule, `bun type-check` passes.
+
+**The finding.** `landing-calendar-open.util.ts` (#5532) owns the handoff
+sources. Its test globs `src/landing/*.html` for `from=` in `/week` hrefs.
+#5536 replaced inline footers with `renderMarketingFooterHtml`, which calls
+`marketingSignupHref`. BuJo's signup URL is built in TypeScript:
+
+```ts
+if (campaign === "bujo") {
+  return "/week?auth=signup&from=bujo&utm_source=landing&utm_campaign=bujo";
+}
+```
+
+The source HTML is `<!-- compass-marketing-footer -->`, so the glob stays
+green while this writer disagrees with the map. Two sites, no check between
+them:
+
+1. Rename or drop `bujo` in `LANDING_CALENDAR_OPEN_EVENTS` and the footer
+   still ships `from=bujo`. Signup arrivals get the welcome modal the landing
+   page is meant to replace, and `bujo_calendar_opened` never fires. The HTML
+   glob fails only for the in-page CTAs, not this one.
+2. A later campaign (`products`, `for`) that copies the special case and
+   writes `from=products` compiles and silently misses the map. `ProductEvent`
+   has no `products_calendar_opened`.
+
+Closed by pinning `marketingSignupHref` to the owning source list in
+`marketing-chrome.copy.test.ts`. The listed signup campaigns (`bujo` today)
+`satisfies readonly LandingCalendarOpenSource[]`, so dropping that key from
+the map is a type error in the test project, and every `from=` the function
+writes is asserted to be in `LANDING_CALENDAR_OPEN_SOURCES`. Homepage, meet,
+products, and for still omit `from` (the 2026-12-13 product residual).
+
+The pin lives in the test file on purpose. Importing
+`LandingCalendarOpenSource` into `marketing-chrome.copy.ts` cycles through the
+route tree and collapses `useSearch({ from: "__root__" })` to `{}` (verified:
+`play-link.tsx` TS2339). The util is also off limits under the churn guard
+(#5532, yesterday). Do not "fix" the cycle by splitting that file in a later
+sweep unless the type graph has actually changed.
+
+**Residual, for a human and not a sweep: signup CTAs that still omit `from`.**
+Same product call as 2026-12-13. Homepage, `/products`, `/for`, and `/meet`
+signup still go to `/week?auth=signup` without a handoff source. Adding any
+of them to the test's `SIGNUP_HANDOFF_CAMPAIGNS` is the behavior change.
+
+Areas examined and deliberately kept:
+
+- **`journey.js` / landing demo** (#5533, #5537, #5538). Off limits under the
+  churn guard (#5436, 2026-12-04). #5538 ungrouped `.intro` from
+  `.command-preview { position: absolute }`, a layout fix, not a second owner.
+  Load-bearing DOM.
+
+- **`copy-static-assets.ts` and `service-status.markup.ts`.** Off limits
+  (#5513, 2026-12-12). #5536 extended both for chrome injection. Dead
+  `<!-- footer-pirate -->` branch in `withFooter`: no HTML still writes that
+  marker (the email pirate `<!-- landing-pirate -->` is live). Revisit after
+  2027-01-12, not now.
+
+- **#5534 Block Party rename.** No leftover user-facing "Block Party" / "block
+  party" strings. Shotgun rename of one name, not a drifted constant.
+
+- **#5535 `shouldShowPointerHint`.** Single owner next to
+  `ONBOARDING_SURFACE_PRIORITY`. `POINTER_HINT_COMPANIONS` is the companion
+  list, not a parallel priority table. RootShell is the only caller.
+
+- **`products.copy.ts` vs `products.html`.** Headings, descriptions, CTAs, and
+  the canonical URL are editorial HTML pinned by `landing-products.test.ts` to
+  the copy module (the 2026-12-01 landing-pricing pattern). The plan note is
+  injected from `BILLING_PLAN`. Do not inject the rest through
+  `copy-static-assets.ts`.
+
+- **Meet blurb on `/products` vs `/meet`.** `PRODUCTS_MEET_DESCRIPTION` and
+  `MEET_LANDING_SUPPORTING` are the same sentence today. Shared shape, not
+  shared intent: the overview page can shorten later without `/meet`
+  changing. Prose, not a second `BOOKING_DURATION_MINUTES` owner.
+
+- **React vs DOM product menu.** `useCompassProductMenu` and
+  `compass-product-menu.dom.ts` both open/close/Escape/outside-click.
+  Static pages have no React root; Meet does. Markup is SSR'd from
+  `CompassProductMenu`, so the item list has one owner
+  (`MARKETING_PRODUCT_MENU_ITEMS`). Load-bearing dual runtime. A shared state
+  machine would be a fix larger than the problem.
+
+- **`crt.css` mobile masthead rules vs `marketing-chrome.css`.** Different
+  media queries (coarse pointer vs narrow viewport) and homepage-specific
+  companions (`.desktop-demo`, `.week-backdrop`, `.terminal`). Do not fold.
+
+- **`MARKETING_PRODUCTS_OVERVIEW_HREF` vs `landing-static-path` `/products`.**
+  Menu href vs serve-path map. The 2026-12-13 entry already said not to fold
+  routing, build steps, and the index list. Sitemap `/products` is SEO.
+
+- **Compass wordmark.** #5536 owns it in `CompassBrandMark` and injects it.
+  The 2026-12-13 four-copy keep is closed by that feature, not by this sweep.
+
 ## 2026-12-13
 
 One finding, one PR: the landing calendar handoff's source list and its
