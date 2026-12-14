@@ -132,7 +132,7 @@ jobs:
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: ubuntu-24.04-playwright-${{ hashFiles('bun.lock') }}-chromium-cold-proof
+          key: ubuntu-24.04-playwright-${{ hashFiles('bun.lock') }}-chromium
 
       - name: Install Playwright Chromium
         id: install-playwright-chromium
