@@ -10,6 +10,8 @@ export function marketingLoginHref(campaign: MarketingChromeCampaign): string {
 }
 
 export function marketingSignupHref(campaign: MarketingChromeCampaign): string {
+  // `from` must be a key of LANDING_CALENDAR_OPEN_EVENTS. Do not import that
+  // module here: it cycles through the route tree and collapses root search.
   if (campaign === "bujo") {
     return "/week?auth=signup&from=bujo&utm_source=landing&utm_campaign=bujo";
   }
