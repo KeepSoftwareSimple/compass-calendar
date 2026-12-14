@@ -157,6 +157,31 @@ const KNOWN_COMMANDS = [
   "clear",
 ];
 
+/** Terminal `help` chunks; status health suffix stays on the status row only. */
+function buildHelpParts(statusHeading) {
+  const statusSuffix =
+    statusHeading && statusHeading.dataset.health !== "unknown"
+      ? [" (", statusHeading.cloneNode(true), ")"]
+      : [];
+  return [
+    `COMMANDS
+     11a          draft an event at 11 AM
+     Shift+↑/↓    move the draft 15 min
+     Shift+←/→    move the draft a day
+     menu         show the start menu
+     about        what Compass is
+     pricing      what it costs
+     status       check Compass services`,
+    ...statusSuffix,
+    `
+     signup-count lifetime signup count
+     open         open Compass Calendar
+     login        log in
+     replay       restart the demo
+     clear        clear the screen`,
+  ];
+}
+
 /** True when `a` becomes `b` with one insert, delete, substitution or swap. */
 function oneEditApart(a, b) {
   if (a === b || Math.abs(a.length - b.length) > 1) return false;
@@ -706,27 +731,7 @@ function startDesktopDemo() {
   }
 
   function printHelp() {
-    const statusHeading = document.querySelector(".status-overview-label");
-    const parts = [
-      `COMMANDS
-     11a          draft an event at 11 AM
-     Shift+↑/↓    move the draft 15 min
-     Shift+←/→    move the draft a day
-     menu         show the start menu
-     about        what Compass is
-     pricing      what it costs
-     status       check Compass services
-     signup-count lifetime signup count`,
-    ];
-    if (statusHeading && statusHeading.dataset.health !== "unknown") {
-      parts.push(" (", statusHeading.cloneNode(true), ")");
-    }
-    parts.push(`
-     open         open Compass Calendar
-     login        log in
-     replay       restart the demo
-     clear        clear the screen`);
-    print(parts);
+    print(buildHelpParts(document.querySelector(".status-overview-label")));
   }
 
   let statusLine;
