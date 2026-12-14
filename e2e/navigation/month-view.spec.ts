@@ -310,16 +310,31 @@ test.describe("Month calendar", () => {
     await expect(page).toHaveURL(/\/month\/2027-02-20$/);
   });
 
-  test("keeps the direct Block Party link working with a validated Month handoff", async ({
+  test("preserves the selected Month date through direct shortcut practice", async ({
     page,
   }) => {
     await page.goto("/week/2027-02-14?monthSelectedDay=2027-02-20&play=1", {
       waitUntil: "domcontentloaded",
     });
+    const practice = page.getByRole("region", { name: "Shortcut practice" });
     await expect(
-      page.getByRole("region", { name: "Shortcut practice" }),
-    ).toContainText("Block Party");
+      practice.getByRole("heading", { name: "Learn Compass by doing" }),
+    ).toBeVisible();
     await expect(page).not.toHaveURL(/play=/);
+
+    await practice.getByRole("button", { name: "Go to calendar" }).click();
+    await practice.getByRole("button", { name: "Leave now" }).click();
+    await expect(practice).toBeHidden();
+    await getViewSwitcherButton(page).click();
+    await page.getByRole("option", { name: "Month" }).click();
+    await expect(page).toHaveURL(/\/month\/2027-02-20$/);
+    const month = page.getByRole("grid", { name: "February 2027 calendar" });
+    await expect(
+      month.getByRole("gridcell", {
+        name: /February 20, 2027/,
+        selected: true,
+      }),
+    ).toBeFocused();
   });
 
   test("keeps cached May results while the cursor moves without another range read", async ({
