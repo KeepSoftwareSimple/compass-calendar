@@ -736,38 +736,31 @@ function startDesktopDemo() {
 
   let statusLine;
   let checkingStatusLine;
-  let signupCountLine;
-  let checkingSignupCountLine;
-  let readSignupCount;
+  let statsLine;
+  let checkingStatsLine;
+  let readStats;
   function isStatsCommand(command) {
     return command === "stats" || command === "compass stats";
   }
   async function printStats(command) {
-    if (!signupCountLine || signupCountLine !== transcript.lastElementChild) {
+    if (!statsLine || statsLine !== transcript.lastElementChild) {
       print(`compass:~$ ${command}`, "echo");
-      signupCountLine = print("…");
+      statsLine = print("…");
     }
-    const line = signupCountLine;
-    if (line === checkingSignupCountLine) return;
-    checkingSignupCountLine = line;
+    const line = statsLine;
+    if (line === checkingStatsLine) return;
+    checkingStatsLine = line;
     try {
       const { createPublicStatsReader, formatPublicStatsOutput } = await import(
         "/start/public-stats.js"
       );
       const apiBase = window.COMPASS_API_BASEURL ?? "/api";
-      readSignupCount ??= createPublicStatsReader(apiBase);
-      line.textContent = formatPublicStatsOutput(await readSignupCount());
+      readStats ??= createPublicStatsReader(apiBase);
+      line.textContent = formatPublicStatsOutput(await readStats());
     } catch {
-      try {
-        const { formatPublicStatsOutput } = await import(
-          "/start/public-stats.js"
-        );
-        line.textContent = formatPublicStatsOutput(null);
-      } catch {
-        line.textContent = "Stats unavailable.\nStats unavailable.";
-      }
+      line.textContent = "Stats unavailable.";
     } finally {
-      if (checkingSignupCountLine === line) checkingSignupCountLine = undefined;
+      if (checkingStatsLine === line) checkingStatsLine = undefined;
     }
   }
 

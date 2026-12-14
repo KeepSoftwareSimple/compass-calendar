@@ -10,15 +10,13 @@ mock.module("@backend/common/services/mongo.service", () => ({
   },
 }));
 
-const {
-  getLifetimeSignupCount,
-  getPublicLandingStats,
-  resetSignupCountCacheForTests,
-} = await import("@backend/landing/signup-count.service");
+const { getPublicLandingStats, resetPublicStatsCacheForTests } = await import(
+  "@backend/landing/public-stats.service"
+);
 
-describe("public landing stats service", () => {
+describe("public-stats.service", () => {
   afterEach(() => {
-    resetSignupCountCacheForTests();
+    resetPublicStatsCacheForTests();
     userCountDocuments.mockReset();
     eventCountDocuments.mockReset();
     userCountDocuments.mockImplementation(() => Promise.resolve(0));
@@ -55,11 +53,5 @@ describe("public landing stats service", () => {
     } finally {
       clock.mockRestore();
     }
-  });
-
-  it("exposes signup count alone for the legacy route", async () => {
-    userCountDocuments.mockResolvedValue(99);
-    eventCountDocuments.mockResolvedValue(1);
-    expect(await getLifetimeSignupCount()).toBe(99);
   });
 });

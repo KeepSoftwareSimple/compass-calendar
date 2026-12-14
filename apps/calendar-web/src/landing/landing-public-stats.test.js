@@ -38,7 +38,6 @@ test("still prints the days line when the API fails", () => {
   expect(output).toBe(
     [
       "Stats unavailable.",
-      "Stats unavailable.",
       "2,142 days since the first line of code (Feb 1, 2021)",
     ].join("\n"),
   );

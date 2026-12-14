@@ -10,7 +10,7 @@ export interface PublicLandingStats {
 let cachedStats: PublicLandingStats | undefined;
 let cachedAt = 0;
 
-export function resetSignupCountCacheForTests(): void {
+export function resetPublicStatsCacheForTests(): void {
   cachedStats = undefined;
   cachedAt = 0;
 }
@@ -32,9 +32,4 @@ export async function getPublicLandingStats(): Promise<PublicLandingStats> {
   cachedStats = await loadPublicLandingStats();
   cachedAt = now;
   return cachedStats;
-}
-
-/** @deprecated Use {@link getPublicLandingStats}; kept for GET /api/public/signup-count. */
-export async function getLifetimeSignupCount(): Promise<number> {
-  return (await getPublicLandingStats()).signups;
 }

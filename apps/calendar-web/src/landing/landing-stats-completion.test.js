@@ -28,7 +28,7 @@ describe("landing stats vs status commands", () => {
     expect(tabCompletions("stat", KNOWN_COMMANDS)).toEqual(["status", "stats"]);
     expect(tabCompletions("stats", KNOWN_COMMANDS)).toEqual(["stats"]);
     expect(tabCompletions("status", KNOWN_COMMANDS)).toEqual(["status"]);
-    expect(KNOWN_COMMANDS).not.toContain("signup-count");
+    expect(KNOWN_COMMANDS).toContain("stats");
   });
 
   it("maps near-miss typos to the closer command name", async () => {

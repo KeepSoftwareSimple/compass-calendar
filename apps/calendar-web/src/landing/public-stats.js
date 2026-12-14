@@ -33,15 +33,10 @@ export function formatPublicStatsOutput(stats, now = new Date()) {
     "events processed by Compass",
   );
   if (!signupsLine || !eventsLine) {
-    return ["Stats unavailable.", "Stats unavailable.", daysLine].join("\n");
+    return ["Stats unavailable.", daysLine].join("\n");
   }
   return [signupsLine, eventsLine, daysLine].join("\n");
 }
-
-/** @deprecated Use {@link createPublicStatsReader}. */
-export const formatSignupCountLine = (count) =>
-  formatCountLine(count, "people have signed up for Compass") ??
-  "Signup count unavailable.";
 
 export function createPublicStatsReader(apiBase) {
   let cached;

@@ -1,9 +1,6 @@
 import { type Request, type Response } from "express";
 import { Status } from "@core/errors/status.codes";
-import {
-  getLifetimeSignupCount,
-  getPublicLandingStats,
-} from "@backend/landing/signup-count.service";
+import { getPublicLandingStats } from "@backend/landing/public-stats.service";
 
 export async function getPublicStats(
   _req: Request,
@@ -11,12 +8,4 @@ export async function getPublicStats(
 ): Promise<void> {
   const { signups, events } = await getPublicLandingStats();
   res.status(Status.OK).json({ signups, events });
-}
-
-export async function getPublicSignupCount(
-  _req: Request,
-  res: Response,
-): Promise<void> {
-  const count = await getLifetimeSignupCount();
-  res.status(Status.OK).json({ count });
 }
