@@ -462,12 +462,11 @@ describe("scanBunDockerfilePins", () => {
     expect(scanBunDockerfilePins()).toEqual([]);
   });
 
-  it("fails when the e2e npm bun@ install differs from CI", () => {
+  it("fails when the e2e bun-version differs from CI", () => {
     const root = mkdtempSync(join(tmpdir(), "bun-pin-"));
     writeTree(root, {
       ".github/workflows/test-unit.yml": "bun-version: 1.3.14\n",
-      ".github/workflows/test-e2e.yml":
-        "run: |\n  npm install --global --no-audit --no-fund bun@1.2.18\n",
+      ".github/workflows/test-e2e.yml": "bun-version: 1.2.18\n",
     });
 
     const hits = scanBunDockerfilePins(root);
@@ -476,7 +475,7 @@ describe("scanBunDockerfilePins", () => {
     ]);
   });
 
-  it("fails when the e2e workflow has no npm bun@ install", () => {
+  it("fails when the e2e workflow has no bun-version pin", () => {
     const root = mkdtempSync(join(tmpdir(), "bun-pin-"));
     writeTree(root, {
       ".github/workflows/test-unit.yml": "bun-version: 1.3.14\n",
