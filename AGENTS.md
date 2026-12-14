@@ -64,6 +64,17 @@ Playwright. Docs index: `docs/README.md`.
 - `docs/` is the public doc site: current behavior only. Process docs
   (routines, audits, plans, evidence) go in unpublished `docs/internal/`.
 
+## Copy
+
+The maintainer owns the words users see and edits them in a weekly batch.
+
+- Write the best copy you can and ship it. Do not wait for a copy review.
+- A PR that adds or changes user-facing words (app UI, toasts, errors,
+  landing and marketing pages, meta tags, emails, onboarding and marketing
+  flows) gets the `copy` label.
+- Its body lists each string under `## Copy`: where it appears, then old and
+  new wording (or just new). The weekly copy review reads that list.
+
 ## Git and merge
 
 - Branches `type/action[-issue-number]`. Commits conventional, lower case,
