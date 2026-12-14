@@ -121,6 +121,7 @@ export async function copyStaticAssets(
   for (const asset of [
     "journey.js",
     "service-status.js",
+    "signup-count.js",
     "homepage-preview.png",
     "vt323-latin.woff2",
     "vt323-OFL.txt",

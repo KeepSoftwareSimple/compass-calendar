@@ -149,6 +149,7 @@ const KNOWN_COMMANDS = [
   "about",
   "pricing",
   "status",
+  "signup-count",
   "demo",
   "open",
   "login",
@@ -714,7 +715,8 @@ function startDesktopDemo() {
      menu         show the start menu
      about        what Compass is
      pricing      what it costs
-     status       check Compass services`,
+     status       check Compass services
+     signup-count lifetime signup count`,
     ];
     if (statusHeading && statusHeading.dataset.health !== "unknown") {
       parts.push(" (", statusHeading.cloneNode(true), ")");
@@ -729,6 +731,34 @@ function startDesktopDemo() {
 
   let statusLine;
   let checkingStatusLine;
+  let signupCountLine;
+  let checkingSignupCountLine;
+  let readSignupCount;
+  function isSignupCountCommand(command) {
+    return command === "signup-count" || command === "compass signup-count";
+  }
+  async function printSignupCount(command) {
+    if (!signupCountLine || signupCountLine !== transcript.lastElementChild) {
+      print(`compass:~$ ${command}`, "echo");
+      signupCountLine = print("…");
+    }
+    const line = signupCountLine;
+    if (line === checkingSignupCountLine) return;
+    checkingSignupCountLine = line;
+    try {
+      const { createSignupCountReader, formatSignupCountLine } = await import(
+        "/start/signup-count.js"
+      );
+      const apiBase = window.COMPASS_API_BASEURL ?? "/api";
+      readSignupCount ??= createSignupCountReader(apiBase);
+      line.textContent = formatSignupCountLine(await readSignupCount());
+    } catch {
+      line.textContent = "Signup count unavailable.";
+    } finally {
+      if (checkingSignupCountLine === line) checkingSignupCountLine = undefined;
+    }
+  }
+
   async function printStatus(command) {
     if (!statusLine || statusLine !== transcript.lastElementChild) {
       print(`compass:~$ ${command}`, "echo");
@@ -767,6 +797,7 @@ function startDesktopDemo() {
     const time = name === command ? parseTime(command) : null;
 
     if (name === "status") return void printStatus(trimmed);
+    if (isSignupCountCommand(command)) return void printSignupCount(trimmed);
     if (name === "clear") {
       transcript.replaceChildren();
       if (!inMenu) resetDraft();
