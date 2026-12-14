@@ -118,7 +118,7 @@ it("uses the date label to extend an active range instead of opening the agenda"
       onOpenDate={onOpenDate}
     />,
   );
-  await user.click(screen.getByRole("button", { name: "31", exact: true }));
+  await user.click(screen.getByRole("button", { name: /^31$/ }));
   expect(onSelectDate.mock.calls).toEqual([["2026-07-31"]]);
   expect(onOpenDate).not.toHaveBeenCalled();
 });
