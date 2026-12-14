@@ -362,6 +362,7 @@ test("the terminal accepts real input, recalls history, and opens shortcut pract
   await prompt.fill("help");
   await prompt.press("Enter");
   await expect(output).toContainText("signup-count lifetime signup count");
+  await expect(output).not.toMatch(/signup-count[^\n]*\(/);
   await expect(output).toContainText("open Compass Calendar");
 
   await expect(
