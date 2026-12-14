@@ -85,7 +85,8 @@ jobs:
   e2e-shard:
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
-    runs-on: ubuntu-latest
+    # Pinned so host libraries match what Playwright expects without apt-get.
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
       fail-fast: false
@@ -122,27 +123,31 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # Each shard used to pull mcr.microsoft.com/playwright:v1.64.1-noble
-      # (~2 GB) before any step ran. p50 was 26s in the 2026-09 audit, but the
-      # tail is unbounded: merge-queue runs for PR #5542 hung there for the
-      # full 12-minute job timeout twice in a row (shard 4, 2026-12-14). Host
-      # runners plus a cached Chromium download drop that flake without apt on
-      # every run (install-deps runs only on a browser-cache miss).
-      - name: Cache Playwright Chromium
-        uses: actions/cache@v6
+      # No mcr.microsoft.com/playwright container (MCR pull tail) and no apt:
+      # --with-deps on a cache miss reintroduced the 2026-09 audit mirror flake
+      # (merge-group shard 5, 2026-12-14). ubuntu-24.04 ships Chrome libs;
+      # download the pinned browser from Playwright's CDN only.
+      - name: Restore Playwright Chromium cache
+        uses: actions/cache/restore@v6
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}-chromium
+          key: ubuntu-24.04-playwright-${{ hashFiles('bun.lock') }}-chromium-cold-proof
 
       - name: Install Playwright Chromium
+        id: install-playwright-chromium
         timeout-minutes: 5
-        run: |
-          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = 'true' ]; then
-            bunx playwright install chromium
-          else
-            bunx playwright install --with-deps chromium
-          fi
+        run: bunx playwright install chromium
+
+      - name: Save Playwright Chromium cache
+        if: >-
+          always()
+          && steps.playwright-cache.outputs.cache-hit != 'true'
+          && steps.install-playwright-chromium.outcome == 'success'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
 
       - name: Run e2e tests
         timeout-minutes: 8
