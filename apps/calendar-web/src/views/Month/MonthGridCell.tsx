@@ -28,6 +28,7 @@ type Props = {
   date: string;
   dayJump?: boolean;
   inMonth: boolean;
+  isInAllDayRange?: boolean;
   isRowStart: boolean;
   isRowEnd: boolean;
   isSelected: boolean;
@@ -85,6 +86,7 @@ export const MonthGridCell = memo(function MonthGridCell({
   date,
   dayJump,
   inMonth,
+  isInAllDayRange,
   isRowStart,
   isRowEnd,
   isSelected,
@@ -126,8 +128,10 @@ export const MonthGridCell = memo(function MonthGridCell({
       aria-selected={isSelected}
       className={cn(
         "relative min-w-0 cursor-default border-border border-r border-b px-1.5 pb-1.5 align-top focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:-outline-offset-2",
-        !inMonth && "bg-surface",
-        isSelected && "z-1 bg-accent/5 ring-1 ring-accent ring-inset",
+        !inMonth && !isInAllDayRange && "bg-surface",
+        isInAllDayRange && "border-b-2 border-b-accent bg-accent/15",
+        isSelected && "z-1 ring-1 ring-accent ring-inset",
+        isSelected && !isInAllDayRange && "bg-accent/5",
       )}
       onClick={(event) => {
         event.currentTarget.focus();

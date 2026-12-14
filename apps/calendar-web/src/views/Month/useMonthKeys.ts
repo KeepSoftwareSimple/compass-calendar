@@ -28,6 +28,7 @@ type Jump = "date" | "event" | null;
 
 export function useMonthKeys({
   isFormOpen,
+  isPickingRange,
   isAgendaOpen,
   selected,
   maxDay,
@@ -44,6 +45,7 @@ export function useMonthKeys({
   onCreateAt,
 }: {
   isFormOpen: boolean;
+  isPickingRange: boolean;
   isAgendaOpen: boolean;
   selected: Dayjs;
   maxDay: number;
@@ -88,9 +90,25 @@ export function useMonthKeys({
     },
     [],
   );
+  useEffect(() => {
+    if (!isPickingRange) return;
+    if (timer.current !== null) clearTimeout(timer.current);
+    if (jumpTimer.current !== null) clearTimeout(jumpTimer.current);
+    timer.current = null;
+    jumpTimer.current = null;
+    timeDigits.current = "";
+    jumpDigits.current = "";
+    setTypedTime("");
+    setJump(null);
+  }, [isPickingRange]);
   const commitTime = (typed: string) => {
     resetTime();
-    if (!activeCalendarFocus() || isAppLocked() || isFloatingLayerOpen())
+    if (
+      !activeCalendarFocus() ||
+      isPickingRange ||
+      isAppLocked() ||
+      isFloatingLayerOpen()
+    )
       return;
     const start = resolveQuickTimeStart(typed, selected);
     if (start) onCreateAt(start);
@@ -100,12 +118,23 @@ export function useMonthKeys({
   useAppShortcut(
     "F",
     () => {
-      if (!activeCalendarFocus() || isFormOpen || isFloatingLayerOpen()) return;
+      if (
+        !activeCalendarFocus() ||
+        isFormOpen ||
+        isPickingRange ||
+        isFloatingLayerOpen()
+      )
+        return;
       resetTime();
       clearJumpTimer();
       jumpDigits.current = "";
-      setJump("date");
-      announce("Type two digits to jump to a date.");
+      if (agendaLength > 0 && isAgendaTarget(document.activeElement)) {
+        setJump("event");
+        announce("Type an event’s number to focus it.");
+      } else {
+        setJump("date");
+        announce("Type two digits to jump to a date.");
+      }
     },
     { preventDefault: false, stopPropagation: false },
   );

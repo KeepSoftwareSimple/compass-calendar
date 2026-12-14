@@ -68,7 +68,7 @@ export const IS_BOOKING_ENABLED = isBookingEnabled(ENV_WEB.NODE_ENV);
 export const IS_EVENT_SIDEBAR_STAGING_UX =
   ENV_WEB.NODE_ENV === NodeEnv.Staging ||
   ENV_WEB.NODE_ENV === NodeEnv.Development;
-// Keep the Month route and all its entry points private until the full
-// interaction and accessibility checks pass.
+// Month is available by direct URL. Keep in-app discovery (view selector,
+// command palette, and M shortcut) limited to development and tests.
 export const IS_MONTH_PREVIEW_ENABLED =
   IS_DEV || ENV_WEB.NODE_ENV === NodeEnv.Test;

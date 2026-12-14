@@ -18,6 +18,7 @@ import {
 } from "@web/views/Month/month-grid-layout";
 
 export interface MonthGridProps {
+  allDayRange?: { start: string; last: string };
   window: { monthKey: string; weeks: readonly (readonly string[])[] };
   occurrences: ReadonlyMap<string, readonly MonthGridOccurrence[]>;
   selectedDate: string;
@@ -43,6 +44,7 @@ const ROW_MIN_HEIGHT = 72;
 const CELL_FIXED_HEIGHT = 47;
 
 export function MonthGrid({
+  allDayRange,
   window,
   occurrences,
   selectedDate,
@@ -137,6 +139,11 @@ export function MonthGrid({
             <tr className="grid min-h-0 grid-cols-7" key={days[0]}>
               {days.map((date, column) => (
                 <MonthGridCell
+                  isInAllDayRange={Boolean(
+                    allDayRange &&
+                      date >= allDayRange.start &&
+                      date <= allDayRange.last,
+                  )}
                   calendarLookup={calendarLookup}
                   date={date}
                   dayJump={dayJump}

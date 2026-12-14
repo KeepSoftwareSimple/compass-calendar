@@ -6,10 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { zYearMonthDayString } from "@core/types/type.utils";
 import { APPLE_AUTH_CALLBACK_PATH } from "@web/auth/apple/authorization/apple-authorization.constants";
-import {
-  IS_DEV,
-  IS_MONTH_PREVIEW_ENABLED,
-} from "@web/common/constants/env.constants";
+import { IS_DEV } from "@web/common/constants/env.constants";
 import {
   DEFAULT_CALENDAR_ROUTE,
   ROOT_ROUTES,
@@ -145,11 +142,6 @@ export const monthRoute = createRoute({
     () => import("@web/views/Month/MonthView"),
     "MonthView",
   ),
-  beforeLoad: () => {
-    if (!IS_MONTH_PREVIEW_ENABLED) {
-      throw redirect({ to: ROOT_ROUTES.WEEK, replace: true });
-    }
-  },
 });
 
 export const monthDateRoute = createRoute({

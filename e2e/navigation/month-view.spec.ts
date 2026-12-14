@@ -132,6 +132,73 @@ test.describe("Month calendar", () => {
     await expect(page).toHaveURL(/\/month\/2027-02-11$/);
   });
 
+  test("creates, flips, shrinks and resizes an all-day range with the keyboard", async ({
+    page,
+  }) => {
+    await page.goto("/month/2027-01-31", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("gridcell", { name: /January 31, 2027/ }),
+    ).toBeFocused();
+    await page.keyboard.press("Shift+c");
+    const range = page.getByRole("region", { name: "New all-day event" });
+    await expect(range).toContainText("Jan 31, 2027");
+    await page.keyboard.press("ArrowRight");
+    await expect(range).toContainText("Jan 31, 2027 to Feb 1, 2027");
+    await expect(
+      page.getByRole("gridcell", { name: /February 1, 2027/ }),
+    ).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(range).toContainText("adjusting start");
+    await page.keyboard.press("ArrowRight");
+    await expect(range).toContainText("one day");
+    await page.keyboard.press("ArrowRight");
+    await expect(range).toContainText("Feb 1, 2027 to Feb 2, 2027");
+    await expect(range).toContainText("adjusting end");
+
+    await page.keyboard.press("Enter");
+    const details = page.getByRole("region", { name: "Event details" });
+    const title = "All-day Month range";
+    await details.getByRole("textbox").first().fill(title);
+    await pressModEnterOnFocusedElement(page);
+    await expect(details).toBeHidden();
+    const saved = async () => (await getSavedEventsByTitle(page, title))[0];
+    await expect
+      .poll(async () => (await saved())?.startDate?.slice(0, 10))
+      .toBe("2027-02-01");
+    expect((await saved())?.endDate?.slice(0, 10)).toBe("2027-02-03");
+
+    await page.keyboard.press("Enter");
+    await expect(
+      page
+        .getByRole("region", { name: "Day agenda" })
+        .getByRole("button", { name: new RegExp(title) }),
+    ).toBeFocused();
+    await page.keyboard.press("Shift+Enter");
+    const editing = page.getByRole("region", { name: "Adjust all-day dates" });
+    await expect(editing).toContainText("Feb 1, 2027 to Feb 2, 2027");
+    await page.keyboard.press("ArrowLeft");
+    await expect(editing).toContainText("one day");
+    await page.keyboard.press("Escape");
+    await expect(editing).toBeHidden();
+    expect((await saved())?.endDate?.slice(0, 10)).toBe("2027-02-03");
+
+    await page.keyboard.press("Enter");
+    await expect(
+      page
+        .getByRole("region", { name: "Day agenda" })
+        .getByRole("button", { name: new RegExp(title) }),
+    ).toBeFocused();
+    await page.keyboard.press("Shift+Enter");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Enter");
+    await expect(details).toBeVisible();
+    await pressModEnterOnFocusedElement(page);
+    await expect(details).toBeHidden();
+    await expect
+      .poll(async () => (await saved())?.endDate?.slice(0, 10))
+      .toBe("2027-02-02");
+  });
+
   test("supports standard paging and lets the focused surface own arrow keys", async ({
     page,
   }) => {
