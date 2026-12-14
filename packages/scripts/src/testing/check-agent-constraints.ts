@@ -6,10 +6,8 @@ const repoRoot = join(import.meta.dir, "../../../..");
 const APP_ENTRY = "apps/calendar-web/src/index.tsx";
 const CI_WORKFLOW = ".github/workflows/test-unit.yml";
 const CI_BUN_VERSION = /bun-version:\s*([\d.]+)/g;
-// The e2e shards run inside the Playwright image and install Bun from npm
-// (no unzip for setup-bun there), so their pin is `bun@<version>`.
 const E2E_WORKFLOW = ".github/workflows/test-e2e.yml";
-const E2E_BUN_VERSION = /npm install[^\n]*\bbun@([\d.]+)/g;
+const E2E_BUN_VERSION = /bun-version:\s*([\d.]+)/g;
 const OVEN_BUN_TAG = /oven\/bun:([^\s]+)/g;
 const DOCKERFILE_DIRS = ["self-host", ".github/docker"];
 // The web images copy named files into their runtime stage rather than the
@@ -41,7 +39,7 @@ export const RULE_HELP: Record<string, string> = {
   "duplicate-event-schema":
     "shared event contracts live in packages/core; import them instead of redefining EventSchema.",
   "bun-pin":
-    "every oven/bun: Dockerfile tag in self-host/ and .github/docker/, and the npm bun@ install in .github/workflows/test-e2e.yml, must equal the single bun-version in .github/workflows/test-unit.yml.",
+    "every oven/bun: Dockerfile tag in self-host/ and .github/docker/, and the bun-version in .github/workflows/test-e2e.yml, must equal the single bun-version in .github/workflows/test-unit.yml.",
   "runtime-copy":
     "every relative import in self-host/serve-web.ts must be COPYed into the runtime stage of both web Dockerfiles; bun exits on an unresolved module and the web container restart-loops past a green image build.",
   "zod-import":
@@ -434,7 +432,7 @@ export function scanBunDockerfilePins(root = repoRoot): ConstraintHit[] {
         path: E2E_WORKFLOW,
         rule: "bun-pin",
         line: 1,
-        detail: "expected an `npm install ... bun@<version>` step",
+        detail: "expected a `bun-version:` pin matching test-unit.yml",
       });
     }
     for (const match of e2e.matchAll(E2E_BUN_VERSION)) {
