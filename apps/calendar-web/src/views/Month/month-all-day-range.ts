@@ -1,3 +1,4 @@
+import { type Event } from "@core/types/event.contracts";
 import dayjs from "@core/util/date/dayjs";
 
 export type MonthAllDayRange = { fixed: string; moving: string };
@@ -19,4 +20,18 @@ export function chooseMonthRangeEdge(
   return edge === "start"
     ? { fixed: last, moving: start }
     : { fixed: start, moving: last };
+}
+
+// The range handles were anchored to these exact dates and calendar. A
+// concurrent details change can be preserved by opening a fresh draft, but
+// never overwrite a schedule the user did not see or a moved occurrence.
+export function monthRangeEditStillMatches(original: Event, latest: Event) {
+  return (
+    original.id === latest.id &&
+    original.calendarId === latest.calendarId &&
+    original.schedule.kind === "allDay" &&
+    latest.schedule.kind === "allDay" &&
+    original.schedule.start === latest.schedule.start &&
+    original.schedule.end === latest.schedule.end
+  );
 }

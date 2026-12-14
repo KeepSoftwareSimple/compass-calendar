@@ -103,6 +103,34 @@ describe("Month event projection", () => {
     expect(Number.parseFloat(width)).toBeGreaterThan(0);
   });
 
+  test("orders the two passes through fall-back by actual start time", () => {
+    const date = "2027-11-07";
+    const events = [
+      event("second pass", `${date}T01:15:00-05:00`, `${date}T01:20:00-05:00`),
+      event("first pass", `${date}T01:30:00-04:00`, `${date}T01:35:00-04:00`),
+    ];
+    const projected = monthOccurrences([date], events, zone, new Set());
+    expect(projected.get(date)?.map(({ id }) => id)).toEqual([
+      "first pass",
+      "second pass",
+    ]);
+  });
+
+  test("includes an interval that extends a fraction of a second past midnight", () => {
+    const events = [
+      event(
+        "crossing",
+        "2027-03-13T23:00:00-05:00",
+        "2027-03-14T00:00:00.500-05:00",
+      ),
+    ];
+    const projected = monthOccurrences(dates, events, zone, new Set());
+    expect(projected.get(dates[0])).toMatchObject([{ continuesAfter: true }]);
+    expect(projected.get(dates[1])).toMatchObject([
+      { continuesBefore: true, startMinute: 0, endMinute: 1 },
+    ]);
+  });
+
   test("uses all-day civil keys and an exclusive end in any zone", () => {
     const events = [event("trip", "2027-03-12", "2027-03-15", true)];
     for (const timeZone of ["Pacific/Kiritimati", "Pacific/Honolulu"]) {

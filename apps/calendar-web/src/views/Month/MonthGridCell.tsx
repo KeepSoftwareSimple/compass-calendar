@@ -29,6 +29,7 @@ type Props = {
   dayJump?: boolean;
   inMonth: boolean;
   isInAllDayRange?: boolean;
+  isPickingAllDayRange?: boolean;
   isRowStart: boolean;
   isRowEnd: boolean;
   isSelected: boolean;
@@ -87,6 +88,7 @@ export const MonthGridCell = memo(function MonthGridCell({
   dayJump,
   inMonth,
   isInAllDayRange,
+  isPickingAllDayRange,
   isRowStart,
   isRowEnd,
   isSelected,
@@ -104,6 +106,14 @@ export const MonthGridCell = memo(function MonthGridCell({
   useEventPalette();
   const { pulsing, pulseKey } = useNowCuePulse();
   const dateLabel = dayjs.utc(date).format("dddd, MMMM D, YYYY");
+  const dayNumber = date.endsWith("-01")
+    ? dayjs.utc(date).format("MMM D")
+    : String(Number(date.slice(-2)));
+  const openDay = (event: MouseEvent<HTMLButtonElement>) => {
+    if (isPickingAllDayRange) return;
+    event.stopPropagation();
+    onOpenDate(date);
+  };
   const activatable = (item: MonthGridOccurrence) => ({
     "data-month-interaction-event-id": item.id,
     onClick: (event: MouseEvent<HTMLButtonElement>) => {
@@ -146,9 +156,15 @@ export const MonthGridCell = memo(function MonthGridCell({
         {dateLabel}, {layout.count} {layout.count === 1 ? "event" : "events"}
       </span>
       <div className="flex h-7 items-center justify-between gap-0.5 px-0.5">
-        <span
+        <button
+          aria-label={
+            isPickingAllDayRange
+              ? undefined
+              : `${dayNumber}, open agenda for ${dateLabel}`
+          }
           className={cn(
-            "min-w-0 truncate text-sm tabular-nums leading-none",
+            "c-focus-ring h-6 min-w-6 truncate rounded px-0.5 text-sm tabular-nums leading-none",
+            !isPickingAllDayRange && "cursor-pointer hover:underline",
             isToday
               ? "font-semibold text-accent underline decoration-2 underline-offset-3"
               : inMonth
@@ -157,11 +173,12 @@ export const MonthGridCell = memo(function MonthGridCell({
             isToday && pulsing && "c-now-cue-label-shimmer",
           )}
           key={pulseKey("month-date", isToday)}
+          onClick={openDay}
+          tabIndex={-1}
+          type="button"
         >
-          {date.endsWith("-01")
-            ? dayjs.utc(date).format("MMM D")
-            : Number(date.slice(-2))}
-        </span>
+          {dayNumber}
+        </button>
         {inMonth && dayJump && (
           <ShortcutHint reserveSpaceWhenHidden={false}>
             {date.slice(-2)}
@@ -310,10 +327,7 @@ export const MonthGridCell = memo(function MonthGridCell({
         <button
           aria-label={`Show +${layout.overflow} more ${layout.overflow === 1 ? "event" : "events"} for ${dateLabel}`}
           className="c-focus-ring flex h-6 w-full min-w-6 items-center px-0.5 text-left font-medium text-accent text-xs hover:underline"
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpenDate(date);
-          }}
+          onClick={openDay}
           tabIndex={-1}
           type="button"
         >

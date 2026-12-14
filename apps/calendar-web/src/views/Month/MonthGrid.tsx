@@ -153,6 +153,7 @@ export function MonthGrid({
                   isSelected={date === selectedDate}
                   isToday={date === today}
                   key={date}
+                  isPickingAllDayRange={Boolean(allDayRange)}
                   layout={layouts[row]?.get(date) ?? EMPTY_LAYOUT}
                   nowMinute={date === today ? nowMinute : undefined}
                   onEventContextMenu={onEventContextMenu}

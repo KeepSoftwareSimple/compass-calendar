@@ -86,3 +86,39 @@ it("redacts busy titles and routes visible event clicks with the date", async ()
   await user.click(button);
   expect(openEvent.mock.calls).toEqual([[selectedDate, busy]]);
 });
+
+it("opens an empty day by clicking its date without adding tab stops", async () => {
+  const user = userEvent.setup();
+  const onOpenDate = mock();
+  render(
+    <MonthGrid
+      {...basicProps}
+      occurrences={new Map()}
+      onOpenDate={onOpenDate}
+    />,
+  );
+  const button = screen.getByRole("button", {
+    name: /open agenda for Friday, July 31/,
+  });
+  expect(button).toHaveAttribute("tabindex", "-1");
+  await user.click(button);
+  expect(onOpenDate.mock.calls).toEqual([["2026-07-31"]]);
+});
+
+it("uses the date label to extend an active range instead of opening the agenda", async () => {
+  const user = userEvent.setup();
+  const onSelectDate = mock();
+  const onOpenDate = mock();
+  render(
+    <MonthGrid
+      {...basicProps}
+      occurrences={new Map()}
+      allDayRange={{ start: selectedDate, last: selectedDate }}
+      onSelectDate={onSelectDate}
+      onOpenDate={onOpenDate}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "31", exact: true }));
+  expect(onSelectDate.mock.calls).toEqual([["2026-07-31"]]);
+  expect(onOpenDate).not.toHaveBeenCalled();
+});

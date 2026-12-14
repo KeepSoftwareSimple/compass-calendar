@@ -37,6 +37,7 @@ export function useMonthKeys({
   isAgendaTarget,
   onPage,
   onStep,
+  onRowEdge,
   onOpenDate,
   onJumpDate,
   onJumpEvent,
@@ -54,6 +55,7 @@ export function useMonthKeys({
   isAgendaTarget: (target: EventTarget | null) => boolean;
   onPage: (direction: -1 | 1) => void;
   onStep: Move;
+  onRowEdge: (edge: "start" | "end") => void;
   onOpenDate: () => void;
   onJumpDate: (day: number) => void;
   onJumpEvent: (index: number) => void;
@@ -222,6 +224,17 @@ export function useMonthKeys({
       resetTime();
       resetJump();
       onPage(key === "pageup" ? -1 : 1);
+      return;
+    }
+    if (
+      (key === "home" || key === "end") &&
+      event.target instanceof HTMLElement &&
+      event.target.getAttribute("role") === "gridcell"
+    ) {
+      claim();
+      resetTime();
+      resetJump();
+      onRowEdge(key === "home" ? "start" : "end");
       return;
     }
     const step = ORIENT[event.key as keyof typeof ORIENT];

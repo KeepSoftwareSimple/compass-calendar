@@ -7,6 +7,7 @@ import {
   pressModEnterOnFocusedElement,
   pressShortcut,
 } from "../utils/event-test-utils";
+import { seedLocalEvents } from "../utils/local-event-seed.util";
 import {
   MONTH_REFERENCE_CLOCK,
   monthReferenceDates,
@@ -182,7 +183,6 @@ test.describe("Month calendar", () => {
     await expect(editing).toBeHidden();
     expect((await saved())?.endDate?.slice(0, 10)).toBe("2027-02-03");
 
-    await page.keyboard.press("Enter");
     await expect(
       page
         .getByRole("region", { name: "Day agenda" })
@@ -197,6 +197,104 @@ test.describe("Month calendar", () => {
     await expect
       .poll(async () => (await saved())?.endDate?.slice(0, 10))
       .toBe("2027-02-02");
+  });
+
+  test("opens and closes a quiet day from the date label without a keyboard", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/month/2027-02-01", { waitUntil: "domcontentloaded" });
+    const date = page.getByRole("gridcell", { name: /February 2, 2027/ });
+    await date
+      .getByRole("button", { name: /open agenda for Tuesday, February 2/ })
+      .click();
+    const agenda = page.getByRole("region", { name: "Day agenda" });
+    await expect(agenda.getByRole("heading")).toHaveText("Tuesday, February 2");
+    await agenda.getByRole("button", { name: "Close day agenda" }).click();
+    await expect(agenda).toBeHidden();
+    await expect(date).toBeFocused();
+    await page.getByRole("button", { name: /Create all-day/ }).click();
+    await expect(
+      page.getByRole("region", { name: "New all-day event" }),
+    ).toBeVisible();
+  });
+
+  test("won’t open another draft during an all-day range and cancels on Back", async ({
+    page,
+  }) => {
+    await page.goto("/month/2027-01-31", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("gridcell", { name: /January 31, 2027/ }),
+    ).toBeFocused();
+    await page.keyboard.press("Shift+c");
+    const range = page.getByRole("region", { name: "New all-day event" });
+    await page.keyboard.press("ArrowRight");
+    await expect(page).toHaveURL(/\/month\/2027-02-01$/);
+    await expect(range).toContainText("Jan 31, 2027 to Feb 1, 2027");
+
+    await page.keyboard.press("c");
+    await expect(
+      page.getByRole("region", { name: "Event details" }),
+    ).toBeHidden();
+    await expect(range).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/month\/2027-01-31$/);
+    await expect(range).toBeHidden();
+    await expect(
+      page.getByRole("region", { name: "Event details" }),
+    ).toBeHidden();
+  });
+
+  test("won’t overwrite an all-day event changed while selecting new dates", async ({
+    page,
+  }) => {
+    const seed = {
+      id: "73aee7123000000000000001",
+      content: {
+        kind: "details",
+        title: "Externally changed trip",
+        description: "",
+      },
+      schedule: { kind: "allDay", start: "2027-02-01", end: "2027-02-03" },
+      createdAt: "2027-01-28T00:00:00Z",
+    };
+    await page.goto("/month/2027-02-01", { waitUntil: "domcontentloaded" });
+    await seedLocalEvents(page, [seed]);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const cell = page.getByRole("gridcell", { name: /February 1, 2027/ });
+    await expect(
+      cell.getByRole("button", { name: /Externally changed trip/ }),
+    ).toBeVisible();
+    await cell.focus();
+    await page.keyboard.press("Enter");
+    await expect(
+      page
+        .getByRole("region", { name: "Day agenda" })
+        .getByRole("button", { name: /Externally changed trip/ }),
+    ).toBeFocused();
+
+    await page.keyboard.press("Shift+Enter");
+    const range = page.getByRole("region", { name: "Adjust all-day dates" });
+    await expect(range).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await seedLocalEvents(page, [
+      { ...seed, schedule: { ...seed.schedule, end: "2027-02-05" } },
+    ]);
+    await page.keyboard.press("Enter");
+    await expect(range).toBeHidden();
+    await expect(
+      page.getByText(/This event changed or is no longer editable/),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Event details" }),
+    ).toBeHidden();
+    await expect
+      .poll(async () =>
+        (
+          await getSavedEventsByTitle(page, "Externally changed trip")
+        )[0]?.endDate.slice(0, 10),
+      )
+      .toBe("2027-02-05");
   });
 
   test("supports standard paging and lets the focused surface own arrow keys", async ({
@@ -263,6 +361,34 @@ test.describe("Month calendar", () => {
     await expect(
       page.getByRole("gridcell", { name: /March 28, 2027/ }),
     ).toBeFocused();
+  });
+
+  test("preserves the selected date from Month to Day and back", async ({
+    page,
+  }) => {
+    await page.goto("/month/2027-02-17");
+    const cell = page.getByRole("gridcell", { name: /February 17, 2027/ });
+    await expect(cell).toBeFocused();
+    await page.keyboard.press("d");
+    await expect(page).toHaveURL(/day\/2027-02-17$/);
+    await expect(getViewSwitcherButton(page)).toBeVisible();
+    await page.keyboard.press("m");
+    await expect(page).toHaveURL(/month\/2027-02-17$/);
+    await expect(cell).toBeFocused();
+  });
+
+  test("Home and End focus the edges of the selected grid row", async ({
+    page,
+  }) => {
+    await page.goto("/month/2027-02-17");
+    const cell = (date: string) =>
+      page.getByRole("gridcell", { name: new RegExp(date) });
+    await expect(cell("February 17, 2027")).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(cell("February 14, 2027")).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(cell("February 20, 2027")).toBeFocused();
+    await expect(page).toHaveURL(/month\/2027-02-20$/);
   });
 
   test("opens a day by two-digit jump, returns to the same cursor, and does not create a draft", async ({
@@ -521,14 +647,18 @@ test.describe("Month calendar", () => {
     const agenda = page.getByRole("region", { name: "Day agenda" });
     await expect(agenda.getByRole("listitem")).toHaveCount(12);
     await page.keyboard.type("12");
-    await expect(agenda.getByRole("button").nth(11)).toBeFocused();
+    await expect(
+      agenda.getByRole("listitem").nth(11).getByRole("button"),
+    ).toBeFocused();
     await expectNoAxeViolations(page, { checkpoint: "Month agenda" });
     await page.keyboard.press("Enter");
     await expect(
       page.getByRole("region", { name: "Event details" }),
     ).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(agenda.getByRole("button").nth(11)).toBeFocused();
+    await expect(
+      agenda.getByRole("listitem").nth(11).getByRole("button"),
+    ).toBeFocused();
   });
 });
 

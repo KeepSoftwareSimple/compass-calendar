@@ -5,7 +5,10 @@ import { inEffectiveTimeZone } from "@web/timezone/in-time-zone";
 const DAY_FORMAT = "YYYY-MM-DD";
 const MINUTES_PER_DAY = 1440;
 const wallMinute = (time: Dayjs) =>
-  time.hour() * 60 + time.minute() + time.second() / 60;
+  time.hour() * 60 +
+  time.minute() +
+  time.second() / 60 +
+  time.millisecond() / 60_000;
 
 export interface MonthOccurrence {
   id: string;
@@ -81,12 +84,18 @@ export function monthOccurrences(
   }
 
   for (const list of byDate.values()) {
-    list.sort(
-      (a, b) =>
-        Number(Boolean(b.event.isAllDay)) - Number(Boolean(a.event.isAllDay)) ||
-        a.startMinute - b.startMinute ||
-        a.id.localeCompare(b.id),
-    );
+    list.sort((a, b) => {
+      const allDayOrder =
+        Number(Boolean(b.event.isAllDay)) - Number(Boolean(a.event.isAllDay));
+      if (allDayOrder) return allDayOrder;
+      // The agenda should follow instants even when the rail's identical
+      // wall-clock labels describe two different passes through fall-back.
+      const chronologicalOrder = a.event.isAllDay
+        ? 0
+        : Date.parse(a.event.startDate ?? "") -
+          Date.parse(b.event.startDate ?? "");
+      return chronologicalOrder || a.id.localeCompare(b.id);
+    });
   }
 
   return byDate;

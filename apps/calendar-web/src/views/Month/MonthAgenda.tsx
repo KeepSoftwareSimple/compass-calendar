@@ -11,6 +11,7 @@ export function MonthAgenda({
   canCreate = false,
   canNudge = false,
   canAdjustDates = false,
+  onClose,
   onFocus,
   onOpen,
   agendaRef,
@@ -22,6 +23,7 @@ export function MonthAgenda({
   canCreate?: boolean;
   canNudge?: boolean;
   canAdjustDates?: boolean;
+  onClose?: () => void;
   onFocus: (id: string) => void;
   onOpen: (item: MonthOccurrence) => void;
   agendaRef: Ref<HTMLElement>;
@@ -33,9 +35,21 @@ export function MonthAgenda({
       ref={agendaRef}
       tabIndex={-1}
     >
-      <h2 className="shrink-0 font-medium text-sm text-text">
-        {dayjs.utc(date).format("dddd, MMMM D")}
-      </h2>
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <h2 className="min-w-0 font-medium text-sm text-text">
+          {dayjs.utc(date).format("dddd, MMMM D")}
+        </h2>
+        {onClose && (
+          <button
+            aria-label="Close day agenda"
+            className="c-focus-ring min-h-6 shrink-0 rounded border border-border px-1.5 text-text-muted text-xs hover:text-text"
+            onClick={onClose}
+            type="button"
+          >
+            Close
+          </button>
+        )}
+      </div>
       {occurrences.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-text-muted text-xs">
           {showLabels ? (
