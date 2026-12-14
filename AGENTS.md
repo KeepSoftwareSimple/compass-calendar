@@ -52,9 +52,9 @@ Playwright. Docs index: `docs/README.md`.
 - Web styles use Tailwind semantic colors from `apps/calendar-web/src/index.css`
   and canonical scale utilities, with native semantic elements and visible
   focus states.
-- Never use em-dashes in user-facing copy: UI strings, toasts, errors, meta
-  tags, installer output. Use a comma, period, or colon. Fix ones you touch.
-  Prose in `docs/` and code comments are unaffected.
+- Copy (UI, meta tags, pages, emails, flows, installer output):
+  ship your best wording, label the PR `copy`, list each change under
+  `## Copy`. No em-dashes: use a comma, period, or colon. Fix ones you touch.
 - Never branch on a provider name in domain or web code; use capabilities.
 - Overlap layout fixes add their case to
   `apps/calendar-web/src/grid/layout/overlap-scenarios/` and keep every other
