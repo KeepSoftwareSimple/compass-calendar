@@ -361,6 +361,7 @@ test("the terminal accepts real input, recalls history, and opens shortcut pract
   await expect(output).toContainText("compass: coffee: command not found");
   await prompt.fill("help");
   await prompt.press("Enter");
+  await expect(output).toContainText("signup-count lifetime signup count");
   await expect(output).toContainText("open Compass Calendar");
 
   await expect(
@@ -376,6 +377,24 @@ test("the terminal accepts real input, recalls history, and opens shortcut pract
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Enter");
   await expect(practice).toContainText("Task 2/12");
+});
+
+test("signup-count command shows the lifetime signup total", async ({
+  page,
+}) => {
+  await page.route("**/api/public/signup-count", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ count: 1204 }),
+    }),
+  );
+  await page.goto("/");
+  const prompt = page.getByRole("textbox", { name: "Terminal command" });
+  const output = page.getByRole("log", { name: "Terminal output" });
+  await prompt.fill("signup-count");
+  await prompt.press("Enter");
+  await expect(output).toContainText("1,204 people have signed up for Compass");
 });
 
 test("new guests skip the welcome modal when opening with from=homepage", async ({
