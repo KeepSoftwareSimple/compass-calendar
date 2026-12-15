@@ -55,9 +55,9 @@ export class CommandRepository {
 
     const result = await this.collection.findOneAndUpdate(
       {
-        tenantId: fields.tenantId,
-        principalId: fields.principalId,
-        idempotencyKey: fields.idempotencyKey,
+        tenantId: { $eq: fields.tenantId },
+        principalId: { $eq: fields.principalId },
+        idempotencyKey: { $eq: fields.idempotencyKey },
       },
       {
         // Everything is set-on-insert: a repeated submit must not overwrite an

@@ -39,13 +39,13 @@ describe("useConnectProvider", () => {
     userMetadataActions.clear();
   });
 
-  it("navigates on a redirect begin response", async () => {
+  it("does not navigate when authorization URL is not http or https", async () => {
     const assign = spyOn(window.location, "assign").mockImplementation(
       () => {},
     );
     const beginSpy = spyOn(AuthApi, "beginConnection").mockResolvedValue({
       kind: "redirect",
-      authorizationUrl: "#consent",
+      authorizationUrl: "javascript:alert(1)",
     });
 
     const { wrapper } = createStoreWrapper();
@@ -56,7 +56,34 @@ describe("useConnectProvider", () => {
     act(() => result.current.connect());
 
     await waitFor(() => {
-      expect(assign).toHaveBeenCalledWith("#consent");
+      expect(beginSpy).toHaveBeenCalled();
+    });
+    expect(assign).not.toHaveBeenCalled();
+
+    beginSpy.mockRestore();
+    assign.mockRestore();
+  });
+
+  it("navigates on a redirect begin response", async () => {
+    const assign = spyOn(window.location, "assign").mockImplementation(
+      () => {},
+    );
+    const beginSpy = spyOn(AuthApi, "beginConnection").mockResolvedValue({
+      kind: "redirect",
+      authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth",
+    });
+
+    const { wrapper } = createStoreWrapper();
+    const { result } = renderHook(
+      () => useConnectProvider("google", { newAccount: true }),
+      { wrapper },
+    );
+    act(() => result.current.connect());
+
+    await waitFor(() => {
+      expect(assign).toHaveBeenCalledWith(
+        "https://accounts.google.com/o/oauth2/v2/auth",
+      );
     });
 
     beginSpy.mockRestore();
@@ -152,7 +179,7 @@ describe("useConnectProvider", () => {
   it("binds reconnect to the scoped account's connection id", async () => {
     const beginSpy = spyOn(AuthApi, "beginConnection").mockResolvedValue({
       kind: "redirect",
-      authorizationUrl: "#consent",
+      authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth",
     });
 
     const { wrapper } = createStoreWrapper();
@@ -181,7 +208,7 @@ describe("useConnectProvider", () => {
     );
     const beginSpy = spyOn(AuthApi, "beginConnection").mockResolvedValue({
       kind: "redirect",
-      authorizationUrl: "#consent",
+      authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth",
     });
     const trackSpy = spyOn(Track, "track").mockImplementation(() => {});
 
@@ -197,7 +224,9 @@ describe("useConnectProvider", () => {
     act(() => result.current.connect());
 
     await waitFor(() => {
-      expect(assign).toHaveBeenCalledWith("#consent");
+      expect(assign).toHaveBeenCalledWith(
+        "https://accounts.google.com/o/oauth2/v2/auth",
+      );
     });
     expect(trackSpy).toHaveBeenCalledWith("oauth_redirect_started", {
       provider: "google",
