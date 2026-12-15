@@ -169,7 +169,7 @@ for (const [label, status, expected] of [
   [
     "the live line",
     { bookable: true, reasons: [] },
-    settingsText("On. Guests can book at your link."),
+    settingsText("On. Guests can book any available times."),
   ],
 ] as const) {
   test(`Meeting tab fields stay put when ${label} loads in`, async ({

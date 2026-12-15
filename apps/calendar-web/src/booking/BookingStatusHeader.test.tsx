@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import {
   type BookingPageStatusReason,
   type BookingPageStatusResponse,
@@ -38,6 +38,8 @@ const renderHeader = (
   status: BookingPageStatusResponse | undefined,
   reasonOverrides: {
     connections?: (typeof connection)[];
+    statusFailed?: boolean;
+    onRetryStatus?: () => void;
   } = {},
 ) => {
   userMetadataActions.set({
@@ -56,6 +58,8 @@ const renderHeader = (
       isPending={false}
       onToggle={() => undefined}
       status={status}
+      statusFailed={reasonOverrides.statusFailed}
+      onRetryStatus={reasonOverrides.onRetryStatus}
     />,
     { wrapper },
   );
@@ -69,6 +73,28 @@ const unbookable = (
 });
 
 describe("BookingStatusHeader", () => {
+  it("reports a failed status check instead of showing stale readiness", () => {
+    let retried = false;
+    renderHeader(
+      { bookable: true, reasons: [] },
+      {
+        connections: [healthyConnection],
+        statusFailed: true,
+        onRetryStatus: () => {
+          retried = true;
+        },
+      },
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Could not check if guests can book.",
+    );
+    expect(
+      screen.queryByText(BOOKING_LIVE_STATUS_COPY),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry status check" }));
+    expect(retried).toBe(true);
+  });
+
   it("says the page is on when guests can book", () => {
     renderHeader(
       { bookable: true, reasons: [] },

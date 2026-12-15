@@ -9,7 +9,8 @@ import { bookingFieldAttrs } from "@web/booking/booking-sequence.fields";
 import { Switch } from "@web/components/Switch/Switch";
 
 /** Shown once the page is on and the server says guests can book. */
-export const BOOKING_LIVE_STATUS_COPY = "On. Guests can book at your link.";
+export const BOOKING_LIVE_STATUS_COPY =
+  "On. Guests can book any available times.";
 
 /** Two lines of text-sm, so a one- or two-line status swaps without reflow. */
 export const BOOKING_STATUS_SLOT_CLASS_NAME = "flex min-h-10 flex-col gap-2";
@@ -25,6 +26,9 @@ interface BookingStatusHeaderProps {
   calendars: readonly Calendar[];
   connections: readonly SyncConnectionSummary[];
   status: BookingPageStatusResponse | undefined;
+  statusFailed?: boolean;
+  statusChecking?: boolean;
+  onRetryStatus?: () => void;
 }
 
 export function BookingStatusHeader({
@@ -38,6 +42,9 @@ export function BookingStatusHeader({
   calendars,
   connections,
   status,
+  statusFailed,
+  statusChecking,
+  onRetryStatus,
 }: BookingStatusHeaderProps) {
   return (
     <div className="flex flex-col gap-2">
@@ -59,7 +66,21 @@ export function BookingStatusHeader({
             calendars={calendars}
             connections={connections}
             fallback={
-              status?.bookable === true ? (
+              statusFailed ? (
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <p className="text-sm text-text" role="status">
+                    Could not check if guests can book.
+                  </p>
+                  <button
+                    className="text-sm text-text underline"
+                    disabled={statusChecking}
+                    onClick={onRetryStatus}
+                    type="button"
+                  >
+                    Retry status check
+                  </button>
+                </div>
+              ) : status?.bookable === true ? (
                 <p className="text-sm text-text-muted">
                   {BOOKING_LIVE_STATUS_COPY}
                 </p>
