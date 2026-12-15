@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import {
+  type AdminGetBookingPageResponse,
   type AdminPutBookingPageInput,
   BOOKING_MEETING_TYPE_LABEL_MAX_LENGTH,
   type BookingDurationMinutes,
@@ -9,6 +10,7 @@ import {
   BOOKING_SELECT_CLASS_NAME,
   BOOKING_TEXT_INPUT_CLASS_NAME,
 } from "@web/booking/booking-form.styles";
+import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
 import {
   addMeetingType,
   canAddMeetingType,
@@ -19,6 +21,7 @@ import {
   setMeetingTypeLabel,
 } from "@web/booking/booking-meeting-types.util";
 import { bookingFieldAttrs } from "@web/booking/booking-sequence.fields";
+import { copyText } from "@web/common/utils/clipboard/clipboard.util";
 import { OverlayPanelActionButton } from "@web/components/OverlayPanel/OverlayPanel";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import {
@@ -86,6 +89,10 @@ const meetingTypeKeyboardHintText = (
 interface BookingMeetingTypesFieldProps {
   form: Pick<AdminPutBookingPageInput, "durationMinutes" | "meetingTypes">;
   invalid: boolean;
+  savedPage?: Pick<
+    AdminGetBookingPageResponse,
+    "bookingUrl" | "durationMinutes" | "meetingTypes"
+  > | null;
   onChange: (patch: Partial<AdminPutBookingPageInput>) => void;
 }
 
@@ -99,6 +106,7 @@ interface BookingMeetingTypesFieldProps {
 export function BookingMeetingTypesField({
   form,
   invalid,
+  savedPage,
   onChange,
 }: BookingMeetingTypesFieldProps) {
   const types = formMeetingTypes(form);
@@ -175,6 +183,14 @@ export function BookingMeetingTypesField({
       <ul aria-label="Meeting types" className="flex flex-col gap-1">
         {types.map((type, index) => {
           const position = index + 1;
+          const saved =
+            savedPage?.bookingUrl &&
+            formMeetingTypes(savedPage).some((item) => item.id === type.id);
+          const typeUrl =
+            saved && savedPage?.bookingUrl
+              ? new URL(savedPage.bookingUrl)
+              : null;
+          typeUrl?.searchParams.set("type", type.id);
           return (
             <li
               aria-label={type.label.trim() || `Meeting type ${position}`}
@@ -269,6 +285,23 @@ export function BookingMeetingTypesField({
                   Remove
                 </span>
               </button>
+              {typeUrl ? (
+                <button
+                  aria-label={`Copy link for ${type.label.trim() || `meeting type ${position}`}`}
+                  className="c-focus-ring col-start-1 justify-self-start rounded text-sm text-text-muted underline hover:text-text"
+                  onClick={() => {
+                    void copyText(typeUrl.href).then((didCopy) =>
+                      reportBookingLinkCopied(didCopy, "button", {
+                        onCopy: "Meeting link copied",
+                        onFail: "Could not copy the meeting link.",
+                      }),
+                    );
+                  }}
+                  type="button"
+                >
+                  Copy link
+                </button>
+              ) : null}
             </li>
           );
         })}

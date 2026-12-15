@@ -10,7 +10,7 @@ export interface PublicBookingSearch {
   date?: string;
   slot?: string;
   tz?: string;
-  /** Meeting type id. Unknown ids fall back to type #1 on the page. */
+  /** Meeting type id. Unknown or invalid ids make the type unavailable. */
   type?: string;
   /** Pre-fills the guest's name on the details step. */
   name?: string;
@@ -52,11 +52,13 @@ export function validatePublicBookingSearch(
     typeof search["tz"] === "string" && isValidTimeZone(search["tz"])
       ? search["tz"]
       : undefined;
-  const type =
-    typeof search["type"] === "string" &&
-    BookingMeetingTypeIdSchema.safeParse(search["type"]).success
-      ? search["type"]
-      : undefined;
+  // Keep malformed explicit links distinct from untyped links.
+  const parsedType = BookingMeetingTypeIdSchema.safeParse(search["type"]);
+  const type = parsedType.success
+    ? parsedType.data
+    : search["type"] === undefined
+      ? undefined
+      : "!";
   const name = prefillParam(search["name"], 256);
   const email = prefillParam(search["email"], 320);
   const once = prefillParam(search["once"], 128);

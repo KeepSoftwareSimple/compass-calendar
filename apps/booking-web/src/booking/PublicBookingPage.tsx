@@ -23,7 +23,7 @@ import {
 import { usePublicBookingFlow } from "@booking-web/booking/use-public-booking-flow";
 import { ROOT_ROUTES } from "@booking-web/common/constants/routes";
 import { MeetLandingLink } from "@booking-web/landing/MeetLandingLink";
-import { useParams } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { track } from "@web/auth/posthog/track";
 import {
@@ -79,6 +79,24 @@ export function PublicBookingPage() {
     slotsQuery.data,
     BOOKING_PAGE_NOT_FOUND,
   );
+
+  if (flow.unavailableType) {
+    return (
+      <PublicBookingStatusMessage
+        title="Meeting type unavailable"
+        description="The host no longer offers this meeting type."
+      >
+        <Link
+          className="c-focus-ring rounded-xs underline"
+          to={ROOT_ROUTES.BOOK}
+          params={{ username }}
+          search={flow.genericSearch}
+        >
+          See other meeting types
+        </Link>
+      </PublicBookingStatusMessage>
+    );
+  }
 
   if (pageView.kind === "status") {
     return (

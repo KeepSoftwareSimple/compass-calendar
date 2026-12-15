@@ -24,13 +24,14 @@ describe("optionalMeetingTypeId", () => {
 });
 
 describe("selectPublicMeetingType", () => {
-  it("sends no request id for type #1, including an unknown pick", () => {
+  it("only omits the type id for an untyped link", () => {
     expect(
-      selectPublicMeetingType(page, undefined).requestTypeId,
+      selectPublicMeetingType(page, undefined)?.requestTypeId,
     ).toBeUndefined();
-    expect(selectPublicMeetingType(page, "gone").requestTypeId).toBeUndefined();
-    expect(selectPublicMeetingType(page, "deep-dive").requestTypeId).toBe(
+    expect(selectPublicMeetingType(page, "intro")?.requestTypeId).toBe("intro");
+    expect(selectPublicMeetingType(page, "deep-dive")?.requestTypeId).toBe(
       "deep-dive",
     );
+    expect(selectPublicMeetingType(page, "gone")).toBeNull();
   });
 });

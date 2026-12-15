@@ -1,8 +1,8 @@
 import {
   type BookingMeetingType,
   type BookingMeetingTypes,
+  findPublicMeetingType,
   type PublicBookingPage,
-  resolveBookingMeetingType,
   resolveBookingMeetingTypes,
 } from "@core/types/booking.contracts";
 
@@ -29,16 +29,17 @@ export function optionalMeetingTypeId(
   return id === types[0]?.id ? undefined : id;
 }
 
-/** `?type=` picks a meeting type; a missing or unknown id means type #1. */
+/** A missing type means type #1; an explicit stale link is unavailable. */
 export function selectPublicMeetingType(
   page: Pick<PublicBookingPage, "durationMinutes" | "meetingTypes">,
   typeParam: string | undefined,
-): PublicMeetingTypeSelection {
+): PublicMeetingTypeSelection | null {
   const types = resolveBookingMeetingTypes(page);
-  const selected = resolveBookingMeetingType(types, typeParam);
+  const selected = findPublicMeetingType(types, typeParam);
+  if (!selected) return null;
   return {
     types,
     selected,
-    requestTypeId: optionalMeetingTypeId(types, selected.id),
+    requestTypeId: typeParam,
   };
 }

@@ -2,17 +2,29 @@ import "@testing-library/jest-dom";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { type AdminPutBookingPageInput } from "@core/types/booking.contracts";
+import {
+  type AdminGetBookingPageResponse,
+  type AdminPutBookingPageInput,
+} from "@core/types/booking.contracts";
 import {
   BookingMeetingTypesField,
   MEETING_TYPE_KEYBOARD_HINT_LABEL,
 } from "@web/booking/BookingMeetingTypesField";
 import { useSettingsShortcuts } from "@web/settings/useSettingsShortcuts";
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 type Form = Pick<AdminPutBookingPageInput, "durationMinutes" | "meetingTypes">;
 
-function Harness({ initial }: { initial: Form }) {
+function Harness({
+  initial,
+  savedPage,
+}: {
+  initial: Form;
+  savedPage?: Pick<
+    AdminGetBookingPageResponse,
+    "bookingUrl" | "durationMinutes" | "meetingTypes"
+  >;
+}) {
   const [form, setForm] = useState<Form>(initial);
   useSettingsShortcuts({
     enabled: true,
@@ -25,6 +37,7 @@ function Harness({ initial }: { initial: Form }) {
       <BookingMeetingTypesField
         form={form}
         invalid={false}
+        savedPage={savedPage}
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
       />
       <output aria-label="Saved meeting types">
@@ -52,6 +65,36 @@ describe("BookingMeetingTypesField", () => {
     expect(
       screen.getByRole("button", { name: "Remove 45 min meeting" }),
     ).toHaveClass("invisible");
+  });
+
+  it("copies a stable link only for a saved meeting type", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(
+      <Harness
+        initial={twoTypes}
+        savedPage={{
+          durationMinutes: 30,
+          bookingUrl: "https://compasscalendar.com/meet/host",
+        }}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Copy link for Deep dive" }),
+    ).not.toBeInTheDocument();
+    const label = screen.getByLabelText("Meeting type");
+    await user.clear(label);
+    await user.type(label, "New intro");
+    const write = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    try {
+      await user.click(
+        screen.getByRole("button", { name: "Copy link for New intro" }),
+      );
+      expect(write).toHaveBeenCalledWith(
+        "https://compasscalendar.com/meet/host?type=default",
+      );
+    } finally {
+      write.mockRestore();
+    }
   });
 
   it("T adds a type and focuses its name; Add type hides at three", async () => {

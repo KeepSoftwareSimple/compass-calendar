@@ -90,7 +90,7 @@ export function usePublicBookingFlow() {
     ? selectPublicMeetingType(pageQuery.data, search.type)
     : null;
   // Before page meta lands, trust `?type=` so the first month still loads in
-  // parallel; the server falls back to type #1 for an unknown id.
+  // parallel; the server rejects an unknown id without offering another type.
   const slotsTypeId = meetingType ? meetingType.requestTypeId : search.type;
   const durationMinutes =
     meetingType?.selected.durationMinutes ?? pageQuery.data?.durationMinutes;
@@ -276,13 +276,13 @@ export function usePublicBookingFlow() {
   );
 
   const handleSubmit = async (values: PublicBookingGuestFormValues) => {
-    if (!selectedSlotStart || !pageQuery.data || submitInFlightRef.current) {
+    if (!selectedSlotStart || !meetingType || submitInFlightRef.current) {
       return;
     }
 
     submitInFlightRef.current = true;
     setAlertMessage(null);
-    const selection = selectPublicMeetingType(pageQuery.data, search.type);
+    const selection = meetingType;
     const durationMinutes = selection.selected.durationMinutes;
 
     try {
@@ -346,6 +346,10 @@ export function usePublicBookingFlow() {
     createReservation,
     guestTimeZone,
     meetingType,
+    unavailableType: Boolean(
+      search.type && pageQuery.data?.enabled && !meetingType,
+    ),
+    genericSearch: { tz: search.tz, once: search.once },
     monthKey,
     selectedSlotStart,
     selectedDateKey: selection.selectedDateKey,

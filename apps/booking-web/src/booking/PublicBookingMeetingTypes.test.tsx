@@ -108,21 +108,27 @@ describe("PublicBookingPage meeting types", () => {
     await waitFor(() => expect(seen).toContain("type-deep"));
   });
 
-  it("falls back to type #1 when ?type= is unknown", async () => {
-    const seen: Array<string | null> = [];
-    server.use(multiTypePage(), slotsHandler(seen));
-    renderBookingRoute("/meet/tylerdane?tz=UTC&type=gone");
+  it.each(["gone", "%21"])(
+    "rejects an unavailable explicit type %s",
+    async (id) => {
+      const seen: Array<string | null> = [];
+      server.use(multiTypePage(), slotsHandler(seen));
+      renderBookingRoute(`/meet/tylerdane?tz=UTC&type=${id}`);
 
-    expect(
-      await screen.findByRole("button", { name: /Quick chat/ }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("30 minutes Google Meet")).toBeInTheDocument();
-    expect(
-      screen
-        .getAllByRole("button")
-        .filter((el) => el.hasAttribute("data-meeting-type")),
-    ).toHaveLength(3);
-  });
+      expect(
+        await screen.findByRole("heading", {
+          name: "Meeting type unavailable",
+        }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("link", { name: "See other meeting types" }),
+      ).toHaveAttribute("href", "/meet/tylerdane?tz=UTC");
+      expect(
+        screen.queryByRole("button", { name: /Quick chat/ }),
+      ).not.toBeInTheDocument();
+      expect(seen).not.toContain(null);
+    },
+  );
 
   it("switches type with 1, 2 and 3 and keeps type #1 links short", async () => {
     const user = userEvent.setup({ delay: null });

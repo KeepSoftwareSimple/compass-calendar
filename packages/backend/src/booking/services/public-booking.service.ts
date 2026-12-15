@@ -18,6 +18,7 @@ import {
   CancelBookingReservationInputSchema,
   CreateBookingReservationInputSchema,
   CreateBookingReservationResponseSchema,
+  findPublicMeetingType,
   type HostUpcomingBookingReservationsResponse,
   HostUpcomingBookingReservationsResponseSchema,
   isGuestEmail,
@@ -28,7 +29,7 @@ import {
   PublicGetBookingReservationResponseSchema,
   RescheduleBookingReservationInputSchema,
   RescheduleBookingReservationResponseSchema,
-  resolvePageMeetingType,
+  resolveBookingMeetingTypes,
   toPublicBookingPage,
 } from "@core/types/booking.contracts";
 import { createsGoogleMeetFromConference } from "@core/types/calendar.contracts";
@@ -832,7 +833,11 @@ export class PublicBookingService {
   ): Promise<BookingSlotsResponse> {
     const query = parseSlotsQuery(rawQuery);
     const page = await resolveGuestPage(slug, query.oneTimeToken);
-    const meetingType = resolvePageMeetingType(page, query.meetingTypeId);
+    const meetingType = findPublicMeetingType(
+      resolveBookingMeetingTypes(page),
+      query.meetingTypeId,
+    );
+    if (!meetingType) throw slotNoLongerAvailable();
     return this.computeSlotsForPage(page, query, meetingType.durationMinutes);
   }
 
@@ -1028,7 +1033,11 @@ export class PublicBookingService {
     });
     await assertHostAllowsGuestWrites(page.userId);
     assertGuestEmail(input.guestEmail);
-    const meetingType = resolvePageMeetingType(page, input.meetingTypeId);
+    const meetingType = findPublicMeetingType(
+      resolveBookingMeetingTypes(page),
+      input.meetingTypeId,
+    );
+    if (!meetingType) throw slotNoLongerAvailable();
     assertPinnedDuration(input.durationMinutes, meetingType.durationMinutes);
 
     const slotStart = new Date(input.slotStart);
