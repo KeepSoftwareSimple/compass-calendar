@@ -10,6 +10,7 @@ import {
   nextOptedOutBlockingCalendarIds,
   withDiscoveredBlockingCalendarIds,
 } from "@core/booking/merge-blocking-calendars";
+import { NodeEnv } from "@core/constants/core.constants";
 import {
   type AdminGetBookingPageResult,
   type AdminPutBookingPageInput,
@@ -88,6 +89,7 @@ import {
   parseBookingCount,
   savedMeetingLinkUrl,
 } from "@web/booking/booking-settings-form.util";
+import { CalendlyCutoverPreview } from "@web/booking/CalendlyCutoverPreview";
 import {
   clearGuestMeetingSetupDraft,
   guestDraftForAuthenticatedHost,
@@ -111,6 +113,7 @@ import {
   isSentinelCalendarList,
 } from "@web/calendars/local-calendar.sentinel";
 import { useConnectedAccountEmails } from "@web/calendars/useDefaultTargetCalendar";
+import { ENV_WEB } from "@web/common/constants/env.constants";
 import { importOrReload } from "@web/common/utils/browser/missing-chunk-reload.util";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
 import { VIEW_TO_PARAM } from "@web/components/AuthModal/hooks/useAuthModal";
@@ -1033,6 +1036,13 @@ export function BookingSettingsSection({
           onSubmit={() => submit(savedPage?.enabled ?? false)}
         />
       </fieldset>
+      {(ENV_WEB.NODE_ENV === NodeEnv.Development ||
+        ENV_WEB.NODE_ENV === NodeEnv.Staging) &&
+      new URLSearchParams(window.location.search).get(
+        "calendlyCutoverPreview",
+      ) === "1" ? (
+        <CalendlyCutoverPreview />
+      ) : null}
       <DiscardUnsavedChangesDialog
         isOpen={isConfirmOpen}
         onCancel={() => setIsConfirmOpen(false)}
