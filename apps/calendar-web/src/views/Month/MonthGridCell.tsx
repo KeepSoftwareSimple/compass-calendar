@@ -107,12 +107,14 @@ export const MonthGridCell = memo(function MonthGridCell({
   // Track the shared event palette so fallback accents follow appearance changes.
   useEventPalette();
   const { pulsing, pulseKey } = useNowCuePulse();
-  const numberFor = (item: MonthGridOccurrence) => {
-    const index = eventOrder?.findIndex(({ id }) => id === item.id) ?? -1;
-    return index >= 0 && !dayJump && !isPickingAllDayRange ? (
-      <ShortcutHint className="shrink-0">{index + 1}</ShortcutHint>
+  const eventNumber = (item: MonthGridOccurrence) =>
+    !dayJump && !isPickingAllDayRange
+      ? (eventOrder?.findIndex(({ id }) => id === item.id) ?? -1) + 1
+      : 0;
+  const numberFor = (item: MonthGridOccurrence) =>
+    eventNumber(item) > 0 ? (
+      <ShortcutHint className="shrink-0">{eventNumber(item)}</ShortcutHint>
     ) : null;
-  };
   const dateLabel = dayjs.utc(date).format("dddd, MMMM D, YYYY");
   const dayNumber = date.endsWith("-01")
     ? dayjs.utc(date).format("MMM D")
@@ -259,7 +261,7 @@ export const MonthGridCell = memo(function MonthGridCell({
           const chrome = chromeFor(calendarLookup, item);
           return (
             <button
-              aria-label={`All-day: ${title}${item.continuesBefore ? ", continues from earlier" : ""}${item.continuesAfter ? ", continues after today" : ""}${chrome.labelSuffix}`}
+              aria-label={`All-day: ${eventNumber(item) ? `${eventNumber(item)} ` : ""}${title}${item.continuesBefore ? ", continues from earlier" : ""}${item.continuesAfter ? ", continues after today" : ""}${chrome.labelSuffix}`}
               className={cn(
                 "absolute flex h-6 min-w-6 items-center gap-1 overflow-hidden border-border px-1 text-left text-text text-xs hover:brightness-110 focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
                 joinsLeft
