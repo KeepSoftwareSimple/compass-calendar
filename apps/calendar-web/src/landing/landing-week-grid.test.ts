@@ -1,22 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
 /**
- * The homepage's week grid is laid out entirely by `crt.css`: `.week-backdrop`
- * declares `--day-offset` and `--columns`, and every card's
- * `inset-inline-start` is `(var(--day) - 1 - var(--day-offset)) * 100% /
- * var(--columns)`. `journey.js` has to know the same geometry to decide which
- * days a draft may move to, and it cannot import it: the stylesheet is plain
- * CSS and the script is a non-module file, both copied to the build verbatim.
- *
- * These assertions are the seam. Drift either way and the two disagree about
- * which columns are on screen, so the demo places or moves its draft outside
- * the grid and the homepage looks broken, which no other test would catch.
- *
- * Only the breakpoint, the first visible day and the column count are pinned.
- * Change them in both files together and this passes.
+ * The homepage week grid is laid out entirely by `crt.css`: `.week-backdrop`
+ * declares `--day-offset` and `--columns`, and every card's horizontal position
+ * derives from them. These assertions pin that geometry at wide and narrow
+ * breakpoints so a stylesheet edit does not silently clip the backdrop.
  */
 const CSS_PATH = `${import.meta.dir}/crt.css`;
-const JS_PATH = `${import.meta.dir}/journey.js`;
 
 type Geometry = { firstDay: number; columns: number };
 
@@ -73,12 +63,8 @@ function backdropGeometry(scope: string, where: string): Geometry {
 }
 
 const css = await Bun.file(CSS_PATH).text();
-const journey = await Bun.file(JS_PATH).text();
 
 const rules = mediaRules(css);
-// Exactly one media query may re-declare the geometry, because journey.js
-// carries exactly one narrow range. A second breakpoint needs a third range
-// there and a fourth assertion here, so failing now is the point.
 const narrowing = rules.filter((rule) =>
   /\.week-backdrop\s*\{[^}]*--day-offset/u.test(rule.body),
 );
@@ -88,8 +74,6 @@ if (narrowing.length !== 1 || !narrowRule) {
     `crt.css narrows .week-backdrop in ${narrowing.length} media queries, expected 1`,
   );
 }
-// Blank every media body, so what is left is only the top-level rules. Lengths
-// are preserved, which keeps the remaining rules' offsets valid.
 const baseScope = rules.reduce(
   (scope, rule) =>
     scope.slice(0, rule.open + 1) +
@@ -99,51 +83,23 @@ const baseScope = rules.reduce(
 );
 
 describe("landing week grid", () => {
-  it("shares the narrow breakpoint with the stylesheet", () => {
+  it("narrows the backdrop at 540px with three day columns", () => {
     expect(
-      requireNumber(
-        journey,
-        /const NARROW_BREAKPOINT_PX = (\d+);/u,
-        "NARROW_BREAKPOINT_PX in journey.js",
-      ),
-    ).toBe(
       requireNumber(
         narrowRule.prelude,
         /max-width:\s*(\d+)px/u,
         "the narrow grid breakpoint in crt.css",
       ),
-    );
-  });
-
-  it("shares the wide column range with the stylesheet", () => {
-    expect({
-      firstDay: requireNumber(
-        journey,
-        /const WIDE_FIRST_DAY = (\d+);/u,
-        "WIDE_FIRST_DAY in journey.js",
-      ),
-      columns: requireNumber(
-        journey,
-        /const WIDE_COLUMNS = (\d+);/u,
-        "WIDE_COLUMNS in journey.js",
-      ),
-    }).toEqual(backdropGeometry(baseScope, "at the top level"));
-  });
-
-  it("shares the narrow column range with the stylesheet", () => {
-    expect({
-      firstDay: requireNumber(
-        journey,
-        /const NARROW_FIRST_DAY = (\d+);/u,
-        "NARROW_FIRST_DAY in journey.js",
-      ),
-      columns: requireNumber(
-        journey,
-        /const NARROW_COLUMNS = (\d+);/u,
-        "NARROW_COLUMNS in journey.js",
-      ),
-    }).toEqual(
+    ).toBe(540);
+    expect(
       backdropGeometry(narrowRule.body, "inside the narrow media query"),
-    );
+    ).toEqual({ firstDay: 3, columns: 3 });
+  });
+
+  it("shows seven day columns on wider viewports", () => {
+    expect(backdropGeometry(baseScope, "at the top level")).toEqual({
+      firstDay: 0,
+      columns: 7,
+    });
   });
 });

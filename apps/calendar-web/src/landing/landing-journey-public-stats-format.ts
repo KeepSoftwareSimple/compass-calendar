@@ -1,7 +1,7 @@
 const JOURNEY_PATH = `${import.meta.dir}/journey.js`;
 
 const FORMAT_START = "// Landing public stats copy anchor";
-const FORMAT_END = "function startDesktopDemo";
+const FORMAT_END = "function startDesktopTerminal";
 
 /** Format helpers inlined in journey.js for the landing terminal stats command. */
 export async function loadPublicStatsFormatFromJourney() {
