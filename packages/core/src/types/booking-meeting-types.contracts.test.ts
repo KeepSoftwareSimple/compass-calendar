@@ -4,6 +4,7 @@ import {
   BookingSlotsQuerySchema,
   CreateBookingReservationInputSchema,
   defaultMeetingTypes,
+  effectiveBookingMinNoticeHours,
   meetingTypeWithDuration,
   resolveBookingMeetingType,
   resolveBookingMeetingTypes,
@@ -160,5 +161,24 @@ describe("meeting type ids on requests", () => {
         meetingTypeId: "intro",
       }).success,
     ).toBe(true);
+  });
+});
+
+describe("effectiveBookingMinNoticeHours", () => {
+  it("inherits shared settings for existing and retired types, but honors zero", () => {
+    const page = {
+      minNoticeHours: 4,
+      meetingTypes: [
+        {
+          id: "intro",
+          label: "Intro",
+          durationMinutes: 30 as const,
+          minNoticeHours: 0,
+        },
+      ],
+    };
+    expect(effectiveBookingMinNoticeHours(page, "intro")).toBe(0);
+    expect(effectiveBookingMinNoticeHours(page, "retired")).toBe(4);
+    expect(effectiveBookingMinNoticeHours(page, undefined)).toBe(4);
   });
 });

@@ -16,6 +16,7 @@ import {
   canAddMeetingType,
   canRemoveMeetingType,
   formMeetingTypes,
+  meetingTypesPatch,
   removeMeetingType,
   setMeetingTypeDuration,
   setMeetingTypeLabel,
@@ -41,6 +42,7 @@ const DURATION_CAPTION_ID = "booking-meeting-type-duration-caption";
 
 const LABEL_INPUT_ID_PREFIX = "booking-meeting-type-label-";
 const labelInputId = (id: string) => `${LABEL_INPUT_ID_PREFIX}${id}`;
+const NOTICE_PRESETS = [0, 1, 2, 4, 8, 12, 24, 48, 72, 168] as const;
 const ADD_TYPE_SELECTOR = settingsShortcutSelector("add-meeting-type");
 
 type Focus = { kind: "label" | "row"; id: string } | { kind: "add" };
@@ -285,6 +287,48 @@ export function BookingMeetingTypesField({
                   Remove
                 </span>
               </button>
+              <label className="col-span-full flex flex-wrap items-center justify-between gap-2 text-sm text-text-muted">
+                <span>Minimum notice</span>
+                <select
+                  className={BOOKING_SELECT_CLASS_NAME}
+                  aria-label={`Minimum notice for ${type.label.trim() || `meeting type ${position}`}`}
+                  value={type.minNoticeHours ?? ""}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    onChange(
+                      meetingTypesPatch(
+                        types.map((item) => {
+                          if (item.id !== type.id) return item;
+                          const { minNoticeHours: _previous, ...base } = item;
+                          return value === ""
+                            ? base
+                            : { ...base, minNoticeHours: Number(value) };
+                        }),
+                      ),
+                    );
+                  }}
+                >
+                  <option value="">Use page setting</option>
+                  {[
+                    ...new Set([
+                      ...NOTICE_PRESETS,
+                      ...(type.minNoticeHours === undefined
+                        ? []
+                        : [type.minNoticeHours]),
+                    ]),
+                  ]
+                    .sort((a, b) => a - b)
+                    .map((hours) => (
+                      <option key={hours} value={hours}>
+                        {hours === 0
+                          ? "No minimum notice"
+                          : hours === 1
+                            ? "1 hour"
+                            : `${hours} hours`}
+                      </option>
+                    ))}
+                </select>
+              </label>
               {typeUrl ? (
                 <button
                   aria-label={`Copy link for ${type.label.trim() || `meeting type ${position}`}`}

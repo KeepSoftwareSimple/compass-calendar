@@ -97,6 +97,25 @@ describe("BookingMeetingTypesField", () => {
     }
   });
 
+  it("can override the minimum notice for one type and restore inheritance", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<Harness initial={twoTypes} />);
+    const notice = screen.getByRole("combobox", {
+      name: "Minimum notice for Deep dive",
+    });
+    expect(notice).toHaveValue("");
+    await user.selectOptions(notice, "0");
+    const saved = screen.getByLabelText("Saved meeting types");
+    expect(JSON.parse(saved.textContent ?? "[]")).toEqual([
+      twoTypes.meetingTypes?.[0],
+      { ...twoTypes.meetingTypes?.[1], minNoticeHours: 0 },
+    ]);
+    await user.selectOptions(notice, "");
+    expect(JSON.parse(saved.textContent ?? "[]")).toEqual(
+      twoTypes.meetingTypes,
+    );
+  });
+
   it("T adds a type and focuses its name; Add type hides at three", async () => {
     const user = userEvent.setup({ delay: null });
     render(<Harness initial={{ durationMinutes: 30 }} />);

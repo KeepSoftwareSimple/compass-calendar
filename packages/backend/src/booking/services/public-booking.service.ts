@@ -18,6 +18,7 @@ import {
   CancelBookingReservationInputSchema,
   CreateBookingReservationInputSchema,
   CreateBookingReservationResponseSchema,
+  effectiveBookingMinNoticeHours,
   findPublicMeetingType,
   type HostUpcomingBookingReservationsResponse,
   HostUpcomingBookingReservationsResponseSchema,
@@ -675,6 +676,15 @@ const slotContextWindows = (
  * by the re-check. Building both inputs here removes the chance of the two
  * field literals drifting apart.
  */
+// Apply the same resolved policy to both the early gate and the slot engine.
+const bookingPageWithNotice = (
+  page: BookingPageRecord,
+  meetingTypeId: string | undefined,
+): BookingPageRecord => ({
+  ...page,
+  minNoticeHours: effectiveBookingMinNoticeHours(page, meetingTypeId),
+});
+
 const slotEngineInputForPage = (
   page: BookingPageRecord,
   durationMinutes: number,
@@ -838,7 +848,11 @@ export class PublicBookingService {
       query.meetingTypeId,
     );
     if (!meetingType) throw slotNoLongerAvailable();
-    return this.computeSlotsForPage(page, query, meetingType.durationMinutes);
+    return this.computeSlotsForPage(
+      bookingPageWithNotice(page, meetingType.id),
+      query,
+      meetingType.durationMinutes,
+    );
   }
 
   async getReservationSlots(
@@ -861,7 +875,7 @@ export class PublicBookingService {
       timeZone: query.timeZone,
     });
     const response = await this.computeSlotsForPage(
-      page,
+      bookingPageWithNotice(page, reservation.meetingTypeId),
       slotsQuery,
       durationMinutesForReservation(reservation, page.durationMinutes),
       {
@@ -979,7 +993,7 @@ export class PublicBookingService {
       throw bookingError("SLOT_UNAVAILABLE", GUEST_PAGE_NOT_ACCEPTING_BOOKINGS);
     }
     const now = new Date();
-    const minNoticeMs = reconciled.minNoticeHours * 60 * 60 * 1000;
+    const minNoticeMs = page.minNoticeHours * 60 * 60 * 1000;
     if (slotStart.getTime() < now.getTime() + minNoticeMs) {
       throw slotNoLongerAvailable();
     }
@@ -1084,7 +1098,11 @@ export class PublicBookingService {
       throw bookingError("ONE_TIME_LINK_USED", ONE_TIME_LINK_USED_MESSAGE);
     }
 
-    await this.assertSlotAvailable(page, slotStart, slotEnd);
+    await this.assertSlotAvailable(
+      bookingPageWithNotice(page, meetingType.id),
+      slotStart,
+      slotEnd,
+    );
 
     const cancelToken = generateCancelToken();
     const reservationId = mongoService.objectId();
@@ -1237,12 +1255,17 @@ export class PublicBookingService {
       throw reservationConflict();
     }
 
-    await this.assertSlotAvailable(page, slotStart, slotEnd, {
-      excludeEventIds: reservation.calendarEventId
-        ? [reservation.calendarEventId as EventId]
-        : undefined,
-      omitReservationStart: reservation.slotStart,
-    });
+    await this.assertSlotAvailable(
+      bookingPageWithNotice(page, reservation.meetingTypeId),
+      slotStart,
+      slotEnd,
+      {
+        excludeEventIds: reservation.calendarEventId
+          ? [reservation.calendarEventId as EventId]
+          : undefined,
+        omitReservationStart: reservation.slotStart,
+      },
+    );
 
     let operation: RescheduleBookingOperationRecord;
     try {
@@ -1782,9 +1805,14 @@ export class PublicBookingService {
         }
         throw slotNoLongerAvailable();
       }
-      await this.assertSlotAvailable(page, current.slotStart, current.slotEnd, {
-        excludeEventIds: [current.eventId as EventId],
-      });
+      await this.assertSlotAvailable(
+        bookingPageWithNotice(page, current.meetingTypeId),
+        current.slotStart,
+        current.slotEnd,
+        {
+          excludeEventIds: [current.eventId as EventId],
+        },
+      );
       const hostDisplayName = await getHostDisplayName(page.userId);
       const conference = await resolveBookingDestinationConference(page);
       const { cancelUrl, rescheduleUrl } = guestActionUrls(

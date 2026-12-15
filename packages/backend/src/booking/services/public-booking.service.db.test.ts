@@ -2060,6 +2060,44 @@ describe("PublicBookingService", () => {
     );
   });
 
+  it("applies a specific notice consistently to slots and final confirmation", async () => {
+    const { slug } = await enableBookingPage("Type Notice Host", {
+      meetingTypes: threeMeetingTypes.map((type) =>
+        type.id === "deep" ? { ...type, minNoticeHours: 172 } : type,
+      ),
+    });
+    const query = {
+      start: `${BOOKING_MONDAY}T00:00:00.000Z`,
+      end: `${BOOKING_TUESDAY}T00:00:00.000Z`,
+      timeZone: "UTC",
+    };
+    const early = `${BOOKING_MONDAY}T10:00:00.000Z`;
+    const late = `${BOOKING_MONDAY}T12:00:00.000Z`;
+    const inherited = await service.getSlots(slug, query);
+    const overridden = await service.getSlots(slug, {
+      ...query,
+      meetingTypeId: "deep",
+    });
+    expect(inherited.slots.some((slot) => slot.slotStart === early)).toBe(true);
+    expect(overridden.slots.some((slot) => slot.slotStart === early)).toBe(
+      false,
+    );
+    expect(overridden.slots.some((slot) => slot.slotStart === late)).toBe(true);
+    const booking = {
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "UTC",
+      durationMinutes: 60,
+      meetingTypeId: "deep",
+    };
+    await expect(
+      service.createReservation(slug, { ...booking, slotStart: early }),
+    ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
+    await expect(
+      service.createReservation(slug, { ...booking, slotStart: late }),
+    ).resolves.toHaveProperty("reservationId");
+  });
+
   it("rejects unknown explicit types for slots and reservation confirmation", async () => {
     const { slug } = await enableBookingPage("Stale Type Host", {
       meetingTypes: threeMeetingTypes,

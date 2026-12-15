@@ -173,6 +173,12 @@ export const BookingMeetingTypeSchema = z.strictObject({
       message: `Use ${BOOKING_MEETING_TYPE_LABEL_MAX_LENGTH} characters or fewer`,
     }),
   durationMinutes: BookingDurationMinutesSchema,
+  minNoticeHours: z
+    .number()
+    .int()
+    .nonnegative()
+    .max(BOOKING_MAX_MIN_NOTICE_HOURS)
+    .optional(),
 });
 export type BookingMeetingType = z.infer<typeof BookingMeetingTypeSchema>;
 
@@ -242,6 +248,17 @@ export const findPublicMeetingType = (
   id: string | undefined,
 ): BookingMeetingType | undefined =>
   id === undefined ? types[0] : types.find((type) => type.id === id);
+
+/** An archived or pre-type reservation keeps the shared page rule. */
+export const effectiveBookingMinNoticeHours = (
+  page: {
+    minNoticeHours: number;
+    meetingTypes?: BookingMeetingTypes | undefined;
+  },
+  meetingTypeId: string | undefined,
+): number =>
+  page.meetingTypes?.find((type) => type.id === meetingTypeId)
+    ?.minNoticeHours ?? page.minNoticeHours;
 
 /** A default label follows its duration; a label the host typed stays put. */
 export const meetingTypeWithDuration = (
@@ -408,7 +425,9 @@ export const toPublicBookingPage = (
   PublicBookingPageSchema.parse({
     hostDisplayName,
     durationMinutes: page.durationMinutes,
-    meetingTypes: resolveBookingMeetingTypes(page),
+    meetingTypes: resolveBookingMeetingTypes(page).map(
+      ({ minNoticeHours: _hostNotice, ...publicType }) => publicType,
+    ),
     timeZone: page.timeZone,
     enabled: page.enabled,
     maxHorizonDays: page.maxHorizonDays,
