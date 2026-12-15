@@ -1,32 +1,10 @@
-import {
-  MICROSOFT_GRAPH_BASE_URL,
-  MICROSOFT_REQUEST_TIMEOUT_MS,
-} from "@sync/providers/microsoft/microsoft-http.constants";
+import { resolveMicrosoftGraphRequestUrl } from "@sync/providers/microsoft/microsoft-graph-request-url";
+import { MICROSOFT_REQUEST_TIMEOUT_MS } from "@sync/providers/microsoft/microsoft-http.constants";
 import {
   parseRetryAfterMs,
   withRetryableProviderHttp,
 } from "@sync/providers/provider-http-retry.util";
 import { inlineProviderRequestBudgetRemainingMs } from "@sync/providers/provider-inline-request-budget";
-
-const MICROSOFT_GRAPH_ORIGIN = "https://graph.microsoft.com";
-const MICROSOFT_GRAPH_URL_BASE = MICROSOFT_GRAPH_BASE_URL.endsWith("/")
-  ? MICROSOFT_GRAPH_BASE_URL
-  : `${MICROSOFT_GRAPH_BASE_URL}/`;
-
-function resolveMicrosoftGraphRequestUrl(input: string): string {
-  const candidate = new URL(input, MICROSOFT_GRAPH_URL_BASE);
-  if (
-    candidate.origin !== MICROSOFT_GRAPH_ORIGIN ||
-    candidate.username !== "" ||
-    candidate.password !== "" ||
-    candidate.port !== ""
-  ) {
-    throw new Error(
-      "Microsoft Graph requests must target https://graph.microsoft.com",
-    );
-  }
-  return `${MICROSOFT_GRAPH_ORIGIN}${candidate.pathname}${candidate.search}${candidate.hash}`;
-}
 
 export interface MicrosoftGraphRequestInit {
   readonly accessToken: string;

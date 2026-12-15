@@ -3,6 +3,6 @@ extensions:
       pack: codeql/javascript-all
       extensible: barrierModel
     data:
-      - - "file:packages/sync/src/providers/microsoft/microsoft-graph-request.ts"
-        - Member[resolveMicrosoftGraphRequestUrl].ReturnValue
+      - - "file:packages/sync/src/providers/microsoft/microsoft-graph-request-url.ts"
+        - "Member[resolveMicrosoftGraphRequestUrl].ReturnValue"
         - request-forgery
