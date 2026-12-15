@@ -833,6 +833,9 @@ export function BookingSettingsSection({
           isPending={saveMutation.isPending}
           onToggle={(next) => submit(next)}
           status={statusQuery.data}
+          statusFailed={statusQuery.isError}
+          statusChecking={statusQuery.isFetching}
+          onRetryStatus={() => void statusQuery.refetch()}
         />
 
         {savedSlug != null ? (
