@@ -1,3 +1,5 @@
 name: "Compass CodeQL"
 threat-models:
   - remote
+extension-packs:
+  - ./extensions

@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { type HostUpcomingBookingReservation } from "@core/types/booking.contracts";
+import { toVirtualMeetingHref } from "@core/util/conference/to-virtual-meeting-href";
 import { isHigherEscapeOwner } from "@web/shortcuts/escape-ownership";
 
 interface PublicBookingOwnerInboxRowProps {
@@ -105,6 +106,9 @@ export function PublicBookingOwnerInboxRow({
     hostTimeZone,
   );
   const guestLine = `${booking.guestName} · ${booking.guestEmail}`;
+  const meetHref = booking.meetLink
+    ? toVirtualMeetingHref(booking.meetLink)
+    : undefined;
 
   if (confirming) {
     return (
@@ -157,10 +161,10 @@ export function PublicBookingOwnerInboxRow({
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="break-words text-sm text-text">{guestLine}</p>
           <p className="text-sm text-text-muted">{scheduleLine}</p>
-          {booking.meetLink ? (
+          {meetHref ? (
             <a
               className="c-focus-ring inline-flex min-h-11 items-center pt-1 text-accent text-sm underline"
-              href={booking.meetLink}
+              href={meetHref}
               rel="noopener noreferrer"
               target="_blank"
             >

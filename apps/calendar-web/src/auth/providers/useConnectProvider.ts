@@ -5,6 +5,7 @@ import {
   type ProviderKind,
   providerDisplayName,
 } from "@core/types/sync/identity.contracts";
+import { toHttpOrHttpsHref } from "@core/util/safe-http-url";
 import { AuthApi } from "@web/api/auth.api";
 import { track } from "@web/auth/posthog/track";
 import {
@@ -151,6 +152,15 @@ export const useConnectProvider = (
         };
         const result = await AuthApi.beginConnection(beginRequest);
         if ("authorizationUrl" in result) {
+          const redirectHref = toHttpOrHttpsHref(result.authorizationUrl);
+          if (!redirectHref) {
+            stopConnecting();
+            showErrorToast(
+              `We couldn't start connecting your ${providerDisplayName(kind)} Calendar. Please try again.`,
+              { toastId: GOOGLE_CONNECT_FAILED_TOAST_ID },
+            );
+            return;
+          }
           const connectIntent =
             options?.intent ??
             (options?.newAccount
@@ -162,7 +172,7 @@ export const useConnectProvider = (
             provider: kind,
             intent: connectIntent,
           });
-          window.location.assign(result.authorizationUrl);
+          window.location.assign(redirectHref);
           return;
         }
         if (result.kind === "connected") {

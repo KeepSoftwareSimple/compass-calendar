@@ -1,0 +1,6 @@
+name: compass-calendar/compass-security-extensions
+version: 0.0.0
+libraryPathDependencies:
+  - codeql/javascript-all
+dataExtensions:
+  - compass-security.model.yml

@@ -2,6 +2,7 @@ import { ArrowSquareOut } from "@phosphor-icons/react/dist/csr/ArrowSquareOut";
 import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { Copy } from "@phosphor-icons/react/dist/csr/Copy";
 import { type RefCallback } from "react";
+import { toHttpOrHttpsHref } from "@core/util/safe-http-url";
 import { BookingFieldLabel } from "@web/booking/BookingFieldLabel";
 import { BookingSlugFieldMessages } from "@web/booking/BookingSlugFieldMessages";
 import { bookingAddressPrefix } from "@web/booking/booking-address.util";
@@ -38,6 +39,10 @@ export function BookingMeetingLinkField({
 }: BookingMeetingLinkFieldProps) {
   const prefix = bookingAddressPrefix(bookingUrl);
   const meetingUrl = slug ? `${prefix}${slug}` : prefix;
+  const publishedMeetingHref =
+    showOpen && savedSlug && slug === savedSlug && bookingUrl
+      ? toHttpOrHttpsHref(bookingUrl)
+      : undefined;
   const field = useBookingSlugField({
     forceInvalid,
     idPrefix: "booking-meeting-link",
@@ -87,12 +92,12 @@ export function BookingMeetingLinkField({
             {copied ? <Check size={ICON_SIZE} /> : <Copy size={ICON_SIZE} />}
           </IconButton>
         </TooltipWrapper>
-        {showOpen && slug ? (
+        {publishedMeetingHref ? (
           <TooltipWrapper description="Open meeting page">
             <a
               aria-label="Open meeting page"
               className={iconButtonClassName("small")}
-              href={meetingUrl}
+              href={publishedMeetingHref}
               rel="noreferrer"
               target="_blank"
             >

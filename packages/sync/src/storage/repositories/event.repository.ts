@@ -466,9 +466,9 @@ export class EventRepository {
     id: EventId,
   ): Promise<EventRecord | null> {
     const record = await this.collection.findOne({
-      _id: id,
-      tenantId,
-      principalId,
+      _id: { $eq: id },
+      tenantId: { $eq: tenantId },
+      principalId: { $eq: principalId },
     });
     return record ? EventReadSchema.parse(record) : null;
   }

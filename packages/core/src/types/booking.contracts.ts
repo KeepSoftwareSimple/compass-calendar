@@ -483,10 +483,12 @@ export type BookingPageStatusResponse = z.infer<
 >;
 
 /** Same shape the guest form and public reservation service enforce. */
-export const GUEST_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const GUEST_EMAIL_MAX_LENGTH = 320;
+
+export const GUEST_EMAIL_PATTERN = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,63}$/;
 
 export const isGuestEmail = (email: string): boolean =>
-  GUEST_EMAIL_PATTERN.test(email);
+  email.length <= GUEST_EMAIL_MAX_LENGTH && GUEST_EMAIL_PATTERN.test(email);
 
 export const CreateBookingReservationInputSchema = z.strictObject({
   slotStart: DateTimeSchema,

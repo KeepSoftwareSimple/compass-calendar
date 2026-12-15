@@ -1,3 +1,4 @@
+import { resolveMicrosoftGraphRequestUrl } from "@sync/providers/microsoft/microsoft-graph-request-url";
 import { MICROSOFT_REQUEST_TIMEOUT_MS } from "@sync/providers/microsoft/microsoft-http.constants";
 import {
   parseRetryAfterMs,
@@ -38,6 +39,8 @@ export async function microsoftGraphRequest<T>(
 async function executeMicrosoftGraphRequest<T>(
   init: MicrosoftGraphRequestInit,
 ): Promise<T> {
+  const requestUrl = resolveMicrosoftGraphRequestUrl(init.url);
+
   const headers: Record<string, string> = {
     Authorization: `Bearer ${init.accessToken}`,
     ...init.headers,
@@ -53,7 +56,7 @@ async function executeMicrosoftGraphRequest<T>(
       ? MICROSOFT_REQUEST_TIMEOUT_MS
       : Math.max(1, Math.min(MICROSOFT_REQUEST_TIMEOUT_MS, remaining));
 
-  const response = await fetch(init.url, {
+  const response = await fetch(requestUrl, {
     method: init.method ?? "GET",
     headers,
     ...(hasBody ? { body: JSON.stringify(init.body) } : {}),

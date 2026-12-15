@@ -1,6 +1,16 @@
 import { mapWithConcurrency } from "@sync/util/map-with-concurrency";
 
 describe("mapWithConcurrency", () => {
+  it("rejects non-array values", async () => {
+    await expect(
+      mapWithConcurrency(
+        { length: 1 } as unknown as number[],
+        1,
+        async () => 0,
+      ),
+    ).rejects.toThrow("values must be an array");
+  });
+
   it("caps work for a maximum-size foreground batch", async () => {
     let active = 0;
     let peak = 0;

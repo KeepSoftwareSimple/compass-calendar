@@ -114,6 +114,110 @@ describe("microsoftGraphRequest", () => {
     expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
+  it.each([
+    {
+      label: "graph.microsoft.com",
+      url: "https://graph.microsoft.com/v1.0/me/calendars",
+      expectFetch: true,
+    },
+    {
+      label: "@odata.nextLink on graph",
+      url: "https://graph.microsoft.com/v1.0/me/events?$skiptoken=page-2",
+      expectFetch: true,
+    },
+    {
+      label: "@odata.deltaLink on graph",
+      url: "https://graph.microsoft.com/v1.0/me/events/delta?$deltatoken=sync-1",
+      expectFetch: true,
+    },
+    {
+      label: "relative path resolved on graph",
+      url: "/v1.0/me/calendars",
+      expectFetch: true,
+    },
+    {
+      label: "other host",
+      url: "https://evil.com/v1.0/me/calendars",
+      expectFetch: false,
+    },
+    {
+      label: "http scheme",
+      url: "http://graph.microsoft.com/v1.0/me/calendars",
+      expectFetch: false,
+    },
+    {
+      label: "subdomain lookalike",
+      url: "https://graph.microsoft.com.evil.com/v1.0/me/calendars",
+      expectFetch: false,
+    },
+    {
+      label: "path lookalike",
+      url: "https://evil.com/graph.microsoft.com/v1.0/me/calendars",
+      expectFetch: false,
+    },
+    {
+      label: "userinfo before graph host",
+      url: "https://attacker@graph.microsoft.com/v1.0/me/calendars",
+      expectFetch: false,
+    },
+    {
+      label: "userinfo redirect host",
+      url: "https://graph.microsoft.com@evil.com/v1.0/me/calendars",
+      expectFetch: false,
+    },
+    {
+      label: "scheme-relative host switch",
+      url: "//evil.com/v1.0/me/calendars",
+      expectFetch: false,
+    },
+    {
+      label: "non-default port",
+      url: "https://graph.microsoft.com:8443/v1.0/me/calendars",
+      expectFetch: false,
+    },
+  ])(
+    "URL guard ($label): $expectFetch ? allows request : rejects without fetch",
+    async ({ url, expectFetch }) => {
+      const fetchMock = mock(() =>
+        Promise.resolve(jsonResponse(200, { ok: true })),
+      );
+      globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+      if (expectFetch) {
+        await expect(
+          microsoftGraphRequest({
+            accessToken: "token-1",
+            url,
+            fallbackError: "microsoft_calendar_list_failed",
+          }),
+        ).resolves.toEqual({ ok: true });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        const [, init] = fetchMock.mock.calls[0] as unknown as [
+          Request | URL,
+          RequestInit,
+        ];
+        const requestUrl =
+          fetchMock.mock.calls[0]?.[0] instanceof URL
+            ? (fetchMock.mock.calls[0][0] as URL).href
+            : String(fetchMock.mock.calls[0]?.[0]);
+        expect(requestUrl).toMatch(/^https:\/\/graph\.microsoft\.com\//);
+        expect(init.headers).toEqual({ Authorization: "Bearer token-1" });
+        return;
+      }
+
+      await expect(
+        microsoftGraphRequest({
+          accessToken: "secret-token",
+          url,
+          fallbackError: "microsoft_calendar_list_failed",
+        }),
+      ).rejects.toThrow(
+        "Microsoft Graph requests must target https://graph.microsoft.com",
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(0);
+    },
+  );
+
   it("skips the JSON body on a successful emptyOk delete", async () => {
     const fetchMock = mock(() =>
       Promise.resolve(new Response(null, { status: 204 })),
