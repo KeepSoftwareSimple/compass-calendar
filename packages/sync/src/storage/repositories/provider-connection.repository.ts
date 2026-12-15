@@ -50,10 +50,12 @@ export class ProviderConnectionRepository {
 
     const result = await this.collection.findOneAndUpdate(
       {
-        tenantId: fields.tenantId,
-        principalId: fields.principalId,
-        provider: fields.provider,
-        "account.providerAccountId": fields.account.providerAccountId,
+        tenantId: { $eq: fields.tenantId },
+        principalId: { $eq: fields.principalId },
+        provider: { $eq: fields.provider },
+        "account.providerAccountId": {
+          $eq: fields.account.providerAccountId,
+        },
       },
       {
         $set: {
@@ -128,9 +130,9 @@ export class ProviderConnectionRepository {
     id: ConnectionId,
   ): Promise<ProviderConnectionRecord | null> {
     const record = await this.collection.findOne({
-      _id: id,
-      tenantId,
-      principalId,
+      _id: { $eq: id },
+      tenantId: { $eq: tenantId },
+      principalId: { $eq: principalId },
     });
     return record ? this.parseRecord(record) : null;
   }

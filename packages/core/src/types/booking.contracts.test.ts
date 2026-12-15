@@ -541,6 +541,7 @@ describe("HTTP booking contracts", () => {
     expect(isGuestEmail("ada@example.com")).toBe(true);
     expect(isGuestEmail("not-an-email")).toBe(false);
     expect(isGuestEmail("missing@domain")).toBe(false);
+    expect(isGuestEmail(`${"a".repeat(321)}@example.com`)).toBe(false);
   });
 
   it("parses create reservation input", () => {

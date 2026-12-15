@@ -20,7 +20,7 @@ describe("CalendarConnectionBannerGate", () => {
     assign = spyOn(window.location, "assign").mockImplementation(() => {});
     beginSpy = spyOn(AuthApi, "beginConnection").mockResolvedValue({
       kind: "redirect",
-      authorizationUrl: "#consent",
+      authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth",
     });
     trackSpy = spyOn(Track, "track").mockImplementation(() => {});
   });
@@ -60,7 +60,9 @@ describe("CalendarConnectionBannerGate", () => {
     await user.click(screen.getByRole("button", { name: "Reconnect" }));
 
     await waitFor(() => {
-      expect(assign).toHaveBeenCalledWith("#consent");
+      expect(assign).toHaveBeenCalledWith(
+        "https://accounts.google.com/o/oauth2/v2/auth",
+      );
     });
     expect(beginSpy).toHaveBeenCalledWith(
       expect.objectContaining({
