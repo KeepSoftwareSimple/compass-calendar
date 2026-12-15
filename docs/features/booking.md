@@ -231,12 +231,13 @@ focus uses the accent ring. Intended Tab order on the picker:
 6. A 409 conflict focuses the alert. Slot-load retry focuses **Pick a
    time**. Jump to next available day does the same.
 7. Cancel (`/meet/cancel/:id`) focuses its heading on load and after
-   each state change. Tab then reaches **Cancel this meeting**.
+   each state change. Tab then reaches the optional reason box, then
+   **Cancel this meeting**.
 8. Reschedule (`/meet/reschedule/:id`) focuses **Reschedule your meeting
    with {host}** on load and after each state change. Tab then reaches
-  the picker (same month grid and slot list as the public page), then
-  **Confirm**. A 409 conflict focuses the alert. Missing or invalid
-  token focuses the not-found heading.
+   the picker (same month grid and slot list as the public page), then
+   **Confirm**. A 409 conflict focuses the alert. Missing or invalid
+   token focuses the not-found heading.
 
 The month grid stays in the DOM ahead of the slot list. The skip link
 exists so keyboard users are not forced through every day cell before
@@ -307,18 +308,18 @@ offline during the reply.
 
 One booking-page record per user.
 
-| Input | v1 rule |
-| --- | --- |
-| Duration | `15` / `30` / `45` / `60` / `90` minutes. Default `30`. Custom minutes later. |
-| Destination calendar | Writable calendar (`canWriteEvents`) on a healthy connection. Receives the created event. |
-| Blocking calendars | Calendars whose busy intervals occupy slots. Any calendar the host can read availability for, including `freeBusyReader`. Default: every imported calendar on the destination account. |
-| General availability | Weekly intervals in the **host booking timezone**. Empty weekday = unavailable. Default Mon-Fri 09:00-17:00 as one block per weekday on the per-day list. Turning on requires at least one window (`AVAILABILITY_REQUIRED`). Default timezone: the timezone currently in the host's calendar view when they first enable booking, not UTC. An unconfigured admin GET uses the host's primary calendar timezone. |
-| Scheduling window | Minimum notice default **4 hours**, capped at **1440 hours** (the 60-day horizon in hours). Maximum horizon default **60 days**. The 60-day cap matches Sync's busy-query bound (`BUSY_QUERY_MAX_WINDOW_MS` in `packages/core/src/types/sync/availability.contracts.ts`). |
-| Buffer between meetings | `meetingBufferMinutes`: `0` / `5` / `10` / `15` / `30`. Default `0`. Kept free on both sides of every busy interval, Compass bookings included. |
-| Max meetings per day | `dailyBookingLimit`: `1` to `10`, or `null` for no limit (default). Counts confirmed Compass bookings per host-local day; a day at the limit offers no slots. |
-| Location | `meetingLocation`: optional, up to 200 characters (an address, a phone number). Blank means none. When set, meetings skip the video link; the location shows on the public page (`Where: …`), the confirmation, the calendar event's location, and the guest reminder email. Changing it updates the page and confirmation at once; existing events pick it up on their next Edit details. |
-| Question for guests | `guestQuestion`: optional, up to 120 characters. Blank means none. Replaces the **Notes** label on the guest form, confirmation, and Edit details; the answer is stored and delivered as `notes`. |
-| Guest emails | `guestEmails`: default `false`. When on, Compass emails each guest a reminder and a follow-up (see Guest emails). |
+| Input                   | v1 rule                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Duration                | `15` / `30` / `45` / `60` / `90` minutes. Default `30`. Custom minutes later.                                                                                                                                                                                                                                                                                                                                   |
+| Destination calendar    | Writable calendar (`canWriteEvents`) on a healthy connection. Receives the created event.                                                                                                                                                                                                                                                                                                                       |
+| Blocking calendars      | Calendars whose busy intervals occupy slots. Any calendar the host can read availability for, including `freeBusyReader`. Default: every imported calendar on the destination account.                                                                                                                                                                                                                          |
+| General availability    | Weekly intervals in the **host booking timezone**. Empty weekday = unavailable. Default Mon-Fri 09:00-17:00 as one block per weekday on the per-day list. Turning on requires at least one window (`AVAILABILITY_REQUIRED`). Default timezone: the timezone currently in the host's calendar view when they first enable booking, not UTC. An unconfigured admin GET uses the host's primary calendar timezone. |
+| Scheduling window       | Minimum notice default **4 hours**, capped at **1440 hours** (the 60-day horizon in hours). Maximum horizon default **60 days**. The 60-day cap matches Sync's busy-query bound (`BUSY_QUERY_MAX_WINDOW_MS` in `packages/core/src/types/sync/availability.contracts.ts`).                                                                                                                                       |
+| Buffer between meetings | `meetingBufferMinutes`: `0` / `5` / `10` / `15` / `30`. Default `0`. Kept free on both sides of every busy interval, Compass bookings included.                                                                                                                                                                                                                                                                 |
+| Max meetings per day    | `dailyBookingLimit`: `1` to `10`, or `null` for no limit (default). Counts confirmed Compass bookings per host-local day; a day at the limit offers no slots.                                                                                                                                                                                                                                                   |
+| Location                | `meetingLocation`: optional, up to 200 characters (an address, a phone number). Blank means none. When set, meetings skip the video link; the location shows on the public page (`Where: …`), the confirmation, the calendar event's location, and the guest reminder email. Changing it updates the page and confirmation at once; existing events pick it up on their next Edit details.                      |
+| Question for guests     | `guestQuestion`: optional, up to 120 characters. Blank means none. Replaces the **Notes** label on the guest form, confirmation, and Edit details; the answer is stored and delivered as `notes`.                                                                                                                                                                                                               |
+| Guest emails            | `guestEmails`: default `false`. When on, Compass emails each guest a reminder and a follow-up (see Guest emails).                                                                                                                                                                                                                                                                                               |
 
 **Slot grid:** starts in the host timezone step by the meeting length,
 capped at 30 minutes (15-minute meetings every 15 minutes, longer ones on
@@ -355,9 +356,9 @@ scrolls, so the first wheel tick does not re-rasterize the backdrop.
   what is wrong: reconnect (`Guests can't book right now.` plus the
   reconnect sentence and a **Reconnect Google Calendar** button, or
   the matching label for another provider), importing (`Your calendar
-  is still importing. Guests can book once it finishes.` with no
+is still importing. Guests can book once it finishes.` with no
   button), or not connected (`Connect a calendar to turn your page
-  back on.` with the connect buttons). The first-run connect prompt
+back on.` with the connect buttons). The first-run connect prompt
   is only for a host who has no saved page.
   When the page is live, a **Host status** line under the link reports
   whether guests can book right now. It uses the same readiness probe
@@ -436,7 +437,7 @@ scrolls, so the first wheel tick does not re-rasterize the backdrop.
   bar and focus the offending field. A failed enable leaves the switch
   off.
 - **Toasts:** turning on copies the link (`Your meeting page is live.
-  Link copied.`, or `Live. Use Copy to share your link.` if the
+Link copied.`, or `Live. Use Copy to share your link.` if the
   clipboard fails). Save changes while on copies the link, or
   `Saved. Use Copy to share your link.` if the clipboard fails. Turn
   off says `Meeting page turned off.` Save changes while off says
@@ -553,6 +554,9 @@ decides whether a busy interval occupies a slot
   the permalink (just-confirmed navigation writes it there). The event
   description always carries cancel and reschedule URLs. A permalink
   without the token does not invent a cancel path.
+- Cancel has one optional free-text **Reason for canceling** (up to 500
+  characters). It is stored on the reservation as `cancelReason` and shown
+  as a `Reason:` line in the host's cancel alert email.
 - **Edit details** uses the same token. Name and notes only; email is not
   on the form and is not accepted on PATCH. **Save details** PATCHes
   `{token, name?, notes?}` and rewrites the Google event title and
@@ -644,7 +648,7 @@ flowchart LR
 - **Web (guest):** `apps/booking-web` is a separate static SPA container.
   Full deploys (`Deploy staging`, `Deploy production`) build and start it
   with the `booking` profile; `Deploy staging booking-web` (`./compass
-  update-booking-web`) is the staging-only fast path. On shared Compass
+update-booking-web`) is the staging-only fast path. On shared Compass
   Cloud and self-host stacks it listens on `bookingWeb.port` (default
   `9081`; `9082` on production) behind Caddy's `/meet/*` path matcher. Local dev: `bun run dev:booking-web` on port `9081`;
   `bun run dev:web` redirects guest `/meet` and `/book` to that origin.
@@ -674,7 +678,7 @@ Unauthenticated:
 - `GET /api/booking/pages/:slug?oneTimeToken=` — public page (host display name,
   duration, timezone, enabled). `404` when missing or disabled, unless
   `oneTimeToken` names an unused one-time link of that page; `410
-  ONE_TIME_LINK_USED` when it names a used one. A host who cannot write is `409` with
+ONE_TIME_LINK_USED` when it names a used one. A host who cannot write is `409` with
   `This page is not accepting meetings.` (no billing, plan, or payment
   wording).
 - `GET /api/booking/pages/:slug/slots?start=&end=&timeZone=&meetingTypeId=&oneTimeToken=` — bookable
@@ -684,8 +688,8 @@ Unauthenticated:
   adjacent months). Window must be within the 60-day horizon. A host who
   cannot write is `{ slots: [], bookable: false }`.
 - `POST /api/booking/pages/:slug/reservations` — `{slotStart, guestName,
-  guestEmail, notes?, guestTimeZone, durationMinutes, meetingTypeId?,
-  oneTimeToken?}`. A successful booking uses up the one-time link.
+guestEmail, notes?, guestTimeZone, durationMinutes, meetingTypeId?,
+oneTimeToken?}`. A successful booking uses up the one-time link.
   `durationMinutes` must match the chosen meeting type (type #1 when
   `meetingTypeId` is missing or unknown). Mismatch is `409` with no Google event. Re-checks
   billing and busy, then creates. A host who cannot write is the same
@@ -700,13 +704,13 @@ Unauthenticated:
   token. Updates the reservation and rewrites the calendar event title and
   description. Guest email is not accepted. `404` when missing, cancelled, or
   the token is invalid.
-- `POST /api/booking/reservations/:id/cancel` — `{token}`.
+- `POST /api/booking/reservations/:id/cancel` — `{token, reason?}`.
 - `GET /api/booking/reservations/:id/slots?token=&start=&end=&timeZone=`
   — bookable instants excluding this reservation from occupancy and
   omitting its current start from the returned list.
   Same window rules as the public page slots endpoint.
 - `POST /api/booking/reservations/:id/reschedule` — `{token, slotStart,
-  guestTimeZone, durationMinutes}`. `durationMinutes` must match the
+guestTimeZone, durationMinutes}`. `durationMinutes` must match the
   reservation's booked length (the page duration is also accepted from
   older clients). In-place calendar PATCH. Same slot is an
   idempotent success. Create response includes `rescheduleUrl`.
@@ -757,29 +761,29 @@ Authenticated (host session + writable billing, same as event writes):
 
 ### Implementation map
 
-| Area | Path |
-| --- | --- |
-| Shared contracts | `packages/core/src/types/booking.contracts.ts` |
-| Slot engine | `packages/core/src/booking/compute-booking-slots.ts` |
-| Occupancy policy | `packages/core/src/booking/occupies-booking-slot.ts` |
-| Backend admin API | `packages/backend/src/booking/controllers/booking.controller.ts`, `services/booking-page.service.ts` |
-| Backend public API | `packages/backend/src/booking/booking.routes.config.ts`, `services/public-booking.service.ts`, `services/booking-readiness.ts` |
-| Reservations + cancel tokens | `packages/backend/src/booking/booking-reservation.repository.ts`, `booking-cancel-token.ts` |
-| Booking operations | `packages/backend/src/booking/booking-operation.repository.ts`, `booking-operation.record.ts`, `booking-lifecycle.analytics.ts` |
-| Calendar application port | `packages/backend/src/booking/services/calendar-booking.port.ts` (`updateBookingEvent`), `services/calendar-booking.service.ts` |
-| Sync busy occupancy | `packages/sync/src/domain/occurrence-projection.ts`, `busy-query.service.ts`, `booking-occupancy-facts.ts` |
-| Host Settings UI | `apps/calendar-web/src/booking/BookingSettingsSection.tsx`, `apps/calendar-web/src/booking/setup/`, `BookingStatusHeader.tsx`, `BookingConnectionBanner.tsx`, `BookingBookabilityNotice.tsx`, `BookingMoreOptions.tsx`, `BookingSaveBar.tsx`, `BookingAddressField.tsx`, `BookingMeetingLinkField.tsx`, `BookingBlockingCalendarsField.tsx`, `BookingWeeklyHoursEditor.tsx`, `weekly-hours.ts`, `useNewMeetingsNotice.ts`, `apps/calendar-web/src/components/Switch/Switch.tsx`, `apps/calendar-web/src/components/Settings/SettingsModal.tsx` |
-| Host booking funnels | `apps/calendar-web/src/auth/posthog/booking-funnel.ts`, `apps/calendar-web/src/auth/posthog/track.ts` |
-| Guest booking funnels | `apps/booking-web/src/telemetry/guest-booking-funnel.ts` |
-| Sidebar discovery | `apps/calendar-web/src/components/Sidebar/MeetingPageNudge/` |
-| Description flattening | `apps/calendar-web/src/components/DescriptionEditor/plain-text-description.ts` |
-| Meeting landing page | `apps/booking-web/src/landing/MeetLandingPage.tsx`, `MeetLandingLink.tsx` |
-| Public guest UI | `apps/booking-web/src/booking/` (for example `PublicBookingPage.tsx`, `PublicBookingMonthGrid.tsx`, `PublicBookingConfirmedPage.tsx`, `PublicBookingCancelPage.tsx`, `PublicBookingReschedulePage.tsx`, `PublicBookingEditDetailsForm.tsx`) |
-| Guest web API client | `apps/booking-web/src/api/public-booking.api.ts` |
-| Host web API client | `apps/calendar-web/src/api/booking.api.ts` |
-| booking-web app | `apps/booking-web/` (`Dockerfile`, `dev.ts`, deploy workflow) |
-| E2e | `e2e/booking/` (guest specs via `publicBookingAppUrl()` → booking-web), `e2e/booking/meet-landing.spec.ts`, `e2e/booking/booking-reschedule-current-slot.spec.ts`, `e2e/booking/booking-event-form-actions.spec.ts`, `e2e/accessibility/booking-a11y.spec.ts`, `e2e/booking/calendar-web-guest-meet.spec.ts` (calendar-web must not serve guest `/meet`) |
-| Acceptance | `docs/acceptance/booking.md` |
+| Area                         | Path                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared contracts             | `packages/core/src/types/booking.contracts.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Slot engine                  | `packages/core/src/booking/compute-booking-slots.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Occupancy policy             | `packages/core/src/booking/occupies-booking-slot.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Backend admin API            | `packages/backend/src/booking/controllers/booking.controller.ts`, `services/booking-page.service.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Backend public API           | `packages/backend/src/booking/booking.routes.config.ts`, `services/public-booking.service.ts`, `services/booking-readiness.ts`                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Reservations + cancel tokens | `packages/backend/src/booking/booking-reservation.repository.ts`, `booking-cancel-token.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Booking operations           | `packages/backend/src/booking/booking-operation.repository.ts`, `booking-operation.record.ts`, `booking-lifecycle.analytics.ts`                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Calendar application port    | `packages/backend/src/booking/services/calendar-booking.port.ts` (`updateBookingEvent`), `services/calendar-booking.service.ts`                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Sync busy occupancy          | `packages/sync/src/domain/occurrence-projection.ts`, `busy-query.service.ts`, `booking-occupancy-facts.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Host Settings UI             | `apps/calendar-web/src/booking/BookingSettingsSection.tsx`, `apps/calendar-web/src/booking/setup/`, `BookingStatusHeader.tsx`, `BookingConnectionBanner.tsx`, `BookingBookabilityNotice.tsx`, `BookingMoreOptions.tsx`, `BookingSaveBar.tsx`, `BookingAddressField.tsx`, `BookingMeetingLinkField.tsx`, `BookingBlockingCalendarsField.tsx`, `BookingWeeklyHoursEditor.tsx`, `weekly-hours.ts`, `useNewMeetingsNotice.ts`, `apps/calendar-web/src/components/Switch/Switch.tsx`, `apps/calendar-web/src/components/Settings/SettingsModal.tsx` |
+| Host booking funnels         | `apps/calendar-web/src/auth/posthog/booking-funnel.ts`, `apps/calendar-web/src/auth/posthog/track.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Guest booking funnels        | `apps/booking-web/src/telemetry/guest-booking-funnel.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Sidebar discovery            | `apps/calendar-web/src/components/Sidebar/MeetingPageNudge/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Description flattening       | `apps/calendar-web/src/components/DescriptionEditor/plain-text-description.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Meeting landing page         | `apps/booking-web/src/landing/MeetLandingPage.tsx`, `MeetLandingLink.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Public guest UI              | `apps/booking-web/src/booking/` (for example `PublicBookingPage.tsx`, `PublicBookingMonthGrid.tsx`, `PublicBookingConfirmedPage.tsx`, `PublicBookingCancelPage.tsx`, `PublicBookingReschedulePage.tsx`, `PublicBookingEditDetailsForm.tsx`)                                                                                                                                                                                                                                                                                                    |
+| Guest web API client         | `apps/booking-web/src/api/public-booking.api.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Host web API client          | `apps/calendar-web/src/api/booking.api.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| booking-web app              | `apps/booking-web/` (`Dockerfile`, `dev.ts`, deploy workflow)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| E2e                          | `e2e/booking/` (guest specs via `publicBookingAppUrl()` → booking-web), `e2e/booking/meet-landing.spec.ts`, `e2e/booking/booking-reschedule-current-slot.spec.ts`, `e2e/booking/booking-event-form-actions.spec.ts`, `e2e/accessibility/booking-a11y.spec.ts`, `e2e/booking/calendar-web-guest-meet.spec.ts` (calendar-web must not serve guest `/meet`)                                                                                                                                                                                       |
+| Acceptance                   | `docs/acceptance/booking.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### Analytics
 
@@ -848,24 +852,24 @@ address draft save). First-time go-live vs later re-enable is
 
 #### Event catalog
 
-| Event | Allowlist | Trigger | Denominator |
-| --- | --- | --- | --- |
-| `booking_settings_opened` | `has_connection`, `is_live`, `is_bookable`, `configured_host` | Settings > Meeting mounts after the page is known, or after the connect prompt knows the page is unconfigured. Disconnected hosts keep `is_live: false` | Unique hosts opening Meeting settings |
-| `booking_setup_step_viewed` | `step` (`address` \| `hours` \| `duration` \| `destination` \| `live`), `configured_host` | Guided wizard shows that step | `booking_settings_opened` where `configured_host` is false |
-| `booking_setup_step_completed` | `step` | Continue succeeds (address after draft save; hours/duration/destination after validation; live after turn-on save) | `booking_setup_step_viewed` for the same `step` |
-| `booking_setup_save_succeeded` | `step` (`address` \| `live`) | Wizard PUT succeeds | `booking_setup_step_viewed` for that step |
-| `booking_setup_save_failed` | `step` (`address` \| `live`), `reason` (`validation` \| `slug_taken` \| `destination_not_writable` \| `blocking_calendar_invalid` \| `availability_required` \| `timezone_required` \| `billing_required` \| `invalid_input` \| `transport`) | Wizard PUT fails, or address Continue fails client validation | `booking_setup_step_viewed` for that step |
-| `booking_page_enabled` | `first_time` | Turn-on save succeeds. `first_time` is true when the page had no `bookingUrl` before this save, or the host used wizard go live | `booking_settings_opened` |
-| `booking_link_copied` | `source` (`button` \| `save`) | Successful copy from Copy, or auto-copy after a successful turn-on / save | `booking_page_enabled` |
-| `booking_page_viewed` | `duration_minutes` | Public page query succeeds with `enabled: true`, once per slug in the page instance | Unique anonymous guest sessions on an enabled page |
-| `booking_slots_loaded` | `outcome` (`available` \| `empty` \| `unbookable` \| `error`), `duration_minutes` | Slots query settles for the month in view | `booking_page_viewed` |
-| `booking_slot_selected` | `duration_minutes`, `timezone_differs` | Guest has a `slotStart` (click or URL), once per slot identity | `booking_slots_loaded` where `outcome` is `available` |
-| `booking_details_reached` | `duration_minutes`, `timezone_differs` | Details step is shown for that slot identity | `booking_slot_selected` |
-| `booking_submit_attempted` | `duration_minutes` | Guest clicks Confirm meeting (including validation failures) | `booking_details_reached` |
-| `booking_submit_failed` | `reason` (`validation` \| `conflict` \| `unavailable` \| `rate_limited` \| `transport`), `duration_minutes` | Confirm fails client validation or the mutation errors | `booking_submit_attempted` |
-| `booking_reservation_created` | `duration_minutes` | Guest confirm mutation succeeds (browser-observed, not server completion) | `booking_submit_attempted` |
-| `booking_landing_viewed` | (none) | Bare `/meet` landing page mounts, once per page instance | Unique visitors on `/meet` |
-| `booking_setup_cta_clicked` | `source` (`landing` \| `footer`) | A "Set up" link to `/?meetingSetup=1` is clicked: the landing hero or its existing-users line (`landing`), or the shared footer on any public page (`footer`) | `booking_landing_viewed` for `landing`; `$pageview` with a `booking_route` for `footer` |
+| Event                          | Allowlist                                                                                                                                                                                                                                    | Trigger                                                                                                                                                       | Denominator                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `booking_settings_opened`      | `has_connection`, `is_live`, `is_bookable`, `configured_host`                                                                                                                                                                                | Settings > Meeting mounts after the page is known, or after the connect prompt knows the page is unconfigured. Disconnected hosts keep `is_live: false`       | Unique hosts opening Meeting settings                                                   |
+| `booking_setup_step_viewed`    | `step` (`address` \| `hours` \| `duration` \| `destination` \| `live`), `configured_host`                                                                                                                                                    | Guided wizard shows that step                                                                                                                                 | `booking_settings_opened` where `configured_host` is false                              |
+| `booking_setup_step_completed` | `step`                                                                                                                                                                                                                                       | Continue succeeds (address after draft save; hours/duration/destination after validation; live after turn-on save)                                            | `booking_setup_step_viewed` for the same `step`                                         |
+| `booking_setup_save_succeeded` | `step` (`address` \| `live`)                                                                                                                                                                                                                 | Wizard PUT succeeds                                                                                                                                           | `booking_setup_step_viewed` for that step                                               |
+| `booking_setup_save_failed`    | `step` (`address` \| `live`), `reason` (`validation` \| `slug_taken` \| `destination_not_writable` \| `blocking_calendar_invalid` \| `availability_required` \| `timezone_required` \| `billing_required` \| `invalid_input` \| `transport`) | Wizard PUT fails, or address Continue fails client validation                                                                                                 | `booking_setup_step_viewed` for that step                                               |
+| `booking_page_enabled`         | `first_time`                                                                                                                                                                                                                                 | Turn-on save succeeds. `first_time` is true when the page had no `bookingUrl` before this save, or the host used wizard go live                               | `booking_settings_opened`                                                               |
+| `booking_link_copied`          | `source` (`button` \| `save`)                                                                                                                                                                                                                | Successful copy from Copy, or auto-copy after a successful turn-on / save                                                                                     | `booking_page_enabled`                                                                  |
+| `booking_page_viewed`          | `duration_minutes`                                                                                                                                                                                                                           | Public page query succeeds with `enabled: true`, once per slug in the page instance                                                                           | Unique anonymous guest sessions on an enabled page                                      |
+| `booking_slots_loaded`         | `outcome` (`available` \| `empty` \| `unbookable` \| `error`), `duration_minutes`                                                                                                                                                            | Slots query settles for the month in view                                                                                                                     | `booking_page_viewed`                                                                   |
+| `booking_slot_selected`        | `duration_minutes`, `timezone_differs`                                                                                                                                                                                                       | Guest has a `slotStart` (click or URL), once per slot identity                                                                                                | `booking_slots_loaded` where `outcome` is `available`                                   |
+| `booking_details_reached`      | `duration_minutes`, `timezone_differs`                                                                                                                                                                                                       | Details step is shown for that slot identity                                                                                                                  | `booking_slot_selected`                                                                 |
+| `booking_submit_attempted`     | `duration_minutes`                                                                                                                                                                                                                           | Guest clicks Confirm meeting (including validation failures)                                                                                                  | `booking_details_reached`                                                               |
+| `booking_submit_failed`        | `reason` (`validation` \| `conflict` \| `unavailable` \| `rate_limited` \| `transport`), `duration_minutes`                                                                                                                                  | Confirm fails client validation or the mutation errors                                                                                                        | `booking_submit_attempted`                                                              |
+| `booking_reservation_created`  | `duration_minutes`                                                                                                                                                                                                                           | Guest confirm mutation succeeds (browser-observed, not server completion)                                                                                     | `booking_submit_attempted`                                                              |
+| `booking_landing_viewed`       | (none)                                                                                                                                                                                                                                       | Bare `/meet` landing page mounts, once per page instance                                                                                                      | Unique visitors on `/meet`                                                              |
+| `booking_setup_cta_clicked`    | `source` (`landing` \| `footer`)                                                                                                                                                                                                             | A "Set up" link to `/?meetingSetup=1` is clicked: the landing hero or its existing-users line (`landing`), or the shared footer on any public page (`footer`) | `booking_landing_viewed` for `landing`; `$pageview` with a `booking_route` for `footer` |
 
 Do not send scheduled timestamps, IANA zone names, slugs, or guest
 identifiers on these events. `timezone_differs` is true when the guest
@@ -896,10 +900,10 @@ last 24 hours. `pending_count` is current `pending` + `submitted` +
 `compensating`. `oldest_pending_age_ms` is age of the oldest of those
 by `createdAt`, or `null` when the queue is empty.
 
-| Event | Allowlist | Trigger | Denominator |
-| --- | --- | --- | --- |
-| `booking_operation` | `environment`, `version`, `service`, `source` (`operation` \| `request`), `operation` (`create` \| `cancel` \| `reschedule` \| `edit`), `phase` (`accepted` \| `pending` \| `confirmed` \| `failed` \| `recovered` \| `compensation`), `outcome` (`success` \| `conflict` \| `validation` \| `rate_limited` \| `provider` \| `transport` \| `storage` \| `exhausted`), `reason` (bounded enum), `duration_minutes`, `latency_ms` | Durable Mongo transition, or a request-level validation/conflict/429 | Logical operations: `phase=accepted` and `source=operation` for that `operation`. Request 409/validation/429: `source=request` for that outcome |
-| `booking_operation_heartbeat` | `environment`, `version`, `service`, `pending_count`, `oldest_pending_age_ms`, `retry_exhausted_count`, `computedAt` | Every five minutes, including all zeros | One gauge sample per backend process interval. Missing samples mean missing telemetry, not an idle queue |
+| Event                         | Allowlist                                                                                                                                                                                                                                                                                                                                                                                                                        | Trigger                                                              | Denominator                                                                                                                                     |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `booking_operation`           | `environment`, `version`, `service`, `source` (`operation` \| `request`), `operation` (`create` \| `cancel` \| `reschedule` \| `edit`), `phase` (`accepted` \| `pending` \| `confirmed` \| `failed` \| `recovered` \| `compensation`), `outcome` (`success` \| `conflict` \| `validation` \| `rate_limited` \| `provider` \| `transport` \| `storage` \| `exhausted`), `reason` (bounded enum), `duration_minutes`, `latency_ms` | Durable Mongo transition, or a request-level validation/conflict/429 | Logical operations: `phase=accepted` and `source=operation` for that `operation`. Request 409/validation/429: `source=request` for that outcome |
+| `booking_operation_heartbeat` | `environment`, `version`, `service`, `pending_count`, `oldest_pending_age_ms`, `retry_exhausted_count`, `computedAt`                                                                                                                                                                                                                                                                                                             | Every five minutes, including all zeros                              | One gauge sample per backend process interval. Missing samples mean missing telemetry, not an idle queue                                        |
 
 #### Monitoring
 
@@ -929,7 +933,7 @@ browser funnels and server operations as one population.
 - **Cancel, edit, and reschedule tokens travel in the query string.** The
   bearer lives in `?token=` on `/meet/confirmed/:id`, `/meet/cancel/:id`,
   and `/meet/reschedule/:id`, so it can appear in **browser history** and in
-  the Referer header of the *next* site if the guest clicks an outbound
+  the Referer header of the _next_ site if the guest clicks an outbound
   link before the token expires at `slotEnd`. Compass telemetry (PostHog
   pageviews, replay, exceptions, HTTP logs exported to PostHog) rewrites
   those URLs and strips `token=` before send; this does not claim that

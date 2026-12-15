@@ -553,8 +553,11 @@ export type PatchBookingReservationInput = z.infer<
   typeof PatchBookingReservationInputSchema
 >;
 
+export const BOOKING_CANCEL_REASON_MAX_LENGTH = 500;
+
 export const CancelBookingReservationInputSchema = z.strictObject({
   token: z.string().trim().min(1).max(256),
+  reason: z.string().trim().max(BOOKING_CANCEL_REASON_MAX_LENGTH).optional(),
 });
 export type CancelBookingReservationInput = z.infer<
   typeof CancelBookingReservationInputSchema

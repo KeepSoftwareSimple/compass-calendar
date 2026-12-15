@@ -15,6 +15,7 @@ export type BookingHostEmailContentInput = {
   guestName: string;
   guestEmail: string;
   notes: string | null;
+  cancelReason?: string;
   durationMinutes: number;
   pageTimeZone: string;
   guestTimeZone: string;
@@ -103,6 +104,10 @@ function buildBodyParagraphs(input: BookingHostEmailContentInput): string[] {
 
   if (input.notes?.trim()) {
     lines.push(`Notes: ${input.notes.trim()}`);
+  }
+
+  if (input.kind === "cancelled" && input.cancelReason?.trim()) {
+    lines.push(`Reason: ${input.cancelReason.trim()}`);
   }
 
   return lines;
