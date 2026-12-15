@@ -107,6 +107,39 @@ describe("PublicBookingCancelPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("sends the optional reason with the cancel", async () => {
+    const user = userEvent.setup({ delay: null });
+    let body: unknown;
+
+    server.use(
+      reservationGetHandler(),
+      http.post(
+        `${ENV_WEB.API_BASEURL}/booking/reservations/${reservationId}/cancel`,
+        async ({ request }) => {
+          body = await request.json();
+          return HttpResponse.json({ ok: true }, { status: Status.OK });
+        },
+      ),
+    );
+
+    renderCancelRoute(cancelPath);
+
+    await user.type(
+      await screen.findByRole("textbox", {
+        name: "Reason for canceling (optional)",
+      }),
+      "  Something came up  ",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Cancel this meeting" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Meeting canceled" }),
+    ).toBeInTheDocument();
+    expect(body).toEqual({ token: "abc", reason: "Something came up" });
+  });
+
   it("focuses the heading on load and tabs to the confirm button", async () => {
     const user = userEvent.setup({ delay: null });
     server.use(reservationGetHandler());
@@ -120,6 +153,10 @@ describe("PublicBookingCancelPage", () => {
       expect(heading).toHaveFocus();
     });
 
+    await user.tab();
+    expect(
+      screen.getByRole("textbox", { name: "Reason for canceling (optional)" }),
+    ).toHaveFocus();
     await user.tab();
     expect(
       screen.getByRole("button", { name: "Cancel this meeting" }),

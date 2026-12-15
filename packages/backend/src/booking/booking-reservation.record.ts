@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import {
+  BOOKING_CANCEL_REASON_MAX_LENGTH,
   BookingMeetingTypeIdSchema,
   BookingReservationStatusSchema,
 } from "@core/types/booking.contracts";
@@ -33,6 +34,13 @@ export const BookingReservationRecordSchema = z.strictObject({
   lastGuestAction: BookingGuestActionSchema.optional(),
   previousSlotStart: z.date().optional(),
   previousSlotEnd: z.date().optional(),
+  // Optional note the guest left when cancelling, shown in the host alert.
+  cancelReason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(BOOKING_CANCEL_REASON_MAX_LENGTH)
+    .optional(),
   createdAt: z.date(),
   updatedAt: z.date(),
 });

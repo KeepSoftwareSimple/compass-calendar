@@ -180,11 +180,20 @@ class BookingReservationRepository {
     return record;
   }
 
-  async markCancelling(id: ObjectId): Promise<BookingReservationRecord | null> {
+  async markCancelling(
+    id: ObjectId,
+    cancelReason?: string,
+  ): Promise<BookingReservationRecord | null> {
     const now = new Date();
     const result = await mongoService.bookingReservation.findOneAndUpdate(
       { _id: id, status: "confirmed" },
-      { $set: { status: "cancelling", updatedAt: now } },
+      {
+        $set: {
+          status: "cancelling",
+          updatedAt: now,
+          ...(cancelReason ? { cancelReason } : {}),
+        },
+      },
       { returnDocument: "after" },
     );
     if (!result) return null;

@@ -1357,6 +1357,28 @@ describe("PublicBookingService", () => {
     expect(stored?.status).toBe("cancelled");
   });
 
+  it("keeps the guest's cancel reason on the reservation", async () => {
+    const { slug } = await enableBookingPage();
+    const created = await service.createReservation(slug, {
+      slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "Europe/London",
+      durationMinutes: 30,
+    });
+    const token = new URL(created.cancelUrl).searchParams.get("token");
+    const reservationId = new ObjectId(created.reservationId);
+
+    await service.cancelReservation(reservationId, {
+      token,
+      reason: "  Something came up  ",
+    });
+
+    const stored = await bookingReservationRepository.findById(reservationId);
+    expect(stored?.status).toBe("cancelled");
+    expect(stored?.cancelReason).toBe("Something came up");
+  });
+
   it("lists upcoming host reservations only for the page owner", async () => {
     const { slug, userId } = await enableBookingPage();
     const rivalId = await createNamedUser("Rival Host");
