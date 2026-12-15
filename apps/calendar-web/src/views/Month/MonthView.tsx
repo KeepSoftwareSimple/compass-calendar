@@ -237,7 +237,6 @@ export function MonthView() {
   const canNudgeFocused = Boolean(
     canShowWriteHints &&
       focusedOccurrence &&
-      !focusedOccurrence.hidden &&
       !isGridEventScheduleLocked(calendarLookup, focusedOccurrence.event),
   );
 

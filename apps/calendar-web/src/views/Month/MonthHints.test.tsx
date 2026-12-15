@@ -37,13 +37,13 @@ it("only teaches date creation when permitted", () => {
   expect(screen.getByText("Create all-day")).toBeInTheDocument();
 });
 
-it("moves from agenda discovery to number labels without stealing focus", async () => {
+it("shows event numbers immediately and keeps focus while typing", async () => {
   const user = userEvent.setup();
   const { rerender } = render(
     <MonthAgenda {...agendaProps} canNudge canAdjustDates />,
   );
-  expect(screen.getByText("Show event numbers")).toBeInTheDocument();
-  expect(screen.getByText("Move by a day")).toBeInTheDocument();
+  expect(screen.getByText("Type an event number to focus it.")).toBeInTheDocument();
+  expect(screen.getByText("Move event by a day")).toBeInTheDocument();
   expect(screen.getByText("Adjust dates")).toBeInTheDocument();
   await user.tab();
   const event = screen.getByRole("button", { name: /Briefing/ });
@@ -56,10 +56,10 @@ it("moves from agenda discovery to number labels without stealing focus", async 
   expect(
     screen.getByRole("button", { name: /Briefing.*event number 1/i }),
   ).toHaveFocus();
-  expect(screen.queryByText("Move by a day")).not.toBeInTheDocument();
+  expect(screen.queryByText("Move event by a day")).not.toBeInTheDocument();
 
   rerender(<MonthAgenda {...agendaProps} canNudge={false} />);
-  expect(screen.queryByText("Move by a day")).not.toBeInTheDocument();
+  expect(screen.queryByText("Move event by a day")).not.toBeInTheDocument();
   expect(screen.queryByText("Adjust dates")).not.toBeInTheDocument();
 });
 
