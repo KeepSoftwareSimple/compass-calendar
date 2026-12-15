@@ -396,7 +396,7 @@ function startDesktopTerminal() {
     if (line === checkingStatsLine) return;
     checkingStatsLine = line;
     try {
-      const { formatPublicStatsOutput, readPublicStats } =
+      const { readPublicStats } =
         globalThis.__compassPublicStats ??
         (await import("/start/public-stats.js"));
       line.textContent = formatPublicStatsOutput(
