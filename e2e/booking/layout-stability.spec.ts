@@ -62,6 +62,30 @@ const openMeetingTab = async (page: Page) => {
   return settingsDialog;
 };
 
+test("Meeting tab retries an unavailable status check", async ({ page }) => {
+  await prepareSignedInBookingSettingsPage(page, { openSettings: false });
+  let recovered = false;
+  await page.route("**/api/booking/page/status", (route) =>
+    recovered
+      ? route.fulfill({ json: { bookable: true, reasons: [] } })
+      : route.fulfill({ status: 503, json: {} }),
+  );
+  const settingsDialog = await openMeetingTab(page);
+  await expect(
+    settingsDialog.getByText("Could not check if guests can book."),
+  ).toBeVisible();
+  recovered = true;
+  await settingsDialog
+    .getByRole("button", { name: "Retry status check" })
+    .click();
+  await expect(
+    settingsDialog.getByText("On. Guests can book any available times."),
+  ).toBeVisible();
+  await expect(
+    settingsDialog.getByRole("button", { name: "Retry status check" }),
+  ).toHaveCount(0);
+});
+
 type TrackTarget = { selector: string; text?: string };
 
 /**
