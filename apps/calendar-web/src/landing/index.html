@@ -28,143 +28,244 @@
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Compass is a keyboard calendar that syncs with Google and Outlook. Try it in your browser, no signup." />
+    <meta name="description" content="A keyboard calendar that makes scheduling almost fun. Try Compass without an account." />
     <link rel="canonical" href="https://www.compasscalendar.com/" />
     <link rel="icon" href="/favicon.ico" />
-    <meta property="og:title" content="Compass Calendar: your calendar, without the clicking" />
-    <meta property="og:description" content="A keyboard calendar that syncs with Google and Outlook. Try Compass in your browser, no signup." />
+    <meta property="og:title" content="Compass Calendar: the keyboard calendar" />
+    <meta property="og:description" content="Type a time. Start an event. Try Compass without an account." />
     <meta property="og:image" content="https://www.compasscalendar.com/start/homepage-preview.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Compass Calendar landing page over a faded week grid." />
+    <meta property="og:image:alt" content="The Compass command prompt moves an event draft to noon in the week grid." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#f3eee2" />
-    <title>Compass Calendar: your calendar, without the clicking</title>
+    <title>Compass Calendar: the keyboard calendar</title>
     <link rel="preload" href="/start/vt323-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/start/crt.css" />
+    <link rel="stylesheet" href="/start/desktop.css" />
   </head>
   <body>
-    <div class="week-backdrop" aria-hidden="true" inert>
-      <div class="week-toolbar">
-        <span>Week</span>
-        <span>Today &nbsp; &#8249; &nbsp; &#8250;</span>
-      </div>
-      <div class="week-days">
-        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span>
-        <span>Thu</span><span>Fri</span><span>Sat</span>
-      </div>
-      <div class="week-body">
-        <div class="week-hours">
-          <span>8 AM</span><span>9 AM</span><span>10 AM</span><span>11 AM</span>
-          <span>12 PM</span><span>1 PM</span><span>2 PM</span><span>3 PM</span>
-          <span>4 PM</span><span>5 PM</span><span>6 PM</span><span>7 PM</span><span>8 PM</span>
-        </div>
-        <div class="week-grid">
-          <div class="week-columns">
-            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-          </div>
-          <div class="week-hour-lines">
-            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-            <span></span><span></span><span></span><span></span><span></span><span></span>
-          </div>
-          <div class="week-events">
-            <span class="week-event event-sand" style="--day: 6; --minute: 480; --duration: 30">Weekly planning</span>
-            <span class="week-event event-rose" style="--day: 5; --minute: 420; --duration: 45">Catch-up</span>
-            <span class="week-event event-blue" style="--day: 7; --minute: 270; --duration: 60">Lunch with Sam</span>
-            <span class="week-event event-sand" style="--day: 5; --minute: 60; --duration: 30">Morning standup</span>
-            <span class="week-event event-blue" style="--day: 5; --minute: 120; --duration: 45">Design review</span>
-            <span class="week-event event-sand" style="--day: 5; --minute: 300; --duration: 45">Lunch</span>
-            <span class="week-event event-rose" style="--day: 6; --minute: 90; --duration: 30">1:1</span>
-            <span class="week-event event-blue" style="--day: 6; --minute: 360; --duration: 60">Review</span>
-          </div>
-        </div>
-      </div>
-    </div>
     <div class="site">
-      <!-- compass-marketing-masthead -->
-      <main class="terminal">
-        <div class="desktop-demo">
-          <header class="intro">
-            <h1>Your calendar, without the clicking.</h1>
-            <p class="intro-lead">
-              Compass is a keyboard calendar that syncs with Google and Outlook.
-              Try it now, no signup.
-            </p>
-            <!-- biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics when markers are removed. -->
-            <ul class="value-points" role="list">
-              <li>Create and move events from the keyboard.</li>
-              <li>Syncs with Google Calendar and Outlook, both ways.</li>
-              <li>Share one booking link; Compass only offers times you're free.</li>
-              <li>No signup to try it; events stay in your browser.</li>
-              <li>Quiet by design: no AI, no clutter.</li>
-            </ul>
-          </header>
+      <div class="desk">
+        <header class="menubar">
+          <button type="button" class="menu-logo" data-open="about" aria-label="About Compass"><span data-pixel="logo"></span><span>Compass</span></button>
+          <nav class="menus" aria-hidden="true"><span>File</span><span>Edit</span><span>View</span><span>Help</span></nav>
+          <span class="spacer"></span>
+          <span class="status-dot" id="status-dot" role="img" hidden></span>
+          <a href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=homepage">Log in</a>
+          <span class="clock" id="clock"></span>
+        </header>
+        <main class="desktop">
+          <svg class="rose" id="rose" aria-hidden="true"></svg>
+          <nav class="icons" aria-label="Desktop">
+            <button type="button" class="ico" data-open="terminal" aria-label="Open Terminal"><span class="glyph" data-pixel="terminal"></span><span class="lab">Terminal</span></button>
+            <button type="button" class="ico" data-open="calendar" aria-label="Open Calendar"><span class="glyph" data-pixel="calendar"></span><span class="lab">Calendar</span></button>
+            <button type="button" class="ico" data-open="meet" aria-label="Open Meet"><span class="glyph" data-pixel="meet"></span><span class="lab">Meet</span></button>
+            <button type="button" class="ico" data-open="gift" aria-label="Open Gift"><span class="glyph" data-pixel="gift"></span><span class="lab">Gift</span></button>
+          </nav>
+          <div class="stage-wrap">
+            <p class="empty" id="empty" hidden>Nothing open. Pick an icon.</p>
+            <div class="stage">
+              <div class="ghost" aria-hidden="true"><div class="tb off"><span class="box"></span><span class="spacer"></span><span class="tbt" id="ghost-title">Calendar.app</span><span class="spacer"></span><span class="box zoom"></span></div></div>
 
-          <div class="try-area">
-            <a class="open-calendar" data-calendar-link id="open-calendar" aria-keyshortcuts="Alt+C" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage">Open calendar <span aria-hidden="true">→</span><kbd class="demo-keycap desktop-key" aria-hidden="true" data-command-keycap hidden><span data-alt-label data-modifier-token="alt">Alt</span> <span class="chord-end">C</span></kbd></a>
-            <span class="dim">No signup required.</span>
-          </div>
+              <section class="win" data-win="terminal" aria-label="Terminal">
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close compass@desk: ~"></button><span class="stripes"></span><span class="tbt">compass@desk: ~</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body tty">
+                  <p class="desk-only dim">Compass OS 1.0 (tty1)<br /><span id="last-login"></span></p>
+                  <div class="hero">
+                    <pre class="art" aria-hidden="true" title="All hands on deck.">                                            ████████████
+                                            ████    ████
+                                          ██████  ██████
+                                          ██████████████
+                                          ██
+                                        ██████
+                                          ██                                ██
+                              ██████████████████████████                    ██
+                              ██          ██          ██                    ██
+                              ██          ██          ██                    ██
+                            ██            ██            ██        ██████████████████████
+                            ██            ██            ██        ██        ██        ██
+                            ██            ██            ██      ██          ██          ██
+                              ██████████████████████████        ██          ██          ██
+          ▄▄▄▄▄▄▄▄        ██████████████████████████████████    ██          ██          ██
+        ▄████<span style="color:#f6f3ea;background:#2b2a27;">▀</span><span style="color:#f6f3ea;background:#2b2a27;">▀</span>████▄      ██              ██              ██      ██████████████████████
+         ▀<span style="color:#2b2a27;background:#e1d9c6;">▀</span><span style="color:#2b2a27;background:#e1d9c6;">▀</span><span style="color:#2b2a27;background:#e1d9c6;">▀</span><span style="color:#2b2a27;background:#e1d9c6;">▀</span><span style="color:#2b2a27;background:#e1d9c6;">▀</span><span style="color:#2b2a27;background:#e1d9c6;">▀</span><span style="color:#2b2a27;background:#e1d9c6;">▀</span><span style="color:#2b2a27;background:#e1d9c6;">▀</span>▀       ██              ██              ██    ██████████████████████████
+          <span style="color:#2b2a27;background:#e1d9c6;">▀</span>██<span style="color:#2b2a27;background:#e1d9c6;">▀</span><span style="color:#2b2a27;background:#e1d9c6;">▀</span>█<span style="color:#2b2a27;background:#e1d9c6;">▀</span><span style="color:#2b2a27;background:#e1d9c6;">▀</span>        ██              ██              ██    ██          ██          ██
+        <span style="color:#e1d9c6;">▄</span> <span style="color:#e1d9c6;">█</span><span style="color:#e1d9c6;">█</span><span style="color:#e1d9c6;">█</span><span style="color:#e1d9c6;">█</span><span style="color:#e1d9c6;">█</span><span style="color:#e1d9c6;">█</span><span style="color:#e1d9c6;">█</span><span style="color:#e1d9c6;">█</span> <span style="color:#e1d9c6;">▄</span>      ██              ██              ██    ██          ██          ██
+        <span style="color:#e1d9c6;">▀</span><span style="color:#e1d9c6;">▄</span><span style="color:#5e5847;">▀</span><span style="color:#5e5847;">█</span><span style="color:#5e5847;">█</span><span style="color:#5e5847;">█</span><span style="color:#5e5847;">█</span><span style="color:#5e5847;">█</span><span style="color:#5e5847;">█</span><span style="color:#5e5847;">▀</span><span style="color:#e1d9c6;">▄</span><span style="color:#e1d9c6;">▀</span>    ██                ██                ██  ██          ██          ██
+  ██      <span style="color:#a89c81;">▀</span><span style="color:#a89c81;">█</span><span style="color:#a89c81;">█</span><span style="color:#a89c81;">█</span><span style="color:#a89c81;">█</span><span style="color:#a89c81;">█</span><span style="color:#a89c81;">█</span><span style="color:#a89c81;">▀</span>      ██                ██                ████            ██            ██
+  ██       ▀█▀▀█▀       ██                ██                ████            ██            ██
+  ██████████████████████████              ██                ████            ██            ██          ██
+    ██                  ████████████████████████████████████  ██            ██            ██        ██
+    ██                  ██                ██                    ██████████████████████████        ██
+    ██████████████████████                ██                                ██                  ██
+      ██████████████████████████████████████████████████████████████████████████████████████████
+    ██████████████████████████████████████████████████████████████████████████████████████████████
+      ██████████████    ██████    ██████    ██████    ██████    ██████    ██████    ████████████
+        ██████████████████████████████████████████████████████████████████████████████████████
+          ██████████████████████████████████████████████████████████████████████████████████
+              ██████████████████████████████████████████████████████████████████████████
+                    ██████████████████████████████████████████████████████████████
+    ~^~~~     ~~~^~~      ~^~~~~     ~~~^~~     ~^~~~      ~~^~~~     ~^~~~     ~~~^~~</pre>
+                    <div>
+                      <h1>COMPASS</h1>
+                      <p class="tagline">Scheduling app for masters of time.</p>
+                      <dl class="apps"><dt>Calendar</dt><dd>A keyboard calendar for flying through your week.</dd><dt>Meet</dt><dd>A simple page where people book time with you.</dd></dl>
+                    </div>
+                  </div>
+                  <div>
+                    <p class="dim">Choose your adventure</p>
+                    <!-- biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics when markers are removed. -->
+                    <ol class="opts" role="list">
+                      <li><button type="button" class="opt" data-run="1"><span class="kc">1</span>What is this?</button></li>
+                      <li><button type="button" class="opt" data-run="2"><span class="kc">2</span>About</button></li>
+                      <li><button type="button" class="opt" data-run="3"><span class="kc">3</span>Pricing</button></li>
+                      <li><button type="button" class="opt" data-run="4"><span class="kc">4</span>Let people book time</button></li>
+                    </ol>
+                  </div>
+                  <div class="log" id="log" role="log" aria-label="Terminal output"><span class="lcmd">compass:~$ ls</span><span class="desk-only dim">Calendar.app   Meet.app   readme.txt</span></div>
+                  <form class="prompt desk-only" id="prompt">
+                    <label for="cmd">compass:~$</label>
+                    <span class="cmdline"><span aria-hidden="true"><span id="cmd-echo"></span><span class="cur"></span></span><input id="cmd" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Terminal command" aria-describedby="cmd-hint" /></span>
+                  </form>
+                  <p id="cmd-hint" class="desk-only hint">Type <span class="kc">help</span> and press <span class="kc">Enter</span>.</p>
+                </div>
+                <div class="foot" data-mail-slot>
+                  <a class="cta desk-only" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage" data-calendar-link data-alt-o>Open calendar →<span class="kc">⌥ O</span></a>
+                  <span class="desk-only dim">No signup required.</span>
+                  <span class="spacer desk-only"></span>
+                  <span class="ticker dim" id="ticker"></span>
+                  <form class="mail" id="email-form" data-mail novalidate>
+                  <label for="email" class="sr-only">Your email</label>
+                  <input id="email" type="email" inputmode="email" enterkeyhint="send" autocomplete="email" placeholder="Your email" required aria-describedby="email-help" />
+                  <button class="cta" id="send" type="submit">Send me the desktop link →</button>
+                  <p id="email-help">Built for desktop. One email with a link to try Compass.</p>
+                  <p class="mail-status"><span id="email-pirate" aria-hidden="true" hidden><!-- landing-pirate --></span><span id="email-status" role="status"></span></p>
+                </form>
+                </div>
+              </section>
 
-          <section class="shell shell-optional" aria-label="Optional terminal">
-            <p class="shell-lead" id="shell-lead">Optional: type a command (<code>help</code>, <code>stats</code>, <code>about</code>).</p>
-            <div class="transcript" id="transcript" role="log" aria-label="Terminal output"></div>
-            <form class="prompt" id="prompt" hidden>
-              <label for="command" class="prompt-label">
-                <span class="sr-only">Terminal command</span><span aria-hidden="true">compass:~$</span>
-              </label>
-              <div class="command-entry">
-                <input placeholder=" " id="command" name="command" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go" aria-describedby="shell-lead completion-hint" maxlength="40" />
-                <span class="block-cursor" aria-hidden="true"></span>
-              </div>
-              <button type="submit" class="sr-only" tabindex="-1">Run command</button>
-            </form>
-            <p class="instructions completion-hint" id="completion-hint" hidden><kbd>Tab</kbd> completes or cycles. <kbd>Enter</kbd> runs.</p>
-            <noscript>This terminal needs JavaScript. You can still open Compass above.</noscript>
-          </section>
-        </div>
-        <div class="mobile-home">
-          <header class="mobile-intro">
-            <h1>Your calendar, without the clicking.</h1>
-            <p>
-              Compass is a keyboard calendar that syncs with Google and Outlook.
-              Try it on desktop, no signup.
-            </p>
-          </header>
+              <section class="win" data-win="calendar" aria-label="Compass Calendar" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close Calendar.app"></button><span class="stripes"></span><span class="tbt">Calendar.app</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body split">
+                  <div class="pitch" data-mail-slot>
+                    <h2>COMPASS CALENDAR</h2>
+                    <p class="copy">The keyboard calendar for people who want to fly through their week.<span class="desk-only"> Type a time to draft an event, then move it with the arrow keys.</span></p>
+                    <dl class="keys desk-only">
+                      <dt><span class="kc">11a</span></dt><dd>Draft an event at 11 AM</dd>
+                      <dt><span class="kc">Shift ↑ ↓</span></dt><dd>Nudge it 15 minutes</dd>
+                      <dt><span class="kc">Shift ← →</span></dt><dd>Move it a day</dd>
+                    </dl>
+                    <p class="small dim">Syncs both ways.</p>
+                    <div class="row desk-only"><a class="cta" href="/week?from=homepage&amp;utm_source=landing&amp;utm_campaign=homepage" data-calendar-link data-alt-o>Open calendar →<span class="kc">⌥ O</span></a><span class="dim">No signup required.</span></div>
+                  </div>
+                  <div class="preview">
+                    <div class="row between dim"><span id="week-label">This week</span><span>Today ‹ ›</span></div>
+                    <div class="wk" id="week">
+                      <div class="wcol"><span class="wday">Mon</span><div class="wbody"><span class="ev sand" style="top:1px;height:16px">Standup</span><span class="ev blue" style="top:39px;height:35px">Design review</span><span class="ev pink" style="top:153px;height:25px">Catch-up</span></div></div>
+                      <div class="wcol"><span class="wday">Tue</span><div class="wbody"><span class="ev sand" style="top:1px;height:16px">Standup</span><span class="ev blue" style="top:115px;height:35px">Lunch with Sam</span><span class="ev draft" style="top:77px;height:35px">Untitled<br />11:00 AM</span></div></div>
+                      <div class="wcol"><span class="wday">Wed</span><div class="wbody"><span class="ev sand" style="top:1px;height:16px">Standup</span><span class="ev pink" style="top:58px;height:25px">1:1</span></div></div>
+                      <div class="wcol"><span class="wday">Thu</span><div class="wbody"><span class="ev sand" style="top:1px;height:16px">Standup</span><span class="ev sand" style="top:115px;height:35px">Lunch</span></div></div>
+                      <div class="wcol"><span class="wday">Fri</span><div class="wbody"><span class="ev sand" style="top:1px;height:16px">Standup</span><span class="ev blue" style="top:153px;height:35px">Review</span></div></div>
+                    </div>
+                    <p class="desk-only dim">Draft placed at 11:00 AM. <span class="kc">Shift ↓</span> nudges it.</p>
+                  </div>
+                </div>
+              </section>
 
-          <form class="mobile-reminder ph-no-capture" id="email-form" method="post">
-            <label for="email" class="sr-only">Your email</label>
-            <input id="email" name="email" type="email" inputmode="email" enterkeyhint="send" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="Your email" maxlength="254" aria-describedby="email-help" required />
-            <button type="submit" id="send" disabled>Send me the desktop link <span aria-hidden="true">→</span></button>
-            <p class="mobile-email-help" id="email-help">One email with a link to try Compass.</p>
-            <div class="mobile-feedback">
-              <span id="email-pirate" aria-hidden="true" hidden><!-- landing-pirate --></span>
-              <p id="email-status" role="status" aria-atomic="true"></p>
+              <section class="win" data-win="meet" aria-label="Compass Meet" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close Meet.app"></button><span class="stripes"></span><span class="tbt">Meet.app</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body split">
+                  <div class="pitch" data-mail-slot>
+                    <h2>COMPASS MEET</h2>
+                    <p class="lede">Let people book time with you.</p>
+                    <p class="copy">A simple Calendly alternative. Share one link, guests pick an open time, and the meeting lands on your calendar.</p>
+                    <ul class="bullets">
+                      <li>Guests book in their own time zone, no account needed</li>
+                      <li>Only free times show, checked against your calendar</li>
+                      <li>Buffers between meetings and a daily meeting limit</li>
+                      <li>Guests can cancel or reschedule, and you get an email</li>
+                    </ul>
+                    <div class="row desk-only"><a class="cta" href="/?meetingSetup=1&amp;utm_source=landing&amp;utm_campaign=homepage" data-calendar-link data-alt-o>Set up your meeting page →<span class="kc">⌥ O</span></a></div>
+                  </div>
+                  <div class="booking" aria-hidden="true">
+                    <p class="big">30 min intro call</p>
+                    <div class="row between"><span id="month-label"></span><span>‹ ›</span></div>
+                    <div class="mo dim"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+                    <div class="mo" id="month"></div>
+                    <p id="pick-label"></p>
+                    <div class="slots"><span class="slot">9:00 AM</span><span class="slot">9:30 AM</span><span class="slot pick">10:30 AM</span><span class="slot">1:00 PM</span><span class="slot">2:30 PM</span></div>
+                    <span class="cta small-cta">Confirm 10:30 AM</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="win narrow" data-win="trash" aria-label="Trash" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close Trash"></button><span class="stripes"></span><span class="tbt">Trash</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body stack" id="trash-full">
+                  <p class="dim">3 items. Each could have been an email.</p>
+                  <ul class="files">
+                    <li>weekly-sync-about-the-weekly-sync.ics</li>
+                    <li>recurring-1on1-nobody-remembers-starting.ics</li>
+                    <li>quick-call-(90-min).ics</li>
+                  </ul>
+                  <button type="button" class="cta" id="empty-trash">Empty Trash</button>
+                </div>
+                <div class="body stack" id="trash-empty" hidden><p>Trash is empty. Your week feels lighter already.</p></div>
+              </section>
+
+              <section class="win narrow" data-win="floppy" aria-label="backup_1994.ics" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close backup_1994.ics"></button><span class="stripes"></span><span class="tbt">backup_1994.ics</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body stack">
+                  <pre class="ics">BEGIN:VEVENT
+SUMMARY:Learn to type
+DTSTART:19940103T090000
+RRULE:FREQ=DAILY
+STATUS:STILL-IN-PROGRESS
+END:VEVENT</pre>
+                  <p class="dim" id="floppy-note">1 event. Still going.</p>
+                </div>
+              </section>
+
+              <section class="win narrow" data-win="gift" aria-label="Holiday deal" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close Holiday deal"></button><span class="stripes"></span><span class="tbt">Holiday deal</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body center">
+                  <span data-pixel="gift" data-size="5"></span>
+                  <h2>HAPPY HOLIDAYS</h2>
+                  <p class="copy">A holiday discount on Compass, from us to you. Use this code when you sign up.</p>
+                  <div class="code"><span class="code-text">AHAB30</span><button type="button" id="copy-code">Copy</button></div>
+                  <p class="dim">Expires Jan 2, 2027.</p>
+                  <a class="cta" href="/week?checkout=1&amp;promo=AHAB30&amp;utm_source=landing&amp;utm_campaign=homepage" data-calendar-link>Sign up with AHAB30 →</a>
+                  <p class="small dim">The button adds the code for you at checkout.</p>
+                </div>
+              </section>
+
+              <section class="win narrow" data-win="about" aria-label="About Compass" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close About Compass"></button><span class="stripes"></span><span class="tbt">About Compass</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body center">
+                  <span data-pixel="logo" data-size="5"></span>
+                  <p class="big">Compass OS 1.0</p>
+                  <p class="copy">A calendar for people who would rather type than drag.</p>
+                  <p class="dim">Free memory: 14 open slots this week<br />License: MIT</p>
+                  <a href="https://github.com/KeepSoftwareSimple/compass-calendar">Source on GitHub</a>
+                </div>
+              </section>
             </div>
-            <noscript>Enable JavaScript to email yourself the link.</noscript>
-          </form>
-
-          <p class="mobile-desktop-note">
-            <svg viewBox="0 0 16 16" width="24" height="24" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor">
-              <path d="M1 2h14v10H9v2h3v1H4v-1h3v-2H1zm2 2v6h10V4z" fill-rule="evenodd" />
-            </svg>
-            Built for desktop web browsers.
-          </p>
-
-          <!-- biome-ignore lint/a11y/noRedundantRoles: Safari drops list semantics when markers are removed. -->
-          <ul class="mobile-features value-points" role="list" aria-label="Compass features">
-            <li>Create and move events from the keyboard.</li>
-            <li>Syncs with Google Calendar and Outlook, both ways.</li>
-            <li>Share one booking link; Compass only offers times you're free.</li>
-            <li>No signup to try it; events stay in your browser.</li>
-            <li>Quiet by design: no AI, no clutter.</li>
-          </ul>
-        </div>
-      </main>
+          </div>
+          <aside class="sticky" aria-label="Sticky note">
+            <span>TODO</span>
+            <span class="todo"><span>[x]</span><s>coffee</s></span>
+            <span class="todo"><span>[x]</span><s>water the plants</s></span>
+            <button type="button" class="todo" data-open="calendar"><span data-todo="calendar">[ ]</span><span>check out Compass Calendar</span></button>
+            <button type="button" class="todo" data-open="meet"><span data-todo="meet">[ ]</span><span>check out Compass Meet</span></button>
+            <button type="button" class="todo" data-open="terminal"><span data-todo="typed">[ ]</span><span>type a command</span></button>
+          </aside>
+          <div class="tray"><button type="button" class="ico" data-open="trash" aria-label="Open Trash"><span class="glyph" data-pixel="trash"></span><span class="lab">Trash</span></button></div>
+        </main>
+      </div>
       <!-- compass-marketing-footer -->
     </div>
-    <script type="module" src="/start/marketing-product-menu.js"></script>
-    <script type="module" src="/start/public-stats.js"></script>
     <script defer src="/start/config.js"></script>
-    <script defer src="/start/journey.js"></script>
+    <script type="module" src="/start/desktop.js"></script>
   </body>
 </html>

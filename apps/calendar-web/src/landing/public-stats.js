@@ -54,11 +54,3 @@ export async function readPublicStats(apiBase) {
   }
   return startPrefetch(apiBase);
 }
-
-if (typeof globalThis !== "undefined") {
-  globalThis.__compassPublicStats = {
-    readPublicStats,
-    schedulePublicStatsPrefetch,
-    resetPublicStatsClientForTests,
-  };
-}

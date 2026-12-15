@@ -152,7 +152,7 @@ test("shares in-flight readings and rate-limits retries after failure", async ()
 });
 
 test("the footer pirate opens the status and the product menu trigger is not inside it", async () => {
-  for (const page of ["index.html", "bujo.html", "for.html"]) {
+  for (const page of ["bujo.html", "for.html"]) {
     const [dom, disclosure] = await landingDisclosure(page);
     try {
       const { document } = dom.window;

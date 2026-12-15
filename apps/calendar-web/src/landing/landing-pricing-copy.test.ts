@@ -6,7 +6,7 @@ import { formatBillingMoney } from "@web/billing/billing-display";
 import { describe, expect, it } from "bun:test";
 
 /**
- * The landing `pricing` command is plain ink prose in a non-module script,
+ * The landing `pricing` command is plain prose in a static script,
  * copied into the build verbatim, so it cannot import `BILLING_PLAN` the way
  * every other pricing surface does. These assertions are the seam instead:
  * they read the numbers back out of the copy and compare them to the owning
@@ -19,7 +19,7 @@ import { describe, expect, it } from "bun:test";
  * This restores the 2026-12-01 pin (#5412) after #5434 deleted it because
  * the homepage no longer quoted a price. #5471 put the numbers back.
  */
-const JOURNEY_PATH = `${import.meta.dir}/journey.js`;
+const DESKTOP_PATH = `${import.meta.dir}/desktop.js`;
 
 const INTERVAL_SHORT: Record<BillingDisplayPrice["interval"], string> = {
   day: "day",
@@ -29,8 +29,8 @@ const INTERVAL_SHORT: Record<BillingDisplayPrice["interval"], string> = {
 };
 
 async function readPricingCopy(): Promise<string> {
-  const journey = await Bun.file(JOURNEY_PATH).text();
-  const block = journey.match(/const PRICING = `([\s\S]*?)`;/u)?.[1];
+  const desktop = await Bun.file(DESKTOP_PATH).text();
+  const block = desktop.match(/const PRICING = `([\s\S]*?)`;/u)?.[1];
   if (!block || !/\$\d/u.test(block)) {
     throw new Error(
       "The landing page no longer quotes a price. Remove this test with the copy, or restore the pricing command.",

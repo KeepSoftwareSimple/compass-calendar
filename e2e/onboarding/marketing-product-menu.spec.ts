@@ -6,10 +6,10 @@ test.use({
 });
 
 test.describe("Compass product menu", () => {
-  test("homepage masthead opens the menu with Calendar marked current", async ({
+  test("bujo masthead opens the menu with Calendar marked current", async ({
     page,
   }) => {
-    await page.goto("/?utm_campaign=menu-test");
+    await page.goto("/for/bujo?utm_campaign=menu-test");
     const trigger = page.getByRole("banner").getByRole("button", {
       name: /COMPASS/i,
     });
@@ -46,11 +46,6 @@ test.describe("Compass product menu", () => {
 
     const desktopPages = [
       {
-        slug: "home",
-        goto: async (page: Page) => page.goto("/"),
-        pattern: /COMPASS\s+\/\s+LANDING PAGE/,
-      },
-      {
         slug: "meet",
         goto: async (page: Page) => page.goto(publicBookingAppUrl("/meet")),
         pattern: /COMPASS\s+\/\s+MEET/,
@@ -82,11 +77,6 @@ test.describe("Compass product menu", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     const mobilePages = [
-      {
-        slug: "home",
-        goto: async (page: Page) => page.goto("/"),
-        suffix: "CALENDAR",
-      },
       {
         slug: "meet",
         goto: async (page: Page) => page.goto(publicBookingAppUrl("/meet")),
@@ -180,11 +170,6 @@ test.describe("Compass product menu", () => {
   test("@artifact marketing masthead headers", async ({ page }) => {
     const headerPages = [
       {
-        slug: "home",
-        viewport: { width: 1440, height: 900 } as const,
-        goto: async (p: Page) => p.goto("/"),
-      },
-      {
         slug: "meet",
         viewport: { width: 1440, height: 900 } as const,
         goto: async (p: Page) => p.goto(publicBookingAppUrl("/meet")),
@@ -203,11 +188,6 @@ test.describe("Compass product menu", () => {
         slug: "bujo",
         viewport: { width: 1440, height: 900 } as const,
         goto: async (p: Page) => p.goto("/for/bujo"),
-      },
-      {
-        slug: "home-mobile",
-        viewport: { width: 390, height: 844 } as const,
-        goto: async (p: Page) => p.goto("/"),
       },
       {
         slug: "meet-mobile",
