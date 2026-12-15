@@ -42,7 +42,9 @@ it("shows event numbers immediately and keeps focus while typing", async () => {
   const { rerender } = render(
     <MonthAgenda {...agendaProps} canNudge canAdjustDates />,
   );
-  expect(screen.getByText("Type an event number to focus it.")).toBeInTheDocument();
+  expect(
+    screen.getByText("Type an event number to focus it."),
+  ).toBeInTheDocument();
   expect(screen.getByText("Move event by a day")).toBeInTheDocument();
   expect(screen.getByText("Adjust dates")).toBeInTheDocument();
   await user.tab();
