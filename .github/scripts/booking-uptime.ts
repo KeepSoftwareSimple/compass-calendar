@@ -117,6 +117,12 @@ try {
       }
     ).slots;
   }
+  async function slotIsAvailable(slotStart: string) {
+    const start = Date.parse(slotStart);
+    return (await slots(new Date(start), new Date(start + 86400_000))).some(
+      (slot) => Date.parse(slot.slotStart) === start,
+    );
+  }
   const start = new Date(Date.now() + 24 * 3600_000);
   const available = await slots(start, new Date(+start + 7 * 86400_000));
   if (available.length < 2)
@@ -195,6 +201,8 @@ try {
       poll,
     )
     .toBeGreaterThan(0);
+  phase = "verify the booked slot is blocked";
+  await expect.poll(() => slotIsAvailable(first), poll).toBe(false);
   phase = "reschedule and verify the host event";
   const moveUrl = trustedLink(created.rescheduleUrl, "reschedule");
   const secondDay = new Date(second).toISOString().slice(0, 10);
@@ -213,10 +221,20 @@ try {
   await expect
     .poll(
       async () =>
-        (await matchingEvents()).map((e) => Date.parse(e.start.dateTime ?? "")),
+        (await matchingEvents()).map((e) => ({
+          id: e.id,
+          startsAt: Date.parse(e.start.dateTime ?? ""),
+        })),
       poll,
     )
-    .toEqual([Date.parse(second)]);
+    .toEqual([{ id: event.id, startsAt: Date.parse(second) }]);
+  phase = "verify the moved booking releases only its original slot";
+  await expect
+    .poll(
+      () => Promise.all([slotIsAvailable(first), slotIsAvailable(second)]),
+      poll,
+    )
+    .toEqual([true, false]);
   phase = "cancel and verify calendar and slot recovery";
   await page.goto(cancelUrl.href);
   await page
@@ -227,18 +245,7 @@ try {
   ).toBeVisible();
   cancelled = true;
   await expect.poll(async () => (await matchingEvents()).length, poll).toBe(0);
-  await expect
-    .poll(
-      async () =>
-        (
-          await slots(
-            new Date(second),
-            new Date(Date.parse(second) + 86400_000),
-          )
-        ).some((s) => Date.parse(s.slotStart) === Date.parse(second)),
-      poll,
-    )
-    .toBe(true);
+  await expect.poll(() => slotIsAvailable(second), poll).toBe(true);
 } catch {
   failure = `Booking journey failed at ${phase}. Fixture identifier: ${runName}`;
 } finally {
@@ -259,6 +266,10 @@ try {
       );
       if (!response.ok())
         failure = `${failure ?? ""} Cleanup failed for ${runName}`;
+      else
+        await expect
+          .poll(async () => (await matchingEvents()).length, poll)
+          .toBe(0);
     }
   } catch {
     failure = `${failure ?? ""} Cleanup request failed for ${runName}`;
