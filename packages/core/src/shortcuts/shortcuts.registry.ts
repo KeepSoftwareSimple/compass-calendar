@@ -176,6 +176,12 @@ export const SHORTCUTS_REGISTRY = [
     section: "navigate",
   },
   {
+    id: "nav-month-view",
+    keys: [...B.navMonthView.keycaps],
+    label: "Go to Month view",
+    section: "navigate",
+  },
+  {
     id: "nav-life-view",
     keys: [...B.navLifeView.keycaps],
     label: "Go to Life view",

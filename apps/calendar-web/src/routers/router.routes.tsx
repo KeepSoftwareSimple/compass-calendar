@@ -4,6 +4,7 @@ import {
   lazyRouteComponent,
   redirect,
 } from "@tanstack/react-router";
+import { zYearMonthDayString } from "@core/types/type.utils";
 import { APPLE_AUTH_CALLBACK_PATH } from "@web/auth/apple/authorization/apple-authorization.constants";
 import { IS_DEV } from "@web/common/constants/env.constants";
 import {
@@ -15,11 +16,13 @@ import { ShortcutsCatalogView } from "@web/components/ShortcutsPage/ShortcutsCat
 import {
   loadAuthenticated,
   loadDayDate,
+  loadMonthDate,
   loadWeekDate,
   loadWeekEvents,
   redirectToDefaultCalendar,
   redirectToToday,
   validateDayDateParam,
+  validateMonthDateParam,
   validateWeekDateParam,
 } from "@web/routers/loaders";
 import { validateLifeSearch } from "@web/views/Life/life-search";
@@ -108,6 +111,10 @@ export const dayIndexRoute = createRoute({
 export const weekRoute = createRoute({
   getParentRoute: () => authenticatedLayoutRoute,
   path: ROOT_ROUTES.WEEK,
+  validateSearch: (search): { monthSelectedDay?: string } => {
+    const date = zYearMonthDayString.safeParse(search.monthSelectedDay);
+    return date.success ? { monthSelectedDay: date.data } : {};
+  },
   loader: loadWeekEvents,
   component: lazyRouteComponent(
     () => import("@web/views/Week/WeekView"),
@@ -125,6 +132,29 @@ export const weekDateRoute = createRoute({
 export const weekIndexRoute = createRoute({
   getParentRoute: () => weekRoute,
   path: "/",
+});
+
+export const monthRoute = createRoute({
+  getParentRoute: () => authenticatedLayoutRoute,
+  path: ROOT_ROUTES.MONTH,
+  // Keep the Month interaction state alive while dated child matches change.
+  component: lazyRouteComponent(
+    () => import("@web/views/Month/MonthView"),
+    "MonthView",
+  ),
+});
+
+export const monthDateRoute = createRoute({
+  getParentRoute: () => monthRoute,
+  path: "$dateString",
+  beforeLoad: validateMonthDateParam,
+  loader: loadMonthDate,
+});
+
+export const monthIndexRoute = createRoute({
+  getParentRoute: () => monthRoute,
+  path: "/",
+  beforeLoad: () => redirectToToday(ROOT_ROUTES.MONTH_DATE),
 });
 
 export const rootIndexRoute = createRoute({
@@ -163,6 +193,7 @@ export const appleAuthCallbackRoute = createRoute({
 const authenticatedRoute = authenticatedLayoutRoute.addChildren([
   dayRoute.addChildren([dayDateRoute, dayIndexRoute]),
   weekRoute.addChildren([weekDateRoute, weekIndexRoute]),
+  monthRoute.addChildren([monthIndexRoute, monthDateRoute]),
   rootIndexRoute,
 ]);
 

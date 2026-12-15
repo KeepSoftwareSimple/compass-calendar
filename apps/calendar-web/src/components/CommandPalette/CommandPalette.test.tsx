@@ -74,6 +74,11 @@ let isNavigateMocked = true;
 
 mock.module("@tanstack/react-router", () => ({
   ...actualTanstackRouter,
+  useLocation: (...args: unknown[]) =>
+    isNavigateMocked
+      ? { pathname: "/week", search: {} }
+      : // biome-ignore lint/correctness/useHookAtTopLevel: Same fixed test-fixture switch as useNavigate below.
+        actualTanstackRouter.useLocation(...(args as [])),
   useNavigate: (...args: unknown[]) =>
     isNavigateMocked
       ? mockNavigate
@@ -398,6 +403,7 @@ describe("CommandPalette", () => {
     fireEvent.keyDown(input, { key: "ArrowDown" }); // Show shortcuts
     fireEvent.keyDown(input, { key: "ArrowDown" }); // Hide shortcut tips
     fireEvent.keyDown(input, { key: "ArrowDown" }); // Hide shortcut level
+    fireEvent.keyDown(input, { key: "ArrowDown" }); // Month view
     fireEvent.keyDown(input, { key: "ArrowDown" }); // Practice shortcuts
     fireEvent.keyDown(input, { key: "ArrowDown" }); // Toggle sidebar
     fireEvent.keyDown(input, { key: "ArrowDown" }); // Focus month picker

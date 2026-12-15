@@ -36,7 +36,11 @@ export const viewInteractionAttributeNames = (viewName: string) => ({
  * focus-restore, and other callers that need an event id without knowing
  * which view rendered the card.
  */
+export const MONTH_INTERACTION_EVENT_ID_ATTRIBUTE =
+  "data-month-interaction-event-id";
+
 export const CALENDAR_VIEW_INTERACTION_ID_ATTRIBUTES = [
+  MONTH_INTERACTION_EVENT_ID_ATTRIBUTE,
   viewInteractionAttributeNames("day").idAttribute,
   viewInteractionAttributeNames("week").idAttribute,
 ] as const;

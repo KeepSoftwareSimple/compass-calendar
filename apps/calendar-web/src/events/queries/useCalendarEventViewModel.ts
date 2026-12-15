@@ -21,13 +21,18 @@ const NO_CALENDARS: Calendar[] = [];
 // merged copies and re-run the grid assembly. The email is a plain value
 // rather than a third map level, since one remembered pair hits as often as a
 // map would.
-const pipelineCache = new WeakMap<
-  NormalizedEventQueryData,
-  WeakMap<
-    Calendar[],
-    { defaultAccountEmail: string; viewModel: CalendarEventViewModel }
-  >
->();
+const makePipelineCache = () =>
+  new WeakMap<
+    NormalizedEventQueryData,
+    WeakMap<
+      Calendar[],
+      { defaultAccountEmail: string; viewModel: CalendarEventViewModel }
+    >
+  >();
+const pipelineCaches = {
+  week: makePipelineCache(),
+  civil: makePipelineCache(),
+};
 
 /**
  * The shared query-data -> grid pipeline behind the Day and Week view models:
@@ -38,6 +43,7 @@ const pipelineCache = new WeakMap<
  */
 export function useCalendarEventViewModel(
   data: NormalizedEventQueryData | undefined,
+  layout: "week" | "civil" = "week",
 ): CalendarEventViewModel {
   const { data: calendars } = useCalendarsQuery();
   const defaultAccountEmail =
@@ -45,6 +51,7 @@ export function useCalendarEventViewModel(
 
   if (!data) return deriveCalendarEventViewModel(undefined);
 
+  const pipelineCache = pipelineCaches[layout];
   let byCalendars = pipelineCache.get(data);
   if (!byCalendars) {
     byCalendars = new WeakMap();
@@ -65,6 +72,7 @@ export function useCalendarEventViewModel(
       calendars,
       defaultAccountEmail,
     ),
+    layout,
   );
   byCalendars.set(cacheKey, { defaultAccountEmail, viewModel });
   return viewModel;

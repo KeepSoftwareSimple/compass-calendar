@@ -12,6 +12,11 @@ export const VIEW_SHORTCUTS = {
     label: "Week",
     route: ROOT_ROUTES.WEEK,
   },
+  month: {
+    key: VIEW_SHORTCUT_KEYS.month,
+    label: "Month",
+    route: ROOT_ROUTES.MONTH,
+  },
 } as const;
 
 export const LIFE_SHORTCUT = {

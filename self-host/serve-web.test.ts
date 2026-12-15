@@ -350,6 +350,8 @@ describe("serve-web unknown paths", () => {
       "/week/2026-11-02",
       ROOT_ROUTES.DAY,
       "/day/2026-11-03",
+      ROOT_ROUTES.MONTH,
+      "/month/2026-11-03",
       ROOT_ROUTES.LIFE,
       "/life/week/2021-04-13?week=1439&zoom=1",
       ROOT_ROUTES.SHORTCUTS,
@@ -411,6 +413,7 @@ describe("serve-web unknown paths", () => {
     expect(isCalendarSpaPath("/week/")).toBe(true);
     expect(isCalendarSpaPath("/privacy-old")).toBe(false);
     expect(isCalendarSpaPath("/week/2026/extra")).toBe(false);
+    expect(isCalendarSpaPath("/month/2026/extra")).toBe(false);
   });
 });
 

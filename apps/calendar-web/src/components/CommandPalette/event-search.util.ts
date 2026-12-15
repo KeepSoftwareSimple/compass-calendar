@@ -50,5 +50,6 @@ export function startFocusEventCard(eventId: string): void {
 }
 
 export function paletteEventRoute(currentView: ViewName): string {
+  if (currentView === "month") return ROOT_ROUTES.MONTH_DATE;
   return currentView === "day" ? ROOT_ROUTES.DAY_DATE : ROOT_ROUTES.WEEK_DATE;
 }

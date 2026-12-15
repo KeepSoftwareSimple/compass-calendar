@@ -12,6 +12,7 @@ const EXACT_PATHS = new Set<string>([
   ROOT_ROUTES.CHECKOUT,
   ROOT_ROUTES.WEEK,
   ROOT_ROUTES.DAY,
+  ROOT_ROUTES.MONTH,
   ROOT_ROUTES.LIFE,
   ROOT_ROUTES.SHORTCUTS,
   ROOT_ROUTES.CLEANUP,
@@ -20,6 +21,7 @@ const EXACT_PATHS = new Set<string>([
 const PARAM_PATHS = [
   /^\/week\/[^/]+$/,
   /^\/day\/[^/]+$/,
+  /^\/month\/[^/]+$/,
   /^\/life\/week\/[^/]+$/,
   /^\/auth\/[^/]+\/callback$/,
 ];

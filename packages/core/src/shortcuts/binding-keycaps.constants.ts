@@ -32,5 +32,6 @@ export const FOCUS_NOTICE_LETTER = "p";
 export const VIEW_SHORTCUT_KEYS = {
   day: "d",
   week: "w",
+  month: "m",
   life: "l",
 } as const;
