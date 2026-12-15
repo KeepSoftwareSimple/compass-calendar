@@ -642,11 +642,9 @@ test.describe("Month calendar", () => {
     await expect(crowded.getByRole("button", { name: /more/ })).toBeVisible();
     await expectNoAxeViolations(page, { checkpoint: "Month grid" });
     await crowded.focus();
-    await page.keyboard.press("f");
-    await page.keyboard.type("05");
+    await page.keyboard.type("12");
     const agenda = page.getByRole("region", { name: "Day agenda" });
     await expect(agenda.getByRole("listitem")).toHaveCount(12);
-    await page.keyboard.type("12");
     await expect(
       agenda.getByRole("listitem").nth(11).getByRole("button"),
     ).toBeFocused();
@@ -655,10 +653,25 @@ test.describe("Month calendar", () => {
     await expect(
       page.getByRole("region", { name: "Event details" }),
     ).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: "Event details" })
+        .getByRole("textbox")
+        .first(),
+    ).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(
       agenda.getByRole("listitem").nth(11).getByRole("button"),
     ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(crowded).toBeFocused();
+    await page.keyboard.press("Tab");
+    const more = crowded.getByRole("button", { name: /more/ });
+    await expect(more).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(agenda).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(more).toBeFocused();
   });
 });
 

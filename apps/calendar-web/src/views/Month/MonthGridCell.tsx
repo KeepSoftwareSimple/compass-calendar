@@ -27,6 +27,7 @@ type Props = {
   calendarLookup?: ReadonlyMap<CalendarId, Calendar>;
   date: string;
   dayJump?: boolean;
+  eventOrder?: readonly MonthGridOccurrence[];
   inMonth: boolean;
   isInAllDayRange?: boolean;
   isPickingAllDayRange?: boolean;
@@ -86,6 +87,7 @@ export const MonthGridCell = memo(function MonthGridCell({
   calendarLookup = EMPTY_LOOKUP,
   date,
   dayJump,
+  eventOrder,
   inMonth,
   isInAllDayRange,
   isPickingAllDayRange,
@@ -105,6 +107,12 @@ export const MonthGridCell = memo(function MonthGridCell({
   // Track the shared event palette so fallback accents follow appearance changes.
   useEventPalette();
   const { pulsing, pulseKey } = useNowCuePulse();
+  const numberFor = (item: MonthGridOccurrence) => {
+    const index = eventOrder?.findIndex(({ id }) => id === item.id) ?? -1;
+    return index >= 0 && !dayJump && !isPickingAllDayRange ? (
+      <ShortcutHint className="shrink-0">{index + 1}</ShortcutHint>
+    ) : null;
+  };
   const dateLabel = dayjs.utc(date).format("dddd, MMMM D, YYYY");
   const dayNumber = date.endsWith("-01")
     ? dayjs.utc(date).format("MMM D")
@@ -271,6 +279,7 @@ export const MonthGridCell = memo(function MonthGridCell({
               type="button"
               {...activatable(item)}
             >
+              {numberFor(item)}
               {continuesFromPreviousWeek && (
                 <span aria-hidden className="shrink-0">
                   ‹
@@ -316,6 +325,7 @@ export const MonthGridCell = memo(function MonthGridCell({
             {!time && (
               <span className="sr-only">Continues from yesterday:</span>
             )}
+            {numberFor(item)}
             <span className="min-w-0 truncate">{title}</span>
             {chrome.labelSuffix && (
               <span className="sr-only">{chrome.labelSuffix}</span>
@@ -327,8 +337,9 @@ export const MonthGridCell = memo(function MonthGridCell({
         <button
           aria-label={`Show +${layout.overflow} more ${layout.overflow === 1 ? "event" : "events"} for ${dateLabel}`}
           className="c-focus-ring flex h-6 w-full min-w-6 items-center px-0.5 text-left font-medium text-accent text-xs hover:underline"
+          data-month-overflow
           onClick={openDay}
-          tabIndex={-1}
+          tabIndex={isSelected ? 0 : -1}
           type="button"
         >
           <span className="truncate">+{layout.overflow} more</span>
