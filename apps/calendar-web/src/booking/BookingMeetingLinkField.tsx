@@ -39,7 +39,10 @@ export function BookingMeetingLinkField({
 }: BookingMeetingLinkFieldProps) {
   const prefix = bookingAddressPrefix(bookingUrl);
   const meetingUrl = slug ? `${prefix}${slug}` : prefix;
-  const meetingPageHref = toHttpOrHttpsHref(meetingUrl);
+  const publishedMeetingHref =
+    showOpen && savedSlug && slug === savedSlug && bookingUrl
+      ? toHttpOrHttpsHref(bookingUrl)
+      : undefined;
   const field = useBookingSlugField({
     forceInvalid,
     idPrefix: "booking-meeting-link",
@@ -89,12 +92,12 @@ export function BookingMeetingLinkField({
             {copied ? <Check size={ICON_SIZE} /> : <Copy size={ICON_SIZE} />}
           </IconButton>
         </TooltipWrapper>
-        {showOpen && slug && meetingPageHref ? (
+        {publishedMeetingHref ? (
           <TooltipWrapper description="Open meeting page">
             <a
               aria-label="Open meeting page"
               className={iconButtonClassName("small")}
-              href={meetingPageHref}
+              href={publishedMeetingHref}
               rel="noreferrer"
               target="_blank"
             >

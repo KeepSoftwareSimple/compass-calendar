@@ -18,10 +18,22 @@ describe("BookingMeetingLinkField", () => {
 
     rerender(
       <BookingMeetingLinkField
-        bookingUrl="javascript:alert(1)/meet/ada"
+        bookingUrl="javascript:alert(1)"
         onChange={() => {}}
         savedSlug="ada"
         slug="ada"
+      />,
+    );
+    expect(
+      screen.queryByRole("link", { name: "Open meeting page" }),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <BookingMeetingLinkField
+        bookingUrl="https://book.example.com/meet/ada"
+        onChange={() => {}}
+        savedSlug="ada"
+        slug="draft-slug"
       />,
     );
     expect(

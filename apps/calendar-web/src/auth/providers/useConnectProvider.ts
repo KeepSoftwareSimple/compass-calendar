@@ -5,7 +5,7 @@ import {
   type ProviderKind,
   providerDisplayName,
 } from "@core/types/sync/identity.contracts";
-import { isHttpOrHttpsUrl } from "@core/util/safe-http-url";
+import { toHttpOrHttpsHref } from "@core/util/safe-http-url";
 import { AuthApi } from "@web/api/auth.api";
 import { track } from "@web/auth/posthog/track";
 import {
@@ -152,7 +152,8 @@ export const useConnectProvider = (
         };
         const result = await AuthApi.beginConnection(beginRequest);
         if ("authorizationUrl" in result) {
-          if (!isHttpOrHttpsUrl(result.authorizationUrl)) {
+          const redirectHref = toHttpOrHttpsHref(result.authorizationUrl);
+          if (!redirectHref) {
             stopConnecting();
             showErrorToast(
               `We couldn't start connecting your ${providerDisplayName(kind)} Calendar. Please try again.`,
@@ -171,7 +172,7 @@ export const useConnectProvider = (
             provider: kind,
             intent: connectIntent,
           });
-          window.location.assign(result.authorizationUrl);
+          window.location.assign(redirectHref);
           return;
         }
         if (result.kind === "connected") {

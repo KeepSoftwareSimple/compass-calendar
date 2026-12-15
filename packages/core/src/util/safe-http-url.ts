@@ -8,7 +8,18 @@ export function isHttpOrHttpsUrl(url: string): boolean {
   }
 }
 
-/** Returns `url` only when it is an absolute http: or https: URL. */
+/** Returns a normalized href only for absolute http: or https: URLs. */
 export function toHttpOrHttpsHref(url: string): string | undefined {
-  return isHttpOrHttpsUrl(url) ? url : undefined;
+  if (!/^https?:\/\//i.test(url)) {
+    return undefined;
+  }
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return undefined;
+    }
+    return parsed.href;
+  } catch {
+    return undefined;
+  }
 }
