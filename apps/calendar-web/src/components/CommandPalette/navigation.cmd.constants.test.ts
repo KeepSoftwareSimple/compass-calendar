@@ -16,7 +16,7 @@ describe("getNavigationCommandItems", () => {
     onShowShortcuts: () => {},
   };
 
-  it("lists Today first, then Day, Week, Life, then shortcuts", () => {
+  it("lists Today first, then Day, Week, Month, Life, then shortcuts", () => {
     const labels = getNavigationCommandItems(noopHandlers).map(
       (item) => item.label,
     );
@@ -24,6 +24,7 @@ describe("getNavigationCommandItems", () => {
       "Go to Today",
       "Go to Day",
       "Go to Week",
+      "Go to Month",
       "Go to Life",
       "Show shortcuts",
     ]);
@@ -48,7 +49,12 @@ describe("getNavigationCommandItems", () => {
       onNavigateToView: () => {},
     }).map((item) => item.label);
 
-    expect(labels).toEqual(["Go to Day", "Go to Week", "Go to Life"]);
+    expect(labels).toEqual([
+      "Go to Day",
+      "Go to Week",
+      "Go to Month",
+      "Go to Life",
+    ]);
   });
 
   it("advertises every view shortcut in the command palette", () => {
@@ -72,7 +78,7 @@ describe("getNavigationCommandItems", () => {
       onNavigateToView: () => {},
     }).map((item) => item.label);
 
-    expect(labels).toEqual(["Go to Day", "Go to Week"]);
+    expect(labels).toEqual(["Go to Day", "Go to Week", "Go to Month"]);
   });
 
   it("runs the matching navigation callbacks", () => {

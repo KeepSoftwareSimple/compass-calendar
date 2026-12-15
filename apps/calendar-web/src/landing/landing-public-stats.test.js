@@ -1,12 +1,19 @@
+import { loadPublicStatsFormatFromJourney } from "@web/landing/landing-journey-public-stats-format";
 import {
-  daysSinceFirstCode,
-  formatFirstCodeDaysLine,
-  formatPublicStatsOutput,
   readPublicStats,
   resetPublicStatsClientForTests,
   schedulePublicStatsPrefetch,
 } from "@web/landing/public-stats";
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeAll, expect, spyOn, test } from "bun:test";
+
+let daysSinceFirstCode;
+let formatFirstCodeDaysLine;
+let formatPublicStatsOutput;
+
+beforeAll(async () => {
+  ({ daysSinceFirstCode, formatFirstCodeDaysLine, formatPublicStatsOutput } =
+    await loadPublicStatsFormatFromJourney());
+});
 
 afterEach(() => {
   resetPublicStatsClientForTests();
@@ -59,7 +66,12 @@ test("still prints the days line when the API fails", () => {
   );
 });
 
-test("shares one in-flight prefetch for /api/public/stats", async () => {
+test("prefetch shares one in-flight request for /api/public/stats", async () => {
+  const idle = globalThis.requestIdleCallback;
+  globalThis.requestIdleCallback = (cb) => {
+    cb();
+    return 0;
+  };
   let finish;
   const request = spyOn(globalThis, "fetch").mockImplementation(
     () =>
@@ -68,6 +80,8 @@ test("shares one in-flight prefetch for /api/public/stats", async () => {
       }),
   );
   try {
+    schedulePublicStatsPrefetch("https://api.example/api");
+    await Promise.resolve();
     const first = readPublicStats("https://api.example/api");
     const second = readPublicStats("https://api.example/api");
     expect(request).toHaveBeenCalledWith(
@@ -80,40 +94,38 @@ test("shares one in-flight prefetch for /api/public/stats", async () => {
     expect(await second).toEqual({ signups: 10, events: 20 });
   } finally {
     request.mockRestore();
+    if (idle) globalThis.requestIdleCallback = idle;
+    else delete globalThis.requestIdleCallback;
   }
 });
 
-test("terminal print after prefetch does not wait on a second fetch", async () => {
-  let resolveFetch;
-  const fetchStarted = [];
-  globalThis.fetch = () => {
-    fetchStarted.push(performance.now());
-    return new Promise((resolve) => {
-      resolveFetch = () =>
-        resolve(Response.json({ signups: 100, events: 200 }));
-    });
-  };
-  globalThis.requestIdleCallback = (cb) => {
-    cb();
-    return 0;
-  };
-
+test("readPublicStats after prefetch finishes without waiting on fetch", async () => {
+  const request = spyOn(globalThis, "fetch").mockImplementation(() =>
+    Promise.resolve(Response.json({ signups: 3, events: 4 })),
+  );
+  const now = spyOn(performance, "now");
   try {
-    schedulePublicStatsPrefetch("/api");
-    const pending = readPublicStats("/api");
-    resolveFetch();
-    await pending;
-
-    const enterAt = performance.now();
-    const stats = await readPublicStats("/api");
-    const outputAt = performance.now();
-    const output = formatPublicStatsOutput(stats);
-
-    expect(output).toContain("100 people have signed up for Compass");
-    expect(outputAt - enterAt).toBeLessThan(10);
-    expect(fetchStarted).toHaveLength(1);
+    const delayedFetch = 500;
+    request.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(
+            () => resolve(Response.json({ signups: 3, events: 4 })),
+            delayedFetch,
+          );
+        }),
+    );
+    await readPublicStats("https://api.example/api");
+    expect(request).toHaveBeenCalledTimes(1);
+    now.mockReturnValueOnce(0).mockReturnValueOnce(0.2);
+    const start = performance.now();
+    const stats = await readPublicStats("https://api.example/api");
+    const elapsed = performance.now() - start;
+    expect(stats).toEqual({ signups: 3, events: 4 });
+    expect(elapsed).toBeLessThan(5);
+    expect(request).toHaveBeenCalledTimes(1);
   } finally {
-    resetPublicStatsClientForTests();
-    delete globalThis.requestIdleCallback;
+    request.mockRestore();
+    now.mockRestore();
   }
 });

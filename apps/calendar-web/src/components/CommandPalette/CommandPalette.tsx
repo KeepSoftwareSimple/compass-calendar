@@ -57,7 +57,6 @@ import {
   GO_TO_DATE_ITEM_ID,
   getGoToDateCommandItem,
   getNavigationCommandItems,
-  getNavigationViewRoute,
 } from "@web/components/CommandPalette/navigation.cmd.constants";
 import { pulsePaletteTaughtShortcut } from "@web/components/CommandPalette/palette-shortcut-telemetry";
 import {
@@ -84,6 +83,7 @@ import {
   recordHandledShortcutInvocation,
   recordShortcutUnavailableAttempt,
 } from "@web/shortcuts/tips/shortcut-telemetry";
+import { useCalendarViewNavigation } from "@web/shortcuts/useCalendarViewNavigation";
 import { useTimezoneCmdItems } from "@web/timezone/useTimezoneCmdItems";
 import { weekViewDateString } from "@web/views/Week/util/week-window.util";
 import { filterSections, getLabelMatchRanges } from "./command-palette.search";
@@ -111,6 +111,7 @@ const MAX_RECENT_ITEMS = 3;
 interface CommandPaletteProps {
   currentView: ViewName;
   onGoToToday: () => void;
+  onGoToCalendarDate?: (date: string) => void;
   onShowShortcuts: () => void;
   onShowWelcomeGuide?: () => void;
   placeholder: string;
@@ -121,6 +122,7 @@ interface CommandPaletteContentProps {
   currentView: ViewName;
   placeholder: string;
   sections: CommandSection[];
+  onGoToCalendarDate?: (date: string) => void;
 }
 
 /** Mounted only while open so search/activeIndex reset on every reopen. */
@@ -128,6 +130,7 @@ const CommandPaletteContent = ({
   currentView,
   placeholder,
   sections,
+  onGoToCalendarDate,
 }: CommandPaletteContentProps) => {
   const [search, setSearch] = useState("");
   const [activeIndex, setActiveIndex] = useState<number | null>(0);
@@ -152,7 +155,7 @@ const CommandPaletteContent = ({
         to: paletteEventRoute(currentView),
         params: {
           dateString:
-            currentView === "day"
+            currentView === "day" || currentView === "month"
               ? dateString
               : weekViewDateString(dayjs(dateString)),
         },
@@ -198,6 +201,10 @@ const CommandPaletteContent = ({
       : [];
   const goToDateItem = getGoToDateCommandItem(search, dayjs(), (date) => {
     const dateString = date.format(YEAR_MONTH_DAY_FORMAT);
+    if (onGoToCalendarDate) {
+      onGoToCalendarDate(dateString);
+      return;
+    }
     navigateToDate(dateString, () => {
       eventJumpActions.setActiveDayKeys(
         [dateString],
@@ -435,11 +442,13 @@ const CommandPaletteContent = ({
 export const CommandPalette = ({
   currentView,
   onGoToToday,
+  onGoToCalendarDate,
   onShowShortcuts,
   onShowWelcomeGuide,
   placeholder,
   mutationDependencies,
 }: CommandPaletteProps) => {
+  const navigateToCalendarView = useCalendarViewNavigation();
   const open = useSettingsStore(selectIsCmdPaletteOpen);
   const createMode = useSettingsStore(selectIsCmdPaletteCreateMode);
   const palettePlaceholder = createMode
@@ -447,8 +456,14 @@ export const CommandPalette = ({
     : placeholder;
   useAppLockReason("commandPalette", open);
   const writeLocked = useShortcutWriteLockedAtIntent();
+  const availableEventItems =
+    currentView === "month"
+      ? eventCommandPaletteItems.filter(
+          (item) => item.id !== TOGGLE_ALLDAY_ROW_ITEM_ID,
+        )
+      : eventCommandPaletteItems;
   const eventItems = writeLocked
-    ? eventCommandPaletteItems.map((item) =>
+    ? availableEventItems.map((item) =>
         item.id === TOGGLE_ALLDAY_ROW_ITEM_ID
           ? item
           : {
@@ -470,8 +485,7 @@ export const CommandPalette = ({
               },
             },
       )
-    : eventCommandPaletteItems;
-  const navigate = useNavigate();
+    : availableEventItems;
   const demoEventsCmdItems = useDemoEventsCmdItems();
   const authCmdItems = useAuthCmdItems();
   const showAccountsCmdItems = useShowAccountsCmdItems();
@@ -507,8 +521,9 @@ export const CommandPalette = ({
         ...getNavigationCommandItems({
           currentView,
           onGoToToday,
-          onNavigateToView: (viewName) =>
-            navigate({ to: getNavigationViewRoute(viewName) }),
+          onNavigateToView: (viewName) => {
+            void navigateToCalendarView(viewName);
+          },
           onShowShortcuts,
           onPracticeShortcuts: () => shortcutShowcaseActions.replay(),
           onShowWelcomeGuide,
@@ -604,6 +619,7 @@ export const CommandPalette = ({
       currentView={currentView}
       placeholder={palettePlaceholder}
       sections={sectionsWithRecent}
+      onGoToCalendarDate={onGoToCalendarDate}
     />
   );
 };
@@ -615,7 +631,7 @@ export const LifeCommandPalette = ({
 }) => {
   const open = useSettingsStore(selectIsCmdPaletteOpen);
   useAppLockReason("commandPalette", open);
-  const navigate = useNavigate();
+  const navigateToCalendarView = useCalendarViewNavigation();
   const themeCmdItems = useThemeCmdItems();
   const discountCodeCmdItems = useDiscountCodeCmdItems();
   const timezoneCmdItems = useTimezoneCmdItems();
@@ -636,8 +652,9 @@ export const LifeCommandPalette = ({
           items: [
             ...getNavigationCommandItems({
               currentView: "life",
-              onNavigateToView: (viewName) =>
-                navigate({ to: getNavigationViewRoute(viewName) }),
+              onNavigateToView: (viewName) => {
+                void navigateToCalendarView(viewName);
+              },
             }),
             ...shortcutTipsCmdItems,
             ...legendCmdItems,

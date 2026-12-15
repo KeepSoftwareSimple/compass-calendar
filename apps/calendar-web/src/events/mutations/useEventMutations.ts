@@ -332,6 +332,7 @@ export type EventMutationCallbacks = {
   onSuccess?: () => void;
   onError?: () => void;
   onOptimisticApplied?: () => void;
+  onOptimisticRollback?: () => void;
 };
 
 export type EventMutations = {
@@ -593,6 +594,7 @@ export function useEventMutations(
         for (const [queryKey, data] of context.previousQueries) {
           queryClient.setQueryData(queryKey, data);
         }
+        variables.callbacks?.onOptimisticRollback?.();
         return;
       }
       // Another mutation shares this write key (newer optimistic edit) — leave
@@ -610,6 +612,7 @@ export function useEventMutations(
         variables.writeKey,
         context.previousQueries,
       );
+      variables.callbacks?.onOptimisticRollback?.();
     },
     onSuccess: (data: unknown, variables: Variables) => {
       const skipped = isSkippedEventWrite(data);

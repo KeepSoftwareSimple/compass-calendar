@@ -30,6 +30,7 @@ export interface SidebarProps extends HTMLAttributes<HTMLDivElement> {
    */
   eventDetails?: ReactNode;
   monthsShown?: number;
+  calendarContent?: ReactNode;
   onSelectDate: (date: Dayjs) => void;
   shortcutSections: ShortcutOverlaySection[];
   shortcutsViewLabel?: string;
@@ -39,6 +40,7 @@ export interface SidebarProps extends HTMLAttributes<HTMLDivElement> {
 
 export function Sidebar({
   calendarDate,
+  calendarContent,
   eventDetails,
   monthsShown = 1,
   onSelectDate,
@@ -67,15 +69,17 @@ export function Sidebar({
         </section>
       ) : (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden px-4 pb-5 [scrollbar-gutter:stable]">
-          <Suspense fallback={<div aria-hidden className="h-63" />}>
-            <MonthPicker
-              monthsShown={monthsShown}
-              onSelectDate={onSelectDate}
-              selectedDate={calendarDate}
-              viewEnd={viewEnd}
-              viewStart={viewStart}
-            />
-          </Suspense>
+          {calendarContent ?? (
+            <Suspense fallback={<div aria-hidden className="h-63" />}>
+              <MonthPicker
+                monthsShown={monthsShown}
+                onSelectDate={onSelectDate}
+                selectedDate={calendarDate}
+                viewEnd={viewEnd}
+                viewStart={viewStart}
+              />
+            </Suspense>
+          )}
           <UpNextCard />
           <CalendarList />
           <MeetingPageNudge />

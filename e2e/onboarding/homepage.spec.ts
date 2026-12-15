@@ -241,6 +241,8 @@ test("stats command shows signups, events, and days since first code", async ({
 test("stat tab completion cycles status and stats without collision", async ({
   page,
 }) => {
+  // This exercises command dispatch, not a live status feed.
+  await page.route("**/index.json", (route) => route.abort());
   await page.route("**/api/public/stats", (route) =>
     route.fulfill({
       status: 200,
@@ -260,7 +262,7 @@ test("stat tab completion cycles status and stats without collision", async ({
   await expect(output).toContainText("42 people have signed up for Compass");
   await prompt.fill("status");
   await prompt.press("Enter");
-  await expect(output).toContainText("Checking services…");
+  await expect(output).toContainText("Live status unavailable.");
 });
 
 test("new guests skip the welcome modal when opening with from=homepage", async ({

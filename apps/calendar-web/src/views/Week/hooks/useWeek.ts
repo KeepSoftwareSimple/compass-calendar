@@ -24,6 +24,7 @@ const DATE_FORMAT = dayjs.DateFormat.YEAR_MONTH_DAY_FORMAT;
 export const useWeek = (
   today: Dayjs,
   visibleDayCount: number = WEEK_DAY_COUNT,
+  preferredDate?: string,
 ) => {
   // The URL date is the first visible day, so custom windows survive refresh
   // and can cross calendar-week boundaries. Memoize from the date string
@@ -43,10 +44,32 @@ export const useWeek = (
       : currentWeekWindowStart(today, visibleDayCount);
   const anchorDateString =
     params?.dateString ?? defaultAnchorDate.format(DATE_FORMAT);
-  const anchor = useMemo(
-    () => dayjs.tz(anchorDateString, timeZone),
-    [anchorDateString, timeZone],
-  );
+  const anchor = useMemo(() => {
+    const date = dayjs.tz(anchorDateString, timeZone);
+    if (!preferredDate) return date;
+    const preferred = dayjs.tz(preferredDate, timeZone);
+    if (
+      preferred.isBetween(
+        date,
+        date.add(visibleDayCount - 1, "day"),
+        "day",
+        "[]",
+      )
+    ) {
+      return date;
+    }
+    return currentWeekWindowStart(preferred, visibleDayCount);
+  }, [anchorDateString, preferredDate, timeZone, visibleDayCount]);
+  const adjustedAnchorKey = anchor.format(DATE_FORMAT);
+  useEffect(() => {
+    if (!preferredDate || anchorDateString === adjustedAnchorKey) return;
+    void navigate({
+      to: ROOT_ROUTES.WEEK_DATE,
+      params: { dateString: adjustedAnchorKey },
+      search: (prev) => prev,
+      replace: true,
+    });
+  }, [adjustedAnchorKey, anchorDateString, navigate, preferredDate]);
   const setAnchor = useCallback(
     (date: Dayjs) =>
       navigate({

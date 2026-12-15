@@ -1,0 +1,124 @@
+import { expect, it, mock } from "bun:test";
+import "@testing-library/jest-dom";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { type GridEvent } from "@web/common/types/web.event.types";
+import { MonthGrid } from "@web/views/Month/MonthGrid";
+
+const selectedDate = "2026-08-01";
+const window = {
+  monthKey: "2026-08",
+  weeks: [
+    [
+      "2026-07-26",
+      "2026-07-27",
+      "2026-07-28",
+      "2026-07-29",
+      "2026-07-30",
+      "2026-07-31",
+      selectedDate,
+    ],
+  ],
+};
+const item = (id: string, isBusy = false) => ({
+  id,
+  event: {
+    isAllDay: false,
+    isBusy,
+    title: "Internal meeting title",
+  } as GridEvent,
+  startMinute: 540,
+  endMinute: 600,
+  continuesBefore: false,
+  continuesAfter: false,
+  hidden: false,
+});
+const basicProps = {
+  window,
+  selectedDate,
+  today: selectedDate,
+  nowMinute: 720,
+  onOpenDate: () => {},
+  onOpenEvent: () => {},
+  onSelectDate: () => {},
+};
+
+it("exposes the selected date as the only tab stop and opens crowded days", async () => {
+  const user = userEvent.setup();
+  const openDate = mock();
+  render(
+    <MonthGrid
+      {...basicProps}
+      dayJump
+      occurrences={new Map([[selectedDate, [item("one"), item("two")]]])}
+      onOpenDate={openDate}
+    />,
+  );
+  const calendar = screen.getByRole("grid", { name: "August 2026 calendar" });
+  expect(within(calendar).getAllByRole("columnheader")).toHaveLength(7);
+  const selected = within(calendar).getByRole("gridcell", {
+    name: /^Saturday, August 1, 2026, 2 events/,
+    selected: true,
+  });
+  expect(selected).toHaveAttribute("aria-current", "date");
+  expect(within(selected).getByText("01")).toBeInTheDocument();
+  await user.tab();
+  expect(selected).toHaveFocus();
+  await user.click(
+    within(selected).getByRole("button", { name: /show \+2 more/i }),
+  );
+  expect(openDate.mock.calls).toEqual([[selectedDate]]);
+});
+
+it("redacts busy titles and routes visible event clicks with the date", async () => {
+  const user = userEvent.setup();
+  const openEvent = mock();
+  const busy = item("busy", true);
+  render(
+    <MonthGrid
+      {...basicProps}
+      occurrences={new Map([[selectedDate, [busy]]])}
+      onOpenEvent={openEvent}
+    />,
+  );
+  const button = screen.getByRole("button", { name: /9 AM\s*Busy/ });
+  expect(screen.queryByText("Internal meeting title")).not.toBeInTheDocument();
+  await user.click(button);
+  expect(openEvent.mock.calls).toEqual([[selectedDate, busy]]);
+});
+
+it("opens an empty day by clicking its date without adding tab stops", async () => {
+  const user = userEvent.setup();
+  const onOpenDate = mock();
+  render(
+    <MonthGrid
+      {...basicProps}
+      occurrences={new Map()}
+      onOpenDate={onOpenDate}
+    />,
+  );
+  const button = screen.getByRole("button", {
+    name: /open agenda for Friday, July 31/,
+  });
+  expect(button).toHaveAttribute("tabindex", "-1");
+  await user.click(button);
+  expect(onOpenDate.mock.calls).toEqual([["2026-07-31"]]);
+});
+
+it("uses the date label to extend an active range instead of opening the agenda", async () => {
+  const user = userEvent.setup();
+  const onSelectDate = mock();
+  const onOpenDate = mock();
+  render(
+    <MonthGrid
+      {...basicProps}
+      occurrences={new Map()}
+      allDayRange={{ start: selectedDate, last: selectedDate }}
+      onSelectDate={onSelectDate}
+      onOpenDate={onOpenDate}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: /^31$/ }));
+  expect(onSelectDate.mock.calls).toEqual([["2026-07-31"]]);
+  expect(onOpenDate).not.toHaveBeenCalled();
+});

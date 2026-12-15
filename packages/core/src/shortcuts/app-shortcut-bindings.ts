@@ -78,6 +78,10 @@ export const APP_SHORTCUT_BINDINGS = {
     hotkey: VIEW_SHORTCUT_KEYS.week.toUpperCase(),
     keycaps: [VIEW_SHORTCUT_KEYS.week],
   },
+  navMonthView: {
+    hotkey: VIEW_SHORTCUT_KEYS.month.toUpperCase(),
+    keycaps: [VIEW_SHORTCUT_KEYS.month],
+  },
   navLifeView: {
     hotkey: VIEW_SHORTCUT_KEYS.life.toUpperCase(),
     keycaps: [VIEW_SHORTCUT_KEYS.life],
@@ -168,6 +172,7 @@ export const REGISTRY_RUNTIME_KEY_SOURCES: Record<string, readonly string[]> = {
   "nav-scroll-hour-down": APP_SHORTCUT_BINDINGS.navScrollHourDown.keycaps,
   "nav-day-view": APP_SHORTCUT_BINDINGS.navDayView.keycaps,
   "nav-week-view": APP_SHORTCUT_BINDINGS.navWeekView.keycaps,
+  "nav-month-view": APP_SHORTCUT_BINDINGS.navMonthView.keycaps,
   "nav-life-view": APP_SHORTCUT_BINDINGS.navLifeView.keycaps,
   "create-timed": [KEYMAP.createEvent.hotkey.toLowerCase()],
   "nav-toggle-allday": APP_SHORTCUT_BINDINGS.navToggleAllDay.keycaps,

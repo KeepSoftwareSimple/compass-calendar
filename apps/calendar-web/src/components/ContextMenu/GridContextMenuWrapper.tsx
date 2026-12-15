@@ -27,8 +27,10 @@ import {
 export const ContextMenuWrapper = ({
   id,
   children,
+  disabled = false,
 }: {
   id: string;
+  disabled?: boolean;
   children: React.ReactNode;
 }) => {
   const queryClient = useQueryClient();
@@ -80,6 +82,7 @@ export const ContextMenuWrapper = ({
   };
 
   const handleContextMenu = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (disabled) return;
     const target = e.target;
     if (!(target instanceof HTMLElement)) {
       console.error("target is not a HTMLElement");

@@ -3,14 +3,17 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { KEYMAP } from "@core/shortcuts/keymap";
+import { IS_MONTH_PREVIEW_ENABLED } from "@web/common/constants/env.constants";
 import { isOverlayEscapeArmed } from "@web/components/OverlayPanel/overlay-escape";
 import { useWelcomeGuideStore } from "@web/components/WelcomeModal/welcome.guide.store";
+import { isEventFormOpen } from "@web/events/stores/draft.store";
 import { viewActions } from "@web/events/stores/view.store";
 import {
   selectIsCmdPaletteOpen,
   settingsActions,
   useSettingsStore,
 } from "@web/settings/settings.store";
+import { isFloatingLayerOpen } from "@web/shortcuts/floating-layer";
 import {
   LIFE_SHORTCUT,
   VIEW_SHORTCUTS,
@@ -20,6 +23,8 @@ import {
   useAppShortcut,
   useAppShortcutUp,
 } from "@web/shortcuts/useAppShortcut";
+import { useBareLetterShortcut } from "@web/shortcuts/useBareLetterShortcut";
+import { useCalendarViewNavigation } from "@web/shortcuts/useCalendarViewNavigation";
 
 /**
  * Registers app-wide shortcuts via {@link useAppShortcut} / {@link useAppShortcutUp}.
@@ -33,6 +38,8 @@ export function useGlobalShortcuts() {
 export function useNavigationShortcuts() {
   const navigate = useNavigate();
   const location = useLocation();
+  const navigateToCalendarView = useCalendarViewNavigation();
+  const inMonth = location.pathname.startsWith(VIEW_SHORTCUTS.month.route);
   const isCmdPaletteOpen = useSettingsStore(selectIsCmdPaletteOpen);
   const dayHotkey = VIEW_SHORTCUTS.day.key.toUpperCase() as RegisterableHotkey;
   const weekHotkey =
@@ -66,9 +73,8 @@ export function useNavigationShortcuts() {
         return;
       }
 
-      if (!location.pathname.startsWith(VIEW_SHORTCUTS.day.route)) {
-        navigate({ to: VIEW_SHORTCUTS.day.route });
-      }
+      if (inMonth && (isFloatingLayerOpen() || isEventFormOpen())) return;
+      void navigateToCalendarView("day");
     },
     { shortcutId: "nav-day-view" },
   );
@@ -76,11 +82,26 @@ export function useNavigationShortcuts() {
   useAppShortcutUp(
     weekHotkey,
     () => {
-      if (!location.pathname.startsWith(VIEW_SHORTCUTS.week.route)) {
-        navigate({ to: VIEW_SHORTCUTS.week.route });
-      }
+      if (inMonth && (isFloatingLayerOpen() || isEventFormOpen())) return;
+      void navigateToCalendarView("week");
     },
     { shortcutId: "nav-week-view" },
+  );
+
+  useBareLetterShortcut(
+    VIEW_SHORTCUTS.month.key,
+    () => {
+      if (
+        !IS_MONTH_PREVIEW_ENABLED ||
+        inMonth ||
+        isFloatingLayerOpen() ||
+        isEventFormOpen()
+      )
+        return false;
+      void navigateToCalendarView("month");
+      return true;
+    },
+    "nav-month-view",
   );
 
   useAppShortcutUp(

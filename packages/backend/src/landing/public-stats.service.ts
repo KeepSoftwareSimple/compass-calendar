@@ -1,6 +1,6 @@
 import mongoService from "@backend/common/services/mongo.service";
 
-const CACHE_TTL_MS = 10 * 60_000;
+export const PUBLIC_LANDING_STATS_REFRESH_MS = 10 * 60_000;
 
 export interface PublicLandingStats {
   signups: number;
@@ -8,28 +8,65 @@ export interface PublicLandingStats {
 }
 
 let cachedStats: PublicLandingStats | undefined;
-let cachedAt = 0;
+let refreshTimer: ReturnType<typeof setInterval> | undefined;
+let refreshInFlight: Promise<void> | undefined;
 
 export function resetPublicStatsCacheForTests(): void {
   cachedStats = undefined;
-  cachedAt = 0;
+  refreshInFlight = undefined;
+  if (refreshTimer !== undefined) {
+    clearInterval(refreshTimer);
+    refreshTimer = undefined;
+  }
 }
 
 async function loadPublicLandingStats(): Promise<PublicLandingStats> {
   const [signups, events] = await Promise.all([
     mongoService.user.countDocuments({}),
-    mongoService.event.countDocuments({}),
+    mongoService.event.estimatedDocumentCount(),
   ]);
   return { signups, events };
 }
 
+async function refreshPublicLandingStatsCache(): Promise<void> {
+  if (refreshInFlight) {
+    await refreshInFlight;
+    return;
+  }
+  refreshInFlight = loadPublicLandingStats()
+    .then((stats) => {
+      cachedStats = stats;
+    })
+    .finally(() => {
+      refreshInFlight = undefined;
+    });
+  await refreshInFlight;
+}
+
+/** Populate cache before serving traffic; safe to call multiple times. */
+export async function warmPublicLandingStatsCache(): Promise<void> {
+  await refreshPublicLandingStatsCache();
+}
+
+/** Refresh cache on a fixed interval after an initial warm. */
+export function startPublicLandingStatsBackgroundRefresh(): void {
+  if (refreshTimer !== undefined) return;
+  refreshTimer = setInterval(() => {
+    void refreshPublicLandingStatsCache();
+  }, PUBLIC_LANDING_STATS_REFRESH_MS);
+}
+
+export function stopPublicLandingStatsBackgroundRefresh(): void {
+  if (refreshTimer === undefined) return;
+  clearInterval(refreshTimer);
+  refreshTimer = undefined;
+}
+
 /** Cached user and event collection sizes for the landing terminal. */
 export async function getPublicLandingStats(): Promise<PublicLandingStats> {
-  const now = Date.now();
-  if (cachedStats !== undefined && now - cachedAt < CACHE_TTL_MS) {
+  if (cachedStats !== undefined) {
     return cachedStats;
   }
-  cachedStats = await loadPublicLandingStats();
-  cachedAt = now;
-  return cachedStats;
+  await refreshPublicLandingStatsCache();
+  return cachedStats!;
 }
