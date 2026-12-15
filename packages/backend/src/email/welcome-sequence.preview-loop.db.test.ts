@@ -247,11 +247,13 @@ describe("welcome sequence preview loop", () => {
       userId,
       email: "returning-non-preview@example.com",
       name: "Returning",
+      google: { googleId: "google-sub-returning", picture: "" },
     });
     await userService.upsertUserFromAuth({
       userId,
       email: "returning-non-preview@example.com",
       name: "Returning",
+      google: { googleId: "google-sub-returning", picture: "" },
     });
 
     await ensurePreviewLoopEnrollments(new Date("2026-10-28T12:00:00.000Z"));
