@@ -1,57 +1,72 @@
-import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
+import { afterEach, describe, expect, it, jest, mock } from "bun:test";
 
 const userCountDocuments = mock(() => Promise.resolve(0));
-const eventCountDocuments = mock(() => Promise.resolve(0));
+const eventEstimatedDocumentCount = mock(() => Promise.resolve(0));
 
 mock.module("@backend/common/services/mongo.service", () => ({
   default: {
     user: { countDocuments: userCountDocuments },
-    event: { countDocuments: eventCountDocuments },
+    event: { estimatedDocumentCount: eventEstimatedDocumentCount },
   },
 }));
 
-const { getPublicLandingStats, resetPublicStatsCacheForTests } = await import(
-  "@backend/landing/public-stats.service"
-);
+const {
+  getPublicLandingStats,
+  resetPublicStatsCacheForTests,
+  warmPublicLandingStatsCache,
+  startPublicLandingStatsBackgroundRefresh,
+  stopPublicLandingStatsBackgroundRefresh,
+  PUBLIC_LANDING_STATS_REFRESH_MS,
+} = await import("@backend/landing/public-stats.service");
 
 describe("public-stats.service", () => {
   afterEach(() => {
+    jest.useRealTimers();
+    stopPublicLandingStatsBackgroundRefresh();
     resetPublicStatsCacheForTests();
     userCountDocuments.mockReset();
-    eventCountDocuments.mockReset();
+    eventEstimatedDocumentCount.mockReset();
     userCountDocuments.mockImplementation(() => Promise.resolve(0));
-    eventCountDocuments.mockImplementation(() => Promise.resolve(0));
+    eventEstimatedDocumentCount.mockImplementation(() => Promise.resolve(0));
   });
 
-  it("counts every user and event document with no filter", async () => {
+  it("uses exact user countDocuments and estimated event count", async () => {
     userCountDocuments.mockResolvedValue(1073);
-    eventCountDocuments.mockResolvedValue(5000);
+    eventEstimatedDocumentCount.mockResolvedValue(500_000);
+    await warmPublicLandingStatsCache();
     expect(await getPublicLandingStats()).toEqual({
       signups: 1073,
-      events: 5000,
+      events: 500_000,
     });
     expect(userCountDocuments).toHaveBeenCalledWith({});
-    expect(eventCountDocuments).toHaveBeenCalledWith({});
+    expect(eventEstimatedDocumentCount).toHaveBeenCalledWith();
+    expect(userCountDocuments).toHaveBeenCalledTimes(1);
+    expect(eventEstimatedDocumentCount).toHaveBeenCalledTimes(1);
   });
 
-  it("caches both counts in memory for ten minutes", async () => {
-    const clock = spyOn(Date, "now").mockReturnValue(0);
+  it("serves cached stats without another Mongo round trip", async () => {
     userCountDocuments.mockResolvedValue(7);
-    eventCountDocuments.mockResolvedValue(11);
-    try {
-      expect(await getPublicLandingStats()).toEqual({ signups: 7, events: 11 });
-      clock.mockReturnValue(9 * 60_000);
-      expect(await getPublicLandingStats()).toEqual({ signups: 7, events: 11 });
-      expect(userCountDocuments).toHaveBeenCalledTimes(1);
-      expect(eventCountDocuments).toHaveBeenCalledTimes(1);
-      clock.mockReturnValue(10 * 60_000);
-      userCountDocuments.mockResolvedValue(8);
-      eventCountDocuments.mockResolvedValue(12);
-      expect(await getPublicLandingStats()).toEqual({ signups: 8, events: 12 });
-      expect(userCountDocuments).toHaveBeenCalledTimes(2);
-      expect(eventCountDocuments).toHaveBeenCalledTimes(2);
-    } finally {
-      clock.mockRestore();
-    }
+    eventEstimatedDocumentCount.mockResolvedValue(11);
+    await warmPublicLandingStatsCache();
+    expect(await getPublicLandingStats()).toEqual({ signups: 7, events: 11 });
+    expect(await getPublicLandingStats()).toEqual({ signups: 7, events: 11 });
+    expect(userCountDocuments).toHaveBeenCalledTimes(1);
+    expect(eventEstimatedDocumentCount).toHaveBeenCalledTimes(1);
+  });
+
+  it("refreshes cache in the background on the refresh interval", async () => {
+    jest.useFakeTimers();
+    userCountDocuments.mockResolvedValue(1);
+    eventEstimatedDocumentCount.mockResolvedValue(2);
+    await warmPublicLandingStatsCache();
+    userCountDocuments.mockResolvedValue(9);
+    eventEstimatedDocumentCount.mockResolvedValue(10);
+    startPublicLandingStatsBackgroundRefresh();
+    jest.advanceTimersByTime(PUBLIC_LANDING_STATS_REFRESH_MS);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(await getPublicLandingStats()).toEqual({ signups: 9, events: 10 });
+    expect(userCountDocuments).toHaveBeenCalledTimes(2);
+    expect(eventEstimatedDocumentCount).toHaveBeenCalledTimes(2);
   });
 });

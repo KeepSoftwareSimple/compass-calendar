@@ -296,6 +296,56 @@ function shouldRedirectToGestureHint(stage, name, command) {
   return true;
 }
 
+// Landing public stats copy anchor. `month` is zero-based, so 1 is February.
+// Both the day count and the date printed beside it derive from this, so the
+// line cannot end up quoting one date while counting from another.
+const FIRST_CODE_LOCAL = { year: 2021, month: 1, day: 1 };
+
+function firstCodeDate(anchor = FIRST_CODE_LOCAL) {
+  return new Date(anchor.year, anchor.month, anchor.day);
+}
+
+/** Local-calendar days since the first line of code. */
+function daysSinceFirstCode(now = new Date(), anchor = FIRST_CODE_LOCAL) {
+  const start = firstCodeDate(anchor);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((today - start) / 86_400_000);
+}
+
+function formatFirstCodeDaysLine(
+  days = daysSinceFirstCode(),
+  anchor = FIRST_CODE_LOCAL,
+) {
+  const on = firstCodeDate(anchor).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return `${days.toLocaleString("en-US")} days since the first line of code (${on})`;
+}
+
+function formatCountLine(value, suffix) {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? `${value.toLocaleString("en-US")} ${suffix}`
+    : null;
+}
+
+function formatPublicStatsOutput(stats, now = new Date()) {
+  const daysLine = formatFirstCodeDaysLine(daysSinceFirstCode(now));
+  const signupsLine = formatCountLine(
+    stats?.signups,
+    "people have signed up for Compass",
+  );
+  const eventsLine = formatCountLine(
+    stats?.events,
+    "events processed by Compass",
+  );
+  if (!signupsLine || !eventsLine) {
+    return ["Stats unavailable.", daysLine].join("\n");
+  }
+  return [signupsLine, eventsLine, daysLine].join("\n");
+}
+
 function startDesktopDemo() {
   if (!desktopLanding.matches) return;
   const form = document.getElementById("prompt");
@@ -312,6 +362,8 @@ function startDesktopDemo() {
   const footer = document.querySelector(".site-footer");
   const startMenu = document.getElementById("start-menu");
   const draftActions = document.getElementById("draft-actions");
+  const apiBase = window.COMPASS_API_BASEURL ?? "/api";
+  globalThis.__compassPublicStats?.schedulePublicStatsPrefetch(apiBase);
   const draftHint = document.getElementById("draft-hint");
   const progress = document.getElementById("demo-progress");
   const counter = document.getElementById("demo-count");
@@ -738,7 +790,6 @@ function startDesktopDemo() {
   let checkingStatusLine;
   let statsLine;
   let checkingStatsLine;
-  let readStats;
   function isStatsCommand(command) {
     return command === "stats" || command === "compass stats";
   }
@@ -751,12 +802,11 @@ function startDesktopDemo() {
     if (line === checkingStatsLine) return;
     checkingStatsLine = line;
     try {
-      const { createPublicStatsReader, formatPublicStatsOutput } = await import(
-        "/start/public-stats.js"
+      const statsApi = globalThis.__compassPublicStats;
+      if (!statsApi) throw new Error();
+      line.textContent = formatPublicStatsOutput(
+        await statsApi.readPublicStats(apiBase),
       );
-      const apiBase = window.COMPASS_API_BASEURL ?? "/api";
-      readStats ??= createPublicStatsReader(apiBase);
-      line.textContent = formatPublicStatsOutput(await readStats());
     } catch {
       line.textContent = "Stats unavailable.";
     } finally {
