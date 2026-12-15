@@ -29,6 +29,16 @@ jobs:
       group: booking-uptime-${{ inputs.environment || (github.event_name == 'workflow_run' && 'staging-cloud') || 'production' }}
       cancel-in-progress: false
     steps:
+      - name: Check heartbeat configuration before booking
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEARTBEAT: ${{ secrets.UPTIME_BOOKING_JOURNEY_HEARTBEAT }}
+        run: |
+          set -eu
+          if [ "$EVENT_NAME" != workflow_dispatch ] && [ -z "$HEARTBEAT" ]; then
+            echo "::error::Configure UPTIME_BOOKING_JOURNEY_HEARTBEAT before running automated fixture bookings."
+            exit 1
+          fi
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -55,6 +65,7 @@ jobs:
           RESULT: ${{ job.status }}
         run: |
           set -eu
-          test -n "$HEARTBEAT"
+          # Manual fixture verification can run before monitoring is configured.
+          if [ -z "$HEARTBEAT" ]; then exit 0; fi
           if [ "$RESULT" = success ]; then url="$HEARTBEAT"; else url="${HEARTBEAT%/}/fail"; fi
           curl -fsS --retry 2 --max-time 10 "$url" -o /dev/null
