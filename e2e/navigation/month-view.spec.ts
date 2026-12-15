@@ -619,6 +619,33 @@ test.describe("Month calendar", () => {
     expect(await monthSurface?.evaluate((node) => node.isConnected)).toBe(true);
   });
 
+  test("omits the hidden occurrence from the Month grid and agenda", async ({
+    page,
+  }) => {
+    await setupMonthReferenceCalendarPage(
+      page,
+      `/month/${monthReferenceDates.hidden}`,
+    );
+    const cell = page.getByRole("gridcell", {
+      name: /^Thursday, May 7, 2026, 1 event\b/,
+    });
+    const picker = page.getByTestId("Month picker");
+    await expect(picker).toBeVisible();
+    await expect(picker.locator(".react-datepicker__day--in-view")).toHaveCount(
+      0,
+    );
+    await expect(
+      cell.getByRole("button", { name: /Overnight handoff/ }),
+    ).toBeVisible();
+    await expect(cell.getByText(/Hidden event|Daily review/)).toHaveCount(0);
+    await cell.focus();
+    await page.keyboard.press("Enter");
+    const agenda = page.getByRole("region", { name: "Day agenda" });
+    await expect(agenda.getByRole("listitem")).toHaveCount(1);
+    await expect(agenda.getByText(/Overnight handoff/)).toBeVisible();
+    await expect(agenda.getByText(/Hidden event|Daily review/)).toHaveCount(0);
+  });
+
   test("reaches event 12 through the dense agenda and passes an accessibility scan", async ({
     page,
   }) => {

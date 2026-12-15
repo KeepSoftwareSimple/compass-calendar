@@ -23,7 +23,6 @@ export interface MonthGridProps {
   occurrences: ReadonlyMap<string, readonly MonthGridOccurrence[]>;
   selectedDate: string;
   today: string;
-  nowMinute: number;
   calendarLookup?: ReadonlyMap<CalendarId, Calendar>;
   onSelectDate(date: string): void;
   onOpenDate(date: string): void;
@@ -41,7 +40,7 @@ export interface MonthGridProps {
 const EMPTY_LAYOUT = visibleMonthDay(undefined, 1);
 const HEADER_HEIGHT = 32;
 const ROW_MIN_HEIGHT = 72;
-const CELL_FIXED_HEIGHT = 47;
+const CELL_FIXED_HEIGHT = 33;
 
 export function MonthGrid({
   allDayRange,
@@ -49,7 +48,6 @@ export function MonthGrid({
   occurrences,
   selectedDate,
   today,
-  nowMinute,
   calendarLookup,
   onSelectDate,
   onOpenDate,
@@ -158,7 +156,6 @@ export function MonthGrid({
                   eventOrder={
                     date === selectedDate ? occurrences.get(date) : undefined
                   }
-                  nowMinute={date === today ? nowMinute : undefined}
                   onEventContextMenu={onEventContextMenu}
                   onOpenDate={onOpenDate}
                   onOpenEvent={onOpenEvent}

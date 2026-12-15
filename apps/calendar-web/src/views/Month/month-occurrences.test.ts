@@ -1,7 +1,6 @@
 import { Origin } from "@core/constants/core.constants";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { gridEventDefaultPosition } from "@web/common/utils/event/event.util";
-import { timelinePosition } from "@web/views/Month/month-grid-layout";
 import { monthOccurrences } from "@web/views/Month/month-occurrences";
 import { describe, expect, test } from "bun:test";
 
@@ -45,18 +44,12 @@ describe("Month event projection", () => {
         "2027-03-14T09:00:00-04:00",
       ),
     ];
-    const projected = monthOccurrences(
-      dates,
-      events,
-      zone,
-      new Set(["overnight"]),
-    );
+    const projected = monthOccurrences(dates, events, zone, new Set());
     expect(projected.get(dates[0])).toMatchObject([
       {
         id: "overnight",
         continuesBefore: false,
         continuesAfter: true,
-        hidden: true,
         startMinute: 1380,
         endMinute: 1440,
       },
@@ -80,7 +73,7 @@ describe("Month event projection", () => {
     expect(projected.has(dates[2])).toBe(false);
   });
 
-  test("keeps a visible rail marker when the two fall-back 01:30 instants are an hour apart", () => {
+  test("keeps an occurrence when the two fall-back 01:30 instants are an hour apart", () => {
     const date = "2027-11-07";
     const start = `${date}T01:30:00-04:00`;
     const end = `${date}T01:30:00-05:00`;
@@ -98,9 +91,38 @@ describe("Month event projection", () => {
       startMinute: 90,
       endMinute: 91,
     });
-    if (!item) throw new Error("Expected a fall-back rail marker");
-    const { width } = timelinePosition(item.startMinute, item.endMinute);
-    expect(Number.parseFloat(width)).toBeGreaterThan(0);
+  });
+
+  test("omits hidden timed and all-day events without suppressing busy blocks", () => {
+    const hiddenOvernight = event(
+      "private timed title",
+      "2027-03-13T23:00:00-05:00",
+      "2027-03-14T02:00:00-04:00",
+    );
+    const hiddenTrip = event(
+      "private all-day title",
+      "2027-03-13",
+      "2027-03-15",
+      true,
+    );
+    const busy = {
+      ...event(
+        "provider busy",
+        "2027-03-14T10:00:00-04:00",
+        "2027-03-14T11:00:00-04:00",
+      ),
+      isBusy: true,
+    };
+    const projected = monthOccurrences(
+      dates,
+      [hiddenOvernight, hiddenTrip, busy],
+      zone,
+      new Set(["private timed title", "private all-day title"]),
+    );
+    expect([...projected.keys()]).toEqual([dates[1]]);
+    expect(projected.get(dates[1])?.map(({ id }) => id)).toEqual([
+      "provider busy",
+    ]);
   });
 
   test("orders the two passes through fall-back by actual start time", () => {

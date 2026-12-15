@@ -33,6 +33,7 @@ import {
 interface Props {
   /** Extra header controls, rendered after the trial pill at the far right. */
   headerEndContent?: ReactNode;
+  highlightViewRange?: boolean;
   monthsShown?: number;
   onSelectDate: (date: Dayjs) => void;
   selectedDate: Dayjs;
@@ -65,6 +66,7 @@ const handlePickerKeyDownCapture = (event: KeyboardEvent<HTMLElement>) => {
 
 export const MonthPicker: FC<Props> = ({
   headerEndContent,
+  highlightViewRange = true,
   monthsShown,
   onSelectDate,
   selectedDate,
@@ -74,7 +76,8 @@ export const MonthPicker: FC<Props> = ({
   // A single-day window (Day view, or Week view squeezed to one column)
   // steps by day with Sunday-first columns; anything wider is a week view
   // and the cursor is a whole week row aligned to the view's start day.
-  const isSingleDayWindow = viewStart.isSame(viewEnd, "day");
+  const isSingleDayWindow =
+    !highlightViewRange || viewStart.isSame(viewEnd, "day");
   const unit: MonthPickerUnit = isSingleDayWindow ? "day" : "week";
   const weekStartDay = isSingleDayWindow ? 0 : viewStart.day();
 
@@ -167,6 +170,7 @@ export const MonthPicker: FC<Props> = ({
   const getDayClassName = (date: Date) =>
     getMonthPickerDayClassName({
       date: dayjs(date),
+      highlightViewRange,
       selectedDate: focusedDate,
       selectedEnd: unit === "week" ? focusedDate.add(6, "day") : focusedDate,
       viewEnd,

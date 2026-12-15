@@ -901,7 +901,6 @@ export function MonthView() {
               selectedDate={dateString}
               allDayRange={rangeBounds ?? undefined}
               today={today}
-              nowMinute={now.hour() * 60 + now.minute()}
               onSelectDate={(date) => {
                 resetJump();
                 const session = currentRange.current;
@@ -937,6 +936,7 @@ export function MonthView() {
         >
           <Sidebar
             calendarDate={selected}
+            pickerHighlightsVisibleRange={false}
             viewStart={start}
             viewEnd={end}
             onSelectDate={(date) => changeDate(date.format(DATE_FORMAT))}

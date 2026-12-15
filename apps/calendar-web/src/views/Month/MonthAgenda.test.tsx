@@ -18,7 +18,6 @@ it("redacts busy titles and distinguishes continuing events from midnight starts
           endMinute: 60,
           continuesBefore: true,
           continuesAfter: false,
-          hidden: false,
         },
       ]}
       onFocus={() => {}}

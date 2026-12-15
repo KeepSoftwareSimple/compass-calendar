@@ -121,9 +121,7 @@ export function MonthAgenda({
                 <span className="min-w-0 flex-1 truncate">
                   {item.event.isBusy
                     ? "Busy"
-                    : item.hidden
-                      ? "Hidden event"
-                      : item.event.title || "Untitled event"}
+                    : item.event.title || "Untitled event"}
                 </span>
                 {
                   <>

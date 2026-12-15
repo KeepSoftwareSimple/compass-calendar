@@ -17,7 +17,6 @@ export interface MonthOccurrence {
   endMinute: number;
   continuesBefore: boolean;
   continuesAfter: boolean;
-  hidden: boolean;
 }
 
 /** All-day membership uses date keys; timed membership uses local wall times. */
@@ -31,6 +30,7 @@ export function monthOccurrences(
   for (const event of events) {
     if (!event._id || !event.startDate || !event.endDate) continue;
     const id = event._id;
+    if (hiddenIds.has(id)) continue;
     const start = event.isAllDay
       ? null
       : inEffectiveTimeZone(event.startDate, timeZone);
@@ -75,7 +75,6 @@ export function monthOccurrences(
           endKey > date &&
           (includesEndKey ||
             dayjs.utc(date).add(1, "day").format(DAY_FORMAT) !== endKey),
-        hidden: hiddenIds.has(id),
       };
       const list = byDate.get(date);
       if (list) list.push(item);
@@ -88,8 +87,8 @@ export function monthOccurrences(
       const allDayOrder =
         Number(Boolean(b.event.isAllDay)) - Number(Boolean(a.event.isAllDay));
       if (allDayOrder) return allDayOrder;
-      // The agenda should follow instants even when the rail's identical
-      // wall-clock labels describe two different passes through fall-back.
+      // The agenda should follow instants when identical wall-clock
+      // labels describe two passes through the fall-back hour.
       const chronologicalOrder = a.event.isAllDay
         ? 0
         : Date.parse(a.event.startDate ?? "") -

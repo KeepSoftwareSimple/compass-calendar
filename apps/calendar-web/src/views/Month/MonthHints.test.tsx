@@ -14,7 +14,6 @@ const occurrence = {
   endMinute: 600,
   continuesBefore: false,
   continuesAfter: false,
-  hidden: false,
 } satisfies MonthOccurrence;
 
 const agendaProps = {
