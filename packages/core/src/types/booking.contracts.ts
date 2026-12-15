@@ -236,6 +236,13 @@ export const resolvePageMeetingType = (
 ): BookingMeetingType =>
   resolveBookingMeetingType(resolveBookingMeetingTypes(page), id);
 
+/** An explicit public link must never book a different type. */
+export const findPublicMeetingType = (
+  types: BookingMeetingTypes,
+  id: string | undefined,
+): BookingMeetingType | undefined =>
+  id === undefined ? types[0] : types.find((type) => type.id === id);
+
 /** A default label follows its duration; a label the host typed stays put. */
 export const meetingTypeWithDuration = (
   type: BookingMeetingType,
@@ -430,7 +437,7 @@ export const BookingSlotsQuerySchema = z.strictObject({
   start: DateTimeSchema,
   end: DateTimeSchema,
   timeZone: TimeZoneSchema,
-  /** Missing or unknown ids fall back to type #1. */
+  /** Missing ids default to type #1; unknown ids are rejected. */
   meetingTypeId: BookingMeetingTypeIdSchema.optional(),
   oneTimeToken: BookingOneTimeTokenSchema.optional(),
 });
@@ -497,7 +504,7 @@ export const CreateBookingReservationInputSchema = z.strictObject({
   notes: z.string().trim().max(4000).optional(),
   guestTimeZone: TimeZoneSchema,
   durationMinutes: BookingDurationMinutesSchema,
-  /** Missing or unknown ids book type #1. */
+  /** Missing ids book type #1; unknown ids are rejected. */
   meetingTypeId: BookingMeetingTypeIdSchema.optional(),
   oneTimeToken: BookingOneTimeTokenSchema.optional(),
 });

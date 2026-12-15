@@ -2060,19 +2060,30 @@ describe("PublicBookingService", () => {
     );
   });
 
-  it("falls back to type #1 for an unknown meeting type id", async () => {
-    const { slug } = await enableBookingPage("Fallback Host", {
+  it("rejects unknown explicit types for slots and reservation confirmation", async () => {
+    const { slug } = await enableBookingPage("Stale Type Host", {
       meetingTypes: threeMeetingTypes,
     });
 
-    const response = await service.getSlots(slug, {
-      start: `${BOOKING_MONDAY}T00:00:00.000Z`,
-      end: `${BOOKING_TUESDAY}T00:00:00.000Z`,
-      timeZone: "UTC",
-      meetingTypeId: "gone",
-    });
+    await expect(
+      service.getSlots(slug, {
+        start: `${BOOKING_MONDAY}T00:00:00.000Z`,
+        end: `${BOOKING_TUESDAY}T00:00:00.000Z`,
+        timeZone: "UTC",
+        meetingTypeId: "gone",
+      }),
+    ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
 
-    expect(slotLengthsMinutes(response.slots)).toEqual(new Set([30]));
+    await expect(
+      service.createReservation(slug, {
+        slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+        guestName: "Ada Lovelace",
+        guestEmail: "ada@example.com",
+        guestTimeZone: "UTC",
+        durationMinutes: 30,
+        meetingTypeId: "gone",
+      }),
+    ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
   });
 
   it("books a meeting type and keeps its label on the reservation", async () => {

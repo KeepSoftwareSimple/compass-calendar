@@ -119,15 +119,28 @@ test.describe("public booking meeting types", () => {
     ).toBe(true);
   });
 
-  test("an unknown ?type= falls back to the first type", async ({ page }) => {
-    await preparePublicBookingPage(page, {
+  test("a retired type link offers a deliberate return to the picker", async ({
+    page,
+  }) => {
+    const captured = await preparePublicBookingPage(page, {
       meetingTypes: MEETING_TYPES,
-      search: "?type=gone",
     });
+    const retiredLink = new URL(page.url());
+    retiredLink.searchParams.set("type", "gone");
+    await page.goto(retiredLink.href);
+    await expect(
+      page.getByRole("heading", { name: "Meeting type unavailable" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Pick a time" }),
+    ).toHaveCount(0);
+    expect(captured.reservationPosts).toHaveLength(0);
+    await page.getByRole("link", { name: "See other meeting types" }).click();
     await expect(typeButton(page, "Intro call")).toHaveAttribute(
       "aria-pressed",
       "true",
     );
+    await expect(page).not.toHaveURL(/[?&]type=/);
   });
 
   test("booking sends the picked type and its length", async ({ page }) => {

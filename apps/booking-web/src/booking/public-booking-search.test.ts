@@ -189,10 +189,14 @@ describe("validatePublicBookingSearch meeting type", () => {
     });
   });
 
-  it("drops a malformed type id", () => {
-    expect(
-      validatePublicBookingSearch({ type: "Not A Type!" }),
-    ).not.toHaveProperty("type");
-    expect(validatePublicBookingSearch({ type: 3 })).not.toHaveProperty("type");
+  it("retains that an explicit type id is malformed", () => {
+    expect(validatePublicBookingSearch({ type: "Not A Type!" })).toHaveProperty(
+      "type",
+      "!",
+    );
+    expect(validatePublicBookingSearch({ type: 3 })).toHaveProperty(
+      "type",
+      "!",
+    );
   });
 });

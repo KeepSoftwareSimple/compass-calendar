@@ -851,6 +851,7 @@ export function BookingSettingsSection({
         {savedSlug != null ? <BookingOneTimeLinkButton /> : null}
 
         <BookingMeetingTypesField
+          savedPage={isLive ? savedPage : null}
           form={form}
           invalid={saveError?.field === "duration"}
           onChange={updateForm}
