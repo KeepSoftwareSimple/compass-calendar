@@ -2,32 +2,31 @@ import {
   MICROSOFT_GRAPH_BASE_URL,
   MICROSOFT_REQUEST_TIMEOUT_MS,
 } from "@sync/providers/microsoft/microsoft-http.constants";
+import {
+  parseRetryAfterMs,
+  withRetryableProviderHttp,
+} from "@sync/providers/provider-http-retry.util";
+import { inlineProviderRequestBudgetRemainingMs } from "@sync/providers/provider-inline-request-budget";
 
 const MICROSOFT_GRAPH_ORIGIN = "https://graph.microsoft.com";
 const MICROSOFT_GRAPH_URL_BASE = MICROSOFT_GRAPH_BASE_URL.endsWith("/")
   ? MICROSOFT_GRAPH_BASE_URL
   : `${MICROSOFT_GRAPH_BASE_URL}/`;
 
-function resolveMicrosoftGraphRequestUrl(input: string): URL {
-  const url = new URL(input, MICROSOFT_GRAPH_URL_BASE);
+function resolveMicrosoftGraphRequestUrl(input: string): string {
+  const candidate = new URL(input, MICROSOFT_GRAPH_URL_BASE);
   if (
-    url.origin !== MICROSOFT_GRAPH_ORIGIN ||
-    url.username !== "" ||
-    url.password !== "" ||
-    url.port !== ""
+    candidate.origin !== MICROSOFT_GRAPH_ORIGIN ||
+    candidate.username !== "" ||
+    candidate.password !== "" ||
+    candidate.port !== ""
   ) {
     throw new Error(
       "Microsoft Graph requests must target https://graph.microsoft.com",
     );
   }
-  return url;
+  return `${MICROSOFT_GRAPH_ORIGIN}${candidate.pathname}${candidate.search}${candidate.hash}`;
 }
-
-import {
-  parseRetryAfterMs,
-  withRetryableProviderHttp,
-} from "@sync/providers/provider-http-retry.util";
-import { inlineProviderRequestBudgetRemainingMs } from "@sync/providers/provider-inline-request-budget";
 
 export interface MicrosoftGraphRequestInit {
   readonly accessToken: string;
