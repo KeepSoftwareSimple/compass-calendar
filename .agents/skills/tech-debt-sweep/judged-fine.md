@@ -11,6 +11,89 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-15
+
+One finding, one PR: #5545's stats line names its anchor date twice, once as
+the data the day count derives from and once as display text, with nothing
+tying them. The window the 2026-12-14 entry did not cover is five merges:
+#5542, #5543, #5544, #5545 and #5546. #5539 is that sweep's own output and is
+excluded; #5540 is a docs-only append to this file. Gate step 1 was clean on
+all three detectors before the finding: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule,
+`bun type-check` passes. Deepened to 350 commits with `git fetch --deepen=300`
+before trusting the churn guard, per the 2026-11-28 note. No `refactor:`
+commit has touched `public-stats.js` or its test in 30 days; #5545 is the
+feature that created both.
+
+**The finding.** `public-stats.js` (#5545, one day old) computes the day count
+from `FIRST_CODE_LOCAL` and then prints the same date as a literal in the
+sentence beside it:
+
+```js
+const FIRST_CODE_LOCAL = { year: 2021, month: 1, day: 1 };
+...
+return `${days.toLocaleString("en-US")} days since the first line of code (Feb 1, 2021)`;
+```
+
+This is the `WEEKS_PER_ROW` shape: a number derived from a constant printed
+next to a caption hardcoded as text, in one rendered string, so the two can
+disagree and the result is a self-contradictory sentence rather than a
+crash. Verified against HEAD by moving the anchor one month to
+`{ year: 2021, month: 2, day: 1 }`: the two tests that exercise the default
+anchor failed on the **count** only (2,142 to 2,114), and once those expected
+numbers were updated the way the failure invites, all four tests passed while
+the homepage shipped `2,114 days since the first line of code (Feb 1, 2021)`.
+2,114 days before Dec 14 2026 is Mar 1 2021, not Feb 1. Nothing in the suite
+compares the printed date to the date counted from.
+
+Closed by deriving the parenthetical from the anchor through a shared
+`firstCodeDate`, so one definition feeds both halves of the line. Behavior
+preserved: `toLocaleDateString("en-US", { month: "short", day: "numeric",
+year: "numeric" })` on a local-midnight anchor returns exactly `Feb 1, 2021`,
+checked under UTC, America/New_York and Asia/Tokyo, so the rendered string and
+the `homepage.spec.ts` assertion on it are byte-identical to before. The
+regression test moves the anchor to March and asserts the caption moves with
+it; it fails on HEAD with the contradictory line above.
+
+The third copy, the `/** ... Feb 1, 2021 ... */` JSDoc, is gone with it. The
+`e2e/onboarding/homepage.spec.ts:403` literal stays: it pins shipped copy from
+outside the module, which is a guard rather than a second owner, and after this
+change it fails if the anchor moves.
+
+**Examined and left alone.**
+
+- **#5546's confirmation gate** (`user.service.ts`, `welcome-sequence.context.ts`,
+  `landing.routes.config.ts`). The new `incomingHasVerifiedLogin` condition and
+  the queued-row skip both read ownership through one `ownsEmail` helper rather
+  than re-deriving it, and the rate-limit change carries its rationale in a
+  comment. An abuse fix with a single owner for its rule; nothing to fold.
+
+- **#5543's constraint-checker edit** (`check-agent-constraints.ts`). Moving
+  the e2e Bun pin from `npm install bun@<version>` to `bun-version:` tracked
+  the workflow's new install mechanism and updated `RULE_HELP` with it. The
+  `bun-pin` rule still enforces equality with `test-unit.yml`, so this is a
+  detector following its subject, not a weakened check.
+
+- **#5542 superseded by #5545 the same day.** `signup-count` became
+  `public-stats` within four hours, with the legacy route dropped in the
+  second commit of the same PR. Two same-day commits on one path look like
+  churn but leave one module behind, not two. Not a sweep lead.
+
+- **`journey.js` is off limits.** #5544 (help status suffix), #5545 and #5542
+  all touched it inside the window and `refactor(web): pin the landing week
+  grid to its stylesheet` (#5436) is within 30 days. The terminal demo is
+  under active product iteration; the churn guard applies.
+
+- **`createPublicStatsReader`'s hand-rolled cache** (`public-stats.js`). A
+  module-scope `cached`/`nextCheck`/`pending` trio duplicating what the
+  backend service already caches for ten minutes. It looks like a candidate
+  until you notice the two caches bound different things: the server's bounds
+  database load across all visitors, the client's bounds refetches within one
+  page session and dedupes in-flight reads. Folding them is not possible and
+  naming them as one constant would couple a database decision to a UI one.
+  `refreshInterval` matching the server's ten minutes is a coincidence worth
+  leaving uncoupled.
+
 ## 2026-12-14
 
 One finding, one PR: #5536's generated marketing footer writes `from=bujo` on

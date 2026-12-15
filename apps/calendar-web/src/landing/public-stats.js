@@ -1,19 +1,34 @@
 const refreshInterval = 600_000;
 
+// The landing copy anchor. `month` is zero-based, so 1 is February.
+// Both the day count and the date printed beside it derive from this, so the
+// line cannot end up quoting one date while counting from another.
 const FIRST_CODE_LOCAL = { year: 2021, month: 1, day: 1 };
 
-/** Local-calendar days since Feb 1, 2021 (landing copy anchor). */
+function firstCodeDate(anchor = FIRST_CODE_LOCAL) {
+  return new Date(anchor.year, anchor.month, anchor.day);
+}
+
+/** Local-calendar days since the first line of code. */
 export function daysSinceFirstCode(
   now = new Date(),
-  { year, month, day } = FIRST_CODE_LOCAL,
+  anchor = FIRST_CODE_LOCAL,
 ) {
-  const start = new Date(year, month, day);
+  const start = firstCodeDate(anchor);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((today - start) / 86_400_000);
 }
 
-export function formatFirstCodeDaysLine(days = daysSinceFirstCode()) {
-  return `${days.toLocaleString("en-US")} days since the first line of code (Feb 1, 2021)`;
+export function formatFirstCodeDaysLine(
+  days = daysSinceFirstCode(),
+  anchor = FIRST_CODE_LOCAL,
+) {
+  const on = firstCodeDate(anchor).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return `${days.toLocaleString("en-US")} days since the first line of code (${on})`;
 }
 
 function formatCountLine(value, suffix) {

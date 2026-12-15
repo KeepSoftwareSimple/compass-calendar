@@ -19,6 +19,16 @@ test("days since Feb 1, 2021 uses the visitor local calendar", () => {
   );
 });
 
+test("prints the date it counts from, not a fixed caption", () => {
+  // The count and the parenthetical are one definition. Moving the anchor has
+  // to move both, or the line reads "N days since ... (some other date)".
+  const march = { year: 2021, month: 2, day: 1 };
+  expect(daysSinceFirstCode(new Date(2026, 11, 14), march)).toBe(2114);
+  expect(formatFirstCodeDaysLine(2114, march)).toBe(
+    "2,114 days since the first line of code (Mar 1, 2021)",
+  );
+});
+
 test("formats three stats lines when the API succeeds", () => {
   const output = formatPublicStatsOutput(
     { signups: 1073, events: 12_345 },
