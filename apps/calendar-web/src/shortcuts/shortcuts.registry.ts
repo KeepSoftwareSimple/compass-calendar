@@ -17,7 +17,8 @@ import {
 export { SHORTCUTS_REGISTRY, type ShortcutRegistryId };
 
 interface FilterOptions {
-  view: "day" | "week" | "life";
+  view: "day" | "week" | "month" | "life";
+  includeMonthPreview?: boolean;
   isViewingCurrentPeriod: boolean;
   isFormOpen?: boolean;
   isTrialing?: boolean;
@@ -33,9 +34,12 @@ const LABEL_OVERRIDES: Record<string, (options: FilterOptions) => string> = {
       ? "Move the month picker by a day (Enter opens it)"
       : "Move the month picker by a week (Enter opens it)",
   "nav-today": ({ view, isViewingCurrentPeriod }) => {
+    if (view === "month") return "Go to today";
     if (isViewingCurrentPeriod) return "Scroll to now";
     return view === "week" ? "Go to current week" : "Go to today";
   },
+  "focus-shift-hold": ({ view }) =>
+    view === "month" ? "Jump to a date (type two digits)" : "Flash jump keys",
   "edit-focus-prev": ({ view }) =>
     view === "week" ? "Focus previous event on day" : "Focus previous event",
   "edit-focus-next": ({ view }) =>
@@ -61,6 +65,24 @@ export const filterShortcutsByContext = (
   }));
 
   return shortcuts.filter((shortcut) => {
+    if (shortcut.id === "nav-month-view") {
+      return options.includeMonthPreview === true && view !== "month";
+    }
+    if (
+      view === "month" &&
+      (shortcut.id === "nav-scroll-up" ||
+        shortcut.id === "nav-scroll-down" ||
+        shortcut.id === "nav-scroll-hour-up" ||
+        shortcut.id === "nav-scroll-hour-down" ||
+        shortcut.id === "nav-toggle-allday" ||
+        shortcut.id === "nav-shift-left" ||
+        shortcut.id === "nav-shift-right" ||
+        shortcut.id === "create-place-timed" ||
+        shortcut.id === "focus-week-day" ||
+        shortcut.id === "focus-page-jump" ||
+        shortcut.id === "other-time-travel")
+    )
+      return false;
     if (
       shortcut.id === "other-timezone-mismatch-switch" ||
       shortcut.id === "other-timezone-mismatch-keep"

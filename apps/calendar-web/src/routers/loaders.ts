@@ -17,6 +17,7 @@ import {
 } from "@web/events/queries/prefetch-week-events";
 import { syncCalendarTimeZoneHintFromCalendars } from "@web/timezone/calendar-timezone-hint";
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
+import { prefetchMonthEvents } from "@web/views/Month/useMonthEvents";
 
 export interface DayLoaderData {
   // Midnight in the effective timezone: dayEventQueryRange formats this to
@@ -68,7 +69,10 @@ export function loadTodayData(): DayLoaderData {
 }
 
 export function redirectToToday(
-  to: typeof ROOT_ROUTES.DAY_DATE | typeof ROOT_ROUTES.WEEK_DATE,
+  to:
+    | typeof ROOT_ROUTES.DAY_DATE
+    | typeof ROOT_ROUTES.WEEK_DATE
+    | typeof ROOT_ROUTES.MONTH_DATE,
 ): never {
   const { dateString } = loadTodayData();
 
@@ -92,7 +96,10 @@ export function redirectToDefaultCalendar(): never {
 // reaches the loader.
 function validateDateStringParam(
   dateString: string | undefined,
-  baseRoute: typeof ROOT_ROUTES.DAY | typeof ROOT_ROUTES.WEEK,
+  baseRoute:
+    | typeof ROOT_ROUTES.DAY
+    | typeof ROOT_ROUTES.WEEK
+    | typeof ROOT_ROUTES.MONTH,
 ): void {
   if (!zYearMonthDayString.safeParse(dateString).success) {
     throw redirect({ to: baseRoute });
@@ -113,6 +120,14 @@ export function validateWeekDateParam({
   params: { dateString: string };
 }): void {
   validateDateStringParam(params.dateString, ROOT_ROUTES.WEEK);
+}
+
+export function validateMonthDateParam({
+  params,
+}: {
+  params: { dateString: string };
+}): void {
+  validateDateStringParam(params.dateString, ROOT_ROUTES.MONTH);
 }
 
 // Shared by dayDateRoute and weekDateRoute: once beforeLoad has validated
@@ -145,6 +160,14 @@ export function loadDayEvents({ params, context }: DayEventsLoaderArgs): void {
 // load (see dayDateRoute), instead of after it mounts.
 export function loadDayDate(opts: DayEventsLoaderArgs): DayLoaderData {
   loadDayEvents(opts);
+  return loadDateParam(opts);
+}
+
+export function loadMonthDate(opts: DayEventsLoaderArgs): DayLoaderData {
+  prefetchMonthEvents(
+    opts.params.dateString,
+    opts.context.authenticated === true,
+  );
   return loadDateParam(opts);
 }
 

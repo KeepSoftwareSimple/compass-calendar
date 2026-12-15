@@ -1275,7 +1275,8 @@ export class PublicBookingService {
     reservationId: ObjectId,
     rawInput: unknown,
   ): Promise<void> {
-    const { token } = CancelBookingReservationInputSchema.parse(rawInput);
+    const { token, reason } =
+      CancelBookingReservationInputSchema.parse(rawInput);
     const reservation = await loadGuestAuthorizedReservation(
       reservationId,
       token,
@@ -1283,7 +1284,7 @@ export class PublicBookingService {
     if (reservation.status === "cancelled") {
       throw reservationNotFound();
     }
-    await this.finalizeCancel(reservation);
+    await this.finalizeCancel(reservation, undefined, reason || undefined);
   }
 
   /**
@@ -1884,6 +1885,7 @@ export class PublicBookingService {
   private async finalizeCancel(
     reservation: BookingReservationRecord,
     existingOperation?: CancelBookingOperationRecord,
+    cancelReason?: string,
   ): Promise<void> {
     const page = await resolveReservationPage(reservation);
     let operation = existingOperation;
@@ -1923,7 +1925,10 @@ export class PublicBookingService {
     }
 
     if (reservation.status === "confirmed") {
-      await bookingReservationRepository.markCancelling(reservation._id);
+      await bookingReservationRepository.markCancelling(
+        reservation._id,
+        cancelReason,
+      );
     }
 
     const latest = await bookingReservationRepository.findById(reservation._id);

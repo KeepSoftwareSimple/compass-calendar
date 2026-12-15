@@ -10,6 +10,8 @@ export const ROOT_ROUTES = {
   SHORTCUTS: "/shortcuts",
   WEEK: "/week",
   WEEK_DATE: "/week/$dateString",
+  MONTH: "/month",
+  MONTH_DATE: "/month/$dateString",
   DAY: "/day",
   DAY_DATE: "/day/$dateString",
 } as const;
@@ -22,6 +24,7 @@ export const DEFAULT_CALENDAR_ROUTE = ROOT_ROUTES.WEEK;
 // from router.routes.tsx so hooks like useWeek don't drag in that module's
 // (now eager) view component imports.
 export const ROUTE_IDS = {
+  MONTH_DATE: "/calendar-shell/authenticated/month/$dateString",
   DAY_DATE: "/calendar-shell/authenticated/day/$dateString",
   LIFE: "/calendar-shell/life",
   WEEK_DATE: "/calendar-shell/authenticated/week/$dateString",

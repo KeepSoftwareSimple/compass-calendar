@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useLocation } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useIsTrialing } from "@web/billing/useIsTrialing";
 import { ID_MAIN } from "@web/common/constants/web.constants";
 import { useHorizontalNavigation } from "@web/common/hooks/useHorizontalNavigation";
@@ -24,6 +25,7 @@ import {
 } from "@web/events/stores/view.store";
 import { NotificationPermissionBannerGate } from "@web/notifications/NotificationPermissionBannerGate";
 import { PageJumpHints } from "@web/shortcuts/page-jump/PageJumpHints";
+import { eventJumpActions } from "@web/shortcuts/shift-hint/event-jump.store";
 import { getShortcutMenuSections } from "@web/shortcuts/shortcuts.registry";
 import { TimezoneMismatchBannerGate } from "@web/timezone/TimezoneMismatchBannerGate";
 import { Dedication } from "@web/views/Week/components/Dedication/Dedication";
@@ -56,7 +58,25 @@ export const WeekView = () => {
 
   const { trackRef, visibleDayCount } = useVisibleDayCount();
 
-  const weekProps = useWeek(today, visibleDayCount);
+  const monthSelectedDay = useLocation({
+    select: ({ search }) =>
+      "monthSelectedDay" in search ? search.monthSelectedDay : undefined,
+  });
+  const weekProps = useWeek(
+    today,
+    visibleDayCount,
+    typeof monthSelectedDay === "string" ? monthSelectedDay : undefined,
+  );
+  useEffect(() => {
+    if (typeof monthSelectedDay !== "string") return;
+    if (
+      !weekProps.component.weekDays.some(
+        (day) => day.format("YYYY-MM-DD") === monthSelectedDay,
+      )
+    )
+      return;
+    eventJumpActions.setActiveDayKeys([monthSelectedDay]);
+  }, [monthSelectedDay, weekProps.component.weekDays]);
   const mainRef = useRef<HTMLElement | null>(null);
   const weekTrackElementRef = useRef<HTMLDivElement | null>(null);
   const setTrackRef = useCallback(

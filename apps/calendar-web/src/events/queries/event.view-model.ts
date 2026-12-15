@@ -219,11 +219,15 @@ export type CalendarEventViewModel = {
  */
 export const deriveCalendarEventViewModel = (
   data?: NormalizedEventQueryData,
+  layout: "week" | "civil" = "week",
 ): CalendarEventViewModel =>
-  data ? computeCalendarEventViewModel(data) : EMPTY_CALENDAR_VIEW_MODEL;
+  data
+    ? computeCalendarEventViewModel(data, layout)
+    : EMPTY_CALENDAR_VIEW_MODEL;
 
 const computeCalendarEventViewModel = (
   data?: NormalizedEventQueryData,
+  layout: "week" | "civil" = "week",
 ): CalendarEventViewModel => {
   const entities = data?.entities ?? {};
   const events = enrichPopupRemindersFromSeriesMaster(
@@ -235,8 +239,14 @@ const computeCalendarEventViewModel = (
     demoEventIds,
     duplicateCopies: data?.duplicateCopies,
   };
-  const timedEvents = timedEventsFrom(events, annotations);
-  const allDayEvents = allDayEventsFrom(events, annotations);
+  const timedEvents =
+    layout === "civil"
+      ? gridEventsFrom(events, "timed", annotations)
+      : timedEventsFrom(events, annotations);
+  const allDayEvents =
+    layout === "civil"
+      ? gridEventsFrom(events, "allDay", annotations)
+      : allDayEventsFrom(events, annotations);
   return {
     entities,
     events,

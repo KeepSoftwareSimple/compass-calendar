@@ -1,5 +1,5 @@
 // The homepage desktop. The terminal only knows its own commands; nothing here runs on a server.
-import { createPublicStatsReader } from "/start/public-stats.js";
+import { readPublicStats } from "/start/public-stats.js";
 import {
   formatStatusReport,
   readLandingStatus,
@@ -280,11 +280,8 @@ function fillMonth() {
 }
 
 // Live numbers
-const stats = createPublicStatsReader(window.COMPASS_API_BASEURL ?? "/api");
+const API_BASE = window.COMPASS_API_BASEURL ?? "/api";
 let live = null;
-async function refreshStats() {
-  live = (await stats()) ?? live;
-}
 const count = (n) => n.toLocaleString("en-US");
 const msSinceEpoch = () => count(Date.now() - EPOCH.getTime());
 
@@ -616,14 +613,11 @@ function wireEmailForm() {
     pirate.hidden = true;
     status.textContent = "Sending…";
     try {
-      const response = await fetch(
-        `${window.COMPASS_API_BASEURL ?? "/api"}/landing/desktop-reminder`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email.value.trim(), updates: false }),
-        },
-      );
+      const response = await fetch(`${API_BASE}/landing/desktop-reminder`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.value.trim(), updates: false }),
+      });
       if (response.status === 400) {
         invalid();
         return;
@@ -746,8 +740,9 @@ function start() {
   openWindow("terminal");
   setInterval(tickTicker, 1000);
   setInterval(tickClock, 30_000);
-  void refreshStats();
-  setInterval(refreshStats, 600_000);
+  readPublicStats(API_BASE).then((stats) => {
+    live = stats;
+  });
   void refreshStatusDot();
   setInterval(refreshStatusDot, 180_000);
 }

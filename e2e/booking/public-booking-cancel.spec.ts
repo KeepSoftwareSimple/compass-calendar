@@ -37,6 +37,10 @@ test.describe("public booking cancel page", () => {
 
     await page.keyboard.press("Tab");
     await expect(
+      page.getByRole("textbox", { name: "Reason for canceling (optional)" }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(
       page.getByRole("button", { name: "Cancel this meeting" }),
     ).toBeFocused();
   });

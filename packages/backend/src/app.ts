@@ -7,6 +7,11 @@ import mongoService from "@backend/common/services/mongo.service";
 import emailDispatchService from "@backend/email/email-dispatch.service";
 import { ensureEmailIndexes } from "@backend/email/email-indexes";
 import { ensurePreviewLoopEnrollments } from "@backend/email/welcome-sequence.preview-loop";
+import {
+  startPublicLandingStatsBackgroundRefresh,
+  stopPublicLandingStatsBackgroundRefresh,
+  warmPublicLandingStatsCache,
+} from "@backend/landing/public-stats.service";
 import { createBackendHttpServer } from "@backend/servers/express/express.server";
 import { foregroundSyncRefresh } from "@backend/servers/sse/foreground-sync-refresh";
 import { syncChangeFeedBridge } from "@backend/servers/sse/sync-change-feed.bridge";
@@ -30,6 +35,7 @@ async function start() {
     await ensureEmailIndexes();
     await ensureCalendarIndexes();
     await ensureUserIndexes();
+    await warmPublicLandingStatsCache();
 
     await new Promise((resolve) =>
       httpServer.listen(CONFIG.PORT, () => {
@@ -57,6 +63,7 @@ async function start() {
     // importing the bridge for its types never triggers a live network poll.
     syncChangeFeedBridge.start();
     foregroundSyncRefresh.start();
+    startPublicLandingStatsBackgroundRefresh();
     userService.startAccountDeletionRetries();
     publicBookingService.startRecoveryRetries();
     await ensurePreviewLoopEnrollments();
@@ -83,6 +90,7 @@ async function gracefulShutdown(): Promise<void> {
   try {
     syncChangeFeedBridge.stop();
     foregroundSyncRefresh.stop();
+    stopPublicLandingStatsBackgroundRefresh();
     await userService.stopAccountDeletionRetries();
     await publicBookingService.stopRecoveryRetries();
     await emailDispatchService.stopPolling();

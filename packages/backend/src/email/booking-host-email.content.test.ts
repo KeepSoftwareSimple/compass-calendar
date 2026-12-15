@@ -38,4 +38,20 @@ describe("renderBookingHostEmail", () => {
       expect(rendered.html).toContain("Turn off booking alert emails");
     }
   });
+
+  it("shows the guest's cancel reason only on cancelled emails", () => {
+    const cancelled = renderBookingHostEmail({
+      ...base,
+      kind: "cancelled",
+      cancelReason: "Something came up",
+    });
+    expect(cancelled.text).toContain("Reason: Something came up");
+
+    const booked = renderBookingHostEmail({
+      ...base,
+      kind: "booked",
+      cancelReason: "Something came up",
+    });
+    expect(booked.text).not.toContain("Reason:");
+  });
 });

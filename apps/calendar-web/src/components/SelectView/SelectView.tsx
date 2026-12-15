@@ -7,7 +7,7 @@ import {
   useRole,
 } from "@floating-ui/react";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
-import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useLocation } from "@tanstack/react-router";
 import classNames from "classnames";
 import {
   type MouseEvent,
@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { IS_MONTH_PREVIEW_ENABLED } from "@web/common/constants/env.constants";
 import { ROOT_ROUTES } from "@web/common/constants/routes";
 import { Z_INDEX_FLOATING_MENU } from "@web/common/constants/web.constants";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
@@ -28,6 +29,7 @@ import {
   VIEW_SHORTCUTS,
 } from "@web/shortcuts/shortcuts.constants";
 import { type ShortcutRegistryId } from "@web/shortcuts/shortcuts.registry";
+import { useCalendarViewNavigation } from "@web/shortcuts/useCalendarViewNavigation";
 
 interface SelectViewProps {
   /** The date heading text, e.g. "July 2026" or "Monday, July 20". */
@@ -45,13 +47,13 @@ export const SelectView = ({
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const location = useLocation();
-  const navigate = useNavigate();
+  const navigateToCalendarView = useCalendarViewNavigation();
   const listRef = useRef<Array<HTMLElement | null>>([]);
   useFloatingLayer("viewSelect", isOpen);
   const { pulsing, pulseKey } = useNowCuePulse();
   const pulseDayLabel = pulsing && emphasizeDayLabel;
 
-  const getCurrentView = (): "Day" | "Week" | "Life" => {
+  const getCurrentView = (): "Day" | "Week" | "Month" | "Life" => {
     const pathname = location.pathname;
     if (
       pathname === ROOT_ROUTES.DAY ||
@@ -61,6 +63,12 @@ export const SelectView = ({
     }
     if (pathname === ROOT_ROUTES.WEEK) {
       return "Week";
+    }
+    if (
+      pathname === ROOT_ROUTES.MONTH ||
+      pathname.startsWith(`${ROOT_ROUTES.MONTH}/`)
+    ) {
+      return "Month";
     }
     if (pathname === ROOT_ROUTES.LIFE) {
       return "Life";
@@ -86,21 +94,40 @@ export const SelectView = ({
       label: VIEW_SHORTCUTS.day.label,
       view: "Day" as const,
       key: VIEW_SHORTCUTS.day.key,
-      onSelect: () => navigate({ to: VIEW_SHORTCUTS.day.route }),
+      onSelect: () => {
+        void navigateToCalendarView("day");
+      },
       shortcutId: "nav-day-view" as const,
     },
     {
       label: VIEW_SHORTCUTS.week.label,
       view: "Week" as const,
       key: VIEW_SHORTCUTS.week.key,
-      onSelect: () => navigate({ to: VIEW_SHORTCUTS.week.route }),
+      onSelect: () => {
+        void navigateToCalendarView("week");
+      },
       shortcutId: "nav-week-view" as const,
     },
+    ...(IS_MONTH_PREVIEW_ENABLED
+      ? [
+          {
+            label: VIEW_SHORTCUTS.month.label,
+            view: "Month" as const,
+            key: VIEW_SHORTCUTS.month.key,
+            onSelect: () => {
+              void navigateToCalendarView("month");
+            },
+            shortcutId: "nav-month-view" as const,
+          },
+        ]
+      : []),
     {
       label: LIFE_SHORTCUT.label,
       view: "Life" as const,
       key: LIFE_SHORTCUT.key,
-      onSelect: () => navigate({ to: LIFE_SHORTCUT.route }),
+      onSelect: () => {
+        void navigateToCalendarView("life");
+      },
       shortcutId: "nav-life-view" as const,
     },
   ];

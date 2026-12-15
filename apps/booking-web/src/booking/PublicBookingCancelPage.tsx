@@ -22,6 +22,7 @@ import { ROOT_ROUTES } from "@booking-web/common/constants/routes";
 import { useBookingShortcut } from "@booking-web/shortcuts/useBookingShortcut";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BOOKING_CANCEL_REASON_MAX_LENGTH } from "@core/types/booking.contracts";
 import { track } from "@web/auth/posthog/track";
 
 type CancelActionState =
@@ -81,6 +82,7 @@ export function PublicBookingCancelPage() {
     canLoad ? token : "",
   );
   const [action, setAction] = useState<CancelActionState>("idle");
+  const [reason, setReason] = useState("");
   const headingRef = useBookingHeadingFocus(
     `${action}:${reservationQuery.status}:${reservationQuery.data?.status ?? ""}`,
   );
@@ -96,7 +98,11 @@ export function PublicBookingCancelPage() {
     setAction("cancelling");
 
     try {
-      await PublicBookingApi.cancelReservation(reservationId, { token });
+      const trimmedReason = reason.trim();
+      await PublicBookingApi.cancelReservation(reservationId, {
+        token,
+        ...(trimmedReason ? { reason: trimmedReason } : {}),
+      });
       track("booking_reservation_cancelled", {
         duration_minutes: reservationQuery.data?.durationMinutes ?? 0,
       });
@@ -109,7 +115,7 @@ export function PublicBookingCancelPage() {
       inFlightRef.current = false;
       setAction("error");
     }
-  }, [reservationId, token, reservationQuery.data?.durationMinutes]);
+  }, [reservationId, token, reason, reservationQuery.data?.durationMinutes]);
 
   useEffect(() => {
     if (!canLoad || action !== "idle") {
@@ -205,6 +211,19 @@ export function PublicBookingCancelPage() {
             timeZone={reservation.guestTimeZone}
           />
         </div>
+        <label className="mt-4 flex flex-col gap-1 text-sm">
+          <span className="text-text-muted">
+            Reason for canceling (optional)
+          </span>
+          <textarea
+            rows={3}
+            maxLength={BOOKING_CANCEL_REASON_MAX_LENGTH}
+            value={reason}
+            disabled={busy}
+            onChange={(event) => setReason(event.target.value)}
+            className="c-field"
+          />
+        </label>
         <button
           type="button"
           disabled={busy}

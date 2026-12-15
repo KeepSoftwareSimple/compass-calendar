@@ -1,8 +1,20 @@
-import { createPublicStatsReader } from "@web/landing/public-stats";
-import { expect, spyOn, test } from "bun:test";
+import {
+  readPublicStats,
+  resetPublicStatsClientForTests,
+  schedulePublicStatsPrefetch,
+} from "@web/landing/public-stats";
+import { afterEach, expect, spyOn, test } from "bun:test";
 
-test("shares in-flight readings for /api/public/stats", async () => {
-  const clock = spyOn(Date, "now").mockReturnValue(1000);
+afterEach(() => {
+  resetPublicStatsClientForTests();
+});
+
+test("prefetch shares one in-flight request for /api/public/stats", async () => {
+  const idle = globalThis.requestIdleCallback;
+  globalThis.requestIdleCallback = (cb) => {
+    cb();
+    return 0;
+  };
   let finish;
   const request = spyOn(globalThis, "fetch").mockImplementation(
     () =>
@@ -11,9 +23,10 @@ test("shares in-flight readings for /api/public/stats", async () => {
       }),
   );
   try {
-    const read = createPublicStatsReader("https://api.example/api");
-    const first = read();
-    const second = read();
+    schedulePublicStatsPrefetch("https://api.example/api");
+    await Promise.resolve();
+    const first = readPublicStats("https://api.example/api");
+    const second = readPublicStats("https://api.example/api");
     expect(request).toHaveBeenCalledWith(
       "https://api.example/api/public/stats",
       expect.objectContaining({ credentials: "omit" }),
@@ -24,6 +37,38 @@ test("shares in-flight readings for /api/public/stats", async () => {
     expect(await second).toEqual({ signups: 10, events: 20 });
   } finally {
     request.mockRestore();
-    clock.mockRestore();
+    if (idle) globalThis.requestIdleCallback = idle;
+    else delete globalThis.requestIdleCallback;
+  }
+});
+
+test("readPublicStats after prefetch finishes without waiting on fetch", async () => {
+  const request = spyOn(globalThis, "fetch").mockImplementation(() =>
+    Promise.resolve(Response.json({ signups: 3, events: 4 })),
+  );
+  const now = spyOn(performance, "now");
+  try {
+    const delayedFetch = 500;
+    request.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(
+            () => resolve(Response.json({ signups: 3, events: 4 })),
+            delayedFetch,
+          );
+        }),
+    );
+    await readPublicStats("https://api.example/api");
+    expect(request).toHaveBeenCalledTimes(1);
+    now.mockReturnValueOnce(0).mockReturnValueOnce(0.2);
+    const start = performance.now();
+    const stats = await readPublicStats("https://api.example/api");
+    const elapsed = performance.now() - start;
+    expect(stats).toEqual({ signups: 3, events: 4 });
+    expect(elapsed).toBeLessThan(5);
+    expect(request).toHaveBeenCalledTimes(1);
+  } finally {
+    request.mockRestore();
+    now.mockRestore();
   }
 });
