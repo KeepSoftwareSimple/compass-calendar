@@ -1,10 +1,16 @@
 import {
-  createPublicStatsReader,
   daysSinceFirstCode,
   formatFirstCodeDaysLine,
   formatPublicStatsOutput,
+  readPublicStats,
+  resetPublicStatsClientForTests,
+  schedulePublicStatsPrefetch,
 } from "@web/landing/public-stats";
-import { expect, spyOn, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
+
+afterEach(() => {
+  resetPublicStatsClientForTests();
+});
 
 test("days since Feb 1, 2021 uses the visitor local calendar", () => {
   expect(
@@ -53,8 +59,7 @@ test("still prints the days line when the API fails", () => {
   );
 });
 
-test("shares in-flight readings for /api/public/stats", async () => {
-  const clock = spyOn(Date, "now").mockReturnValue(1000);
+test("shares one in-flight prefetch for /api/public/stats", async () => {
   let finish;
   const request = spyOn(globalThis, "fetch").mockImplementation(
     () =>
@@ -63,9 +68,8 @@ test("shares in-flight readings for /api/public/stats", async () => {
       }),
   );
   try {
-    const read = createPublicStatsReader("https://api.example/api");
-    const first = read();
-    const second = read();
+    const first = readPublicStats("https://api.example/api");
+    const second = readPublicStats("https://api.example/api");
     expect(request).toHaveBeenCalledWith(
       "https://api.example/api/public/stats",
       expect.objectContaining({ credentials: "omit" }),
@@ -76,6 +80,40 @@ test("shares in-flight readings for /api/public/stats", async () => {
     expect(await second).toEqual({ signups: 10, events: 20 });
   } finally {
     request.mockRestore();
-    clock.mockRestore();
+  }
+});
+
+test("terminal print after prefetch does not wait on a second fetch", async () => {
+  let resolveFetch;
+  const fetchStarted = [];
+  globalThis.fetch = () => {
+    fetchStarted.push(performance.now());
+    return new Promise((resolve) => {
+      resolveFetch = () =>
+        resolve(Response.json({ signups: 100, events: 200 }));
+    });
+  };
+  globalThis.requestIdleCallback = (cb) => {
+    cb();
+    return 0;
+  };
+
+  try {
+    schedulePublicStatsPrefetch("/api");
+    const pending = readPublicStats("/api");
+    resolveFetch();
+    await pending;
+
+    const enterAt = performance.now();
+    const stats = await readPublicStats("/api");
+    const outputAt = performance.now();
+    const output = formatPublicStatsOutput(stats);
+
+    expect(output).toContain("100 people have signed up for Compass");
+    expect(outputAt - enterAt).toBeLessThan(10);
+    expect(fetchStarted).toHaveLength(1);
+  } finally {
+    resetPublicStatsClientForTests();
+    delete globalThis.requestIdleCallback;
   }
 });

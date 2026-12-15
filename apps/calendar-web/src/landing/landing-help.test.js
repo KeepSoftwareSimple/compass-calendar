@@ -7,7 +7,7 @@ async function loadBuildHelpParts() {
   const source = await Bun.file(JOURNEY_PATH).text();
   const block = source.slice(
     source.indexOf("function buildHelpParts"),
-    source.indexOf("function startDesktopDemo"),
+    source.indexOf("function startDesktopTerminal"),
   );
   const runner = new Function(`${block}\nreturn { buildHelpParts };`);
   return runner().buildHelpParts;
