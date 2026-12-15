@@ -223,7 +223,9 @@ class UserService {
     // in their sidebar and an empty column in their day view.
     if (isNewUser) {
       await calendarService.ensureLocalCalendar(userId, session);
-      if (!isSynthetic) {
+      // A password signup hasn't shown it owns the address yet; it gets one
+      // confirmation email instead, and the drip starts when it confirms.
+      if (!isSynthetic && incomingHasVerifiedLogin) {
         await enrollWelcomeSequenceForNewUser(
           userId,
           signedUpAt,

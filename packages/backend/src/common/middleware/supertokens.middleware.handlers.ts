@@ -1,3 +1,4 @@
+import { ObjectId } from "mongodb";
 import supertokens from "supertokens-node";
 import Session from "supertokens-node/recipe/session";
 import { type SessionContainerInterface } from "supertokens-node/recipe/session/types";
@@ -35,6 +36,7 @@ import {
   oauthStateFromThirdPartySignInUpInput,
   withAppleFirstAuthorizationName,
 } from "@backend/common/middleware/supertokens.middleware.util";
+import { sendEmailConfirmation } from "@backend/email/email-confirmation";
 import userService from "@backend/user/services/user.service";
 import {
   type CreateAppleSignInResponse,
@@ -388,11 +390,18 @@ export async function handleEmailPasswordSignUp(
     const userId = response.session.getUserId();
 
     if (email) {
-      const { user } = await userService.upsertUserFromAuth({
+      const { user, isNewUser } = await userService.upsertUserFromAuth({
         userId,
         email,
         name,
       });
+      if (isNewUser) {
+        await sendEmailConfirmation(
+          new ObjectId(user.userId),
+          user.email,
+          user.firstName,
+        );
+      }
       const remappedResponse = await maybeReplaceEmailPasswordSession(
         input,
         response,

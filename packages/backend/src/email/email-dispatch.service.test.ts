@@ -76,6 +76,7 @@ describe("EmailDispatchService", () => {
     spyOn(emailSendRepository, "markSent").mockResolvedValue(row);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "founder@example.com",
+      ownsEmail: true,
       billing: undefined,
     });
     spyOn(previewLoop, "isPreviewLoopOverDailyCap").mockResolvedValue(false);
@@ -89,6 +90,31 @@ describe("EmailDispatchService", () => {
     await new EmailDispatchService().dispatchDue();
 
     expect(send).toHaveBeenCalled();
+  });
+
+  it("skips welcome rows for an address nobody has confirmed", async () => {
+    CONFIG.EMAIL_PROVIDER = "log";
+    const row = baseRow();
+    const send = mock(async () => ({ messageId: "msg-1" }));
+    spyOn(emailClient, "buildEmailProvider").mockReturnValue({
+      send,
+      verifyWebhook: () => [],
+    });
+    spyOn(emailSendRepository, "claimDue").mockResolvedValue([row]);
+    const markSkipped = spyOn(
+      emailSendRepository,
+      "markSkipped",
+    ).mockResolvedValue(row);
+    spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
+      email: "typed-by-a-bot@example.com",
+      ownsEmail: false,
+      billing: undefined,
+    });
+
+    await new EmailDispatchService().dispatchDue();
+
+    expect(markSkipped).toHaveBeenCalledWith(row._id, "Email not confirmed");
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("marks skipIf steps as skipped without calling the provider", async () => {
@@ -106,6 +132,7 @@ describe("EmailDispatchService", () => {
     ).mockResolvedValue(row);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "guest@example.com",
+      ownsEmail: true,
       billing: undefined,
     });
 
@@ -126,6 +153,7 @@ describe("EmailDispatchService", () => {
     ).mockResolvedValue(row);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "guest@example.com",
+      ownsEmail: true,
       billing: undefined,
     });
 
@@ -156,6 +184,7 @@ describe("EmailDispatchService", () => {
     ).mockResolvedValue(row);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "lance.essert+prod-journey-google+journey1730123456789@gmail.com",
+      ownsEmail: true,
       billing: undefined,
     });
 
@@ -182,6 +211,7 @@ describe("EmailDispatchService", () => {
     ).mockResolvedValue(row);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "lance.essert+journey1730123456789@gmail.com",
+      ownsEmail: true,
       billing: undefined,
     });
 
@@ -202,6 +232,7 @@ describe("EmailDispatchService", () => {
     ).mockResolvedValue(row);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "founder@keepsoftwaresimple.com",
+      ownsEmail: true,
       isSynthetic: true,
       billing: undefined,
     });
@@ -228,6 +259,7 @@ describe("EmailDispatchService", () => {
     ).mockResolvedValue(row);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "runner+journey1@compasscaltest.invalid",
+      ownsEmail: true,
       isSynthetic: true,
       billing: undefined,
     });
@@ -251,6 +283,7 @@ describe("EmailDispatchService", () => {
     spyOn(emailSendRepository, "claimDue").mockResolvedValue([row]);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "guest@example.com",
+      ownsEmail: true,
       firstName: "Ada",
       billing: undefined,
     });
@@ -276,6 +309,7 @@ describe("EmailDispatchService", () => {
     spyOn(emailSendRepository, "claimDue").mockResolvedValue([row]);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "guest@example.com",
+      ownsEmail: true,
       billing: undefined,
     });
     const send = mock(async () => ({ messageId: "provider-123" }));
@@ -300,6 +334,7 @@ describe("EmailDispatchService", () => {
     spyOn(emailSendRepository, "claimDue").mockResolvedValue([row]);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "guest@example.com",
+      ownsEmail: true,
       billing: undefined,
     });
     const markSent = spyOn(emailSendRepository, "markSent").mockResolvedValue(
@@ -350,10 +385,12 @@ describe("EmailDispatchService", () => {
     const loadUser = spyOn(welcomeContext, "loadWelcomeSequenceUser");
     loadUser.mockResolvedValueOnce({
       email: "guest@example.com",
+      ownsEmail: true,
       billing: undefined,
     });
     loadUser.mockResolvedValueOnce({
       email: "guest@example.com",
+      ownsEmail: true,
       billing: undefined,
       emailPreferences: { unsubscribedAt: new Date() },
     });
@@ -379,6 +416,7 @@ describe("EmailDispatchService", () => {
     ).mockResolvedValue(row);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "guest@example.com",
+      ownsEmail: true,
       billing: undefined,
       emailPreferences: { unsubscribedAt: new Date() },
     });
@@ -401,6 +439,7 @@ describe("EmailDispatchService", () => {
     spyOn(emailSendRepository, "claimDue").mockResolvedValue([row]);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "guest@example.com",
+      ownsEmail: true,
       billing: undefined,
     });
     const recordFailure = spyOn(
@@ -427,6 +466,7 @@ describe("EmailDispatchService", () => {
     spyOn(emailSendRepository, "claimDue").mockResolvedValue([row]);
     spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
       email: "guest@example.com",
+      ownsEmail: true,
       billing: undefined,
     });
     const recordFailure = spyOn(emailSendRepository, "recordFailure");
