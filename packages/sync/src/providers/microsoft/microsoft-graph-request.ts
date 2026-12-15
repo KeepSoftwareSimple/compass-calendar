@@ -1,4 +1,28 @@
-import { MICROSOFT_REQUEST_TIMEOUT_MS } from "@sync/providers/microsoft/microsoft-http.constants";
+import {
+  MICROSOFT_GRAPH_BASE_URL,
+  MICROSOFT_REQUEST_TIMEOUT_MS,
+} from "@sync/providers/microsoft/microsoft-http.constants";
+
+const MICROSOFT_GRAPH_ORIGIN = "https://graph.microsoft.com";
+const MICROSOFT_GRAPH_URL_BASE = MICROSOFT_GRAPH_BASE_URL.endsWith("/")
+  ? MICROSOFT_GRAPH_BASE_URL
+  : `${MICROSOFT_GRAPH_BASE_URL}/`;
+
+function resolveMicrosoftGraphRequestUrl(input: string): URL {
+  const url = new URL(input, MICROSOFT_GRAPH_URL_BASE);
+  if (
+    url.origin !== MICROSOFT_GRAPH_ORIGIN ||
+    url.username !== "" ||
+    url.password !== "" ||
+    url.port !== ""
+  ) {
+    throw new Error(
+      "Microsoft Graph requests must target https://graph.microsoft.com",
+    );
+  }
+  return url;
+}
+
 import {
   parseRetryAfterMs,
   withRetryableProviderHttp,
@@ -38,6 +62,8 @@ export async function microsoftGraphRequest<T>(
 async function executeMicrosoftGraphRequest<T>(
   init: MicrosoftGraphRequestInit,
 ): Promise<T> {
+  const requestUrl = resolveMicrosoftGraphRequestUrl(init.url);
+
   const headers: Record<string, string> = {
     Authorization: `Bearer ${init.accessToken}`,
     ...init.headers,
@@ -53,7 +79,7 @@ async function executeMicrosoftGraphRequest<T>(
       ? MICROSOFT_REQUEST_TIMEOUT_MS
       : Math.max(1, Math.min(MICROSOFT_REQUEST_TIMEOUT_MS, remaining));
 
-  const response = await fetch(init.url, {
+  const response = await fetch(requestUrl, {
     method: init.method ?? "GET",
     headers,
     ...(hasBody ? { body: JSON.stringify(init.body) } : {}),
