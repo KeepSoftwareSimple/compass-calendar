@@ -62,6 +62,11 @@ export interface Schema_User {
     gRefreshToken?: string;
   };
   signedUpAt?: Date;
+  /**
+   * When a password account confirmed its address from the confirmation
+   * email. Google, Microsoft, and Apple logins prove the address themselves.
+   */
+  emailConfirmedAt?: Date;
   lastLoggedInAt?: Date;
   /** Last time this user's client connected to the SSE stream -- touched on
    *  every (re)connect, distinct from `lastLoggedInAt`'s sign-in moment.

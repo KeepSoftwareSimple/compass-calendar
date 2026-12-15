@@ -6,6 +6,7 @@ import {
 } from "@backend/__tests__/helpers/mock.db.setup";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import mongoService from "@backend/common/services/mongo.service";
+import { confirmEmail } from "@backend/email/email-confirmation";
 import { ensureEmailIndexes } from "@backend/email/email-indexes";
 import { WELCOME_SEQUENCE } from "@backend/email/welcome-sequence";
 import { enrollWelcomeSequenceForNewUser } from "@backend/email/welcome-sequence.enrollment";
@@ -44,6 +45,8 @@ describe("welcome sequence enrollment", () => {
 
   afterAll(cleanupTestDb);
 
+  const google = { googleId: "google-sub-1", picture: "" };
+
   it("enrolls one row per step for a new signup inside the auth transaction", async () => {
     const userId = new ObjectId().toString();
     const session = await mongoService.startSession();
@@ -55,6 +58,7 @@ describe("welcome sequence enrollment", () => {
             userId,
             email: "new-signup@example.com",
             name: "New Signup",
+            google,
           },
           session,
         );
@@ -77,18 +81,51 @@ describe("welcome sequence enrollment", () => {
       userId,
       email: "returning@example.com",
       name: "Returning User",
+      google,
     });
 
     await userService.upsertUserFromAuth({
       userId,
       email: "returning@example.com",
       name: "Returning User",
+      google,
     });
 
     const count = await mongoService.emailSend.countDocuments({
       userId: new ObjectId(userId),
     });
     expect(count).toBe(WELCOME_SEQUENCE.length);
+  });
+
+  it("waits for a password signup to confirm, then enrolls once from that moment", async () => {
+    const userId = new ObjectId().toString();
+    const result = await userService.upsertUserFromAuth({
+      userId,
+      email: "typed-into-the-form@example.com",
+      name: "Password Signup",
+    });
+    expect(result.isNewUser).toBe(true);
+    const _id = new ObjectId(userId);
+    expect(await mongoService.emailSend.countDocuments({ userId: _id })).toBe(
+      0,
+    );
+
+    const confirmedAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    expect(await confirmEmail(_id, confirmedAt)).toBe("confirmed");
+    expect(await confirmEmail(_id, new Date())).toBe("already_confirmed");
+
+    const rows = await mongoService.emailSend
+      .find({ userId: _id })
+      .sort({ sendAt: 1 })
+      .toArray();
+    expect(rows).toHaveLength(WELCOME_SEQUENCE.length);
+    expect(rows[0]?.sendAt.getTime()).toBe(confirmedAt.getTime());
+    const user = await mongoService.user.findOne({ _id });
+    expect(user?.emailConfirmedAt?.getTime()).toBe(confirmedAt.getTime());
+  });
+
+  it("reports an unknown user when confirming", async () => {
+    expect(await confirmEmail(new ObjectId())).toBe("not_found");
   });
 
   it("does not enroll synthetic journey signups", async () => {

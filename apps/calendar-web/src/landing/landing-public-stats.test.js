@@ -1,12 +1,19 @@
+import { loadPublicStatsFormatFromJourney } from "@web/landing/landing-journey-public-stats-format";
 import {
-  daysSinceFirstCode,
-  formatFirstCodeDaysLine,
-  formatPublicStatsOutput,
   readPublicStats,
   resetPublicStatsClientForTests,
   schedulePublicStatsPrefetch,
 } from "@web/landing/public-stats";
-import { afterEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeAll, expect, spyOn, test } from "bun:test";
+
+let daysSinceFirstCode;
+let formatFirstCodeDaysLine;
+let formatPublicStatsOutput;
+
+beforeAll(async () => {
+  ({ daysSinceFirstCode, formatFirstCodeDaysLine, formatPublicStatsOutput } =
+    await loadPublicStatsFormatFromJourney());
+});
 
 afterEach(() => {
   resetPublicStatsClientForTests();
@@ -22,6 +29,16 @@ test("days since Feb 1, 2021 uses the visitor local calendar", () => {
   ).toBe(2142);
   expect(formatFirstCodeDaysLine(2142)).toBe(
     "2,142 days since the first line of code (Feb 1, 2021)",
+  );
+});
+
+test("prints the date it counts from, not a fixed caption", () => {
+  // The count and the parenthetical are one definition. Moving the anchor has
+  // to move both, or the line reads "N days since ... (some other date)".
+  const march = { year: 2021, month: 2, day: 1 };
+  expect(daysSinceFirstCode(new Date(2026, 11, 14), march)).toBe(2114);
+  expect(formatFirstCodeDaysLine(2114, march)).toBe(
+    "2,114 days since the first line of code (Mar 1, 2021)",
   );
 });
 

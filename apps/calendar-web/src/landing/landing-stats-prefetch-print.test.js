@@ -1,13 +1,15 @@
+import { loadPublicStatsFormatFromJourney } from "@web/landing/landing-journey-public-stats-format";
 import {
-  formatPublicStatsOutput,
   readPublicStats,
   resetPublicStatsClientForTests,
   schedulePublicStatsPrefetch,
 } from "@web/landing/public-stats";
-import { afterEach, expect, test } from "bun:test";
+import { beforeAll, expect, test } from "bun:test";
 
-afterEach(() => {
-  resetPublicStatsClientForTests();
+let formatPublicStatsOutput;
+
+beforeAll(async () => {
+  ({ formatPublicStatsOutput } = await loadPublicStatsFormatFromJourney());
 });
 
 test("terminal print after prefetch does not wait on a second fetch", async () => {

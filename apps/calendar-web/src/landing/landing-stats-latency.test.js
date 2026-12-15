@@ -1,12 +1,18 @@
+import { loadPublicStatsFormatFromJourney } from "@web/landing/landing-journey-public-stats-format";
 import {
-  formatPublicStatsOutput,
   readPublicStats,
   resetPublicStatsClientForTests,
 } from "@web/landing/public-stats";
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, beforeAll, expect, test } from "bun:test";
 
 const MOCK_API_DELAY_MS = 400;
 const MOCK_IMPORT_DELAY_MS = 50;
+
+let formatPublicStatsOutput;
+
+beforeAll(async () => {
+  ({ formatPublicStatsOutput } = await loadPublicStatsFormatFromJourney());
+});
 
 afterEach(() => {
   resetPublicStatsClientForTests();
