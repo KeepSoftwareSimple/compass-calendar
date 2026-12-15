@@ -58,7 +58,7 @@ message headers where relevant. Do not paste secret values.
 
 | # | Check | Expected |
 | --- | --- | --- |
-| 1 | Sign up a fresh staging account | five `queued` rows, `sendAt` spaced by minutes |
+| 1 | Sign up a fresh staging account with Google, or with a password and press Confirm in the confirmation email | `queued` rows for every step, `sendAt` spaced by minutes. A password account gets no rows until it confirms |
 | 2 | Wait one poll | step one is `sent` with a `providerMessageId`, and the mail arrives |
 | 3 | Inspect the received message | text part present, both `List-Unsubscribe` headers present, links carry UTM tags |
 | 4 | Reset a `sent` row to `queued` by hand | the provider dedupes on the idempotency key; no second copy arrives |

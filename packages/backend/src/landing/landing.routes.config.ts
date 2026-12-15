@@ -5,9 +5,11 @@ import { requestDesktopReminder } from "@backend/landing/desktop-reminder.contro
 
 // Unauthenticated and it sends email, so keep it tight: a visitor needs one
 // request, and nobody should be able to use it to flood an inbox.
+// Bots fill this form a few times an hour with other people's addresses, so
+// the window is a day, not minutes.
 const desktopReminderLimiter = rateLimit({
-  windowMs: 10 * 60_000,
-  limit: 5,
+  windowMs: 24 * 60 * 60_000,
+  limit: 3,
   standardHeaders: true,
   legacyHeaders: false,
 });

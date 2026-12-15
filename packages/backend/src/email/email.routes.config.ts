@@ -1,6 +1,7 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import { CommonRoutesConfig } from "@backend/common/common.routes.config";
+import emailConfirmController from "@backend/email/controllers/email.confirm.controller";
 import emailReflectionController from "@backend/email/controllers/email.reflection.controller";
 import emailUnsubscribeController from "@backend/email/controllers/email.unsubscribe.controller";
 import emailWebhookController from "@backend/email/controllers/email.webhook.controller";
@@ -48,6 +49,15 @@ export class EmailRoutes extends CommonRoutesConfig {
         unsubscribeLimiter,
         express.urlencoded({ extended: false }),
         emailUnsubscribeController.confirmUnsubscribe,
+      );
+
+    this.app
+      .route("/api/email/confirm")
+      .get(unsubscribeLimiter, emailConfirmController.showConfirmation)
+      .post(
+        unsubscribeLimiter,
+        express.urlencoded({ extended: false }),
+        emailConfirmController.confirm,
       );
 
     this.app

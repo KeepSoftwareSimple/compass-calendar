@@ -648,6 +648,12 @@ export class EmailDispatchService {
       return;
     }
 
+    // Also stops drips queued for signups made before confirmation existed.
+    if (!user.ownsEmail && !previewLoop) {
+      await skip("Email not confirmed");
+      return;
+    }
+
     if (step.skipIf?.(welcomeUserForSkipIf(user, previewLoop))) {
       await skip("Step skipped by skipIf");
       return;
