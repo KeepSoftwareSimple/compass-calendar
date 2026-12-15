@@ -119,7 +119,8 @@ export async function copyStaticAssets(
     await resolveLandingCrtCss(landingDir),
   );
   for (const asset of [
-    "journey.js",
+    "desktop.js",
+    "desktop.css",
     "service-status.js",
     "public-stats.js",
     "homepage-preview.png",
