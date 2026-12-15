@@ -312,6 +312,8 @@ function startDesktopDemo() {
   const footer = document.querySelector(".site-footer");
   const startMenu = document.getElementById("start-menu");
   const draftActions = document.getElementById("draft-actions");
+  const apiBase = window.COMPASS_API_BASEURL ?? "/api";
+  globalThis.__compassPublicStats?.schedulePublicStatsPrefetch(apiBase);
   const draftHint = document.getElementById("draft-hint");
   const progress = document.getElementById("demo-progress");
   const counter = document.getElementById("demo-count");
@@ -738,7 +740,6 @@ function startDesktopDemo() {
   let checkingStatusLine;
   let statsLine;
   let checkingStatsLine;
-  let readStats;
   function isStatsCommand(command) {
     return command === "stats" || command === "compass stats";
   }
@@ -751,12 +752,11 @@ function startDesktopDemo() {
     if (line === checkingStatsLine) return;
     checkingStatsLine = line;
     try {
-      const { createPublicStatsReader, formatPublicStatsOutput } = await import(
-        "/start/public-stats.js"
+      const statsApi = globalThis.__compassPublicStats;
+      if (!statsApi) throw new Error();
+      line.textContent = statsApi.formatPublicStatsOutput(
+        await statsApi.readPublicStats(apiBase),
       );
-      const apiBase = window.COMPASS_API_BASEURL ?? "/api";
-      readStats ??= createPublicStatsReader(apiBase);
-      line.textContent = formatPublicStatsOutput(await readStats());
     } catch {
       line.textContent = "Stats unavailable.";
     } finally {
