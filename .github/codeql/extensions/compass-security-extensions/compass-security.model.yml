@@ -1,0 +1,16 @@
+extensions:
+  - addsTo:
+      pack: codeql/javascript-all
+      extensible: barrierModel
+    data:
+      - ["@compass/core", "Member[toHttpOrHttpsHref].ReturnValue", "url-redirection"]
+      - ["@compass/core", "Member[toHttpOrHttpsHref].ReturnValue", "html-injection"]
+      - ["@compass/core", "Member[toVirtualMeetingHref].ReturnValue", "url-redirection"]
+      - ["@compass/core", "Member[toVirtualMeetingHref].ReturnValue", "html-injection"]
+  - addsTo:
+      pack: codeql/javascript-all
+      extensible: barrierGuardModel
+    data:
+      - ["@compass/core", "Member[isVirtualMeetingUrl].Argument[0]", "true", "url-redirection"]
+      - ["@compass/core", "Member[isVirtualMeetingUrl].Argument[0]", "true", "html-injection"]
+      - ["@compass/core", "Member[isHttpOrHttpsUrl].Argument[0]", "true", "url-redirection"]
