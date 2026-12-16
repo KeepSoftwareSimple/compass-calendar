@@ -1,5 +1,8 @@
 import {
+  authorizationScopes,
   hasScope,
+  mintRequiredResourceScopes,
+  mintRequiresSmokeCalendar,
   parseArgs,
   pickSmokeCalendar,
 } from "@scripts/commands/microsoft-mint-refresh-token";
@@ -38,6 +41,7 @@ describe("microsoft-mint-refresh-token args", () => {
       environment: "provider-smoke",
       redirectUri: "http://localhost:3010/sync/microsoft",
       printOnly: false,
+      scopes: null,
     });
   });
 
@@ -51,13 +55,46 @@ describe("microsoft-mint-refresh-token args", () => {
         "--redirect-uri",
         "http://localhost:9080/auth/microsoft/callback",
         "--print-only",
+        "--scopes",
+        "Mail.Read,User.Read",
       ]),
     ).toEqual({
       repo: "acme/app",
       environment: "smoke",
       redirectUri: "http://localhost:9080/auth/microsoft/callback",
       printOnly: true,
+      scopes: ["Mail.Read", "User.Read"],
     });
+  });
+});
+
+describe("mint scope helpers", () => {
+  const mailMint = parseArgs(["--scopes", "Mail.Read User.Read"]);
+
+  it("adds identity scopes to custom mint scopes", () => {
+    expect(authorizationScopes(mailMint)).toEqual([
+      "openid",
+      "profile",
+      "email",
+      "offline_access",
+      "Mail.Read",
+      "User.Read",
+    ]);
+  });
+
+  it("skips the smoke calendar setup for mail-only mints", () => {
+    expect(mintRequiresSmokeCalendar(mailMint)).toBe(false);
+    expect(mintRequiresSmokeCalendar(parseArgs([]))).toBe(true);
+  });
+
+  it("verifies requested resource scopes", () => {
+    expect(mintRequiredResourceScopes(mailMint)).toEqual([
+      "Mail.Read",
+      "User.Read",
+    ]);
+    expect(mintRequiredResourceScopes(parseArgs([]))).toEqual([
+      "Calendars.ReadWrite",
+    ]);
   });
 });
 

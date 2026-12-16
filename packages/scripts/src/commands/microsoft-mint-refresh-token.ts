@@ -5,6 +5,7 @@
  * Usage:
  *   bun run microsoft:mint-token [--repo owner/name] [--env provider-smoke]
  *                                [--redirect-uri URL] [--print-only]
+ *                                [--scopes "Mail.Read User.Read ..."]
  *
  * Reads the client id from MICROSOFT_CLIENT_ID or from the target GitHub
  * Environment's MICROSOFT_CLIENT_ID variable, takes the client secret from
@@ -19,8 +20,17 @@
  * account, not a real user's. The script never sees the account password: it
  * only opens Microsoft's own sign-in page and reads back the redirect.
  */
+import {
+  MICROSOFT_SCOPE_EMAIL,
+  MICROSOFT_SCOPE_OFFLINE_ACCESS,
+  MICROSOFT_SCOPE_OPENID,
+  MICROSOFT_SCOPE_PROFILE,
+} from "@core/providers/microsoft.scopes";
 import { SMOKE_CALENDAR_NAME } from "@sync/providers/__contract__/live-provider-smoke";
-import { MicrosoftAuthAdapter } from "@sync/providers/microsoft/microsoft-auth.adapter";
+import {
+  MICROSOFT_AUTHORIZE_URL,
+  MicrosoftAuthAdapter,
+} from "@sync/providers/microsoft/microsoft-auth.adapter";
 import { MicrosoftCalendarAdapter } from "@sync/providers/microsoft/microsoft-calendar.adapter";
 import { microsoftGraphRequest } from "@sync/providers/microsoft/microsoft-graph-request";
 import { MICROSOFT_GRAPH_BASE_URL } from "@sync/providers/microsoft/microsoft-http.constants";
@@ -36,6 +46,8 @@ export interface MintArgs {
   readonly environment: string;
   readonly redirectUri: string;
   readonly printOnly: boolean;
+  /** When set, replaces the default smoke calendar scopes for authorize/verify. */
+  readonly scopes: readonly string[] | null;
 }
 
 export function parseArgs(argv: readonly string[]): MintArgs {
@@ -43,12 +55,46 @@ export function parseArgs(argv: readonly string[]): MintArgs {
     const at = argv.indexOf(flag);
     return at >= 0 && argv[at + 1] ? argv[at + 1]! : null;
   };
+  const scopesRaw = value("--scopes");
   return {
     repo: value("--repo"),
     environment: value("--env") ?? DEFAULT_ENVIRONMENT,
     redirectUri: value("--redirect-uri") ?? DEFAULT_REDIRECT_URI,
     printOnly: argv.includes("--print-only"),
+    scopes: scopesRaw
+      ? scopesRaw.split(/[\s,]+/).filter((scope) => scope.length > 0)
+      : null,
   };
+}
+
+const IDENTITY_SCOPES = [
+  MICROSOFT_SCOPE_OPENID,
+  MICROSOFT_SCOPE_PROFILE,
+  MICROSOFT_SCOPE_EMAIL,
+  MICROSOFT_SCOPE_OFFLINE_ACCESS,
+] as const;
+
+export function authorizationScopes(args: MintArgs): readonly string[] {
+  if (args.scopes?.length) {
+    const extras = args.scopes.filter(
+      (scope) => !(IDENTITY_SCOPES as readonly string[]).includes(scope),
+    );
+    return [...IDENTITY_SCOPES, ...extras];
+  }
+  return [];
+}
+
+export function mintRequiresSmokeCalendar(args: MintArgs): boolean {
+  return !args.scopes?.length;
+}
+
+export function mintRequiredResourceScopes(args: MintArgs): readonly string[] {
+  if (args.scopes?.length) {
+    return args.scopes.filter(
+      (scope) => !(IDENTITY_SCOPES as readonly string[]).includes(scope),
+    );
+  }
+  return [REQUIRED_SCOPE];
 }
 
 // Same predicate the smoke suite uses, so what this script accepts is what
@@ -251,10 +297,22 @@ async function main(): Promise<void> {
   const adapter = new MicrosoftAuthAdapter(clientId, clientSecret);
   const state = randomBytes(16).toString("hex");
 
-  const authorizeUrl = adapter.buildAuthorizationUrl({
-    state,
-    redirectUri: args.redirectUri,
-  });
+  const authorizeUrl = args.scopes?.length
+    ? (() => {
+        const url = new URL(MICROSOFT_AUTHORIZE_URL);
+        url.searchParams.set("client_id", clientId);
+        url.searchParams.set("response_type", "code");
+        url.searchParams.set("response_mode", "query");
+        url.searchParams.set("scope", authorizationScopes(args).join(" "));
+        url.searchParams.set("state", state);
+        url.searchParams.set("redirect_uri", args.redirectUri);
+        url.searchParams.set("prompt", "consent");
+        return url.toString();
+      })()
+    : adapter.buildAuthorizationUrl({
+        state,
+        redirectUri: args.redirectUri,
+      });
   console.log(
     "\nSign in with the smoke-test account in the browser tab that opens.",
   );
@@ -282,13 +340,18 @@ async function main(): Promise<void> {
     "Refresh verified. Granted scopes:",
     scopes.join(" ") || "(none reported)",
   );
-  if (scopes.length > 0 && !hasScope(scopes, REQUIRED_SCOPE)) {
-    throw new Error(
-      `Microsoft granted no ${REQUIRED_SCOPE} scope; the smoke suite cannot write events with this token`,
-    );
+  const requiredResourceScopes = mintRequiredResourceScopes(args);
+  for (const scope of requiredResourceScopes) {
+    if (scopes.length > 0 && !hasScope(scopes, scope)) {
+      throw new Error(
+        `Microsoft granted no ${scope} scope; this token cannot be used for the requested mint`,
+      );
+    }
   }
 
-  await ensureSmokeCalendar(refreshed.accessToken);
+  if (mintRequiresSmokeCalendar(args)) {
+    await ensureSmokeCalendar(refreshed.accessToken);
+  }
 
   if (args.printOnly) {
     console.log(
