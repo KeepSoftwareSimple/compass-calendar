@@ -606,7 +606,7 @@ describe("AuthModal", () => {
             { id: "email", value: "test@example.com" },
             { id: "password", value: "password123" },
             { id: "compass_hp", value: "" },
-            expect.objectContaining({ id: "compass_started_at" }),
+            expect.objectContaining({ id: "compass_fill_ms" }),
           ]),
         }),
       );
