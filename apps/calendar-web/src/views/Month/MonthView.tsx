@@ -268,6 +268,8 @@ export function MonthView() {
   occurrencesRef.current = occurrences;
   const agendaDateRef = useRef(agendaDate);
   agendaDateRef.current = agendaDate;
+  const focusedIdRef = useRef(focusedId);
+  focusedIdRef.current = focusedId;
   const agendaTrigger = useRef<HTMLElement | null>(null);
   const closeAgenda = () => {
     const trigger = agendaTrigger.current;
@@ -296,9 +298,7 @@ export function MonthView() {
       first.focus();
       return;
     }
-    agendaRef.current
-      .querySelector<HTMLElement>('button[aria-label="Close day agenda"]')
-      ?.focus();
+    agendaRef.current.focus();
   }, []);
   const setAgendaElement = useCallback(
     (node: HTMLElement | null) => {
@@ -348,15 +348,31 @@ export function MonthView() {
     isAgendaOpen,
     isFormOpen,
   ]);
+  useLayoutEffect(() => {
+    if (!isAgendaOpen || !focusedId || isFormOpen) return;
+    if (agendaOccurrences.some((item) => item.id === focusedId)) return;
+    setFocusedId(null);
+    setAgendaDate(null);
+    requestAnimationFrame(focusGrid);
+  }, [agendaOccurrences, focusedId, focusGrid, isAgendaOpen, isFormOpen]);
   useEffect(() => {
     return useDraftStore.subscribe((state, prev) => {
       if (!prev.gridDraft || state.gridDraft) return;
       const day = agendaDateRef.current ?? dateString;
-      if ((occurrencesRef.current.get(day)?.length ?? 0) === 0) {
+      const list = occurrencesRef.current.get(day) ?? [];
+      const dayCleared = list.length === 0;
+      const focus = focusedIdRef.current;
+      const focusRemoved =
+        Boolean(focus) && !list.some((item) => item.id === focus);
+      if (dayCleared || focusRemoved) {
         setFocusedId(null);
         setAgendaDate(null);
+        requestAnimationFrame(focusGrid);
+        return;
       }
-      requestAnimationFrame(focusGrid);
+      if (!agendaDateRef.current) {
+        requestAnimationFrame(focusGrid);
+      }
     });
   }, [dateString, focusGrid]);
 
