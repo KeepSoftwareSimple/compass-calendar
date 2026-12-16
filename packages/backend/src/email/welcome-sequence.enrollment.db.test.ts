@@ -181,6 +181,22 @@ describe("welcome sequence enrollment", () => {
     expect(count).toBe(0);
   });
 
+  it("does not enroll when called for a password user that has not confirmed", async () => {
+    const userId = new ObjectId();
+    await mongoService.user.insertOne({
+      _id: userId,
+      email: "unverified@example.com",
+      firstName: "Unverified",
+      lastName: "Person",
+      name: "Unverified Person",
+      locale: "en",
+      signedUpAt: new Date(),
+      lastLoggedInAt: new Date(),
+    });
+    await enrollWelcomeSequenceForNewUser(userId, new Date(), true, undefined);
+    expect(await mongoService.emailSend.countDocuments({ userId })).toBe(0);
+  });
+
   it("is a no-op when email is disabled", async () => {
     CONFIG.EMAIL_PROVIDER = undefined;
     const userId = new ObjectId();

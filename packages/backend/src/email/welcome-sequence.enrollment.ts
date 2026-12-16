@@ -1,6 +1,7 @@
 import { type ClientSession, type ObjectId } from "mongodb";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import mongoService from "@backend/common/services/mongo.service";
+import { ownsEmail } from "@backend/email/email-confirmation";
 import { emailSendRepository } from "@backend/email/email-send.repository";
 import { buildWelcomeEnrollmentRows } from "@backend/email/welcome-sequence";
 import { isPreviewLoopRecipient } from "@backend/email/welcome-sequence.preview-loop";
@@ -22,8 +23,19 @@ export async function enrollWelcomeSequenceForNewUser(
 
   const user = await mongoService.user.findOne(
     { _id: userId },
-    { projection: { email: 1, isSynthetic: 1 } },
+    {
+      projection: {
+        email: 1,
+        isSynthetic: 1,
+        emailConfirmedAt: 1,
+        google: 1,
+        identities: 1,
+      },
+    },
   );
+  if (user && !ownsEmail(user)) {
+    return;
+  }
   if (user?.email && isPreviewLoopRecipient(user.email)) {
     return;
   }

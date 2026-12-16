@@ -5,6 +5,10 @@ import EmailPassword from "supertokens-node/recipe/emailpassword";
 import Session from "supertokens-node/recipe/session";
 import ThirdParty from "supertokens-node/recipe/thirdparty";
 import UserMetadata from "supertokens-node/recipe/usermetadata";
+import {
+  EMAIL_SIGNUP_HONEYPOT_FIELD_ID,
+  EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
+} from "@core/auth/email-signup-abuse.constants";
 import { CHECKOUT_RESET_HEADER } from "@core/constants/billing.constants";
 import { APP_NAME, NodeEnv } from "@core/constants/core.constants";
 import { appleAuthService } from "@backend/auth/services/apple/apple.auth.service";
@@ -30,6 +34,21 @@ import { beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 // biome-ignore lint/suspicious/noExplicitAny: mock helpers need permissive function typing
 const asMock = <T extends (...args: any[]) => any>(fn: T): Mock<T> =>
   fn as unknown as Mock<T>;
+
+const signupAbuseFormFields = () => [
+  { id: EMAIL_SIGNUP_HONEYPOT_FIELD_ID, value: "" },
+  {
+    id: EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
+    value: String(Date.now() - 10_000),
+  },
+];
+
+const validEmailPasswordSignUpFormFields = () => [
+  { id: "email", value: "user@example.com" },
+  { id: "name", value: "User Name" },
+  { id: "password", value: "ValidPassword1!" },
+  ...signupAbuseFormFields(),
+];
 
 const getFirstCallArg = <T>(mockFn: unknown): T => {
   const firstCall = (mockFn as { mock: { calls: unknown[][] } }).mock.calls.at(
@@ -94,8 +113,11 @@ describe("supertokens.middleware", () => {
       supertokensMiddlewareUtil,
       "ensureExternalUserIdMapping",
     ).mockResolvedValue("external-user-id");
-    spyOn(supertokensMiddlewareUtil, "getFormFieldValue").mockReturnValue(
-      undefined as unknown as string,
+    spyOn(supertokensMiddlewareUtil, "getFormFieldValue").mockImplementation(
+      (fields, id) => {
+        const field = fields.find((item) => item.id === id);
+        return typeof field?.value === "string" ? field.value : undefined;
+      },
     );
 
     (corsLib.default as Mock).mockClear();
@@ -470,12 +492,16 @@ describe("supertokens.middleware", () => {
         originalImplementation,
       );
 
-      await overridden.signUpPOST({ email: "user@example.com" });
+      const signUpInput = {
+        email: "user@example.com",
+        formFields: signupAbuseFormFields(),
+      };
+      await overridden.signUpPOST(signUpInput);
       await overridden.signInPOST({ email: "user@example.com" });
 
-      expect(originalImplementation.signUpPOST).toHaveBeenCalledWith({
-        email: "user@example.com",
-      });
+      expect(originalImplementation.signUpPOST).toHaveBeenCalledWith(
+        signUpInput,
+      );
       expect(originalImplementation.signInPOST).toHaveBeenCalledWith({
         email: "user@example.com",
       });
@@ -760,9 +786,6 @@ describe("supertokens.middleware", () => {
           session: googleSession,
         }),
       };
-      (getFormFieldValue as Mock)
-        .mockReturnValueOnce("user@example.com")
-        .mockReturnValueOnce("User Name");
       asMock(Session.createNewSession).mockResolvedValue(
         compassSession as never,
       );
@@ -774,7 +797,7 @@ describe("supertokens.middleware", () => {
       const res = { statusCode: 200 };
 
       const result = await overridden.signUpPOST({
-        formFields: [],
+        formFields: validEmailPasswordSignUpFormFields(),
         options: { req, res },
       });
 

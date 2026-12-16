@@ -9,6 +9,10 @@ import {
   type TypeInput as ThirdPartyTypeInput,
 } from "supertokens-node/recipe/thirdparty/types";
 import UserMetadata from "supertokens-node/recipe/usermetadata";
+import {
+  EMAIL_SIGNUP_HONEYPOT_FIELD_ID,
+  EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
+} from "@core/auth/email-signup-abuse.constants";
 import { CHECKOUT_RESET_HEADER } from "@core/constants/billing.constants";
 import { APP_NAME } from "@core/constants/core.constants";
 import { BaseError } from "@core/errors/errors.base";
@@ -238,6 +242,16 @@ export const initSupertokens = () => {
                 }
                 return Promise.resolve(undefined);
               },
+            },
+            {
+              id: EMAIL_SIGNUP_HONEYPOT_FIELD_ID,
+              optional: true,
+              validate: () => Promise.resolve(undefined),
+            },
+            {
+              id: EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
+              optional: true,
+              validate: () => Promise.resolve(undefined),
             },
           ],
         },
