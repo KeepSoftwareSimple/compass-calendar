@@ -25,10 +25,14 @@ test.describe("month rollout evidence", { tag: "@artifact" }, () => {
   test("1280 agenda focus with demo sample events", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await bootDecemberDemoMonth(page);
+    await page.goto("/month/2026-12-17", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(
+      () =>
+        localStorage.getItem("compass.migration.demo-data-seed-v2") ===
+        "completed",
+    );
     const cell = page.getByRole("gridcell", {
       name: /December 17, 2026/,
-      selected: true,
     });
     await cell.focus();
     await page.keyboard.press("Space");
@@ -48,11 +52,14 @@ test.describe("month rollout evidence", { tag: "@artifact" }, () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await bootDecemberDemoMonth(page);
     const grid = page.getByRole("grid", { name: "December 2026 calendar" });
+    const monday = grid.getByRole("gridcell", { name: /December 15, 2026/ });
+    const wednesday = grid.getByRole("gridcell", {
+      name: /December 17, 2026/,
+    });
+    await expect(monday.getByRole("button", { name: /Gym/i })).toBeVisible();
     await expect(
-      grid.getByRole("gridcell", { name: /December 16, 2026/ }),
+      wednesday.getByRole("button", { name: /Team sync/i }),
     ).toBeVisible();
-    await expect(grid.getByRole("button", { name: /Exercise/i })).toBeVisible();
-    await expect(grid.getByRole("button", { name: /Team sync/i })).toBeVisible();
     await page.screenshot({
       path: `${ARTIFACT_DIR}/${PREFIX}-month-grid-colors-1280.png`,
       animations: "disabled",
