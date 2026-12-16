@@ -1246,7 +1246,10 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
           </div>
 
           {!isReadOnly && (
-            <>
+            <div
+              className="flex min-h-0 flex-col"
+              data-testid="event-form-save-footer"
+            >
               {fieldErrors && Object.keys(fieldErrors).length > 0 ? (
                 <ul
                   className="flex list-none flex-col gap-1 border-border border-t px-4 pt-3 text-error text-xs"
@@ -1267,7 +1270,7 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
                     : undefined
                 }
               />
-            </>
+            </div>
           )}
         </EventFormShell>
         <DiscardUnsavedChangesDialog
