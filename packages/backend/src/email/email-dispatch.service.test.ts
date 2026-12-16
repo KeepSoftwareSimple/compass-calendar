@@ -1,5 +1,12 @@
 import { ObjectId } from "mongodb";
+import { hashCancelToken } from "@backend/booking/booking-cancel-token";
+import { bookingOperationRepository } from "@backend/booking/booking-operation.repository";
+import { type BookingPageRecord } from "@backend/booking/booking-page.record";
+import { bookingPageRepository } from "@backend/booking/booking-page.repository";
+import { type BookingReservationRecord } from "@backend/booking/booking-reservation.record";
+import { bookingReservationRepository } from "@backend/booking/booking-reservation.repository";
 import { CONFIG } from "@backend/common/constants/config.constants";
+import * as bookingGuestEmail from "@backend/email/booking-guest-email";
 import * as bookingHostContext from "@backend/email/booking-host-email.context";
 import { EmailDispatchService } from "@backend/email/email-dispatch.service";
 import { type EmailSendRecord } from "@backend/email/email-send.record";
@@ -14,6 +21,7 @@ import {
   expect,
   it,
   mock,
+  setSystemTime,
   spyOn,
 } from "bun:test";
 
@@ -54,6 +62,116 @@ describe("EmailDispatchService", () => {
     CONFIG.EMAIL_ALLOWLIST = originalAllowlist;
     CONFIG.SYNTHETIC_JOURNEY_EMAILS = originalSyntheticBases;
     mock.restore();
+  });
+
+  it("sends reminders to both participants, never for an old revision", async () => {
+    CONFIG.EMAIL_PROVIDER = "log";
+    CONFIG.EMAIL_ALLOWLIST = [];
+    setSystemTime(new Date("2027-01-07T16:00:00Z"));
+    try {
+      const userId = new ObjectId();
+      const pageId = new ObjectId();
+      const token = "fixture-manage-token";
+      const booking = {
+        _id: new ObjectId(),
+        pageId,
+        status: "confirmed",
+        slotStart: new Date("2027-01-08T16:00:00Z"),
+        slotEnd: new Date("2027-01-08T16:30:00Z"),
+        createdAt: new Date("2027-01-04T16:00:00Z"),
+        lastGuestActionAt: new Date("2027-01-05T18:00:00Z"),
+        cancelTokenHash: hashCancelToken(token),
+        guestName: "Alex",
+        guestEmail: "guest@example.com",
+        guestTimeZone: "America/New_York",
+      } as BookingReservationRecord;
+      const rowFor = (
+        kind: "reminder" | "host-reminder",
+        reservation = booking,
+      ) =>
+        baseRow({
+          _id: bookingGuestEmail.bookingGuestEmailLedgerId(kind, reservation),
+          userId,
+          sequence: "booking-guest",
+          stepKey: kind,
+          sendAt: bookingGuestEmail.bookingGuestEmailSendAt(kind, reservation),
+          reservationId: booking._id,
+        });
+      const stale = rowFor("reminder", {
+        ...booking,
+        lastGuestActionAt: new Date("2027-01-05T12:00:00Z"),
+      });
+      const guest = rowFor("reminder");
+      const host = rowFor("host-reminder");
+      const send = mock(
+        async (
+          _message: import("@backend/email/providers/email.port").EmailSendInput,
+        ) => ({ messageId: "fixture" }),
+      );
+      spyOn(emailClient, "buildEmailProvider").mockReturnValue({
+        send,
+        verifyWebhook: () => [],
+      });
+      spyOn(bookingReservationRepository, "findById").mockResolvedValue(
+        booking,
+      );
+      spyOn(bookingPageRepository, "findById").mockResolvedValue({
+        _id: pageId,
+        userId,
+        enabled: false,
+        timeZone: "America/Los_Angeles",
+        guestEmails: false,
+      } as BookingPageRecord);
+      spyOn(
+        bookingOperationRepository,
+        "findCreateByReservationId",
+      ).mockImplementation(
+        async () =>
+          ({ cancelToken: token }) as NonNullable<
+            Awaited<
+              ReturnType<
+                typeof bookingOperationRepository.findCreateByReservationId
+              >
+            >
+          >,
+      );
+      spyOn(bookingGuestEmail, "loadBookingReminderHost").mockResolvedValue({
+        _id: userId,
+        name: "Sam Host",
+        firstName: "Sam",
+        lastName: "Host",
+        email: "host@example.com",
+        locale: "en",
+      });
+      spyOn(emailSendRepository, "markSent").mockResolvedValue(guest);
+      const canceled = spyOn(
+        emailSendRepository,
+        "markCanceled",
+      ).mockResolvedValue(null);
+      spyOn(emailSendRepository, "claimDue").mockResolvedValue([
+        stale,
+        guest,
+        host,
+      ]);
+
+      await new EmailDispatchService().dispatchDue();
+
+      expect(canceled).toHaveBeenCalledWith(stale._id);
+      expect(send.mock.calls.map(([msg]) => msg.to)).toEqual([
+        "guest@example.com",
+        "host@example.com",
+      ]);
+      for (const [msg] of send.mock.calls) {
+        expect(msg.text).toContain(
+          `/meet/reschedule/${booking._id}?token=${token}`,
+        );
+        expect(msg.text).toContain(
+          `/meet/cancel/${booking._id}?token=${token}`,
+        );
+      }
+    } finally {
+      setSystemTime();
+    }
   });
 
   it("sends skipIf-gated steps for preview loop rows", async () => {

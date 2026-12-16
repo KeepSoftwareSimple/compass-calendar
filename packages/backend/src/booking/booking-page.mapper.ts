@@ -61,6 +61,9 @@ export const mapBookingPageRecordToAdminResponse = (
 ): AdminGetBookingPageResponse => ({
   ...mapBookingPageRecordToWire(record),
   bookingUrl: buildBookingUrl(record.bookingSlug),
+  ...(record.hideInviteAttribution !== undefined
+    ? { hideInviteAttribution: record.hideInviteAttribution }
+    : {}),
 });
 
 /**
@@ -85,6 +88,7 @@ export const mapBookingPageRecordToSetupResponse = (
     | "guestQuestion"
     | "meetingLocation"
     | "guestEmails"
+    | "hideInviteAttribution"
   >,
   suggestedSlug: string,
 ): AdminGetBookingPageSetupResponse => ({

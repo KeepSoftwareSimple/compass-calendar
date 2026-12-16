@@ -24,7 +24,7 @@ export const MEET_LANDING_BENEFITS = [
   "Buffers between meetings and a daily meeting limit",
   "A video link, or a place or phone number you set",
   "Guests can cancel or reschedule, and you get an email",
-  "Optional reminder and thank-you emails to guests",
+  "Automatic reminders for you and your guests, with links to reschedule or cancel",
 ] as const;
 
 export const MEET_LANDING_CTA_LABEL = "Create a free booking link";
@@ -37,14 +37,14 @@ const monthlyPrice = new Intl.NumberFormat("en-US", {
 export const MEET_FREE_SUMMARY =
   "One link, unlimited bookings. No card or trial clock.";
 export const MEET_LANDING_BOTTOM_CTA_LABEL = "Set up my free booking link";
-export const MEET_PAID_SUMMARY = `Need separate links for intro calls and client check-ins? The paid Compass Calendar plan includes up to three meeting types for ${monthlyPrice}/month. Calendly Standard is $12 per seat per month, billed monthly.`;
+export const MEET_PAID_SUMMARY = `Need separate links for intro calls and client check-ins? The paid Compass Calendar plan includes up to three meeting types and lets you remove Compass branding from invites for ${monthlyPrice}/month. Calendly Standard is $12 per seat per month, billed monthly.`;
 export const MEET_COMPARISON_ROWS = [
   ["Price", "$0", "$0"],
   ["Active meeting types", "1 one-on-one type", "1 event type"],
   ["Bookings", "Unlimited", "Unlimited"],
   ["Availability and conflict checks", "Yes", "Yes"],
   ["Guests can reschedule or cancel", "Yes", "Yes"],
-  ["Automatic guest reminders", "Optional day-before email", "Not included"],
+  ["Automatic email reminders", "Included for host and guest", "Not included"],
 ] as const;
 
 export const MEET_CALENDLY_MONTHLY_SOURCE_URL =
@@ -53,4 +53,4 @@ export const MEET_CALENDLY_MONTHLY_SOURCE_URL =
 export const MEET_CALENDLY_PRICING_URL = "https://calendly.com/pricing";
 
 export const MEET_LANDING_META_DESCRIPTION =
-  "Create a free scheduling link with unlimited bookings and an optional day-before reminder. No credit card. A simple Calendly alternative from Compass Calendar.";
+  "Create a free scheduling link with unlimited bookings and automatic reminders. No credit card. A simple Calendly alternative from Compass Calendar.";

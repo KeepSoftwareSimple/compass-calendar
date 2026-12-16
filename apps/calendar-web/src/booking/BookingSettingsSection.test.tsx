@@ -528,7 +528,7 @@ describe("BookingSettingsSection", () => {
       "What should we cover?",
     );
     await user.click(
-      screen.getByRole("checkbox", { name: /Email guests a reminder/ }),
+      screen.getByRole("checkbox", { name: /Send guests a thank-you email/ }),
     );
     await user.click(
       screen.getByRole("button", { name: BOOKING_SAVE_CHANGES_LABEL }),
