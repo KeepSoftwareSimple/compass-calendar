@@ -1188,7 +1188,15 @@ function stressTestDayEvents(calendars: FixtureCalendar[]): FixtureEvent[] {
 test("day view keeps calendar column labels clipped with many visible columns", async ({
   page,
 }) => {
+  // Fixture timed events use "today" in America/Denver while Playwright sets
+  // timezoneId UTC. Between 00:00 and 06:59 UTC those calendar days differ,
+  // so "d" → loadTodayData() can open the wrong day and day view falls back to
+  // one column (dayCalendarColumns.util.test.ts).
+  await page.addInitScript((timeZone: string) => {
+    localStorage.setItem("compass.timezone.default", timeZone);
+  }, TIME_ZONE);
   const stressCalendars = stressTestDayCalendars();
+  const stressDay = dayjs().tz(TIME_ZONE).format("YYYY-MM-DD");
   await setupCalendarExperiencePage(
     page,
     stressTestDayEvents(stressCalendars),
@@ -1197,19 +1205,19 @@ test("day view keeps calendar column labels clipped with many visible columns", 
     },
   );
 
-  await page.keyboard.press("d");
-  await page.waitForURL((url) => url.pathname.startsWith("/day"), {
-    waitUntil: "domcontentloaded",
-    timeout: 10000,
-  });
+  await page.goto(`/day/${stressDay}`, { waitUntil: "domcontentloaded" });
+  await waitForCalendarExperienceReady(page);
 
-  const calendarHeaders = page.getByRole("region", { name: "Calendars" });
+  const dayAgenda = page.getByRole("region", { name: "Calendar agenda" });
+  const calendarHeaders = dayAgenda.getByRole("region", { name: "Calendars" });
   const columnGroups = calendarHeaders.getByRole("group");
   await expect(columnGroups).toHaveCount(DAY_COLUMN_STRESS_NAMES.length);
 
   const clipping = await page.evaluate(() => {
     const groups = Array.from(
-      document.querySelectorAll('[aria-label="Calendars"] [role="group"]'),
+      document.querySelectorAll(
+        '[aria-label="Calendar agenda"] [aria-label="Calendars"] [role="group"]',
+      ),
     ) as HTMLElement[];
     return groups.map((group) => ({
       label: group.getAttribute("aria-label") ?? "",
