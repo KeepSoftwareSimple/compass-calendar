@@ -54,6 +54,9 @@ export function useShortcutHintContext(lifeThisWeekEligible = false) {
   const isWeekView =
     pathname === ROOT_ROUTES.WEEK ||
     pathname.startsWith(`${ROOT_ROUTES.WEEK}/`);
+  const isMonthView =
+    pathname === ROOT_ROUTES.MONTH ||
+    pathname.startsWith(`${ROOT_ROUTES.MONTH}/`);
   const progress = useShortcutHintProgress();
   const tipsMuted = useIsTipsMuted();
   const jumpableDayPrefixes = useEventJumpStore(selectJumpableDayPrefixes);
@@ -100,6 +103,7 @@ export function useShortcutHintContext(lifeThisWeekEligible = false) {
       isLifeView,
       lifeThisWeekEligible,
       isWeekView,
+      isMonthView,
       eventFocused,
       allDayEventFocused,
       firstEventDone: firstEventDone || isCelebrating,

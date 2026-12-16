@@ -19,6 +19,7 @@ export type ShortcutHintContext = {
   formFocusInside?: boolean;
   isLifeView: boolean;
   isWeekView?: boolean;
+  isMonthView?: boolean;
   eventFocused: boolean;
   /** The focused event is in the all-day row. */
   allDayEventFocused?: boolean;
@@ -40,12 +41,25 @@ const IDLE_POOL = [
   "week-nav",
 ] as const satisfies readonly ShortcutHintId[];
 
+const MONTH_IDLE_POOL = [
+  "page-jump",
+  "command-palette",
+  "create-event",
+  "month-nav",
+] as const satisfies readonly ShortcutHintId[];
+
 const FOCUSED_POOL = [
   "edit-sequence",
   "nudge",
   "nudge-hour",
   "edge-focus",
   ...IDLE_POOL,
+] as const satisfies readonly ShortcutHintId[];
+
+const MONTH_FOCUSED_POOL = [
+  "edit-sequence",
+  "nudge",
+  ...MONTH_IDLE_POOL,
 ] as const satisfies readonly ShortcutHintId[];
 
 /**
@@ -145,6 +159,15 @@ export function selectShortcutHint(
         ? (["command-palette"] as const)
         : LIFE_POOL;
     return pick(pool);
+  }
+  if (ctx.isMonthView) {
+    if (ctx.eventFocused) {
+      return pick(MONTH_FOCUSED_POOL);
+    }
+    if (!ctx.firstEventDone) {
+      return ranked("create-event", "first_event");
+    }
+    return pick(MONTH_IDLE_POOL);
   }
   if (
     ctx.eventFocused &&

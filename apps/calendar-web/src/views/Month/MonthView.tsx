@@ -256,7 +256,18 @@ export function MonthView() {
     },
     [dateString, isAgendaOpen, isFormOpen],
   );
-  const focusGrid = useCallback(() => selectedCell.current?.focus(), []);
+  const focusGrid = useCallback(() => {
+    selectedCell.current?.focus();
+    if (document.activeElement !== selectedCell.current) {
+      gridRef.current
+        ?.querySelector<HTMLElement>('[role="gridcell"][aria-selected="true"]')
+        ?.focus();
+    }
+  }, []);
+  const occurrencesRef = useRef(occurrences);
+  occurrencesRef.current = occurrences;
+  const agendaDateRef = useRef(agendaDate);
+  agendaDateRef.current = agendaDate;
   const agendaTrigger = useRef<HTMLElement | null>(null);
   const closeAgenda = () => {
     const trigger = agendaTrigger.current;
@@ -274,8 +285,20 @@ export function MonthView() {
           `[data-month-interaction-event-id="${CSS.escape(id)}"]`,
         )
       : null;
-    if (target) target.focus();
-    else agendaRef.current.focus();
+    if (target) {
+      target.focus();
+      return;
+    }
+    const first = agendaRef.current.querySelector<HTMLElement>(
+      "[data-month-interaction-event-id]",
+    );
+    if (first) {
+      first.focus();
+      return;
+    }
+    agendaRef.current
+      .querySelector<HTMLElement>('button[aria-label="Close day agenda"]')
+      ?.focus();
   }, []);
   const setAgendaElement = useCallback(
     (node: HTMLElement | null) => {
@@ -292,25 +315,50 @@ export function MonthView() {
       previousFormOpen.current = true;
       return;
     }
+    const formJustClosed = previousFormOpen.current;
+    previousFormOpen.current = false;
+    if (formJustClosed && isAgendaOpen && agendaOccurrences.length === 0) {
+      setFocusedId(null);
+      setAgendaDate(null);
+      requestAnimationFrame(focusGrid);
+      return;
+    }
     if (
       isAgendaOpen &&
       agendaRef.current &&
-      (focusAgendaNext.current || previousFormOpen.current)
+      (focusAgendaNext.current || formJustClosed)
     ) {
       focusAgendaNext.current = false;
-      focusOccurrence(activeId ?? agendaOccurrences[0]?.id ?? null);
-    } else if (previousFormOpen.current) {
-      focusGrid();
+      if (focusedId && !activeId) {
+        const nextId = agendaOccurrences[0]?.id ?? null;
+        setFocusedId(nextId);
+        focusOccurrence(nextId);
+      } else {
+        focusOccurrence(activeId ?? agendaOccurrences[0]?.id ?? null);
+      }
+    } else if (formJustClosed) {
+      requestAnimationFrame(focusGrid);
     }
-    previousFormOpen.current = false;
   }, [
     activeId,
     agendaOccurrences,
+    focusedId,
     focusGrid,
     focusOccurrence,
     isAgendaOpen,
     isFormOpen,
   ]);
+  useEffect(() => {
+    return useDraftStore.subscribe((state, prev) => {
+      if (!prev.gridDraft || state.gridDraft) return;
+      const day = agendaDateRef.current ?? dateString;
+      if ((occurrencesRef.current.get(day)?.length ?? 0) === 0) {
+        setFocusedId(null);
+        setAgendaDate(null);
+      }
+      requestAnimationFrame(focusGrid);
+    });
+  }, [dateString, focusGrid]);
 
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => {

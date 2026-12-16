@@ -207,6 +207,16 @@ describe("selectShortcutHint", () => {
     ).toBe("command-palette");
   });
 
+  it("teaches month navigation on month view instead of week scroll tips", () => {
+    expect(
+      hintFor({ ...afterFirstEvent, isMonthView: true }, [
+        "page-jump",
+        "command-palette",
+        "create-event",
+      ]).id,
+    ).toBe("month-nav");
+  });
+
   it("walks the idle pool in showcase order as primitives are demonstrated", () => {
     expect(hintFor(afterFirstEvent, ["page-jump", "event-jump"]).id).toBe(
       "command-palette",

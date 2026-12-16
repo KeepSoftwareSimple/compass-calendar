@@ -4,6 +4,33 @@ import { render, screen } from "@testing-library/react";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { MonthAgenda } from "@web/views/Month/MonthAgenda";
 
+it("uses a background highlight for focused agenda rows instead of a focus ring", () => {
+  render(
+    <MonthAgenda
+      agendaRef={null}
+      date="2026-12-17"
+      focusedId="one"
+      occurrences={[
+        {
+          id: "one",
+          event: { title: "Devotion", isBusy: false } as GridEvent,
+          startMinute: 405,
+          endMinute: 435,
+          continuesBefore: false,
+          continuesAfter: false,
+        },
+      ]}
+      onFocus={() => {}}
+      onOpen={() => {}}
+      showLabels={false}
+    />,
+  );
+  const row = screen.getByRole("button", { name: /Devotion/i });
+  expect(row.className).toContain("focus-visible:bg-surface-overlay");
+  expect(row.className).toContain("aria-current:bg-surface-overlay");
+  expect(row.className).not.toContain("c-focus-ring");
+});
+
 it("redacts busy titles and distinguishes continuing events from midnight starts", () => {
   render(
     <MonthAgenda
