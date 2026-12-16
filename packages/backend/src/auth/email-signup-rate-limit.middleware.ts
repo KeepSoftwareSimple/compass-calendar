@@ -1,9 +1,9 @@
 import type express from "express";
 import rateLimit, { type Options } from "express-rate-limit";
 import { Logger } from "@core/logger/winston.logger";
+import { shouldSkipEmailSignupRateLimitForSyntheticJourney } from "@backend/auth/email-signup-rate-limit-skip.util";
 import { normalizeBookingClientIp } from "@backend/booking/booking-client-ip";
 import { createBookingRateLimitStore } from "@backend/booking/booking-rate-limit.store";
-import { isSyntheticSignupFromRequestHeader } from "@backend/common/context/synthetic-signup.context";
 
 const logger = Logger("app:auth.signup-abuse");
 
@@ -26,7 +26,7 @@ const onSignupRateLimited: Options["handler"] = (
 };
 
 const skipSyntheticJourneySignup: Options["skip"] = () =>
-  isSyntheticSignupFromRequestHeader();
+  shouldSkipEmailSignupRateLimitForSyntheticJourney();
 
 /** Per-IP budget for password sign-up (shared across app replicas). */
 export const emailSignupPerIpLimiter = rateLimit({
