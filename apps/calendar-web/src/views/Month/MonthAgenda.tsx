@@ -37,7 +37,7 @@ export function MonthAgenda({
   return (
     <section
       aria-label="Day agenda"
-      className="flex h-63 shrink-0 flex-col gap-2 px-0.5"
+      className="flex h-63 shrink-0 flex-col gap-2 px-0.5 focus:outline-none"
       ref={agendaRef}
       tabIndex={-1}
     >
@@ -117,7 +117,7 @@ export function MonthAgenda({
           {occurrences.map((item, index) => (
             <li key={item.id}>
               <button
-                className="c-focus-ring flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-text hover:bg-text/10"
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-text transition-colors hover:bg-text/10 focus-visible:bg-surface-overlay focus-visible:outline-none aria-current:bg-surface-overlay forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-accent forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-offset-1"
                 type="button"
                 aria-current={focusedId === item.id || undefined}
                 data-month-interaction-event-id={item.id}

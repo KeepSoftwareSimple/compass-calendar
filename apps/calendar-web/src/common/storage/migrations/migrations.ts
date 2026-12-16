@@ -1,5 +1,6 @@
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 import { type OfflineDataStore } from "../offline-data/offline-data.store";
+import { demoPipeOccurrenceIdMigration } from "./data/demo-pipe-occurrence-id.migration";
 import { demoDataSeedMigration } from "./external/demo-data-seed";
 import { type DataMigration, type ExternalMigration } from "./migration.types";
 
@@ -10,7 +11,7 @@ import { type DataMigration, type ExternalMigration } from "./migration.types";
  * Data migrations transform existing data within storage.
  * Tracked via the offline data store's migration records.
  */
-export const dataMigrations: DataMigration[] = [];
+export const dataMigrations: DataMigration[] = [demoPipeOccurrenceIdMigration];
 
 /**
  * External migrations import data from outside storage.

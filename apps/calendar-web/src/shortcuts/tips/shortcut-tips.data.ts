@@ -27,6 +27,7 @@ export type ShortcutHintId =
   | "week-day-focus"
   | "grid-scroll"
   | "week-nav"
+  | "month-nav"
   | "command-palette";
 
 export type ShortcutActionId =
@@ -36,6 +37,7 @@ export type ShortcutActionId =
   | "calendar.page_jump"
   | "calendar.grid_scroll"
   | "calendar.week_nav"
+  | "calendar.month_nav"
   | "command_palette.open"
   | "event.edge_focus"
   | "event.edit_title"
@@ -273,6 +275,20 @@ export const SHORTCUT_HINTS: Record<ShortcutHintId, ShortcutHint> = {
       "/",
       { key: "K" },
       " move weeks · ",
+      { key: "T" },
+      " today",
+    ],
+    suggestionReason: "calendar_idle",
+  },
+  "month-nav": {
+    id: "month-nav",
+    actionId: "calendar.month_nav",
+    featureArea: "calendar_navigation",
+    parts: [
+      { key: "J" },
+      "/",
+      { key: "K" },
+      " move months · ",
       { key: "T" },
       " today",
     ],

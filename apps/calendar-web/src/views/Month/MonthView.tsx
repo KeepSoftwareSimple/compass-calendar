@@ -256,7 +256,20 @@ export function MonthView() {
     },
     [dateString, isAgendaOpen, isFormOpen],
   );
-  const focusGrid = useCallback(() => selectedCell.current?.focus(), []);
+  const focusGrid = useCallback(() => {
+    selectedCell.current?.focus();
+    if (document.activeElement !== selectedCell.current) {
+      gridRef.current
+        ?.querySelector<HTMLElement>('[role="gridcell"][aria-selected="true"]')
+        ?.focus();
+    }
+  }, []);
+  const occurrencesRef = useRef(occurrences);
+  occurrencesRef.current = occurrences;
+  const agendaDateRef = useRef(agendaDate);
+  agendaDateRef.current = agendaDate;
+  const focusedIdRef = useRef(focusedId);
+  focusedIdRef.current = focusedId;
   const agendaTrigger = useRef<HTMLElement | null>(null);
   const closeAgenda = () => {
     const trigger = agendaTrigger.current;
@@ -274,8 +287,18 @@ export function MonthView() {
           `[data-month-interaction-event-id="${CSS.escape(id)}"]`,
         )
       : null;
-    if (target) target.focus();
-    else agendaRef.current.focus();
+    if (target) {
+      target.focus();
+      return;
+    }
+    const first = agendaRef.current.querySelector<HTMLElement>(
+      "[data-month-interaction-event-id]",
+    );
+    if (first) {
+      first.focus();
+      return;
+    }
+    agendaRef.current.focus();
   }, []);
   const setAgendaElement = useCallback(
     (node: HTMLElement | null) => {
@@ -292,25 +315,84 @@ export function MonthView() {
       previousFormOpen.current = true;
       return;
     }
+    const formJustClosed = previousFormOpen.current;
+    previousFormOpen.current = false;
+    if (formJustClosed && isAgendaOpen && agendaOccurrences.length === 0) {
+      setFocusedId(null);
+      setAgendaDate(null);
+      requestAnimationFrame(focusGrid);
+      return;
+    }
     if (
       isAgendaOpen &&
       agendaRef.current &&
-      (focusAgendaNext.current || previousFormOpen.current)
+      (focusAgendaNext.current || formJustClosed)
     ) {
       focusAgendaNext.current = false;
-      focusOccurrence(activeId ?? agendaOccurrences[0]?.id ?? null);
-    } else if (previousFormOpen.current) {
-      focusGrid();
+      if (focusedId && !activeId) {
+        const nextId = agendaOccurrences[0]?.id ?? null;
+        setFocusedId(nextId);
+        focusOccurrence(nextId);
+      } else {
+        focusOccurrence(activeId ?? agendaOccurrences[0]?.id ?? null);
+      }
+    } else if (formJustClosed) {
+      requestAnimationFrame(focusGrid);
     }
-    previousFormOpen.current = false;
   }, [
     activeId,
     agendaOccurrences,
+    focusedId,
     focusGrid,
     focusOccurrence,
     isAgendaOpen,
     isFormOpen,
   ]);
+  const occurrenceStillExists = useCallback(
+    (id: string) =>
+      [...occurrences.values()].some((items) =>
+        items.some((item) => item.id === id),
+      ),
+    [occurrences],
+  );
+  useLayoutEffect(() => {
+    if (!isAgendaOpen || !focusedId || isFormOpen) return;
+    if (agendaOccurrences.some((item) => item.id === focusedId)) return;
+    if (occurrenceStillExists(focusedId)) return;
+    setFocusedId(null);
+    setAgendaDate(null);
+    requestAnimationFrame(focusGrid);
+  }, [
+    agendaOccurrences,
+    focusedId,
+    focusGrid,
+    isAgendaOpen,
+    isFormOpen,
+    occurrenceStillExists,
+  ]);
+  useEffect(() => {
+    return useDraftStore.subscribe((state, prev) => {
+      if (!prev.gridDraft || state.gridDraft) return;
+      const day = agendaDateRef.current ?? dateString;
+      const list = occurrencesRef.current.get(day) ?? [];
+      const dayCleared = list.length === 0;
+      const focus = focusedIdRef.current;
+      const focusRemoved =
+        Boolean(focus) &&
+        ![...occurrencesRef.current.values()].some((items) =>
+          items.some((item) => item.id === focus),
+        );
+      if (dayCleared || focusRemoved) {
+        setFocusedId(null);
+        setAgendaDate(null);
+        requestAnimationFrame(focusGrid);
+        return;
+      }
+      if (!agendaDateRef.current) {
+        requestAnimationFrame(focusGrid);
+      }
+    });
+  }, [dateString, focusGrid]);
 
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) => {

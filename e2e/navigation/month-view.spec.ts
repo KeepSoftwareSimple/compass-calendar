@@ -756,6 +756,27 @@ test.describe("Month calendar", () => {
     await page.keyboard.press("Escape");
     await expect(more).toBeFocused();
   });
+
+  test("returns focus to the month grid after deleting the open event", async ({
+    page,
+  }) => {
+    const title = "Month delete focus check";
+    await page.goto("/month/2027-02-04", { waitUntil: "domcontentloaded" });
+    const cell = page.getByRole("gridcell", { name: /February 4, 2027/ });
+    await expect(cell).toBeFocused();
+    await page.keyboard.type("1130");
+    const details = page.getByRole("region", { name: "Event details" });
+    await expect(details).toBeVisible();
+    await details.getByRole("textbox").first().fill(title);
+    await pressModEnterOnFocusedElement(page);
+    await expect(details).toBeHidden();
+    await cell.getByRole("button", { name: new RegExp(title) }).click();
+    await expect(details).toBeVisible();
+    page.once("dialog", (dialog) => dialog.accept());
+    await details.getByRole("button", { name: "Delete" }).click();
+    await expect(details).toBeHidden();
+    await expect(cell).toBeFocused();
+  });
 });
 
 for (const viewport of [
