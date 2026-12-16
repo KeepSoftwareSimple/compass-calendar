@@ -174,6 +174,10 @@ export function MonthView() {
   const currentRange = useRef<RangeSession | null>(null);
   const expectedRangeDates = useRef(new Set<string>());
   const [rangeNotice, setRangeNotice] = useState("");
+  const [moveNotice, setMoveNotice] = useState<{
+    date: string;
+    text: string;
+  } | null>(null);
   const confirmingRange = useRef<RangeSession | null>(null);
   const [checkingRange, setCheckingRange] = useState(false);
   const setRangeSession = useCallback((session: RangeSession | null) => {
@@ -253,6 +257,16 @@ export function MonthView() {
     [dateString, isAgendaOpen, isFormOpen],
   );
   const focusGrid = useCallback(() => selectedCell.current?.focus(), []);
+  const agendaTrigger = useRef<HTMLElement | null>(null);
+  const closeAgenda = () => {
+    const trigger = agendaTrigger.current;
+    agendaTrigger.current = null;
+    setMoveNotice(null);
+    setAgendaDate(null);
+    if (trigger?.isConnected && selectedCell.current?.contains(trigger)) {
+      trigger.focus();
+    } else focusGrid();
+  };
   const focusOccurrence = useCallback((id: string | null) => {
     if (!agendaRef.current) return;
     const target = id
@@ -438,6 +452,10 @@ export function MonthView() {
       if (!monthMounted.current || !event.startDate || !event._id) return;
       const destination = getEventDate(event);
       activeMove.current = { event, origin: dateString, destination };
+      setMoveNotice({
+        date: destination,
+        text: `Moved to ${dayjs.utc(destination).format("dddd, MMMM D")}. Undo in the command palette.`,
+      });
       openDate(destination, event._id);
     },
     onNudgeRolledBack: (original, moved) => {
@@ -454,6 +472,10 @@ export function MonthView() {
         currentPath !== `${ROOT_ROUTES.MONTH}/${move.origin}`
       )
         return;
+      setMoveNotice({
+        date: rollbackDate,
+        text: "Move couldn’t be saved. Event restored.",
+      });
       openDate(rollbackDate, original._id);
     },
   });
@@ -629,6 +651,7 @@ export function MonthView() {
       selected,
       maxDay: selected.daysInMonth(),
       agendaLength: agendaOccurrences.length,
+      dayEventCount: occurrences.get(dateString)?.length ?? 0,
       activeCalendarFocus: () => {
         const active = document.activeElement;
         return (
@@ -669,6 +692,10 @@ export function MonthView() {
       onJumpDate: (day) =>
         openDate(`${window.monthKey}-${String(day).padStart(2, "0")}`),
       onJumpEvent: (i) => focusOccurrence(agendaOccurrences[i]?.id ?? null),
+      onGridEvent: (i) => {
+        const item = occurrences.get(dateString)?.[i];
+        if (item) openDate(dateString, item.id);
+      },
       onStepEvent: (direction) => {
         const index = agendaOccurrences.findIndex(
           (item) => item.id === activeId,
@@ -682,10 +709,7 @@ export function MonthView() {
           ];
         if (next) focusOccurrence(next.id);
       },
-      onCloseAgenda: () => {
-        setAgendaDate(null);
-        focusGrid();
-      },
+      onCloseAgenda: closeAgenda,
       onCreateAt: createAt,
     });
 
@@ -876,7 +900,6 @@ export function MonthView() {
               selectedDate={dateString}
               allDayRange={rangeBounds ?? undefined}
               today={today}
-              nowMinute={now.hour() * 60 + now.minute()}
               onSelectDate={(date) => {
                 resetJump();
                 const session = currentRange.current;
@@ -891,6 +914,12 @@ export function MonthView() {
                 }
               }}
               onOpenDate={(date) => {
+                const trigger = document.activeElement;
+                agendaTrigger.current =
+                  trigger instanceof HTMLElement &&
+                  trigger.hasAttribute("data-month-overflow")
+                    ? trigger
+                    : null;
                 resetJump();
                 openDate(date);
               }}
@@ -906,6 +935,7 @@ export function MonthView() {
         >
           <Sidebar
             calendarDate={selected}
+            pickerHighlightsVisibleRange={false}
             viewStart={start}
             viewEnd={end}
             onSelectDate={(date) => changeDate(date.format(DATE_FORMAT))}
@@ -930,11 +960,17 @@ export function MonthView() {
                     Boolean(focusedOccurrence?.event.isAllDay)
                   }
                   showLabels={jump === "event"}
+                  moveNotice={
+                    moveNotice?.date === agendaDate
+                      ? moveNotice.text
+                      : undefined
+                  }
                   onClose={() => {
                     resetJump();
-                    setAgendaDate(null);
-                    focusGrid();
+                    closeAgenda();
                   }}
+                  onCreateTimed={createTimed}
+                  onCreateAllDay={createAllDay}
                   onFocus={setFocusedId}
                   onOpen={(item) => openOccurrence(agendaDate, item)}
                   agendaRef={setAgendaElement}

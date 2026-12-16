@@ -2,7 +2,6 @@ import { type GridEvent } from "@web/common/types/web.event.types";
 import {
   layoutMonthWeeks,
   type MonthGridOccurrence,
-  timelinePosition,
   visibleMonthDay,
 } from "@web/views/Month/month-grid-layout";
 import { describe, expect, it } from "bun:test";
@@ -17,33 +16,11 @@ const occurrence = (
   startMinute,
   endMinute,
   event: { isAllDay } as GridEvent,
-  hidden: false,
   continuesBefore: false,
   continuesAfter: false,
 });
 
 describe("Month view layout", () => {
-  it("clips overnight events to the local midnight scale", () => {
-    expect(timelinePosition(1380, 1510)).toEqual(timelinePosition(1380, 1440));
-    expect(timelinePosition(-60, 360)).toEqual({ left: "0%", width: "25%" });
-    expect(timelinePosition(720, 720)).toEqual({ left: "50%", width: "0%" });
-  });
-
-  it("distinguishes a packed morning from three calls spread across a day", () => {
-    const crowdedMorning = [9, 10, 11].map((hour) =>
-      timelinePosition(hour * 60, (hour + 1) * 60),
-    );
-    const spreadOut = [9, 13, 17].map((hour) =>
-      timelinePosition(hour * 60, (hour + 1) * 60),
-    );
-    expect(crowdedMorning.map((item) => parseFloat(item.left))).toEqual([
-      37.5, 41.66666666666667, 45.83333333333333,
-    ]);
-    expect(spreadOut.map((item) => parseFloat(item.left))).toEqual([
-      37.5, 54.166666666666664, 70.83333333333334,
-    ]);
-  });
-
   it("packs spanning bars in stable lanes across the weekly row break", () => {
     const weeks = [
       ["a", "b", "c"],
@@ -92,11 +69,6 @@ describe("Month view layout", () => {
     expect(compact.count).toBe(4);
     expect(compact.overflow).toBe(2);
     expect(compact.timed.map(({ id }) => id)).toEqual(["first"]);
-    expect(compact.timeline.map(({ id }) => id)).toEqual([
-      "first",
-      "second",
-      "fourth",
-    ]);
     expect(visibleMonthDay(day, 4).overflow).toBe(0);
     expect(visibleMonthDay(undefined, 1).overflow).toBe(0);
   });

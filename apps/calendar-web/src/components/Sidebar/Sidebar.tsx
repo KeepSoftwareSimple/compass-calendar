@@ -34,6 +34,7 @@ export interface SidebarProps extends HTMLAttributes<HTMLDivElement> {
   onSelectDate: (date: Dayjs) => void;
   shortcutSections: ShortcutOverlaySection[];
   shortcutsViewLabel?: string;
+  pickerHighlightsVisibleRange?: boolean;
   viewEnd: Dayjs;
   viewStart: Dayjs;
 }
@@ -46,6 +47,7 @@ export function Sidebar({
   onSelectDate,
   shortcutSections,
   shortcutsViewLabel,
+  pickerHighlightsVisibleRange,
   viewEnd,
   viewStart,
   ...props
@@ -72,6 +74,7 @@ export function Sidebar({
           {calendarContent ?? (
             <Suspense fallback={<div aria-hidden className="h-63" />}>
               <MonthPicker
+                highlightViewRange={pickerHighlightsVisibleRange}
                 monthsShown={monthsShown}
                 onSelectDate={onSelectDate}
                 selectedDate={calendarDate}

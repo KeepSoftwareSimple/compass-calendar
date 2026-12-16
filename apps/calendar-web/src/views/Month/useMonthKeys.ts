@@ -33,6 +33,7 @@ export function useMonthKeys({
   selected,
   maxDay,
   agendaLength,
+  dayEventCount,
   activeCalendarFocus,
   isAgendaTarget,
   onPage,
@@ -41,6 +42,7 @@ export function useMonthKeys({
   onOpenDate,
   onJumpDate,
   onJumpEvent,
+  onGridEvent,
   onStepEvent,
   onCloseAgenda,
   onCreateAt,
@@ -51,6 +53,7 @@ export function useMonthKeys({
   selected: Dayjs;
   maxDay: number;
   agendaLength: number;
+  dayEventCount: number;
   activeCalendarFocus: () => boolean;
   isAgendaTarget: (target: EventTarget | null) => boolean;
   onPage: (direction: -1 | 1) => void;
@@ -59,6 +62,7 @@ export function useMonthKeys({
   onOpenDate: () => void;
   onJumpDate: (day: number) => void;
   onJumpEvent: (index: number) => void;
+  onGridEvent: (index: number) => void;
   onStepEvent: (direction: -1 | 1) => void;
   onCloseAgenda: () => void;
   onCreateAt: (start: Dayjs) => void;
@@ -103,7 +107,10 @@ export function useMonthKeys({
     setTypedTime("");
     setJump(null);
   }, [isPickingRange]);
-  const commitTime = (typed: string) => {
+  const commitTime = (
+    typed: string,
+    target: "grid" | "agenda" | null = null,
+  ) => {
     resetTime();
     if (
       !activeCalendarFocus() ||
@@ -112,6 +119,15 @@ export function useMonthKeys({
       isFloatingLayerOpen()
     )
       return;
+    if (target && /^[1-9]\d*$/.test(typed)) {
+      const count = target === "agenda" ? agendaLength : dayEventCount;
+      const index = Number(typed) - 1;
+      if (index < count) {
+        if (target === "agenda") onJumpEvent(index);
+        else onGridEvent(index);
+        return;
+      }
+    }
     const start = resolveQuickTimeStart(typed, selected);
     if (start) onCreateAt(start);
     else announce("That isn’t a valid time.");
@@ -158,6 +174,14 @@ export function useMonthKeys({
     )
       return;
     const key = event.key.toLowerCase();
+    const targetAtKeydown = document.activeElement;
+    const inAgenda = isAgendaTarget(event.target);
+    const numberTarget = inAgenda
+      ? "agenda"
+      : event.target instanceof HTMLElement &&
+          event.target.getAttribute("role") === "gridcell"
+        ? "grid"
+        : null;
     const claim = () => {
       reactEvent.preventDefault();
       reactEvent.stopPropagation();
@@ -205,20 +229,26 @@ export function useMonthKeys({
       const next = timeDigits.current + key;
       timeDigits.current = next;
       setTypedTime(next);
-      if (isMeridiemKey(key) || !canQuickTimeBufferGrow(next)) commitTime(next);
-      else
-        timer.current = setTimeout(
-          () => commitTime(next),
-          DIGIT_AMBIGUOUS_COMMIT_MS,
-        );
+      const count = numberTarget === "agenda" ? agendaLength : dayEventCount;
+      const couldBeNumber =
+        numberTarget && /^[1-9]\d*$/.test(next) && Number(next) <= count;
+      if (
+        isMeridiemKey(key) ||
+        (!couldBeNumber && !canQuickTimeBufferGrow(next))
+      ) {
+        commitTime(next, numberTarget);
+      } else
+        timer.current = setTimeout(() => {
+          if (document.activeElement !== targetAtKeydown) resetTime();
+          else commitTime(next, numberTarget);
+        }, DIGIT_AMBIGUOUS_COMMIT_MS);
       return;
     }
     if (key === "enter" && timeDigits.current) {
       claim();
-      commitTime(timeDigits.current);
+      commitTime(timeDigits.current, numberTarget);
       return;
     }
-    const inAgenda = isAgendaTarget(event.target);
     if (!inAgenda && (key === "pageup" || key === "pagedown")) {
       claim();
       resetTime();

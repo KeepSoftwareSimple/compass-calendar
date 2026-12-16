@@ -8,20 +8,9 @@ export interface MonthGridOccurrence {
   endMinute: number;
   continuesBefore: boolean;
   continuesAfter: boolean;
-  hidden: boolean;
 }
 
-export const DAY_MINUTES = 24 * 60;
 export const MONTH_EVENT_TARGET_SIZE = 24;
-
-export function timelinePosition(start: number, end: number) {
-  const from = Math.min(DAY_MINUTES, Math.max(0, start));
-  const to = Math.min(DAY_MINUTES, Math.max(from, end));
-  return {
-    left: `${(from / DAY_MINUTES) * 100}%`,
-    width: `${((to - from) / DAY_MINUTES) * 100}%`,
-  };
-}
 
 export function compareMonthOccurrences(
   a: MonthGridOccurrence,
@@ -135,7 +124,6 @@ export function visibleMonthDay(
   return {
     ...visible,
     count,
-    timeline: day.timed,
     overflow: count - visible.allDay.length - visible.timed.length,
   };
 }

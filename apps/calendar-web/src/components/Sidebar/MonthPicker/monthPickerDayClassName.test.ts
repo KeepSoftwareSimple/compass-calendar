@@ -65,3 +65,29 @@ describe("getMonthPickerDayClassName", () => {
     expect(weekClass("2026-05-17")).toContain("!font-light");
   });
 });
+
+it("suppresses the visible-range band but retains the focused date in Month", () => {
+  const selectedDate = dayjs("2027-01-07");
+  const common = {
+    selectedDate,
+    viewStart: dayjs("2026-12-27"),
+    viewEnd: dayjs("2027-02-06"),
+  };
+  expect(
+    getMonthPickerDayClassName({
+      ...common,
+      date: selectedDate,
+      highlightViewRange: false,
+    }),
+  ).toBe("!font-semibold");
+  expect(
+    getMonthPickerDayClassName({
+      ...common,
+      date: dayjs("2027-01-08"),
+      highlightViewRange: false,
+    }),
+  ).toBe("!font-light");
+  expect(
+    getMonthPickerDayClassName({ ...common, date: dayjs("2027-01-08") }),
+  ).toContain("react-datepicker__day--in-view");
+});

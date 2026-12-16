@@ -31,13 +31,11 @@ const item = (id: string, isBusy = false) => ({
   endMinute: 600,
   continuesBefore: false,
   continuesAfter: false,
-  hidden: false,
 });
 const basicProps = {
   window,
   selectedDate,
   today: selectedDate,
-  nowMinute: 720,
   onOpenDate: () => {},
   onOpenEvent: () => {},
   onSelectDate: () => {},

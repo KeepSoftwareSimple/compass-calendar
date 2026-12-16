@@ -8,10 +8,13 @@ export function MonthAgenda({
   occurrences,
   focusedId,
   showLabels,
+  moveNotice,
   canCreate = false,
   canNudge = false,
   canAdjustDates = false,
   onClose,
+  onCreateTimed,
+  onCreateAllDay,
   onFocus,
   onOpen,
   agendaRef,
@@ -20,10 +23,13 @@ export function MonthAgenda({
   occurrences: readonly MonthOccurrence[];
   focusedId: string | null;
   showLabels: boolean;
+  moveNotice?: string;
   canCreate?: boolean;
   canNudge?: boolean;
   canAdjustDates?: boolean;
   onClose?: () => void;
+  onCreateTimed?: () => void;
+  onCreateAllDay?: () => void;
   onFocus: (id: string) => void;
   onOpen: (item: MonthOccurrence) => void;
   agendaRef: Ref<HTMLElement>;
@@ -31,7 +37,7 @@ export function MonthAgenda({
   return (
     <section
       aria-label="Day agenda"
-      className="flex h-63 shrink-0 flex-col gap-2"
+      className="flex h-63 shrink-0 flex-col gap-2 px-0.5"
       ref={agendaRef}
       tabIndex={-1}
     >
@@ -52,15 +58,7 @@ export function MonthAgenda({
       </div>
       {occurrences.length > 0 && (
         <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-text-muted text-xs">
-          {showLabels ? (
-            <span>Type an event number to focus it.</span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5">
-              <ShortcutHint>F</ShortcutHint>
-              <span className="sr-only">F: </span>
-              Show event numbers
-            </span>
-          )}
+          <span>Type an event number to focus it.</span>
           <span className="inline-flex items-center gap-1.5">
             <ShortcutHint>Enter</ShortcutHint>
             <span className="sr-only">Enter: </span>
@@ -77,17 +75,45 @@ export function MonthAgenda({
             <span className="inline-flex items-center gap-1.5">
               <ShortcutHint>⇧ ←/→</ShortcutHint>
               <span className="sr-only">Shift+Left or Right: </span>
-              Move by a day
+              Move event by a day
             </span>
           )}
         </div>
       )}
-      {occurrences.length === 0 ? (
-        <p className="text-sm text-text-muted">
-          {canCreate ? "No events. Type a time to add one." : "No events."}
+      {moveNotice && (
+        <p className="shrink-0 text-text-muted text-xs" role="status">
+          {moveNotice}
         </p>
+      )}
+      {occurrences.length === 0 ? (
+        <div className="space-y-2">
+          <p className="text-sm text-text-muted">No events.</p>
+          {canCreate && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="c-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded border border-border px-2 text-sm text-text hover:bg-text/10"
+                onClick={onCreateTimed}
+                type="button"
+              >
+                New event <ShortcutHint>C</ShortcutHint>
+              </button>
+              <button
+                className="c-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded border border-border px-2 text-sm text-text hover:bg-text/10"
+                onClick={onCreateAllDay}
+                type="button"
+              >
+                New all-day event <ShortcutHint>⇧ C</ShortcutHint>
+              </button>
+            </div>
+          )}
+          {canCreate && (
+            <p className="text-text-muted text-xs">
+              Or type a time, like 1130.
+            </p>
+          )}
+        </div>
       ) : (
-        <ol className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+        <ol className="min-h-0 flex-1 space-y-1 overflow-y-auto p-1">
           {occurrences.map((item, index) => (
             <li key={item.id}>
               <button
@@ -122,18 +148,16 @@ export function MonthAgenda({
                 <span className="min-w-0 flex-1 truncate">
                   {item.event.isBusy
                     ? "Busy"
-                    : item.hidden
-                      ? "Hidden event"
-                      : item.event.title || "Untitled event"}
+                    : item.event.title || "Untitled event"}
                 </span>
-                {showLabels && (
+                {
                   <>
                     <ShortcutHint className="shrink-0">
                       {index + 1}
                     </ShortcutHint>
                     <span className="sr-only">Event number {index + 1}</span>
                   </>
-                )}
+                }
               </button>
             </li>
           ))}
