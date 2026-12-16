@@ -2,6 +2,8 @@
 # Read-only mongosh helper. Pipe the query script on stdin.
 # The Mongo URI is read on the remote host and is never printed.
 # Queries must be read-only (no inserts, updates, deletes, or drops).
+#
+# Example: echo 'db.user.countDocuments({})' | mongo-query.sh prod
 set -euo pipefail
 
 usage() {
@@ -65,7 +67,7 @@ if [ "$target" = sync ]; then default_db=compass_sync; else default_db=prod_cale
 printf 'if (db.getName() === "test") { db = db.getSiblingDB("%s"); }\n' "$default_db" >"$tmp"
 cat >>"$tmp"
 docker run --rm -e U="$U" -v "$tmp:/q.js:ro" mongo:8 \
-  sh -c 'mongosh --quiet "$U" /q.js' 2>&1 |
+  sh -c 'QUERY="$(cat /q.js)"; mongosh --quiet "$U" --eval "$QUERY"' 2>&1 |
   sed -E 's#mongodb(\+srv)?://[^ ]*#<uri>#g'
 REMOTE
 )
