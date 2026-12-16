@@ -1,5 +1,7 @@
+import { useEffect, useRef } from "react";
 import { CompassProductMenu } from "@web/landing/marketing/CompassProductMenu";
 import { type MarketingMastheadConfig } from "@web/landing/marketing/marketing-masthead.presets";
+import { startMastheadClock } from "@web/landing/marketing/masthead-clock";
 
 export function MarketingMasthead({
   config,
@@ -13,6 +15,11 @@ export function MarketingMasthead({
   loginId?: string;
 }) {
   const { currentProduct, leaf, pathPrefix, mobileBrandSuffix } = config;
+  const clockRef = useRef<HTMLSpanElement>(null);
+  useEffect(
+    () => (clockRef.current ? startMastheadClock(clockRef.current) : undefined),
+    [],
+  );
 
   return (
     <header className="masthead">
@@ -44,21 +51,24 @@ export function MarketingMasthead({
             </span>
           </span>
         </nav>
-        <a
-          className="desktop-auth-link"
-          data-calendar-link
-          href={loginHref}
-          id={loginId}
-          aria-keyshortcuts={loginKeyShortcuts}
-        >
-          Log in
-          <kbd className="demo-keycap desktop-key" data-command-keycap hidden>
-            <span data-alt-label data-modifier-token="alt">
-              Alt
-            </span>{" "}
-            <span className="chord-end">L</span>
-          </kbd>
-        </a>
+        <div className="masthead-end">
+          <a
+            className="desktop-auth-link"
+            data-calendar-link
+            href={loginHref}
+            id={loginId}
+            aria-keyshortcuts={loginKeyShortcuts}
+          >
+            Log in
+            <kbd className="demo-keycap desktop-key" data-command-keycap hidden>
+              <span data-alt-label data-modifier-token="alt">
+                Alt
+              </span>{" "}
+              <span className="chord-end">L</span>
+            </kbd>
+          </a>
+          <span className="masthead-clock" ref={clockRef} data-masthead-clock />
+        </div>
       </div>
     </header>
   );

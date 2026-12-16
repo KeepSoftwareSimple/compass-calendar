@@ -68,6 +68,21 @@
   color: var(--accent);
 }
 
+.masthead-end {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.masthead-inner .desktop-auth-link {
+  text-decoration: underline;
+}
+
+.masthead-clock {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
 .masthead-brand {
   display: inline-flex;
   align-items: center;
@@ -293,7 +308,8 @@
 
 @media (max-width: 540px) and (max-height: 700px), (max-width: 540px) {
   .desktop-brand,
-  .desktop-auth-link {
+  .desktop-auth-link,
+  .masthead-clock {
     display: none;
   }
 

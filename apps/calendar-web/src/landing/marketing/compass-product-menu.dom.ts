@@ -1,4 +1,5 @@
 import { MARKETING_PRODUCT_MENU_ITEMS } from "@web/landing/marketing/marketing-product-menu.copy";
+import { startMastheadClock } from "@web/landing/marketing/masthead-clock";
 
 /**
  * Wires pre-rendered product menus on static marketing pages (no React root).
@@ -69,4 +70,9 @@ export function wireCompassProductMenus(root: ParentNode = document): void {
 
 if (typeof document !== "undefined") {
   wireCompassProductMenus();
+  for (const clock of document.querySelectorAll<HTMLElement>(
+    "[data-masthead-clock]",
+  )) {
+    startMastheadClock(clock);
+  }
 }
