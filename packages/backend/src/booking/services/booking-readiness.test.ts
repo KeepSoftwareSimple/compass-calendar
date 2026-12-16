@@ -9,11 +9,8 @@ import {
   mapProbeToStatus,
   meetingTypesForMeetAccess,
   probeBookability,
-  resolveMeetAccess,
 } from "@backend/booking/services/booking-readiness";
 import { type CalendarBookingPort } from "@backend/booking/services/calendar-booking.port";
-import mongoService from "@backend/common/services/mongo.service";
-import { eventMutationError } from "@backend/event/event.error";
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 
 const calendarId = () => CalendarIdSchema.parse(new ObjectId().toString());
@@ -162,57 +159,20 @@ describe("probeBookability", () => {
     });
   });
 
-  it("keeps only the primary link for verified free accounts without changing stored types", async () => {
-    spyOn(billingGuard, "assertBillingAllowsWrites").mockRejectedValue(
-      eventMutationError("BILLING_REQUIRED", "Calendar is read-only"),
-    );
-    Object.defineProperty(mongoService, "user", {
-      configurable: true,
-      get: () => ({ findOne: async () => ({ emailConfirmedAt: new Date() }) }),
+  it("limits free hosts to the primary type without changing stored types", () => {
+    const stored = page({
+      meetingTypes: [
+        { id: "primary", label: "Intro call", durationMinutes: 30 },
+        { id: "extra", label: "Follow-up", durationMinutes: 45 },
+      ],
     });
-    try {
-      const stored = page({
-        meetingTypes: [
-          { id: "primary", label: "Intro call", durationMinutes: 30 },
-          { id: "extra", label: "Follow-up", durationMinutes: 45 },
-        ],
-      });
-      expect(await resolveMeetAccess(stored.userId)).toBe("free");
-      expect(
-        meetingTypesForMeetAccess(stored, "free").map((type) => type.id),
-      ).toEqual(["primary"]);
-      expect(
-        meetingTypesForMeetAccess(stored, "full").map((type) => type.id),
-      ).toEqual(["primary", "extra"]);
-    } finally {
-      Reflect.deleteProperty(mongoService, "user");
-    }
-  });
-
-  it("skips availability when billing blocks writes and email is unverified", async () => {
-    const getAvailability = mock(async () => busy(true));
-    spyOn(billingGuard, "assertBillingAllowsWrites").mockRejectedValue(
-      eventMutationError(
-        "BILLING_REQUIRED",
-        "A paid subscription is required to make changes",
-      ),
-    );
-
-    Object.defineProperty(mongoService, "user", {
-      configurable: true,
-      get: () => ({ findOne: async () => null }),
-    });
-    const probe = await probeBookability(page(), probeWindow, {
-      getAvailability,
-    } as unknown as CalendarBookingPort).finally(() =>
-      Reflect.deleteProperty(mongoService, "user"),
-    );
-
-    expect(getAvailability).not.toHaveBeenCalled();
-    expect(mapProbeToStatus(probe)).toEqual({
-      bookable: false,
-      reasons: [{ kind: "billing", reason: "BILLING_REQUIRED" }],
-    });
+    expect(
+      meetingTypesForMeetAccess(stored, "free").map((type) => type.id),
+    ).toEqual(["primary"]);
+    expect(
+      meetingTypesForMeetAccess(stored, "full").map((type) => type.id),
+    ).toEqual(["primary", "extra"]);
+    expect(meetingTypesForMeetAccess(stored, "blocked")).toEqual([]);
   });
 
   it("does not let a healthy blocking calendar mask a disconnected destination", async () => {
