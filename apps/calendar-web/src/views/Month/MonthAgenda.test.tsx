@@ -58,7 +58,7 @@ it("keeps create actions ahead of close in tab order and skips day arrows", () =
     "-1",
   );
   const tabbable = [
-    screen.getByRole("button", { name: "New event", exact: true }),
+    screen.getByRole("button", { name: /^New event / }),
     screen.getByRole("button", { name: "New all-day event" }),
     screen.getByRole("button", { name: "Close day agenda" }),
   ];
