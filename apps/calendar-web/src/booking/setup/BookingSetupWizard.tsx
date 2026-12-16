@@ -50,8 +50,8 @@ interface BookingSetupWizardProps {
 }
 
 export const GUEST_GO_LIVE_LABEL = "Publish your meeting page";
-export const GUEST_GO_LIVE_TRIAL_NOTE = "Starts your free trial";
-const GUEST_GO_LIVE_TRIAL_NOTE_ID = "booking-setup-trial-note";
+export const GUEST_GO_LIVE_FREE_NOTE = "One free booking link. No card required.";
+const GUEST_GO_LIVE_FREE_NOTE_ID = "booking-setup-free-note";
 
 const focusStepFirstControl = (
   stepId: SetupStepId,
@@ -114,7 +114,7 @@ export function BookingSetupWizard({
     writableCalendarCount,
   );
   const isGoLive = setupStep === "live";
-  const showTrialNote = isGoLive && guestGoLive;
+  const showFreeNote = isGoLive && guestGoLive;
   const isFirstStep = setupStep === visibleSetupSteps(writableCalendarCount)[0];
   const canContinue =
     !(setupStep === "destination" && writableCalendarCount === 0) && !isPending;
@@ -258,7 +258,7 @@ export function BookingSetupWizard({
         <OverlayPanelActionButton
           aria-busy={isPending || undefined}
           aria-describedby={
-            showTrialNote ? GUEST_GO_LIVE_TRIAL_NOTE_ID : undefined
+            showFreeNote ? GUEST_GO_LIVE_FREE_NOTE_ID : undefined
           }
           aria-keyshortcuts="Meta+Enter Control+Enter"
           disabled={!canContinue}
@@ -272,12 +272,12 @@ export function BookingSetupWizard({
           {continueLabel}
         </OverlayPanelActionButton>
       </OverlayPanelActions>
-      {showTrialNote ? (
+      {showFreeNote ? (
         <p
           className="-mt-2 text-right text-sm text-text-muted"
-          id={GUEST_GO_LIVE_TRIAL_NOTE_ID}
+          id={GUEST_GO_LIVE_FREE_NOTE_ID}
         >
-          {GUEST_GO_LIVE_TRIAL_NOTE}
+          {GUEST_GO_LIVE_FREE_NOTE}
         </p>
       ) : null}
     </div>
