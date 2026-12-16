@@ -5,6 +5,8 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=deploy-health-check.sh
 source "$ROOT/deploy-health-check.sh"
+# deploy-health-check.sh relaxes errexit when sourced; restore it.
+set -euo pipefail
 
 BASE_URL=https://www.compasscalendar.com
 API_URL=$BASE_URL/api
@@ -70,7 +72,7 @@ check_api_health() {
     report api-health 0
     return
   fi
-  if printf '%s' "$body" | grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"'; then
+  if grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"' <<< "$body"; then
     report api-health 1
   else
     printf 'unexpected /api/health body\n' >&2
@@ -81,7 +83,7 @@ check_api_health() {
 # nginx combined access_log: `"$request" $status` (see self-host/api-proxy/nginx.conf).
 count_api_proxy_5xx() {
   ssh compass-prod "docker logs --since $(printf '%q' "$since") compass-api-proxy-1 2>&1" |
-    sed -nE 's/.*" (GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) [^"]*" ([0-9]{3}) .*/\2/p' |
+    sed -nE 's/.*"(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) [^"]*" ([0-9]{3}) .*/\2/p' |
     awk '$1 >= 500 && $1 < 600 { c++ } END { print c+0 }'
 }
 
