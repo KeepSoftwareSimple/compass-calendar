@@ -97,8 +97,11 @@ test(`prod full journey (${provider || "unset"})`, async ({ page }) => {
   expect(billing).toMatchObject({
     subscriptionStatus: "trialing",
     isReadOnly: false,
+    isCardlessTrial: true,
   });
-  expect(Date.parse(billing.trialEndsAt)).toBeGreaterThan(Date.now());
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+  const trialDurationMs = Date.parse(billing.trialEndsAt) - Date.now();
+  expect(Math.abs(trialDurationMs - sevenDaysMs)).toBeLessThan(2 * 60 * 1000);
   await expect(trialDialog).toBeHidden({ timeout: 30_000 });
   expect(checkoutRequests).toEqual([]);
 
@@ -127,4 +130,18 @@ test(`prod full journey (${provider || "unset"})`, async ({ page }) => {
     .locator("#mainGrid")
     .waitFor({ state: "visible", timeout: 60_000 });
   await expectTimedEventVisible(page, editedTitle, 60_000);
+  const status = await page.evaluate(async () => {
+    const response = await fetch("/api/billing/status", {
+      credentials: "include",
+    });
+    if (!response.ok)
+      throw new Error("Billing status not available after login");
+    return response.json();
+  });
+  expect(status).toMatchObject({
+    subscriptionStatus: "trialing",
+    trialEndsAt: billing.trialEndsAt,
+    isReadOnly: false,
+  });
+  expect(checkoutRequests).toEqual([]);
 });
