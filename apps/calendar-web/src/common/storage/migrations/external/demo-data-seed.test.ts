@@ -4,8 +4,15 @@
 import { EventSchema } from "@core/types/event.contracts";
 import dayjs from "@core/util/date/dayjs";
 import { createMockOfflineDataStore } from "@web/__tests__/utils/storage/mock-offline-data-store.util";
+import { normalizeLocalEventRecords } from "@web/events/queries/event.query.normalize";
+import { deriveCalendarEventViewModel } from "@web/events/queries/event.view-model";
+import { expandLocalEventRecords } from "@web/events/recurrence/expandLocalEventRecords";
 import { type LocalEventRecord } from "@web/events/types/local-event.record";
-import { DEMO_EVENT_IDS, demoDataSeedMigration } from "./demo-data-seed";
+import {
+  DEMO_EVENT_IDS,
+  demoDataSeedMigration,
+  generateDemoData,
+} from "./demo-data-seed";
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 
 describe("demoDataSeedMigration", () => {
@@ -158,6 +165,28 @@ describe("demoDataSeedMigration", () => {
       expect(event.schedule.start).toMatch(offsetFormat);
       expect(event.schedule.end).toMatch(offsetFormat);
     }
+  });
+
+  it("does not leave two weekly sync rows on a day covered by both expansion and a stored occurrence", async () => {
+    const referenceNow = dayjs("2026-12-16T12:00:00-05:00");
+    const { events } = generateDemoData(referenceNow, {
+      timeZone: "America/New_York",
+    });
+    const range = {
+      start: "2026-12-01T00:00:00-05:00",
+      end: "2027-01-01T00:00:00-05:00",
+    };
+    const expanded = await expandLocalEventRecords(events, range);
+    const viewModel = deriveCalendarEventViewModel(
+      normalizeLocalEventRecords(expanded),
+      "civil",
+    );
+    const onDec23 = viewModel.timedEvents.filter(
+      (event) =>
+        event.title === "Weekly sync" &&
+        String(event.startDate).startsWith("2026-12-23"),
+    );
+    expect(onDec23).toHaveLength(1);
   });
 
   it("seeds events with a valid Event shape", async () => {

@@ -16,6 +16,7 @@ import {
 } from "@core/types/event-attendance.contracts";
 import { type EventColorSlot } from "@core/types/event-color.contracts";
 import dayjs from "@core/util/date/dayjs";
+import { composeOccurrenceIdFromSchedule } from "@core/util/occurrence-id";
 import { getLocalCalendarSentinelId } from "@web/calendars/local-calendar.sentinel";
 import { createObjectIdString } from "@web/common/utils/id/object-id.util";
 import { type LocalEventRecord } from "@web/events/types/local-event.record";
@@ -337,19 +338,20 @@ export function generateDemoData(
   const weeklySyncOccurrence = (offsetDays: number) => {
     const start = dayAt(offsetDays, 14, 0);
     const end = dayAt(offsetDays, 14, 30);
+    const schedule = {
+      kind: "timed" as const,
+      start,
+      end,
+      timeZone,
+    };
     const occurrenceId = EventIdSchema.parse(
-      `${DEMO_EVENT_IDS.weeklySync}|${dayjs(start).utc().format("YYYY-MM-DDTHH:mm:ss.SSS[Z]")}`,
+      composeOccurrenceIdFromSchedule(DEMO_EVENT_IDS.weeklySync, schedule),
     );
     return record({
       id: occurrenceId,
       title: "Weekly sync",
       description: weeklySyncDescription,
-      schedule: {
-        kind: "timed",
-        start,
-        end,
-        timeZone,
-      },
+      schedule,
       recurrence: {
         kind: "occurrence",
         seriesId: EventIdSchema.parse(DEMO_EVENT_IDS.weeklySync),
