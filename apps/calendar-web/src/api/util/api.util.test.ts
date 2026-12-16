@@ -29,7 +29,10 @@ import { describe, expect, it, mock, spyOn } from "bun:test";
 
 const mockNavigate = mock((_options: { to: string }) => Promise.resolve());
 mockModuleForFile("@web/routers", realRouters, {
-  router: { navigate: mockNavigate },
+  router: {
+    navigate: mockNavigate,
+    state: { location: { search: {} } },
+  },
 });
 
 const createApiError = (
@@ -489,18 +492,8 @@ describe("handleErrorResponse", () => {
       handleErrorResponse(error, { onGoogleRevoked: undefined }),
     ).rejects.toBe(error);
 
-    expect(signOutSpy).toHaveBeenCalledTimes(1);
-    expect(mockNavigate).toHaveBeenCalledTimes(1);
-    const [options] = mockNavigate.mock.calls[0] as unknown as [
-      {
-        to: string;
-        search: (prev: Record<string, unknown>) => Record<string, unknown>;
-      },
-    ];
-    expect(options.to).toBe(".");
-    expect(
-      options.search({ auth: "reset", token: "reset-token", ref: "email" }),
-    ).toEqual({ auth: "reset", token: "reset-token", ref: "email" });
+    expect(signOutSpy).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
     signOutSpy.mockRestore();
     window.history.pushState({}, "", "/week");
   });
