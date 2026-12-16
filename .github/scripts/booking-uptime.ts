@@ -1,5 +1,10 @@
 // Standalone scheduled journey. Never run it against a personal booking page.
+
 import { chromium, expect } from "@playwright/test";
+import {
+  createGuestInboxAccess,
+  parseGuestInboxProvider,
+} from "../../packages/scripts/src/commands/booking-uptime-guest-inbox.ts";
 
 function required(key: string): string {
   const value = process.env[key];
@@ -57,14 +62,11 @@ interface FixtureEvent {
   attendees?: Array<{ email: string }>;
 }
 const hostToken = await accessToken("UPTIME_HOST_REFRESH_TOKEN");
-const guestToken = await accessToken("UPTIME_GUEST_REFRESH_TOKEN");
-// Verify the authorized inbox before generating an invitation.
-const mailbox = await google<{ emailAddress: string }>(
-  new URL("https://gmail.googleapis.com/gmail/v1/users/me/profile"),
-  guestToken,
+const guestInbox = await createGuestInboxAccess(
+  parseGuestInboxProvider(process.env["UPTIME_GUEST_PROVIDER"]),
 );
-if (guest.toLowerCase() !== mailbox.emailAddress.toLowerCase())
-  throw new Error("Fixture inbox does not match the guest");
+// Verify the authorized inbox before generating an invitation.
+await guestInbox.verifyMailbox(guest);
 const eventsUrl = new URL(
   "https://www.googleapis.com/calendar/v3/calendars/" +
     encodeURIComponent(calendarId) +
@@ -81,10 +83,6 @@ async function matchingEvents() {
   );
 }
 await matchingEvents();
-const inboxUrl = new URL(
-  "https://gmail.googleapis.com/gmail/v1/users/me/messages",
-);
-inboxUrl.searchParams.set("q", `"${runName}" filename:ics`);
 const browser = await chromium.launch();
 const page = await browser.newPage({ timezoneId: "UTC", locale: "en-US" });
 page.setDefaultTimeout(20_000);
@@ -194,12 +192,7 @@ try {
   )
     throw new Error("Host event mismatch");
   await expect
-    .poll(
-      async () =>
-        (await google<{ messages?: unknown[] }>(inboxUrl, guestToken)).messages
-          ?.length ?? 0,
-      poll,
-    )
+    .poll(() => guestInbox.countInvitationMessages(runName), poll)
     .toBeGreaterThan(0);
   phase = "verify the booked slot is blocked";
   await expect.poll(() => slotIsAvailable(first), poll).toBe(false);
