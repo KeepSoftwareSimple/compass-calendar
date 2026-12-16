@@ -1,5 +1,5 @@
 const refreshInterval = 180_000;
-const unavailable = { label: "Service status", state: "unknown", services: [] };
+const unavailable = { state: "unknown", services: [] };
 const serviceLabels = new Map([
   ["operational", "online"],
   ["downtime", "offline"],
@@ -27,24 +27,20 @@ export function serviceStatus(feed) {
       aggregate === "downtime" || failures.some((s) => s.state === "offline")
         ? "downtime"
         : "degraded";
-    const label =
-      failures.length === 1
-        ? `${failures[0].name} ${failures[0].state}`
-        : "Service disruption";
-    return { label, state, services };
+    return { state, services };
   }
   if (
     aggregate === "maintenance" ||
     services.some((s) => s.state === "maintenance")
   ) {
-    return { label: "Maintenance", state: "maintenance", services };
+    return { state: "maintenance", services };
   }
   if (
     aggregate === "operational" &&
     services.length &&
     services.every((s) => s.state === "online")
   ) {
-    return { label: "Systems online", state: "operational", services };
+    return { state: "operational", services };
   }
   return { ...unavailable, services };
 }
@@ -64,8 +60,10 @@ function stateText(doc, label, state) {
   return text;
 }
 
-function reportParts({ services, label, state }, mark) {
-  const heading = state === "unknown" ? "Live status unavailable." : label;
+function reportParts({ services, state }, mark) {
+  // The overall reading, so a lone failure isn't listed twice.
+  const heading =
+    state === "unknown" ? "Live status unavailable." : overviewLabels[state];
   const parts = [mark(heading, state)];
   const width = services.reduce(
     (max, service) => Math.max(max, service.name.length),

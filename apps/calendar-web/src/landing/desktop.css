@@ -12,7 +12,8 @@
   display: flex;
   flex-direction: column;
   min-height: 100svh;
-  overflow: hidden;
+  /* clip, not hidden, so the menubar can stick while the page scrolls. */
+  overflow: clip;
   cursor: var(--arrow);
 }
 .desk a,
@@ -41,7 +42,8 @@
 
 /* Menubar */
 .menubar {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
@@ -69,7 +71,50 @@
 .menus {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 18px;
+  gap: 4px 6px;
+}
+.menu {
+  position: relative;
+}
+.menu summary {
+  padding: 2px 6px;
+  cursor: var(--needle);
+  list-style: none;
+}
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+.menu summary:hover,
+.menu[open] summary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.drop {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 4px 0;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--accent);
+}
+.drop button,
+.drop a {
+  padding: 2px 14px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.desk .drop :is(button, a):is(:hover, :focus-visible) {
+  background: var(--accent);
+  color: var(--on-accent);
+  outline: none;
 }
 .status-dot {
   display: block;
@@ -210,15 +255,6 @@ button.todo:hover span + span {
   max-width: 820px;
   margin: 0 auto;
 }
-.ghost {
-  position: absolute;
-  top: -24px;
-  right: 30px;
-  left: -30px;
-  height: 260px;
-  border: 1px solid var(--border);
-  background: var(--surface-panel);
-}
 .win {
   position: relative;
   z-index: 1;
@@ -275,17 +311,6 @@ button.todo:hover span + span {
     linear-gradient(var(--accent), var(--accent)) 0 7px / 8px 1px no-repeat,
     linear-gradient(var(--accent), var(--accent)) 7px 0 / 1px 8px no-repeat,
     var(--surface);
-}
-.tb.off {
-  border-color: var(--border);
-  background: var(--surface-panel);
-}
-.tb.off .box {
-  border-color: var(--border);
-  background: var(--surface-panel);
-}
-.tb.off .tbt {
-  color: var(--muted);
 }
 .body {
   padding: 24px;
@@ -444,6 +469,8 @@ button.todo:hover span + span {
   max-height: 350px;
   overflow: auto;
   white-space: pre-wrap;
+  /* VT323 joins "fi" into one cell, which knocks status columns out of line. */
+  font-variant-ligatures: none;
   color: var(--muted);
 }
 .log .lcmd {
@@ -803,7 +830,6 @@ button.todo:hover span + span {
 
 @media (max-width: 760px) {
   .sticky,
-  .ghost,
   .rose {
     display: none;
   }

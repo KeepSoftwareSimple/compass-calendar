@@ -55,19 +55,17 @@ function feed(aggregate_state, ...statuses) {
 
 test("a reachable calendar cannot hide a broken Meet link", () => {
   expect(
-    serviceStatus(feed("operational", "operational", "downtime")).label,
-  ).toBe("Meet offline");
-  expect(serviceStatus(feed("degraded", "degraded")).label).toBe(
-    "Meet degraded",
-  );
-  expect(serviceStatus(feed("downtime", "degraded", "downtime")).label).toBe(
-    "Service disruption",
+    serviceStatus(feed("operational", "operational", "downtime")).state,
+  ).toBe("downtime");
+  expect(serviceStatus(feed("degraded", "degraded")).state).toBe("degraded");
+  expect(serviceStatus(feed("downtime", "degraded", "downtime")).state).toBe(
+    "downtime",
   );
 });
 
 test("reports online only for monitored and operational resources", () => {
-  expect(serviceStatus(feed("operational", "operational")).label).toBe(
-    "Systems online",
+  expect(serviceStatus(feed("operational", "operational")).state).toBe(
+    "operational",
   );
   for (const payload of [
     null,
@@ -75,10 +73,10 @@ test("reports online only for monitored and operational resources", () => {
     feed("operational"),
     feed("operational", "not_monitored"),
   ]) {
-    expect(serviceStatus(payload).label).toBe("Service status");
+    expect(serviceStatus(payload).state).toBe("unknown");
   }
-  expect(serviceStatus(feed("maintenance", "maintenance")).label).toBe(
-    "Maintenance",
+  expect(serviceStatus(feed("maintenance", "maintenance")).state).toBe(
+    "maintenance",
   );
 });
 
@@ -101,7 +99,7 @@ test("prints individual service states including missing measurements", () => {
     ],
   });
   expect(formatStatusReport(snapshot)).toBe(
-    "Meet degraded\nCalendar  online\nMeet      degraded\nSync      unknown",
+    "Degraded\nCalendar  online\nMeet      degraded\nSync      unknown",
   );
   expect(formatStatusReport(serviceStatus(null))).toBe(
     "Live status unavailable.",

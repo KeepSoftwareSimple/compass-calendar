@@ -91,6 +91,22 @@ const PIXELS = {
     "   #........#   ",
     "    ########    ",
   ],
+  // The trash after Empty Trash: no ribs.
+  trashEmpty: [
+    "      ####      ",
+    "  ############  ",
+    "  ############  ",
+    "   #........#   ",
+    "   #........#   ",
+    "   #........#   ",
+    "   #........#   ",
+    "   #........#   ",
+    "   #........#   ",
+    "   #........#   ",
+    "   #........#   ",
+    "   #........#   ",
+    "    ########    ",
+  ],
   gift: [
     "    ##    ##    ",
     "   #rr#  #rr#   ",
@@ -255,6 +271,12 @@ function tickClock() {
   clock.title = `Week ${isoWeek(now)}. ${left} days left in ${now.getFullYear()}.`;
 }
 
+// Redraw on each minute boundary so the clock never lags the real time.
+function scheduleClock() {
+  tickClock();
+  setTimeout(scheduleClock, 60_000 - (Date.now() % 60_000));
+}
+
 function fillWeek() {
   const today = new Date();
   const monday = addDays(today, -((today.getDay() + 6) % 7));
@@ -354,11 +376,14 @@ function openWindow(name) {
   for (const icon of $$(".ico"))
     icon.setAttribute("aria-pressed", String(icon.dataset.open === name));
   $("#empty").hidden = Boolean(name);
-  $(".ghost").hidden = !name;
-  $("#ghost-title").textContent =
-    name === "terminal" ? "Calendar.app" : "compass@desk: ~";
   if (!name) return;
   markTodo(name);
+  if (name === "terminal") focusPrompt();
+}
+
+// On a desktop the prompt always has the focus while the terminal is open.
+function focusPrompt() {
+  if (!phone.matches) $("#cmd").focus({ preventScroll: true });
 }
 
 function dragWindow(win, event) {
@@ -397,7 +422,7 @@ const PHONE_COPY = [
     "A keyboard calendar. Type a time to draft an event, then move it with the arrow keys.",
     "A keyboard calendar. It's fast.",
   ],
-  ["Type 4 to see it.", "Tap Let people book time to see it."],
+  ["Type 4 to see it.", "Tap Setup meetings to see it."],
   ["Type gift.", "Tap the Gift icon."],
 ];
 const link = (text, href) => ({ text, href });
@@ -696,6 +721,37 @@ function wire() {
     button.addEventListener("click", () => openWindow(button.dataset.open));
   for (const button of $$("[data-run]"))
     button.addEventListener("click", () => run(button.dataset.run));
+  for (const button of $$("[data-cmd]"))
+    button.addEventListener("click", () => {
+      openWindow("terminal");
+      run(button.dataset.cmd);
+    });
+
+  // Menubar: one menu open at a time, closed by a pick, a click outside or Esc.
+  const menus = $$(".menu");
+  const closeMenus = (except) => {
+    for (const menu of menus) if (menu !== except) menu.open = false;
+  };
+  for (const menu of menus) {
+    menu.addEventListener("toggle", () => {
+      if (menu.open) closeMenus(menu);
+    });
+    menu.querySelector(".drop").addEventListener("click", (event) => {
+      if (event.target.closest("button, a")) menu.open = false;
+    });
+  }
+  document.addEventListener("pointerdown", (event) => {
+    if (!event.target.closest(".menu")) closeMenus();
+  });
+
+  // A click anywhere in the terminal that isn't a control goes back to the prompt.
+  wins.terminal.addEventListener("click", (event) => {
+    if (
+      !event.target.closest("a, button, input") &&
+      window.getSelection()?.isCollapsed !== false
+    )
+      focusPrompt();
+  });
   for (const win of Object.values(wins)) {
     const bar = win.querySelector(".tb");
     bar.addEventListener("pointerdown", (event) => dragWindow(win, event));
@@ -720,6 +776,7 @@ function wire() {
   $("#empty-trash").addEventListener("click", () => {
     $("#trash-full").hidden = true;
     $("#trash-empty").hidden = false;
+    $('.tray [data-pixel="trash"]').innerHTML = pixelSvg(PIXELS.trashEmpty, 3);
   });
   $("#copy-code").addEventListener("click", (event) => {
     navigator.clipboard?.writeText("AHAB30").catch(() => {});
@@ -743,8 +800,15 @@ function wire() {
       }
       return;
     }
-    const typing = event.target.closest?.("input, textarea");
-    if (event.key === "Escape" && openName) {
+    // The prompt has the focus by default, so 1 to 4 still run while it's empty.
+    const typing =
+      event.target.closest?.("input, textarea") &&
+      !(event.target.id === "cmd" && !event.target.value);
+    const openMenu = $(".menu[open]");
+    if (event.key === "Escape" && openMenu) {
+      openMenu.open = false;
+      openMenu.querySelector("summary").focus();
+    } else if (event.key === "Escape" && openName) {
       openWindow(null);
     } else if (
       !typing &&
@@ -766,7 +830,7 @@ function start() {
   drawRose();
   fillWeek();
   fillMonth();
-  tickClock();
+  scheduleClock();
   tickTicker();
   const hhmm = now.toLocaleTimeString("en-US", {
     hour: "2-digit",
@@ -782,7 +846,7 @@ function start() {
   wire();
   openWindow("terminal");
   setInterval(tickTicker, 1000);
-  setInterval(tickClock, 30_000);
+  document.addEventListener("visibilitychange", tickClock);
   readPublicStats(API_BASE).then((stats) => {
     live = stats;
   });

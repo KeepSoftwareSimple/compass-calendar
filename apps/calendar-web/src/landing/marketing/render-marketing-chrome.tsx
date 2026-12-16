@@ -4,7 +4,6 @@ import { MarketingMasthead } from "@web/landing/marketing/MarketingMasthead";
 import {
   type MarketingChromeCampaign,
   marketingLoginHref,
-  marketingSignupHref,
 } from "@web/landing/marketing/marketing-chrome.copy";
 import { type MarketingMastheadConfig } from "@web/landing/marketing/marketing-masthead.presets";
 
@@ -21,12 +20,8 @@ export function renderMarketingMastheadHtml(
   );
 }
 
-export function renderMarketingFooterHtml(
-  campaign: MarketingChromeCampaign,
-): string {
-  return renderToStaticMarkup(
-    <MarketingFooter signupHref={marketingSignupHref(campaign)} />,
-  );
+export function renderMarketingFooterHtml(): string {
+  return renderToStaticMarkup(<MarketingFooter />);
 }
 
 export function injectMarketingChrome(
@@ -40,7 +35,7 @@ export function injectMarketingChrome(
     options.masthead,
     options.campaign,
   );
-  const footer = renderMarketingFooterHtml(options.campaign);
+  const footer = renderMarketingFooterHtml();
   return html
     .replace("<!-- compass-marketing-masthead -->", masthead)
     .replace("<!-- compass-marketing-footer -->", footer);
