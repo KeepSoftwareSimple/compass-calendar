@@ -1,7 +1,10 @@
 import { renderHook } from "@testing-library/react";
 import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
 import * as realToast from "@web/common/utils/toast/app-update-available.toast";
-import { resetAppUpdateNoticeStorageForTests } from "@web/components/Sidebar/SidebarActions/app-update-notice.storage";
+import {
+  markAppUpdateToastShown,
+  resetAppUpdateNoticeStorageForTests,
+} from "@web/components/Sidebar/SidebarActions/app-update-notice.storage";
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 
 const showAppUpdateAvailableToast = mock();
@@ -56,7 +59,7 @@ describe("useAppUpdateAvailableNotice", () => {
     expect(showAppUpdateAvailableToast).not.toHaveBeenCalled();
   });
 
-  it("notifies again when a newer build replaces the pending version", () => {
+  it("does not toast a newer build within a day of the last toast", () => {
     const { rerender } = renderHook(
       ({
         available,
@@ -69,13 +72,17 @@ describe("useAppUpdateAvailableNotice", () => {
     );
 
     expect(showAppUpdateAvailableToast).toHaveBeenCalledTimes(1);
-    expect(showAppUpdateAvailableToast).toHaveBeenCalledWith("9.9.9");
 
     rerender({ available: true, version: "10.0.0" });
-    expect(showAppUpdateAvailableToast).toHaveBeenCalledTimes(2);
-    expect(showAppUpdateAvailableToast).toHaveBeenLastCalledWith("10.0.0");
+    expect(showAppUpdateAvailableToast).toHaveBeenCalledTimes(1);
+  });
 
-    rerender({ available: true, version: "10.0.0" });
-    expect(showAppUpdateAvailableToast).toHaveBeenCalledTimes(2);
+  it("toasts a newer build once a day has passed", () => {
+    markAppUpdateToastShown(Date.now() - 25 * 60 * 60 * 1000);
+
+    renderHook(() => useAppUpdateAvailableNotice(true, "10.0.0"));
+
+    expect(showAppUpdateAvailableToast).toHaveBeenCalledTimes(1);
+    expect(showAppUpdateAvailableToast).toHaveBeenCalledWith("10.0.0");
   });
 });

@@ -122,4 +122,6 @@ export const STORAGE_KEYS = {
   /** JSON array of app semver strings whose update toast was shown or dismissed. */
   APP_UPDATE_NOTICE_HANDLED_VERSIONS:
     "compass.app-update.notice-handled-versions",
+  /** Epoch ms when the update toast last showed, to cap it at once a day. */
+  APP_UPDATE_TOAST_LAST_SHOWN_AT: "compass.app-update.toast-last-shown-at",
 } as const satisfies Record<string, `compass.${string}`>;

@@ -35,8 +35,31 @@ export function markAppUpdateNoticeHandled(version: string): void {
   );
 }
 
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+export function wasAppUpdateToastShownWithinDay(now: number): boolean {
+  if (!persistentBrowserStore.isAvailable()) return false;
+
+  const lastShownAt = Number(
+    persistentBrowserStore.get(STORAGE_KEYS.APP_UPDATE_TOAST_LAST_SHOWN_AT),
+  );
+  if (!Number.isFinite(lastShownAt) || lastShownAt <= 0) return false;
+
+  return now - lastShownAt < ONE_DAY_MS;
+}
+
+export function markAppUpdateToastShown(at: number): void {
+  if (!persistentBrowserStore.isAvailable()) return;
+
+  persistentBrowserStore.set(
+    STORAGE_KEYS.APP_UPDATE_TOAST_LAST_SHOWN_AT,
+    String(at),
+  );
+}
+
 export function resetAppUpdateNoticeStorageForTests(): void {
   persistentBrowserStore.remove(
     STORAGE_KEYS.APP_UPDATE_NOTICE_HANDLED_VERSIONS,
   );
+  persistentBrowserStore.remove(STORAGE_KEYS.APP_UPDATE_TOAST_LAST_SHOWN_AT);
 }
