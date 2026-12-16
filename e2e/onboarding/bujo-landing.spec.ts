@@ -47,7 +47,9 @@ test("new guests skip the welcome modal when opening from the BuJo landing", asy
   ).toBeVisible();
 });
 
-test("the BuJo masthead path links up to /for and home", async ({ page }) => {
+test("the BuJo masthead links to /for and the Calendar product page", async ({
+  page,
+}) => {
   await page.goto("/for/bujo", { waitUntil: "domcontentloaded" });
   const path = page.getByRole("navigation", { name: "Breadcrumb" });
 
@@ -55,11 +57,15 @@ test("the BuJo masthead path links up to /for and home", async ({ page }) => {
   await expect(compass).toBeVisible();
   await compass.click();
   await page.getByRole("menuitem", { name: "Calendar" }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/calendar");
 
   await page.goto("/for/bujo", { waitUntil: "domcontentloaded" });
-  const pathAfterHome = page.getByRole("navigation", { name: "Breadcrumb" });
-  await pathAfterHome.getByRole("link", { name: "FOR", exact: true }).click();
+  const pathAfterCalendar = page.getByRole("navigation", {
+    name: "Breadcrumb",
+  });
+  await pathAfterCalendar
+    .getByRole("link", { name: "FOR", exact: true })
+    .click();
 
   await expect(page).toHaveURL(/\/for$/);
   await expect(

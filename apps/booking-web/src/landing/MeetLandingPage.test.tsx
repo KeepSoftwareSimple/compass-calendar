@@ -95,6 +95,8 @@ describe("MeetLandingPage", () => {
 
     const cta = screen.getByRole("link", { name: MEET_LANDING_CTA_LABEL });
     expect(cta).toHaveAttribute("href", "/?meetingSetup=1");
-    expect(screen.getByRole("link", { name: "Set up my free booking link" })).toHaveAttribute("href", "/?meetingSetup=1");
+    expect(
+      screen.getByRole("link", { name: "Set up my free booking link" }),
+    ).toHaveAttribute("href", "/?meetingSetup=1");
   });
 });

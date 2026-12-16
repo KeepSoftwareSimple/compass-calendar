@@ -3,6 +3,7 @@ import { meetingSetupRootHref } from "@web/booking/meeting-setup.search";
 import {
   MEET_CALENDLY_PRICING_URL,
   MEET_COMPARISON_ROWS,
+  MEET_FREE_SUMMARY,
   MEET_LANDING_BENEFITS,
   MEET_LANDING_CANONICAL_URL,
   MEET_LANDING_CTA_LABEL,
@@ -10,7 +11,6 @@ import {
   MEET_LANDING_HTML_TITLE,
   MEET_LANDING_META_DESCRIPTION,
   MEET_LANDING_SUPPORTING,
-  MEET_FREE_SUMMARY,
   MEET_PAID_SUMMARY,
 } from "./src/landing/meet-landing.copy";
 import path from "node:path";

@@ -34,7 +34,8 @@ const monthlyPrice = new Intl.NumberFormat("en-US", {
   currency: BILLING_PLAN.DISPLAY_PRICE.currency.toUpperCase(),
 }).format(BILLING_PLAN.DISPLAY_PRICE.amount / 100);
 
-export const MEET_FREE_SUMMARY = "One link, unlimited bookings. No card or trial clock.";
+export const MEET_FREE_SUMMARY =
+  "One link, unlimited bookings. No card or trial clock.";
 export const MEET_LANDING_BOTTOM_CTA_LABEL = "Set up my free booking link";
 export const MEET_PAID_SUMMARY = `Need separate links for intro calls and client check-ins? The paid Compass Calendar plan includes up to three meeting types for ${monthlyPrice}/month. Calendly Standard is $12 per seat per month, billed monthly.`;
 export const MEET_COMPARISON_ROWS = [

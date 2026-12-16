@@ -226,8 +226,8 @@ test.describe("Compass product menu", () => {
       page.getByRole("heading", { level: 1, name: "Compass products" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Open calendar" }),
-    ).toHaveAttribute("href", "/");
+      page.getByRole("link", { name: "See Compass Calendar" }),
+    ).toHaveAttribute("href", "/calendar");
     await expect(
       page.getByRole("link", { name: "See meeting pages" }),
     ).toHaveAttribute("href", "/meet");

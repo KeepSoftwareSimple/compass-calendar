@@ -50,7 +50,8 @@ interface BookingSetupWizardProps {
 }
 
 export const GUEST_GO_LIVE_LABEL = "Publish your meeting page";
-export const GUEST_GO_LIVE_FREE_NOTE = "One free booking link. No card required.";
+export const GUEST_GO_LIVE_FREE_NOTE =
+  "One free booking link. No card required.";
 const GUEST_GO_LIVE_FREE_NOTE_ID = "booking-setup-free-note";
 
 const focusStepFirstControl = (
