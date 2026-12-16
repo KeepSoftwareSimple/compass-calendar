@@ -204,6 +204,13 @@ test.describe("on a phone", () => {
         ).toHaveCount(0);
         expect(harness.putBodies).toEqual([]);
         expect(harness.billingActions).toEqual([]);
+        await subscribe
+          .getByRole("button", { name: "Subscribe", exact: true })
+          .click();
+        await expect(
+          subscribe.getByRole("button", { name: "Back" }),
+        ).toBeVisible();
+        expect(harness.putBodies).toEqual([]);
         return;
       }
       const trial = page.getByRole("dialog", {

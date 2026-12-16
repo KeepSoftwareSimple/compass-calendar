@@ -1508,6 +1508,9 @@ export async function prepareGuestMeetingSetup(
     ],
   };
 
+  if (options.trial) {
+    await page.route("https://*.stripe.com/**", (route) => route.abort());
+  }
   await page.addInitScript(() => {
     (
       window as Window & { __COMPASS_E2E_TEST__?: boolean }
@@ -1527,6 +1530,7 @@ export async function prepareGuestMeetingSetup(
               isConfigured: true,
               enforcement: true,
               trialLengthDays: 7,
+              publishableKey: "pk_test_e2e",
             },
           }),
           providers: {
