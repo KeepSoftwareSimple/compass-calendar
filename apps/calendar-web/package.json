@@ -39,7 +39,7 @@
     "supertokens-website": "^20.1.5",
     "tinycolor2": "^1.6.0",
     "zod": "^4.6.7",
-    "zustand": "^5.0.15"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.5.0",
