@@ -59,7 +59,7 @@ test("the BuJo masthead path links up to /for and home", async ({ page }) => {
 
   await page.goto("/for/bujo", { waitUntil: "domcontentloaded" });
   const pathAfterHome = page.getByRole("navigation", { name: "Breadcrumb" });
-  await pathAfterHome.getByRole("link", { name: "FOR", exact: true }).click();
+  await pathAfterHome.getByRole("link", { name: "For", exact: true }).click();
 
   await expect(page).toHaveURL(/\/for$/);
   await expect(
