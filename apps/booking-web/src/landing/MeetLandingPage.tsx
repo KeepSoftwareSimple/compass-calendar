@@ -171,7 +171,9 @@ export function MeetLandingPage() {
         </details>
         <p className="text-sm text-text-muted">
           You can try the example above without signing in. To publish a real
-          link, you’ll need a Compass account and a connected calendar.
+          link, you’ll need a Compass account and a connected calendar. If you
+          don’t subscribe when the trial ends, your link stops taking new
+          bookings.
         </p>
       </section>
     </MarketingSiteShell>
