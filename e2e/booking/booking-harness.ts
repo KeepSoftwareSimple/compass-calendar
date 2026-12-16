@@ -1438,6 +1438,7 @@ export async function prepareSignedInBookingSettingsPage(
 
 export interface GuestMeetingSetupHarness {
   putBodies: Array<Record<string, unknown>>;
+  billingActions: string[];
   /**
    * Stands in for a finished email sign-up (no reload): flips the session,
    * then loads the new host's connection, in the order the app sees them.
@@ -1455,11 +1456,30 @@ export const GUEST_MEETING_SETUP_HOST_USER_ID = "000000000000000000000002";
 
 export async function prepareGuestMeetingSetup(
   page: Page,
-  options: { takenSlug?: string; signedUpAt?: string } = {},
+  options: {
+    takenSlug?: string;
+    signedUpAt?: string;
+    trial?: "awaiting_checkout" | "expired";
+  } = {},
 ): Promise<GuestMeetingSetupHarness> {
   const putBodies: Array<Record<string, unknown>> = [];
   // Until sign-up every authed route answers 401, as the real API does for a
   // visitor without a session. A blanket 200 reads as a live session.
+  const billingActions: string[] = [];
+  let trialStatus = options.trial as
+    | "awaiting_checkout"
+    | "expired"
+    | "trialing"
+    | undefined;
+  let trialEndsAt: string | null =
+    trialStatus === "expired" ? new Date(0).toISOString() : null;
+  const trialBilling = () => ({
+    subscriptionStatus: trialStatus,
+    trialEndsAt,
+    isReadOnly: trialStatus !== "trialing",
+    cancelAtPeriodEnd: false,
+    isCardlessTrial: trialEndsAt != null,
+  });
   let signedIn = false;
   const hostSignedUpAt = options.signedUpAt ?? new Date().toISOString();
   const hostProfile = () => ({
@@ -1488,6 +1508,9 @@ export async function prepareGuestMeetingSetup(
     ],
   };
 
+  if (options.trial) {
+    await page.route("https://*.stripe.com/**", (route) => route.abort());
+  }
   await page.addInitScript(() => {
     (
       window as Window & { __COMPASS_E2E_TEST__?: boolean }
@@ -1502,6 +1525,14 @@ export async function prepareGuestMeetingSetup(
       return route.fulfill(
         jsonResponse({
           version: E2E_APP_CONFIG_VERSION,
+          ...(options.trial && {
+            billing: {
+              isConfigured: true,
+              enforcement: true,
+              trialLengthDays: 7,
+              publishableKey: "pk_test_e2e",
+            },
+          }),
           providers: {
             google: { signIn: true, connect: true },
             microsoft: { signIn: false, connect: false },
@@ -1512,6 +1543,24 @@ export async function prepareGuestMeetingSetup(
     }
     if (!signedIn) {
       return route.fulfill(jsonResponse({ message: "unauthorised" }, 401));
+    }
+    if (options.trial && path.endsWith("/api/billing/status")) {
+      return route.fulfill(jsonResponse(trialBilling()));
+    }
+    if (path.endsWith("/api/billing/trial/start")) {
+      billingActions.push("trial");
+      if (request.method() !== "POST" || trialStatus !== "awaiting_checkout") {
+        return route.fulfill(jsonResponse({}, 409));
+      }
+      trialStatus = "trialing";
+      trialEndsAt = new Date(
+        Date.now() + 7 * 24 * 60 * 60 * 1000,
+      ).toISOString();
+      return route.fulfill(jsonResponse(trialBilling()));
+    }
+    if (path.endsWith("/api/billing/checkout/session")) {
+      billingActions.push("checkout");
+      return route.fulfill(jsonResponse({}, 503));
     }
     if (path.endsWith("/api/calendars")) {
       return route.fulfill(
@@ -1540,6 +1589,11 @@ export async function prepareGuestMeetingSetup(
     if (path.endsWith("/api/booking/page") && request.method() === "PUT") {
       const body = request.postDataJSON() as Record<string, unknown>;
       putBodies.push(body);
+      if (trialStatus && trialStatus !== "trialing") {
+        return route.fulfill(
+          jsonResponse({ message: "Subscription required" }, 403),
+        );
+      }
       if (options.takenSlug != null && body.slug === options.takenSlug) {
         return route.fulfill(
           jsonResponse({ code: "SLUG_TAKEN", message: "taken" }, 409),
@@ -1616,7 +1670,7 @@ export async function prepareGuestMeetingSetup(
     await profileLoaded;
   };
 
-  return { putBodies, completeSignUp };
+  return { putBodies, billingActions, completeSignUp };
 }
 
 /** Setup wizard forward action: step 1 may read "Use this address". */

@@ -3,8 +3,9 @@ import { E2E_APP_CONFIG_VERSION } from "../utils/test-constants";
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-const TRIAL_ASK_CHARGE_LINE = /No charge until .+\. Cancel anytime\./;
-const SETTINGS_BILLING_PRICE_LINE = "$7.99/mo after 7 days. Cancel anytime.";
+const TRIAL_ASK_CHARGE_LINE =
+  /No card required\. Your trial ends automatically after 7 days\./;
+const SETTINGS_BILLING_PRICE_LINE = "7-day free trial. No card required.";
 
 const jsonResponse = (body: unknown) => ({
   status: 200,
@@ -130,22 +131,6 @@ test("capture trial flow screenshots", async ({ page }) => {
   await expect(signupDialog.getByText(TRIAL_ASK_CHARGE_LINE)).toBeVisible();
   await signupDialog.screenshot({
     path: test.info().outputPath("trial-step-ask.png"),
-  });
-
-  await signupDialog.getByRole("button", { name: "Start free trial" }).click();
-  await expect(
-    signupDialog.getByRole("button", { name: "Back" }),
-  ).toBeVisible();
-  await signupDialog.screenshot({
-    path: test.info().outputPath("trial-step-stripe.png"),
-  });
-
-  await signupDialog.getByRole("button", { name: "Back" }).click();
-  await expect(
-    signupDialog.getByRole("button", { name: "Start free trial" }),
-  ).toBeVisible();
-  await signupDialog.screenshot({
-    path: test.info().outputPath("trial-step-back-to-ask.png"),
   });
 
   await signupDialog.getByRole("button", { name: "Back" }).click();

@@ -190,7 +190,7 @@ describe("PlanSection", () => {
 
     expect(screen.getByText("Trial not started")).toBeInTheDocument();
     expect(
-      screen.getByText("$7.99/mo after 7 days. Cancel anytime."),
+      screen.getByText("7-day free trial. No card required."),
     ).toBeInTheDocument();
     expect(screen.queryByText("Loading your plan")).not.toBeInTheDocument();
     const startTrial = screen.getByRole("button", { name: "Start free trial" });

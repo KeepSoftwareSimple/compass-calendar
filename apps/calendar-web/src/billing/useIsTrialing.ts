@@ -7,5 +7,9 @@ import { useAppAccess } from "@web/billing/useAppAccess";
  */
 export function useIsTrialing(): boolean {
   const access = useAppAccess();
-  return access.kind === "server" && access.status === "trialing";
+  return (
+    access.kind === "server" &&
+    access.status === "trialing" &&
+    !access.isCardlessTrial
+  );
 }

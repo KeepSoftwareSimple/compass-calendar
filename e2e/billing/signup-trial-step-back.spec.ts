@@ -7,7 +7,8 @@ test.use({ viewport: { width: 1600, height: 900 } });
 const CALLBACK_PATH = "/auth/google/callback";
 const INTENT_STORAGE_PREFIX = "compass.googleAuthorizationIntent";
 const REQUIRED_SCOPES = [...GOOGLE_SCOPES];
-const TRIAL_CHARGE_LINE = /No charge until .+\. Cancel anytime\./;
+const TRIAL_CHARGE_LINE =
+  /No card required\. Your trial ends automatically after 7 days\./;
 
 const getIntentStorageKey = (state: string) =>
   `${INTENT_STORAGE_PREFIX}.${state}`;
@@ -208,12 +209,6 @@ test("trial step back avoids oauth replay and duplicate billing_gate_shown", asy
   const trialDialog = page.getByRole("dialog", {
     name: "Start your 7-day free trial",
   });
-  await trialDialog.getByRole("button", { name: "Start free trial" }).click();
-  await trialDialog.getByRole("button", { name: /^Back\b/ }).click();
-  await expect(page.getByText(TRIAL_CHARGE_LINE)).toBeVisible();
-  await expect(
-    trialDialog.getByRole("button", { name: "Start free trial" }),
-  ).toBeVisible();
   await trialDialog.getByRole("button", { name: "Back" }).click();
   await expect(
     page.getByRole("dialog", { name: "Start your 7-day free trial" }),

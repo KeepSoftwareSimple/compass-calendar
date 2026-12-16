@@ -1,9 +1,11 @@
 import { type Id } from "react-toastify";
 import { track } from "@web/auth/posthog/track";
+import { isAwaitingCheckoutForTrialStep } from "@web/billing/awaiting-checkout-trial-eligible";
 import {
   type CheckoutPanelSource,
   checkoutPanelActions,
 } from "@web/billing/checkout-panel.store";
+import { requestTrialStep } from "@web/billing/trial-step-request";
 import { ToastActionButton } from "@web/common/utils/toast/ToastActionButton";
 import { ToastNotice } from "@web/common/utils/toast/ToastNotice";
 import { getToast } from "@web/common/utils/toast/toast.port";
@@ -33,7 +35,11 @@ export function ShortcutUpgradeToast({
         : {}),
     });
     getToast().dismiss(toastId);
-    checkoutPanelActions.open(checkoutSource);
+    if (isAwaitingCheckoutForTrialStep()) {
+      void requestTrialStep({ trigger: "write" });
+    } else {
+      checkoutPanelActions.open(checkoutSource);
+    }
   };
 
   return (

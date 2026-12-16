@@ -43,7 +43,7 @@ export const BillingGateModal: FC<BillingGateModalProps> = ({ status }) => {
     : "Subscribe to keep using Compass";
   const body = isAwaitingCheckout
     ? null
-    : "Your trial has ended. Subscribe to keep creating and editing events, including keyboard shortcuts.";
+    : "Your trial has ended. Subscribe to keep editing your calendar and accepting new bookings. Your paid plan starts when you complete checkout.";
   const primaryLabel = isAwaitingCheckout ? null : "Subscribe";
 
   useEffect(() => {
@@ -72,7 +72,9 @@ export const BillingGateModal: FC<BillingGateModalProps> = ({ status }) => {
       ariaLabel={title}
       backdropClassName={isCheckoutOpen ? "overflow-y-auto" : undefined}
       initialFocusRef={trialInitialFocusRef}
-      onModEnter={isCheckoutOpen ? undefined : openCheckout}
+      onModEnter={
+        isCheckoutOpen ? undefined : () => primaryButtonRef.current?.click()
+      }
       onDismiss={isCheckoutOpen ? checkoutPanelActions.close : undefined}
       panelClassName={EMBEDDED_CHECKOUT_PANEL_CLASSNAME}
       restoreFocus={() => {
@@ -90,11 +92,7 @@ export const BillingGateModal: FC<BillingGateModalProps> = ({ status }) => {
         />
       ) : isAwaitingCheckout ? (
         <TrialStartAsk
-          checkoutSource={null}
           initialFocusRef={trialInitialFocusRef}
-          onBeforeOpenCheckout={() => {
-            track("billing_gate_cta_clicked", { cta: "checkout" });
-          }}
           primaryButtonRef={primaryButtonRef}
           showMascot
           showTitle

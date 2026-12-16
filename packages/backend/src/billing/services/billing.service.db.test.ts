@@ -36,6 +36,84 @@ describe("BillingService (db)", () => {
     ).rejects.toThrow("User not found");
   });
 
+  it("requires verified email and starts the local trial once across concurrent requests", async () => {
+    using _env = mockEnv(stripeEnforcing);
+    const _id = mongoService.objectId();
+    await mongoService.user.insertOne({
+      _id,
+      email: "trial-owner@example.com",
+      name: "Trial Owner",
+      firstName: "Trial",
+      lastName: "Owner",
+      locale: "en",
+    });
+    await expect(billingService.startTrial(_id.toString())).rejects.toThrow(
+      "Confirm your email",
+    );
+    await mongoService.user.updateOne(
+      { _id },
+      { $set: { emailConfirmedAt: new Date() } },
+    );
+    const [first, second] = await Promise.all([
+      billingService.startTrial(_id.toString()),
+      billingService.startTrial(_id.toString()),
+    ]);
+    expect(second).toEqual(first);
+    expect(first).toMatchObject({
+      subscriptionStatus: "trialing",
+      isReadOnly: false,
+      isCardlessTrial: true,
+    });
+    const started = await mongoService.user.findOne({ _id });
+    expect(started?.billing?.stripeSubscriptionId).toBeUndefined();
+    expect(started?.billing?.stripeCustomerId).toBeUndefined();
+    expect(
+      started!.billing!.trialEndsAt!.getTime() -
+        started!.billing!.trialStartedAt!.getTime(),
+    ).toBe(7 * 86_400_000);
+    await mongoService.user.updateOne(
+      { _id },
+      { $set: { "billing.trialEndsAt": new Date("2000-01-08") } },
+    );
+    expect(await billingService.startTrial(_id.toString())).toMatchObject({
+      subscriptionStatus: "expired",
+      isReadOnly: true,
+    });
+    expect(
+      (await mongoService.user.findOne({ _id }))?.billing?.subscriptionStatus,
+    ).toBe("expired");
+  });
+
+  it("does not replace a Stripe trial or paid account", async () => {
+    using _env = mockEnv(stripeEnforcing);
+    for (const subscriptionStatus of ["trialing", "active"] as const) {
+      const _id = mongoService.objectId();
+      const original = {
+        subscriptionStatus,
+        stripeSubscriptionId: "sub_existing",
+        trialStartedAt: new Date("2000-01-01"),
+        trialEndsAt: new Date("2000-01-08"),
+      };
+      await mongoService.user.insertOne({
+        _id,
+        email: `${subscriptionStatus}@example.com`,
+        name: "Existing Customer",
+        firstName: "Existing",
+        lastName: "Customer",
+        locale: "en",
+        emailConfirmedAt: new Date(),
+        billing: original,
+      });
+      expect(await billingService.startTrial(_id.toString())).toMatchObject({
+        subscriptionStatus,
+        isReadOnly: false,
+      });
+      expect((await mongoService.user.findOne({ _id }))?.billing).toEqual(
+        original,
+      );
+    }
+  });
+
   it("reports compasscaltest.invalid signups as awaiting_checkout when not journey-tagged", async () => {
     using _env = mockEnv(stripeEnforcing);
     const userId = mongoService.objectId();
@@ -183,6 +261,7 @@ describe("BillingService (db)", () => {
       subscriptionStatus: "trialing",
       trialEndsAt: trialEndsAt.toISOString(),
       isReadOnly: false,
+      isCardlessTrial: true,
       cancelAtPeriodEnd: false,
     });
   });

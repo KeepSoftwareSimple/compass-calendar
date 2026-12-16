@@ -64,6 +64,11 @@ export class BillingRoutes extends CommonRoutesConfig {
       .post(sessionWriteLimiter, billingController.createCheckoutSession);
 
     this.app
+      .route(`/api/billing/trial/start`)
+      .all(verifySession())
+      .post(sessionWriteLimiter, billingController.startTrial);
+
+    this.app
       .route(`/api/billing/trial/end`)
       .all(verifySession())
       .post(sessionWriteLimiter, billingController.endTrial);

@@ -756,7 +756,9 @@ describe("WelcomeModal", () => {
       });
       expect(trialPrimary).toHaveClass("w-full", "h-10", "c-button-primary");
       expect(trialPrimary).not.toHaveClass("c-button-elevated");
-      expect(screen.getByText("7-day free trial. Card required.")).toBeTruthy();
+      expect(
+        screen.getByText("7-day free trial. No card required."),
+      ).toBeTruthy();
       expect(within(trialPrimary).getByText("Enter")).toBeTruthy();
       const explore = screen.getByRole("button", {
         name: "Continue as guest",

@@ -1,6 +1,8 @@
 import { escapeHtml } from "@core/util/escape-html.util";
 import { meetingSetupRootHref } from "@web/booking/meeting-setup.search";
 import {
+  MEET_CALENDLY_PRICING_URL,
+  MEET_COMPARISON_ROWS,
   MEET_LANDING_BENEFITS,
   MEET_LANDING_CANONICAL_URL,
   MEET_LANDING_CTA_LABEL,
@@ -8,6 +10,7 @@ import {
   MEET_LANDING_HTML_TITLE,
   MEET_LANDING_META_DESCRIPTION,
   MEET_LANDING_SUPPORTING,
+  MEET_TRIAL_SUMMARY,
 } from "./src/landing/meet-landing.copy";
 import path from "node:path";
 
@@ -73,6 +76,13 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
       <main>
         <h1>${escapeHtml(MEET_LANDING_HEADLINE)}</h1>
         <p>${escapeHtml(MEET_LANDING_SUPPORTING)}</p>
+        <p>${escapeHtml(MEET_TRIAL_SUMMARY)}</p>
+        <h2>Compass Meet vs. Calendly</h2>
+        <table aria-label="Compass Meet and Calendly Standard comparison">
+          <thead><tr><th scope="col">Feature</th><th scope="col">Compass Meet</th><th scope="col">Calendly Standard</th></tr></thead>
+          <tbody>${MEET_COMPARISON_ROWS.map(([feature, compass, calendly]) => `<tr><th scope="row">${escapeHtml(feature)}</th><td>${escapeHtml(compass)}</td><td>${escapeHtml(calendly)}</td></tr>`).join("")}</tbody>
+        </table>
+        <p><a href="${MEET_CALENDLY_PRICING_URL}">Calendly’s published plans</a></p>
         <ul>${MEET_LANDING_BENEFITS.map((benefit) => `<li>${escapeHtml(benefit)}</li>`).join("")}</ul>
         <p><a href="${meetingSetupRootHref()}">${escapeHtml(MEET_LANDING_CTA_LABEL)}</a></p>
       </main>

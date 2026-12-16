@@ -15,11 +15,6 @@ import { consumeGoogleAuthNeedsConsentRetry } from "@web/auth/providers/authoriz
 import { signInProviderForShortcutLetter } from "@web/auth/providers/sign-in-provider.util";
 import { useSignInProviders } from "@web/auth/providers/useSignInProviders";
 import { useAppConfigQuery } from "@web/billing/billing.query";
-import {
-  checkoutPanelActions,
-  selectCheckoutPanelOpen,
-  useCheckoutPanelStore,
-} from "@web/billing/checkout-panel.store";
 import { formatSignupTrialTitle } from "@web/billing/signup-trial-format.util";
 import { useIsEditableFocused } from "@web/common/hooks/useIsEditableFocused";
 import { isEditableKeyboardTarget } from "@web/common/utils/form/form.util";
@@ -74,10 +69,10 @@ export const AuthModal: FC = () => {
     BILLING_PLAN.TRIAL_LENGTH_DAYS;
   const { isOpen, currentView, closeModal, setView } = useAuthModal();
   const isStartTrialView = currentView === "startTrial";
-  const isTrialCheckoutOpen = useCheckoutPanelStore(selectCheckoutPanelOpen);
+  const trialStartButtonRef = useRef<HTMLButtonElement>(null);
   const trialInitialFocusRef = useRef<HTMLDivElement>(null);
-  const openSignupTrialCheckout = useCallback(() => {
-    checkoutPanelActions.open({ kind: "signup_trial_step" });
+  const startSignupTrial = useCallback(() => {
+    trialStartButtonRef.current?.click();
   }, []);
   const dismissSignupTrial = useCallback(
     () => dismissSignupTrialStep(navigate),
@@ -271,31 +266,27 @@ export const AuthModal: FC = () => {
   ) : null;
 
   if (isStartTrialView) {
-    const leaveTrialCheckoutOrStep = isTrialCheckoutOpen
-      ? checkoutPanelActions.close
-      : dismissSignupTrial;
+    const leaveTrialCheckoutOrStep = dismissSignupTrial;
 
     return (
       <OverlayPanel
         align="start"
         anchor="top"
         footer={
-          isTrialCheckoutOpen ? null : (
-            <AuthButton
-              className="inline-flex items-center gap-2"
-              onClick={dismissSignupTrial}
-              type="button"
-              variant="link"
-            >
-              Back
-              <ShortcutHint className="pointer-coarse:hidden">Esc</ShortcutHint>
-            </AuthButton>
-          )
+          <AuthButton
+            className="inline-flex items-center gap-2"
+            onClick={dismissSignupTrial}
+            type="button"
+            variant="link"
+          >
+            Back
+            <ShortcutHint className="pointer-coarse:hidden">Esc</ShortcutHint>
+          </AuthButton>
         }
         bodyPaddingClassName="px-4 py-6 sm:p-8"
         initialFocusRef={trialInitialFocusRef}
         onDismiss={leaveTrialCheckoutOrStep}
-        onModEnter={isTrialCheckoutOpen ? undefined : openSignupTrialCheckout}
+        onModEnter={startSignupTrial}
         title={title}
         titleClassName={RETRO_TITLE_CLASS}
         variant="modal"
@@ -304,6 +295,7 @@ export const AuthModal: FC = () => {
         <StartTrialStep
           initialFocusRef={trialInitialFocusRef}
           onDismiss={dismissSignupTrialAfterCheckout}
+          primaryButtonRef={trialStartButtonRef}
         />
       </OverlayPanel>
     );

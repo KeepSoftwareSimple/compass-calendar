@@ -15,15 +15,12 @@ import {
   journeyProvider,
   logInJourneyAccount,
   logOutOfJourneyAccount,
-  openJourneyBillingSettings,
   openJourneyTrialStep,
   registerJourneyAccountForCleanup,
   seedJourneyOnboarding,
   signUpJourneyAccount,
-  submitSyntheticProdJourneyCheckout,
   uniqueJourneyEmail,
   waitForJourneySignUpComplete,
-  waitForSyntheticProdJourneyCheckoutSuccess,
 } from "./journey-leg.util";
 
 const provider = journeyProvider("PROD");
@@ -66,17 +63,10 @@ test(`prod full journey (${provider || "unset"})`, async ({ page }) => {
 
   const uniqueEmail = uniqueJourneyEmail(accountEmail);
 
-  let checkoutClientSecret = "";
-  page.on("response", async (response) => {
-    const url = new URL(response.url());
-    if (!url.pathname.endsWith("/api/billing/checkout/session")) return;
-    if (!response.ok()) return;
-    try {
-      const body = (await response.json()) as { clientSecret?: string };
-      checkoutClientSecret = body.clientSecret ?? "";
-    } catch {
-      // A body we cannot read leaves the poll below to time out and report.
-    }
+  const checkoutRequests: string[] = [];
+  await page.route("**/api/billing/checkout/session", async (route) => {
+    checkoutRequests.push(route.request().method());
+    await route.abort();
   });
 
   await signUpJourneyAccount(page, {
@@ -94,41 +84,26 @@ test(`prod full journey (${provider || "unset"})`, async ({ page }) => {
   });
 
   const trialDialog = await openJourneyTrialStep(page);
+  const trialStarted = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/api/billing/trial/start" &&
+      response.request().method() === "POST",
+    { timeout: 120_000 },
+  );
   await trialDialog.getByRole("button", { name: "Start free trial" }).click();
-  await expect(trialDialog.getByRole("button", { name: "Back" })).toBeVisible({
-    timeout: 120_000,
+  const response = await trialStarted;
+  expect(response.ok()).toBe(true);
+  const billing = await response.json();
+  expect(billing).toMatchObject({
+    subscriptionStatus: "trialing",
+    isReadOnly: false,
+    isCardlessTrial: true,
   });
-
-  await expect
-    .poll(() => checkoutClientSecret.length > 0, { timeout: 120_000 })
-    .toBe(true);
-
-  const stripeFrame = page
-    .frameLocator('iframe[name*="stripe"], iframe[src*="stripe"]')
-    .first();
-  try {
-    await submitSyntheticProdJourneyCheckout(stripeFrame);
-    await waitForSyntheticProdJourneyCheckoutSuccess(
-      page,
-      stripeFrame,
-      trialDialog,
-    );
-  } catch (error) {
-    await trialDialog.screenshot({
-      path: test.info().outputPath("prod-journey-checkout-failure.png"),
-    });
-    const stripeText = await stripeFrame
-      .locator("body")
-      .innerText()
-      .catch(() => "");
-    if (stripeText) {
-      test.info().attach("stripe-frame-on-failure", {
-        body: stripeText.slice(0, 8000),
-        contentType: "text/plain",
-      });
-    }
-    throw error;
-  }
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+  const trialDurationMs = Date.parse(billing.trialEndsAt) - Date.now();
+  expect(Math.abs(trialDurationMs - sevenDaysMs)).toBeLessThan(2 * 60 * 1000);
+  await expect(trialDialog).toBeHidden({ timeout: 30_000 });
+  expect(checkoutRequests).toEqual([]);
 
   await waitForWritableCalendarsReady(page);
   await dismissBringYourEventsPromptIfOpen(page);
@@ -139,19 +114,6 @@ test(`prod full journey (${provider || "unset"})`, async ({ page }) => {
   await openTimedEventFormWithKeyboard(page);
   await fillTitleAndSaveEventForm(page, createdTitle);
   await expectTimedEventVisible(page, createdTitle);
-
-  const settings = await openJourneyBillingSettings(page);
-  await settings.getByRole("button", { name: "Cancel subscription" }).click();
-  await page
-    .getByRole("dialog", { name: /cancel/i })
-    .getByRole("button", { name: "Cancel subscription" })
-    .click();
-  // Billing has no "canceled" copy: once the server schedules the cancel,
-  // the plan shows cancelAtPeriodEnd and the button becomes Resume.
-  await expect(
-    settings.getByRole("button", { name: "Resume subscription" }),
-  ).toBeVisible({ timeout: 60_000 });
-  await page.keyboard.press("Escape");
 
   const editedTitle = createEventTitle("Prod journey edit");
   await page.getByRole("button", { name: createdTitle }).last().click();
@@ -168,4 +130,18 @@ test(`prod full journey (${provider || "unset"})`, async ({ page }) => {
     .locator("#mainGrid")
     .waitFor({ state: "visible", timeout: 60_000 });
   await expectTimedEventVisible(page, editedTitle, 60_000);
+  const status = await page.evaluate(async () => {
+    const response = await fetch("/api/billing/status", {
+      credentials: "include",
+    });
+    if (!response.ok)
+      throw new Error("Billing status not available after login");
+    return response.json();
+  });
+  expect(status).toMatchObject({
+    subscriptionStatus: "trialing",
+    trialEndsAt: billing.trialEndsAt,
+    isReadOnly: false,
+  });
+  expect(checkoutRequests).toEqual([]);
 });
