@@ -47,8 +47,8 @@ test.describe("on a desktop", () => {
     const meet = page.getByRole("region", { name: "Compass Meet" });
     await expect(meet).toBeVisible();
     await expect(
-      meet.getByRole("link", { name: /Set up your meeting page/ }),
-    ).toHaveAttribute("href", /\/\?meetingSetup=1/);
+      meet.getByRole("link", { name: /Learn about Compass Meet/ }),
+    ).toHaveAttribute("href", /\/meet\?utm_source=landing/);
 
     await page.keyboard.press("Escape");
     await expect(meet).toBeHidden();
@@ -176,8 +176,8 @@ test.describe("on a phone", () => {
     await expect(
       page
         .getByRole("region", { name: "Notes" })
-        .getByRole("link", { name: /Set up your meeting page/ }),
-    ).toHaveAttribute("href", /\/\?meetingSetup=1/);
+        .getByRole("link", { name: /Learn about Compass Meet/ }),
+    ).toHaveAttribute("href", /\/meet\?utm_source=landing/);
 
     const menuItem = page.getByRole("button", { name: "What is this?" });
     await menuItem.tap();
@@ -194,10 +194,16 @@ test.describe("on a phone", () => {
     await expect(output).not.toContainText("ABOUT COMPASS");
 
     await page.getByRole("button", { name: "Open Meet" }).tap();
+    await page
+      .getByRole("region", { name: "Compass Meet" })
+      .getByRole("link", { name: /Learn about Compass Meet/ })
+      .tap();
+    await expect(page).toHaveURL(/\/meet\?utm_source=landing/);
     await expect(
-      page
-        .getByRole("region", { name: "Compass Meet" })
-        .getByRole("link", { name: /Set up your meeting page/ }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Let people book time with you",
+      }),
     ).toBeVisible();
   });
 

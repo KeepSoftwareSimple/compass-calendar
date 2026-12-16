@@ -54,7 +54,10 @@ describe("MeetLandingPage", () => {
     expect(
       screen.queryByRole("link", { name: "Set up your own meeting page" }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText(/7-day trial/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/No card required/i)).toBeInTheDocument();
+    expect(screen.getByRole("table")).toHaveAccessibleName(
+      "Compass Meet and Calendly Standard comparison",
+    );
     expect(screen.queryByText(/Already use Compass/i)).not.toBeInTheDocument();
 
     rerender(<div />);
