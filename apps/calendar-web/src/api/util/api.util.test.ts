@@ -497,4 +497,27 @@ describe("handleErrorResponse", () => {
     signOutSpy.mockRestore();
     window.history.pushState({}, "", "/week");
   });
+
+  it("opens the login modal after dismiss when the reset link is no longer active", async () => {
+    window.history.pushState({}, "", "/day/2026-12-15");
+    markUserAsAuthenticated("person@example.com");
+    mockNavigate.mockClear();
+    const signOutSpy = spyOn(session, "signOut").mockResolvedValue(undefined);
+    const error = createApiError(
+      { status: Status.UNAUTHORIZED },
+      { url: "/event" },
+    );
+
+    await expect(
+      handleErrorResponse(error, { onGoogleRevoked: undefined }),
+    ).rejects.toBe(error);
+
+    expect(signOutSpy).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith({
+      to: "/week",
+      search: { auth: "login" },
+    });
+    signOutSpy.mockRestore();
+    window.history.pushState({}, "", "/week");
+  });
 });

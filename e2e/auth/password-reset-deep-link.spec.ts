@@ -103,4 +103,30 @@ test.describe("password reset deep link with stale session cookies", () => {
     ).toBeVisible({ timeout: 15_000 });
     await expect(page).not.toHaveURL(/auth=login/);
   });
+
+  test("does not restore the reset link after the modal is dismissed", async ({
+    page,
+  }) => {
+    await prepareStaleSessionForReset(page);
+    const token = "probe-token";
+
+    await page.goto(`/day?auth=reset&token=${token}`, {
+      waitUntil: "domcontentloaded",
+    });
+
+    await expect(
+      page.getByRole("heading", { name: /set new password/i }),
+    ).toBeVisible({ timeout: 15_000 });
+
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("heading", { name: /set new password/i }),
+    ).toHaveCount(0);
+
+    await page.getByRole("button", { name: /previous day/i }).click();
+
+    await expect(page).not.toHaveURL(new RegExp(`auth=reset.*${token}`));
+    await page.waitForTimeout(1_500);
+    await expect(page).not.toHaveURL(new RegExp(`auth=reset.*${token}`));
+  });
 });
