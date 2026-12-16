@@ -42,33 +42,29 @@ export function MonthAgenda({
   return (
     <section
       aria-label="Day agenda"
-      className="flex min-h-0 flex-1 flex-col gap-2 px-0.5 focus:outline-none"
+      className="relative flex min-h-0 flex-1 flex-col gap-2 px-0.5 focus:outline-none"
       ref={agendaRef}
       tabIndex={-1}
     >
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1 pr-[4.5rem]">
         {onPreviousDay && (
           <ArrowButton
             direction="left"
             label="Previous day"
             onClick={onPreviousDay}
+            tabIndex={-1}
           />
         )}
         <h2 className="min-w-0 flex-1 font-medium text-sm text-text">
           {dayjs.utc(date).format("dddd, MMMM D")}
         </h2>
         {onNextDay && (
-          <ArrowButton direction="right" label="Next day" onClick={onNextDay} />
-        )}
-        {onClose && (
-          <button
-            aria-label="Close day agenda"
-            className="c-focus-ring min-h-6 shrink-0 rounded border border-border px-1.5 text-text-muted text-xs hover:text-text"
-            onClick={onClose}
-            type="button"
-          >
-            Close
-          </button>
+          <ArrowButton
+            direction="right"
+            label="Next day"
+            onClick={onNextDay}
+            tabIndex={-1}
+          />
         )}
       </div>
       {occurrences.length > 0 && (
@@ -107,6 +103,7 @@ export function MonthAgenda({
             <div className="flex flex-wrap gap-2">
               <button
                 className="c-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded border border-border px-2 text-sm text-text hover:bg-text/10"
+                data-month-agenda-primary-action=""
                 onClick={onCreateTimed}
                 type="button"
               >
@@ -177,6 +174,16 @@ export function MonthAgenda({
             </li>
           ))}
         </ol>
+      )}
+      {onClose && (
+        <button
+          aria-label="Close day agenda"
+          className="c-focus-ring absolute top-0 right-0.5 min-h-6 shrink-0 rounded border border-border px-1.5 text-text-muted text-xs hover:text-text"
+          onClick={onClose}
+          type="button"
+        >
+          Close
+        </button>
       )}
     </section>
   );

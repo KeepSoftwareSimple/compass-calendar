@@ -75,6 +75,22 @@ it("exposes the selected date as the only tab stop and opens crowded days", asyn
   expect(openDate.mock.calls).toEqual([[selectedDate]]);
 });
 
+it("hides timed labels on narrow widths so event titles stay readable", () => {
+  render(
+    <MonthGrid
+      {...basicProps}
+      occurrences={new Map([[selectedDate, [item("one")]]])}
+    />,
+  );
+  const cell = screen.getByRole("gridcell", {
+    name: /Saturday, August 1, 2026, 1 event/,
+  });
+  expect(within(cell).getByText("Internal meeting title")).toBeInTheDocument();
+  const time = within(cell).getByText(/^9 AM/);
+  expect(time.className).toContain("hidden");
+  expect(time.className).toContain("sm:inline");
+});
+
 it("redacts busy titles and routes visible event clicks with the date", async () => {
   const user = userEvent.setup();
   const openEvent = mock();

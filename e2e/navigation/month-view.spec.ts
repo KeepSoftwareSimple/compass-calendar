@@ -167,8 +167,6 @@ test.describe("Month calendar", () => {
     await page.keyboard.press("Space");
     const agenda = page.getByRole("region", { name: "Day agenda" });
     await expect(agenda.getByText("No events.")).toBeVisible();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
     await expect(
       agenda.getByRole("button", { name: "New event", exact: true }),
     ).toBeFocused();

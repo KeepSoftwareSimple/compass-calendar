@@ -77,5 +77,14 @@ test.describe("month rollout evidence", { tag: "@artifact" }, () => {
       path: `${ARTIFACT_DIR}/${PREFIX}-month-mobile-390.png`,
       animations: "disabled",
     });
+    const busyDay = page.getByRole("gridcell", {
+      name: /December 17, 2026/,
+    });
+    await expect(
+      busyDay.getByRole("button", { name: /Team sync/i }),
+    ).toBeVisible();
+    await busyDay.screenshot({
+      path: `${ARTIFACT_DIR}/${PREFIX}-month-mobile-390-cell.png`,
+    });
   });
 });

@@ -298,6 +298,13 @@ export function MonthView() {
       first.focus();
       return;
     }
+    const create = agendaRef.current.querySelector<HTMLElement>(
+      "[data-month-agenda-primary-action]",
+    );
+    if (create) {
+      create.focus();
+      return;
+    }
     agendaRef.current.focus();
   }, []);
   const setAgendaElement = useCallback(

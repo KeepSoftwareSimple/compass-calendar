@@ -284,7 +284,7 @@ export const MonthGridCell = memo(function MonthGridCell({
               }}
             />
             {time && (
-              <span className="shrink-0 text-text-muted tabular-nums">
+              <span className="hidden shrink-0 text-text-muted tabular-nums sm:inline">
                 {time}{" "}
               </span>
             )}

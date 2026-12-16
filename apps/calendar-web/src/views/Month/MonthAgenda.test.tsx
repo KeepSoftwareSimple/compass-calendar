@@ -31,6 +31,45 @@ it("uses a background highlight for focused agenda rows instead of a focus ring"
   expect(row.className).not.toContain("c-focus-ring");
 });
 
+it("keeps create actions ahead of close in tab order and skips day arrows", () => {
+  render(
+    <MonthAgenda
+      agendaRef={null}
+      canCreate
+      date="2026-12-17"
+      focusedId={null}
+      occurrences={[]}
+      onClose={() => {}}
+      onCreateAllDay={() => {}}
+      onCreateTimed={() => {}}
+      onFocus={() => {}}
+      onNextDay={() => {}}
+      onOpen={() => {}}
+      onPreviousDay={() => {}}
+      showLabels={false}
+    />,
+  );
+  expect(screen.getByRole("button", { name: "Previous day" })).toHaveAttribute(
+    "tabindex",
+    "-1",
+  );
+  expect(screen.getByRole("button", { name: "Next day" })).toHaveAttribute(
+    "tabindex",
+    "-1",
+  );
+  const tabbable = [
+    screen.getByRole("button", { name: "New event", exact: true }),
+    screen.getByRole("button", { name: "New all-day event" }),
+    screen.getByRole("button", { name: "Close day agenda" }),
+  ];
+  expect(tabbable.map((button) => button.tabIndex)).toEqual([0, 0, 0]);
+  for (let index = 1; index < tabbable.length; index += 1) {
+    expect(tabbable[index - 1]!.compareDocumentPosition(tabbable[index]!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  }
+});
+
 it("renders previous and next day controls when handlers are provided", () => {
   render(
     <MonthAgenda
