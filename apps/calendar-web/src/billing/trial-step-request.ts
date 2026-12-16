@@ -5,7 +5,7 @@ import {
 } from "@web/billing/awaiting-checkout-trial-eligible";
 import { openStartTrialStepModal } from "@web/components/AuthModal/auth-modal-runtime";
 
-export type TrialGateTrigger = "write" | "banner";
+export type TrialGateTrigger = "write" | "banner" | "booking";
 
 /** Event write that opened the trial step (create, replace, delete). */
 export type TrialGateEventAction = "create" | "replace" | "delete";
@@ -54,7 +54,7 @@ export async function requestTrialStep(
   });
   track("billing_gate_shown", {
     status: "awaiting_checkout",
-    surface: options.trigger === "write" ? "write_attempt" : "explore_banner",
+    surface: options.trigger === "banner" ? "explore_banner" : "write_attempt",
   });
   await openStartTrialStepModal({
     replace: options.trigger === "write",

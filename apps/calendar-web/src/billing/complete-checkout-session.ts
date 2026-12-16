@@ -35,7 +35,7 @@ async function migrateAnonymousEventsAfterCheckout(
   queryClient.removeQueries({ queryKey: eventQueryKeys.all });
 }
 
-function tryMigrateWhenWritable(queryClient: QueryClient): void {
+export function tryMigrateWhenWritable(queryClient: QueryClient): void {
   const status = queryClient.getQueryData<BillingStatusResponse>(
     billingQueryKeys.status,
   );

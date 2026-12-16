@@ -13,6 +13,7 @@ export type AppAccess =
       status: BillingSubscriptionStatus;
       isReadOnly: boolean;
       trialEndsAt: string | null;
+      isCardlessTrial?: boolean;
       /**
        * True when the subscription is set to cancel at period end instead of
        * renewing. Optional so the many test fixtures that predate it stay
@@ -82,6 +83,7 @@ export function useAppAccess(): AppAccess {
     status: billingQuery.data.subscriptionStatus,
     isReadOnly: billingQuery.data.isReadOnly,
     trialEndsAt: billingQuery.data.trialEndsAt,
+    ...(billingQuery.data.isCardlessTrial ? { isCardlessTrial: true } : {}),
     cancelAtPeriodEnd: billingQuery.data.cancelAtPeriodEnd,
   };
 }

@@ -39,6 +39,7 @@ import {
   selectSyncConnections,
   useUserMetadataStore,
 } from "@web/auth/state/user-metadata.store";
+import { requestTrialStep } from "@web/billing/trial-step-request";
 import { useAppAccess } from "@web/billing/useAppAccess";
 import { BookingBlockingCalendarsField } from "@web/booking/BookingBlockingCalendarsField";
 import { BookingCheckboxRow } from "@web/booking/BookingCheckboxRow";
@@ -609,6 +610,15 @@ export function BookingSettingsSection({
       setSaveError(error);
       return;
     }
+    if (access.kind === "server" && access.status === "awaiting_checkout") {
+      void requestTrialStep({ trigger: "booking" });
+      return;
+    }
+    if (isReadOnly) {
+      // RootShell already owns the Subscribe gate for expired accounts.
+      setSaveError({ message: "Subscribe to turn your meeting page back on." });
+      return;
+    }
     setSaveError(null);
     const wasLive = isLive;
     const silent = options?.silent === true;
@@ -724,6 +734,13 @@ export function BookingSettingsSection({
         return;
       }
       if (guestPreview) {
+        trackBookingSetupStepCompleted("address");
+        advanceSetupStep();
+        return;
+      }
+      if (access.kind === "server" && access.status === "awaiting_checkout") {
+        // Keep a newly signed-in host in the wizard. Start the clock only
+        // when they reach Publish, not when they pick a draft address.
         trackBookingSetupStepCompleted("address");
         advanceSetupStep();
         return;

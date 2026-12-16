@@ -5,6 +5,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createTestEmailPasswordPort } from "@web/__tests__/helpers/web-test-seams";
 import { createTestRouter } from "@web/__tests__/utils/providers/createTestRouter";
+import { BillingApi } from "@web/api/billing.api";
 import { queryClient as appQueryClient } from "@web/api/query-client";
 import {
   registerEmailPasswordPort,
@@ -27,7 +28,15 @@ import {
 } from "@web/billing/embedded-checkout/embedded-checkout.seam";
 import { AuthModal } from "@web/components/AuthModal/AuthModal";
 import { AuthModalProvider } from "@web/components/AuthModal/AuthModalProvider";
-import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 
 function FakeCheckout({ onComplete }: EmbeddedCheckoutProps) {
   return (
@@ -289,17 +298,24 @@ describe("AuthModal signup trial step", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("migrates anonymous events once after checkout completes", async () => {
+  it("migrates anonymous events once after the no-card trial starts", async () => {
     const user = userEvent.setup();
-    const { queryClient } = await renderTrialFlow(
-      HOSTED_CONFIG,
-      "/day?auth=trial",
-    );
     mockUseSession.mockReturnValue({
       authenticated: true,
       userId: "user-1",
       setAuthenticated: mock(),
     });
+    using start = spyOn(BillingApi, "startTrial").mockResolvedValue({
+      subscriptionStatus: "trialing",
+      trialEndsAt: "2030-01-01T00:00:00.000Z",
+      isReadOnly: false,
+      cancelAtPeriodEnd: false,
+      isCardlessTrial: true,
+    });
+    const { queryClient } = await renderTrialFlow(
+      HOSTED_CONFIG,
+      "/day?auth=trial",
+    );
 
     await waitFor(() => {
       expect(
@@ -308,21 +324,13 @@ describe("AuthModal signup trial step", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "Start free trial" }));
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: "Submit checkout" }),
-      ).toBeInTheDocument();
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+    expect(queryClient.getQueryData(billingQueryKeys.status)).toMatchObject({
+      isCardlessTrial: true,
     });
-
-    queryClient.setQueryData(billingQueryKeys.status, {
-      subscriptionStatus: "trialing",
-      trialEndsAt: "2026-03-08T12:00:00.000Z",
-      isReadOnly: false,
-      cancelAtPeriodEnd: false,
-    });
-
-    await user.click(screen.getByRole("button", { name: "Submit checkout" }));
+    expect(
+      screen.queryByRole("button", { name: "Submit checkout" }),
+    ).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(mockSyncPendingLocalEvents).toHaveBeenCalledTimes(1);

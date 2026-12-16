@@ -40,6 +40,10 @@ export function useBillingStatusQuery(enabled: boolean) {
     // Embedded Checkout completes in-page; still refetch on focus so a
     // webhook that lands while the tab is backgrounded shows up immediately.
     refetchOnWindowFocus: "always",
+    refetchInterval: ({ state: { data } }) => {
+      if (!data?.isCardlessTrial || !data.trialEndsAt) return false;
+      return Math.max(1_000, Date.parse(data.trialEndsAt) - Date.now());
+    },
   });
 }
 

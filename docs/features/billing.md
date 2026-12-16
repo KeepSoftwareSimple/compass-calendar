@@ -84,31 +84,24 @@ production.
 - **Anonymous (never signed up):** fully open, forever. Visitors get the seeded
   sample events and the whole calendar with no trial clock and no billing gate.
   There is no browser-local trial.
-- **Signup step one (account, no card):** hosted signup creates a signed-in
-  account that derives as read-only `awaiting_checkout` until Stripe Checkout
-  completes. Event writes fail server-side until then.
-- **After signup (explore first):** when billing is configured and enforced,
-  hosted signup (email or OAuth) lands on the calendar with real events
-  visible. The account stays read-only `awaiting_checkout` until Checkout
-  completes, but there is no automatic trial modal and no full-screen gate.
-  A top banner (**Start your 7-day free trial to plan your week**, `S`) is
-  the calm opt-in. **Dismiss** hides it for the current browser session only
-  (`sessionStorage`). Users can start event drafts (keyboard `c`, drag on the
-  grid, command palette) and edit locally; **committing** an event write
-  (create, edit save, move, resize, delete, including recurring scope) opens
-  **Start your 7-day free trial** in the auth modal (`StartTrialStep.tsx`,
-  `?auth=trial`). The gate runs before optimistic mutations so closing the
-  step leaves no ghost events. Settings, preferences, and view changes do
-  not. Analytics: `trial_gate_triggered` with
-  `source: write | banner` and `event_action: create | replace | delete` on
-  write (plus existing `billing_gate_shown` / funnel events). Embedded Checkout runs in the modal
-  with `trial_period_days: 7`. On `onComplete`, Compass polls
-  `GET /api/billing/status`, celebrates, and migrates anonymous IndexedDB
-  events once billing is writable (`complete-checkout-session.ts`). The
-  webhook writes `trialing` with a `stripeSubscriptionId`.
-- **Closing the trial step without paying:** the user returns to the calendar
-  in `awaiting_checkout` with the explore banner still available. Writes keep
-  opening the trial step until Checkout completes.
+- **After signup (explore first):** a hosted account starts read-only
+  (`awaiting_checkout`). There is no automatic trial clock or payment
+  collection. A visitor can draft settings before signing in and resume Meet
+  setup after authentication.
+- **Start free trial:** on a calendar write, from the trial banner, or when
+  publishing a meeting page, Compass offers explicit activation without
+  Stripe Checkout. `POST /api/billing/trial/start` requires an authenticated
+  account that verified its email (direct confirmation or verified OAuth).
+  One atomic Mongo update sets `trialStartedAt` and `trialEndsAt` for seven
+  days; multiple tabs cannot restart or extend the trial. Anonymous calendar
+  events migrate when the account becomes writable.
+- **Cardless trial:** there is no Stripe customer or card required to activate,
+  no automatic subscription, and no automatic charge. The existing write
+  gate allows changes until expiry and then requires an explicit paid
+  subscription. New guest bookings and reschedules pause; existing guest
+  cancellation links still work.
+- **Close without starting:** return to exploring in `awaiting_checkout`;
+  a later write or Publish can offer the trial again.
 - **Expired / canceled (post-trial read-only):** `BillingGateModal` still
   blocks the app with **Subscribe to keep using Compass**. Checkout in the
   gate uses the same embedded panel. Google reconnect and delayed-sync toasts
@@ -128,8 +121,7 @@ production.
 - **Expired / canceled:** read-only until they subscribe again. A later
   Checkout does not grant another trial.
 
-There is no `POST /api/billing/trial/start`. New accounts are
-`awaiting_checkout` until Checkout completes; Checkout grants the 7-day trial.
+An explicit discount Checkout can still use the original Stripe trial for an account that has never consumed a trial. A used cardless trial cannot produce a second Stripe trial.
 Sessions use `ui_mode: "embedded_page"` and `redirect_on_completion: "never"`, so
 Checkout stays inside Compass. Redirect-based payment methods are therefore
 unavailable by design.
@@ -196,7 +188,7 @@ lack `billing.subscriptionStatus`. The default `BACKFILL_CUTOFF` is far in
 the future so every such row is included; set it to a past instant to skip
 newer signups.
 
-Accounts that started a card-less local trial at signup (since removed) can remain stored as `trialing` after `trialEndsAt` with no Stripe
+Accounts with a cardless local trial can remain stored as `trialing` after `trialEndsAt` with no Stripe
 subscription. `deriveBillingStatus` resolves those rows to `expired` (or
 `awaiting_checkout` when `trialEndsAt` is missing) for gates and
 `GET /api/billing/status`, and `getStatus` persists the resolved status

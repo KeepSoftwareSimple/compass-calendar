@@ -17,6 +17,8 @@ export const BillingStatusResponseSchema = z.object({
   trialEndsAt: z.string().nullable(),
   /** True when the account must not mutate events. */
   isReadOnly: z.boolean(),
+  /** Local trial without a payment method or automatic conversion. */
+  isCardlessTrial: z.boolean().optional(),
   /**
    * True when the subscription is set to cancel at period end instead of
    * renewing. Defaulted so a response from an older server still parses.

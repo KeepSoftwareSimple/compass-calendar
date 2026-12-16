@@ -41,10 +41,6 @@ import {
   TrialStartAsk,
 } from "@web/billing/TrialStartAsk";
 import { trackSubscriptionCancelReasonSubmitted } from "@web/billing/track-subscription-cancel-reason";
-import {
-  formatTrialStartPriceLine,
-  resolveBillingDisplayPrice,
-} from "@web/billing/trial-start-display.util";
 import { useAppAccess } from "@web/billing/useAppAccess";
 import {
   BILLING_CARD_UPDATED_TOAST_ID,
@@ -96,11 +92,7 @@ export const PlanSection: FC<PlanSectionProps> = ({
   const isTrialCheckoutOpen = useCheckoutPanelStore(selectCheckoutPanelOpen);
   const trialLengthDays =
     configQuery.data?.billing.trialLengthDays ?? BILLING_PLAN.TRIAL_LENGTH_DAYS;
-  const trialPriceLine = formatTrialStartPriceLine(
-    resolveBillingDisplayPrice(subscriptionQuery.data?.price),
-    trialLengthDays,
-    "settings",
-  );
+  const trialPriceLine = `${trialLengthDays}-day free trial. No card required.`;
   const showPlanLoading = subscriptionQuery.isPending && !isAwaitingCheckout;
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -144,10 +136,13 @@ export const PlanSection: FC<PlanSectionProps> = ({
   const cancelScheduled =
     access.kind === "server" && access.cancelAtPeriodEnd === true;
   const summary = subscriptionQuery.data;
+  const isCardlessTrial = access.kind === "server" && access.isCardlessTrial;
   const periodEnd = summary?.currentPeriodEnd ?? trialEndsAt;
   const periodEndLabel = periodEnd ? formatBillingDate(periodEnd) : null;
   const canManageCancellation =
-    summary != null && MANAGEABLE_STATUSES.has(summary.subscriptionStatus);
+    summary != null &&
+    !isCardlessTrial &&
+    MANAGEABLE_STATUSES.has(summary.subscriptionStatus);
   const receipts = summary?.invoices.slice(0, 12) ?? [];
 
   const closeTrialAsk = () => {
@@ -256,8 +251,14 @@ export const PlanSection: FC<PlanSectionProps> = ({
             {trialEndsAt ? (
               <p className="mt-1 text-text-muted text-xs">
                 Your trial ends {dayjs(trialEndsAt).format("MMM D, YYYY")}
-                {cancelScheduled ? " and will not renew" : ""}. Press{" "}
-                <ShortcutKeys keys="B" /> to subscribe now.
+                {isCardlessTrial ? (
+                  ". You won’t be charged or subscribed automatically."
+                ) : (
+                  <>
+                    {cancelScheduled ? " and will not renew" : ""}. Press{" "}
+                    <ShortcutKeys keys="B" /> to subscribe now.
+                  </>
+                )}
               </p>
             ) : null}
             {showPlanLoading ? (
@@ -282,7 +283,7 @@ export const PlanSection: FC<PlanSectionProps> = ({
         </OverlayPanelActions>
       ) : null}
 
-      {summary && !isAwaitingCheckout ? (
+      {summary && !isAwaitingCheckout && !isCardlessTrial ? (
         <>
           <p className="text-sm text-text">
             {summary.paymentMethod
@@ -404,8 +405,7 @@ export const PlanSection: FC<PlanSectionProps> = ({
           widthClassName={isTrialCheckoutOpen ? "w-[560px]" : "w-120"}
         >
           <TrialStartAsk
-            checkoutSource={{ kind: "settings_trial_ask" }}
-            onCheckoutComplete={closeTrialAsk}
+            onTrialStarted={closeTrialAsk}
             showTitle
             title="Start your free trial"
           />

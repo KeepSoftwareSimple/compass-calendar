@@ -1,25 +1,23 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FC, type RefObject, useEffect, useRef } from "react";
 import { BILLING_PLAN } from "@core/constants/billing.constants";
-import { trackTrialStepViewed } from "@web/auth/posthog/signup-funnel";
+import { BillingApi } from "@web/api/billing.api";
+import { getApiErrorMessage } from "@web/api/util/api.util";
 import {
+  trackTrialStepCompleted,
+  trackTrialStepViewed,
+} from "@web/auth/posthog/signup-funnel";
+import {
+  billingQueryKeys,
   useAppConfigQuery,
-  useBillingSubscriptionQuery,
-  useStripePublishableKey,
 } from "@web/billing/billing.query";
-import {
-  type CheckoutPanelSource,
-  checkoutPanelActions,
-  selectCheckoutPanelOpen,
-  useCheckoutPanelStore,
-} from "@web/billing/checkout-panel.store";
-import { EmbeddedCheckoutPanel } from "@web/billing/EmbeddedCheckoutPanel";
+import { tryMigrateWhenWritable } from "@web/billing/complete-checkout-session";
 import { OVERLAY_LETTER_SHORTCUT } from "@web/billing/overlay-letter-shortcut";
-import { readSignupTrialMethod } from "@web/billing/signup-trial.util";
-import { formatTrialStepWriteLead } from "@web/billing/signup-trial-format.util";
 import {
-  formatTrialAskSubline,
-  resolveBillingDisplayPrice,
-} from "@web/billing/trial-start-display.util";
+  clearSignupTrialMethod,
+  readSignupTrialMethod,
+} from "@web/billing/signup-trial.util";
+import { formatTrialStepWriteLead } from "@web/billing/signup-trial-format.util";
 import { consumeTrialStepTrigger } from "@web/billing/trial-step-request";
 import { focusOnPointerEnter } from "@web/common/utils/focus-on-pointer-enter";
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
@@ -35,41 +33,31 @@ type TrialStartAskProps = {
   /** Gate modal shows its own title; signup uses AuthModal title. */
   showTitle?: boolean;
   title?: string;
-  checkoutSource: CheckoutPanelSource | null;
-  onCheckoutComplete?: () => void;
+  onTrialStarted?: () => void;
   primaryButtonRef?: RefObject<HTMLButtonElement | null>;
   showMascot?: boolean;
   trackSignupView?: boolean;
-  onBeforeOpenCheckout?: () => void;
   /** OverlayPanel seats focus here so plain Enter does not activate Start. */
   initialFocusRef?: RefObject<HTMLElement | null>;
 };
 
 /**
  * One-button trial ask shared by signup, the billing gate, and Settings.
- * Opens embedded Checkout only after the primary CTA; Back returns here.
+ * Starts a server-side trial without opening Stripe Checkout.
  */
 export const TrialStartAsk: FC<TrialStartAskProps> = ({
   showTitle = false,
   title,
-  checkoutSource,
-  onCheckoutComplete,
+  onTrialStarted,
   primaryButtonRef,
   showMascot = false,
   trackSignupView = false,
-  onBeforeOpenCheckout,
   initialFocusRef,
 }) => {
-  const isCheckoutOpen = useCheckoutPanelStore(selectCheckoutPanelOpen);
-  const publishableKey = useStripePublishableKey();
+  const queryClient = useQueryClient();
   const configQuery = useAppConfigQuery();
-  const subscriptionQuery = useBillingSubscriptionQuery(true);
   const trialLengthDays =
     configQuery.data?.billing.trialLengthDays ?? BILLING_PLAN.TRIAL_LENGTH_DAYS;
-  const chargeLine = formatTrialAskSubline(
-    resolveBillingDisplayPrice(subscriptionQuery.data?.price),
-    trialLengthDays,
-  );
   const viewedRef = useRef(false);
   const writeLeadRef = useRef(consumeTrialStepTrigger() === "write");
 
@@ -82,29 +70,39 @@ export const TrialStartAsk: FC<TrialStartAskProps> = ({
     });
   }, [trackSignupView]);
 
-  const openCheckout = () => {
-    onBeforeOpenCheckout?.();
-    checkoutPanelActions.open(checkoutSource);
+  const trial = useMutation({
+    mutationFn: BillingApi.startTrial,
+    onSuccess: (status) => {
+      queryClient.setQueryData(billingQueryKeys.status, status);
+      void queryClient.invalidateQueries({
+        queryKey: billingQueryKeys.subscription,
+      });
+      if (!status.isReadOnly) {
+        tryMigrateWhenWritable(queryClient);
+        if (trackSignupView) {
+          trackTrialStepCompleted({
+            source: "signup_trial_step",
+            method: readSignupTrialMethod(),
+          });
+          clearSignupTrialMethod();
+        }
+      }
+      onTrialStarted?.();
+    },
+  });
+  const activationInFlight = useRef(false);
+  const startTrial = () => {
+    if (activationInFlight.current) return;
+    activationInFlight.current = true;
+    void trial
+      .mutateAsync()
+      .catch(() => undefined)
+      .finally(() => {
+        activationInFlight.current = false;
+      });
   };
 
-  useAppShortcut(
-    START_TRIAL_SHORTCUT_KEY,
-    () => {
-      if (isCheckoutOpen) return;
-      openCheckout();
-    },
-    OVERLAY_LETTER_SHORTCUT,
-  );
-
-  if (isCheckoutOpen && publishableKey) {
-    return (
-      <EmbeddedCheckoutPanel
-        onBack={checkoutPanelActions.close}
-        onCheckoutComplete={onCheckoutComplete}
-        publishableKey={publishableKey}
-      />
-    );
-  }
+  useAppShortcut(START_TRIAL_SHORTCUT_KEY, startTrial, OVERLAY_LETTER_SHORTCUT);
 
   return (
     <div className="flex w-full flex-col items-center gap-4">
@@ -123,12 +121,22 @@ export const TrialStartAsk: FC<TrialStartAskProps> = ({
           {formatTrialStepWriteLead(trialLengthDays)}
         </p>
       ) : null}
-      <p className="w-full text-center text-sm text-text-muted">{chargeLine}</p>
+      <p className="w-full text-center text-sm text-text-muted">
+        No card required. Your trial ends automatically after {trialLengthDays}{" "}
+        days. Then subscribe to keep making changes.
+      </p>
+      {trial.isError ? (
+        <p className="text-sm text-text" role="alert">
+          {getApiErrorMessage(trial.error) ||
+            "Could not start your trial. Try again."}
+        </p>
+      ) : null}
       <div className="mt-2 flex w-full flex-col gap-2">
         <button
           ref={primaryButtonRef}
           className="c-button c-button-primary c-button-elevated inline-flex items-center justify-center rounded-full px-6 py-2"
-          onClick={openCheckout}
+          disabled={trial.isPending}
+          onClick={startTrial}
           onKeyDown={(event) => {
             if (isPlainEnterKey(event)) {
               event.preventDefault();

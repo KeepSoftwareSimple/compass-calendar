@@ -3,6 +3,7 @@ import { HotkeyManager, HotkeysProvider } from "@tanstack/react-hotkeys";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { BillingApi } from "@web/api/billing.api";
 import { SessionContext } from "@web/auth/compass/session/session.context";
 import * as Track from "@web/auth/posthog/track";
 import { billingQueryKeys } from "@web/billing/billing.query";
@@ -84,22 +85,27 @@ describe("BillingGateModal", () => {
     resetBillingGateAttentionForTests();
   });
 
-  it("opens embedded Checkout inside the gate from Start free trial", async () => {
-    const track = spyOn(Track, "track");
+  it("starts a no-card trial without opening checkout", async () => {
+    const status = {
+      subscriptionStatus: "trialing" as const,
+      trialEndsAt: "2030-01-01T00:00:00.000Z",
+      isReadOnly: false,
+      cancelAtPeriodEnd: false,
+      isCardlessTrial: true,
+    };
+    using start = spyOn(BillingApi, "startTrial").mockResolvedValue(status);
     const user = userEvent.setup();
-    renderGate();
-
+    const { queryClient } = renderGate();
     await user.click(
       screen.getByRole("button", { name: TRIAL_START_PRIMARY_LABEL }),
     );
-
+    await waitFor(() =>
+      expect(queryClient.getQueryData(billingQueryKeys.status)).toEqual(status),
+    );
+    expect(start).toHaveBeenCalledTimes(1);
     expect(
-      within(
-        screen.getByRole("dialog", { name: "Finish starting your trial" }),
-      ).getByRole("button", { name: "Complete checkout" }),
-    ).toBeInTheDocument();
-    expect(track).toHaveBeenCalledWith("checkout_opened", { source: "gate" });
-    track.mockRestore();
+      screen.queryByRole("button", { name: "Complete checkout" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows shortcut keycaps without autofocusing Start free trial", () => {
@@ -118,74 +124,30 @@ describe("BillingGateModal", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows trial price and charge date on the ask line", () => {
+  it("states that no card is required and the trial ends automatically", () => {
     renderGate();
-
     expect(
-      screen.getByText(
-        /\$7\.99\/mo after\. No charge until .+\. Cancel anytime\./,
-      ),
+      screen.getByText(/No card required.*automatically after 7 days/),
     ).toBeInTheDocument();
   });
 
-  it("opens Checkout with S, returns to the buttons with Back, and does not dismiss on Escape", async () => {
+  it("does not dismiss on Escape and starts the trial with S", async () => {
+    using start = spyOn(BillingApi, "startTrial").mockResolvedValue({
+      subscriptionStatus: "trialing",
+      trialEndsAt: "2030-01-01T00:00:00.000Z",
+      isReadOnly: false,
+      cancelAtPeriodEnd: false,
+      isCardlessTrial: true,
+    });
     const user = userEvent.setup();
     renderGate();
-
     await user.keyboard("{Escape}");
     expect(
       screen.getByRole("dialog", { name: "Finish starting your trial" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Complete checkout" }),
-    ).not.toBeInTheDocument();
-
+    expect(start).not.toHaveBeenCalled();
     await user.keyboard("s");
-
-    expect(
-      screen.getByRole("button", { name: "Complete checkout" }),
-    ).toBeInTheDocument();
-
-    const track = spyOn(Track, "track");
-    const back = screen.getByRole("button", { name: "Back" });
-    expect(within(back).getByText("Esc")).toBeTruthy();
-    await user.click(back);
-
-    expect(
-      screen.getByRole("button", { name: TRIAL_START_PRIMARY_LABEL }),
-    ).toBeInTheDocument();
-    expect(track).toHaveBeenCalledWith("checkout_back", { source: "gate" });
-    track.mockRestore();
-    expect(
-      screen.queryByRole("button", { name: "Complete checkout" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("completes Checkout without leaving the gate", async () => {
-    const track = spyOn(Track, "track");
-    const user = userEvent.setup();
-    const { queryClient } = renderGate();
-    const invalidate = spyOn(queryClient, "invalidateQueries");
-
-    await user.keyboard("s");
-    await user.click(screen.getByRole("button", { name: "Complete checkout" }));
-
-    expect(useCheckoutCelebrationStore.getState().isCelebrating).toBe(true);
-    expect(track).toHaveBeenCalledWith("trial_converted", {
-      source: "gate",
-      trial: true,
-    });
-    expect(track).not.toHaveBeenCalledWith(
-      "billing_gate_shortcut_converted",
-      expect.anything(),
-    );
-    await waitFor(() => {
-      expect(invalidate).toHaveBeenCalledWith({
-        queryKey: ["billing", "status"],
-      });
-    });
-    track.mockRestore();
-    invalidate.mockRestore();
+    await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
   });
 
   it("attributes a conversion to the shortcut toast that opened Checkout", async () => {
@@ -235,23 +197,23 @@ describe("BillingGateModal", () => {
     ).toBeInTheDocument();
   });
 
-  it("does not open checkout on plain Enter", async () => {
+  it("does not start the trial on plain Enter", async () => {
+    using start = spyOn(BillingApi, "startTrial");
     const user = userEvent.setup();
     renderGate();
 
     await user.keyboard("{Enter}");
+    expect(start).not.toHaveBeenCalled();
 
     expect(
       screen.queryByRole("button", { name: "Complete checkout" }),
     ).not.toBeInTheDocument();
   });
 
-  it("opens checkout with S", async () => {
+  it("opens checkout after expiry from Subscribe", async () => {
     const user = userEvent.setup();
-    renderGate();
-
-    await user.keyboard("s");
-
+    renderGate("expired");
+    await user.click(screen.getByRole("button", { name: "Subscribe" }));
     expect(
       screen.getByRole("button", { name: "Complete checkout" }),
     ).toBeInTheDocument();

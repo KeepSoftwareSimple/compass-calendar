@@ -84,6 +84,19 @@ class BillingController {
   ) =>
     respondWithCheckoutSession(req, res, stripeService.createCheckoutSession);
 
+  startTrial = async (
+    req: Request<never, BillingStatusResponse, never, never>,
+    res: Response<BillingStatusResponse | { error: string }>,
+  ) => {
+    try {
+      res
+        .status(Status.OK)
+        .json(await billingService.startTrial(sessionUserId(req)));
+    } catch (e) {
+      sendBillingError(res, e);
+    }
+  };
+
   endTrial = async (
     req: Request<never, BillingStatusResponse, never, never>,
     res: Response<BillingStatusResponse | { error: string }>,

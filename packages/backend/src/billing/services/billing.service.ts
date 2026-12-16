@@ -2,9 +2,12 @@ import {
   isStaleLocalTrialingRow,
   resolveSubscriptionStatus,
 } from "@core/billing/resolve-subscription-status";
+import { BILLING_PLAN } from "@core/constants/billing.constants";
+import { Status } from "@core/errors/status.codes";
 import { type BillingStatusResponse } from "@core/types/billing.types";
 import { type Schema_UserBilling } from "@core/types/user.types";
 import { WRITE_ACCESS_BY_STATUS } from "@backend/billing/billing.constants";
+import { BillingHttpError } from "@backend/billing/billing.errors";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import {
   isBillingBypassed,
@@ -12,6 +15,7 @@ import {
   isStripeConfigured,
 } from "@backend/common/constants/config.util";
 import mongoService from "@backend/common/services/mongo.service";
+import { verifiedSignupCountFilter } from "@backend/email/email-confirmation";
 import { shouldBypassBillingStatusForSynthetic } from "@backend/user/synthetic-account.service";
 
 /**
@@ -46,11 +50,53 @@ export const deriveBillingStatus = (
     subscriptionStatus,
     trialEndsAt: billing.trialEndsAt?.toISOString() ?? null,
     isReadOnly: !WRITE_ACCESS_BY_STATUS[subscriptionStatus],
+    ...(subscriptionStatus === "trialing" && !billing.stripeSubscriptionId
+      ? { isCardlessTrial: true }
+      : {}),
     cancelAtPeriodEnd: billing.cancelAtPeriodEnd === true,
   };
 };
 
 class BillingService {
+  /** Starts once, including when multiple tabs submit at the same time. */
+  startTrial = async (userId: string): Promise<BillingStatusResponse> => {
+    if (!isBillingEnforced(CONFIG) || !isStripeConfigured(CONFIG)) {
+      return this.getStatus(userId);
+    }
+
+    const now = new Date();
+    const trialEndsAt = new Date(
+      now.getTime() + BILLING_PLAN.TRIAL_LENGTH_DAYS * 86_400_000,
+    );
+    await mongoService.user.updateOne(
+      {
+        _id: mongoService.objectId(userId),
+        "billing.trialStartedAt": null,
+        "billing.trialEndsAt": null,
+        "billing.stripeSubscriptionId": null,
+        "billing.subscriptionStatus": {
+          $in: [null, "none", "awaiting_checkout"],
+        },
+        ...verifiedSignupCountFilter(),
+      },
+      {
+        $set: {
+          "billing.subscriptionStatus": "trialing",
+          "billing.trialStartedAt": now,
+          "billing.trialEndsAt": trialEndsAt,
+        },
+      },
+    );
+    const status = await this.getStatus(userId);
+    if (status.subscriptionStatus === "awaiting_checkout") {
+      throw new BillingHttpError(
+        Status.FORBIDDEN,
+        "Confirm your email before starting a free trial. Then return here and try again.",
+      );
+    }
+    return status;
+  };
+
   /**
    * Bypassed accounts report as `active` so the web gate stands down, matching
    * the write guard's early return -- including its ordering, so the list is
