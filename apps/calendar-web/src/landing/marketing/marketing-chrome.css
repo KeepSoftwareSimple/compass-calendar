@@ -34,7 +34,7 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--accent);
 }
 
 .masthead-inner,
@@ -54,13 +54,23 @@
   padding-block: 8px;
 }
 
+/* Matches the homepage menubar: full width, the pixel needle, sentence case. */
 .masthead-inner {
-  font-size: 19px;
+  width: auto;
+  min-height: 34px;
+  margin-inline: 0;
+  padding: 0 14px;
+  align-items: center;
+  font-size: 22px;
+}
+
+.masthead-inner a {
+  color: var(--accent);
 }
 
 .masthead-brand {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.4em;
 }
 
@@ -82,17 +92,17 @@
 .compass-product-menu {
   position: relative;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
 }
 
 .compass-product-menu__trigger {
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.4em;
-  padding: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--accent);
   font: inherit;
   text-decoration: none;
   cursor: pointer;
@@ -138,12 +148,9 @@
 }
 
 .brand-mark {
-  display: inline-block;
-  width: 0.8em;
-  height: 0.8em;
-  margin-inline-end: 0.4em;
-  color: var(--accent);
-  vertical-align: -0.08em;
+  display: block;
+  width: 22px;
+  height: 22px;
 }
 
 .site-footer {

@@ -60,7 +60,7 @@ export function CompassProductMenu({
         onClick={toggle}
       >
         <CompassBrandMark />
-        <span aria-hidden="true">COMPASS</span>
+        <span aria-hidden="true">Compass</span>
         {mobileBrandSuffix ? (
           <span className="mobile-brand" aria-hidden="true">
             {" "}
