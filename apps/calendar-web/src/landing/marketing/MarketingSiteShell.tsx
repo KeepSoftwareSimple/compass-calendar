@@ -5,7 +5,6 @@ import { MarketingMasthead } from "@web/landing/marketing/MarketingMasthead";
 import {
   type MarketingChromeCampaign,
   marketingLoginHref,
-  marketingSignupHref,
 } from "@web/landing/marketing/marketing-chrome.copy";
 import { type MarketingMastheadConfig } from "@web/landing/marketing/marketing-masthead.presets";
 
@@ -26,7 +25,7 @@ export function MarketingSiteShell({
         loginHref={marketingLoginHref(campaign)}
       />
       <main className={mainClassName}>{children}</main>
-      <MarketingFooter signupHref={marketingSignupHref(campaign)} />
+      <MarketingFooter />
     </div>
   );
 }

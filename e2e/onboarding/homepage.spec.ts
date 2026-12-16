@@ -55,6 +55,31 @@ test.describe("on a desktop", () => {
     await expect(page.getByText("Nothing open. Pick an icon.")).toBeVisible();
   });
 
+  test("the prompt keeps the focus and the menubar menus work", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const prompt = page.getByRole("textbox", { name: "Terminal command" });
+    await expect(prompt).toBeFocused();
+
+    await page.getByRole("heading", { level: 1 }).click();
+    await expect(prompt).toBeFocused();
+
+    await page.getByText("View", { exact: true }).click();
+    await page.getByRole("button", { name: "Pricing", exact: true }).click();
+    await expect(page.getByRole("log")).toContainText("$7.99/mo");
+    await expect(prompt).toBeFocused();
+
+    await page.getByText("File", { exact: true }).click();
+    await page.getByRole("button", { name: "Meet.app", exact: true }).click();
+    await expect(
+      page.getByRole("region", { name: "Compass Meet" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Meet.app", exact: true }),
+    ).toBeHidden();
+  });
+
   test("menu keys run commands and desktop icons open windows", async ({
     page,
   }) => {
@@ -182,7 +207,7 @@ test.describe("on a phone", () => {
     const menuItem = page.getByRole("button", { name: "What is this?" });
     await menuItem.tap();
     const output = page.getByRole("log");
-    await expect(output).toContainText("Tap Let people book time to see it.");
+    await expect(output).toContainText("Tap Setup meetings to see it.");
     await expect(output).not.toContainText("compass:~$");
     await expect(menuItem).toBeHidden();
 

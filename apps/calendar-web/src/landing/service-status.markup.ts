@@ -61,7 +61,7 @@ export function wrapMarketingFooterPirateForStatus(html: string): string {
       `$1${SERVICE_STATUS_START_MARKER}$2`,
     )
     .replace(
-      /(<span class="site-pirate">[\s\S]*?<\/span>)(\s*<a class="desktop-auth-link")/u,
+      /(<span class="site-pirate">[\s\S]*?<\/span>)(\s*<a )/u,
       `$1${SERVICE_STATUS_END_MARKER}$2`,
     );
 }

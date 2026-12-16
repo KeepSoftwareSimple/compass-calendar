@@ -50,7 +50,12 @@
         <header class="menubar">
           <button type="button" class="menu-logo" data-open="about" aria-label="About Compass"><span data-pixel="logo"></span><span>Compass</span></button>
           <span class="brand phone-only">Compass</span>
-          <nav class="menus" aria-hidden="true"><span>File</span><span>Edit</span><span>View</span><span>Help</span></nav>
+          <nav class="menus" aria-label="Menu">
+            <details class="menu"><summary>File</summary><div class="drop"><button type="button" data-open="calendar">Calendar.app</button><button type="button" data-open="meet">Meet.app</button><button type="button" data-open="terminal">Terminal</button></div></details>
+            <details class="menu"><summary>Edit</summary><div class="drop"><button type="button" data-cmd="clear">Clear terminal</button></div></details>
+            <details class="menu"><summary>View</summary><div class="drop"><button type="button" data-cmd="status">Service status</button><button type="button" data-cmd="pricing">Pricing</button></div></details>
+            <details class="menu"><summary>Help</summary><div class="drop"><button type="button" data-cmd="help">Terminal commands</button><a href="https://docs.compasscalendar.com/docs" target="_blank" rel="noopener noreferrer">Docs ↗</a></div></details>
+          </nav>
           <span class="spacer"></span>
           <span class="status-dot" id="status-dot" role="img" hidden></span>
           <a class="login" href="/week?auth=login&amp;utm_source=landing&amp;utm_campaign=homepage">Log in</a>
@@ -67,7 +72,6 @@
           <div class="stage-wrap">
             <p class="empty" id="empty" hidden>Nothing open. Pick an icon.</p>
             <div class="stage">
-              <div class="ghost" aria-hidden="true"><div class="tb off"><span class="box"></span><span class="spacer"></span><span class="tbt" id="ghost-title">Calendar.app</span><span class="spacer"></span><span class="box zoom"></span></div></div>
 
               <section class="win" data-win="terminal" aria-labelledby="term-title">
                 <div class="tb"><button type="button" class="box" data-close aria-label="Close window"></button><span class="stripes"></span><span class="tbt" id="term-title"><span class="desk-only">compass@desk: ~</span><span class="phone-only">Notes</span></span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
@@ -121,7 +125,7 @@
                       <li><button type="button" class="opt" data-run="1"><span class="kc">1</span>What is this?</button></li>
                       <li><button type="button" class="opt" data-run="2"><span class="kc">2</span>About</button></li>
                       <li><button type="button" class="opt" data-run="3"><span class="kc">3</span>Pricing</button></li>
-                      <li><button type="button" class="opt" data-run="4"><span class="kc">4</span>Let people book time</button></li>
+                      <li><button type="button" class="opt" data-run="4"><span class="kc">4</span>Setup meetings</button></li>
                     </ol>
                   </div>
                   <div class="log" id="log" role="log" aria-label="Terminal output"><span class="lcmd">compass:~$ ls</span><span class="desk-only dim">Calendar.app   Meet.app   readme.txt</span></div>
@@ -205,7 +209,7 @@
               <section class="win narrow" data-win="trash" aria-label="Trash" hidden>
                 <div class="tb"><button type="button" class="box" data-close aria-label="Close Trash"></button><span class="stripes"></span><span class="tbt">Trash</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
                 <div class="body stack" id="trash-full">
-                  <p class="dim">3 items. Each could have been an email.</p>
+                  <p class="dim">3 meetings (each could've been an email)</p>
                   <ul class="files">
                     <li>weekly-sync-about-the-weekly-sync.ics</li>
                     <li>recurring-1on1-nobody-remembers-starting.ics</li>
@@ -213,7 +217,7 @@
                   </ul>
                   <button type="button" class="cta" id="empty-trash">Empty Trash</button>
                 </div>
-                <div class="body stack" id="trash-empty" hidden><p>Trash is empty. Your week feels lighter already.</p></div>
+                <div class="body stack" id="trash-empty" hidden><p>Trash is empty.</p></div>
               </section>
 
               <section class="win narrow" data-win="floppy" aria-label="backup_1994.ics" hidden>
@@ -234,7 +238,7 @@ END:VEVENT</pre>
                 <div class="body center">
                   <span data-pixel="gift" data-size="5"></span>
                   <h2>HAPPY HOLIDAYS</h2>
-                  <p class="copy">A holiday discount on Compass, from us to you. Use this code when you sign up.</p>
+                  <p class="copy">A holiday discount on Compass. Use this code when you sign up.</p>
                   <div class="code"><span class="code-text">AHAB30</span><button type="button" id="copy-code">Copy</button></div>
                   <p class="dim">Expires Jan 2, 2027.</p>
                   <a class="cta" href="/week?checkout=1&amp;promo=AHAB30&amp;utm_source=landing&amp;utm_campaign=homepage" data-calendar-link>Sign up with AHAB30 →</a>
