@@ -18,7 +18,7 @@ export const MARKETING_PRODUCT_MENU_ITEMS: MarketingProductMenuItem[] = [
   {
     id: "calendar",
     label: "Calendar",
-    href: "/",
+    href: "/calendar",
   },
   {
     id: "meet",

@@ -34,7 +34,7 @@ describe("products overview page source", () => {
     expect(html.replace(/\s+/g, " ")).toContain(
       PRODUCTS_MEET_DESCRIPTION.replace(/\s+/g, " "),
     );
-    expect(html).toContain('href="/"');
+    expect(html).toContain('href="/calendar"');
     expect(html).toContain('href="/meet"');
     expect(html).toContain("<!-- compass-marketing-masthead -->");
     expect(html).toContain("<!-- products-plan-note -->");

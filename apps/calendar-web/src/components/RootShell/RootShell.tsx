@@ -119,6 +119,9 @@ export function RootShell() {
   const guestMeetingSetupActive = useSettingsStore(
     selectGuestMeetingSetupActive,
   );
+  const meetingSettingsOpen = useSettingsStore(
+    (state) => state.isSettingsOpen && state.settingsPage === "booking",
+  );
   const rootSearch = useSearch({ from: "__root__" });
   const { auth: authParam } = rootSearch;
   const checkoutRequested = isSearchFlagOn(rootSearch.checkout);
@@ -184,7 +187,8 @@ export function RootShell() {
     isCelebrating ||
     checkoutRequested ||
     signupTrialStepActive ||
-    isAwaitingCheckoutExplore
+    isAwaitingCheckoutExplore ||
+    meetingSettingsOpen
       ? null
       : readOnlyStatus;
   const showAwaitingCheckoutBanner =

@@ -18,14 +18,15 @@ test.describe("meeting landing page", () => {
     ).toBeVisible();
     await expect(page).toHaveTitle(DOCUMENT_TITLE);
     await expect(
-      page.getByRole("link", { name: "Try Meet free for 7 days" }),
+      page.getByRole("link", { name: "Create a free booking link" }),
     ).toHaveAttribute("href", "/?meetingSetup=1");
     await expect(page.getByRole("main")).toHaveCount(1);
     await expect(
       page.getByRole("link", { name: "Set up your own meeting page" }),
     ).toHaveCount(0);
-    await expect(page.getByText(/No card required/i)).toBeVisible();
+    await expect(page.getByText(/No card or trial clock/i)).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Set up my free booking link" })).toHaveAttribute("href", "/?meetingSetup=1");
     await expect(page.getByText(/Already use Compass/i)).toHaveCount(0);
     await expectNoAxeViolations(page);
   });
@@ -36,8 +37,9 @@ test.describe("meeting landing page", () => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto(publicBookingAppUrl("/meet"));
     await expect(page.getByRole("table")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Set up my free booking link" })).toHaveAttribute("href", "/?meetingSetup=1");
     await expect(
-      page.getByRole("link", { name: "Try Meet free for 7 days" }),
+      page.getByRole("link", { name: "Create a free booking link" }),
     ).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

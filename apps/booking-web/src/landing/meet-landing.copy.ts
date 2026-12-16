@@ -14,50 +14,36 @@ export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass
 export const MEET_LANDING_HEADLINE = "Let people book time with you";
 
 export const MEET_LANDING_SUPPORTING =
-  "A simpler Calendly alternative for independent businesses. Share a link, let clients choose a time, and manage the meeting in Compass Calendar.";
+  "One free booking link for your business. Share it with clients, let them pick a time, and get the meeting on your calendar.";
 
 /** What a host gets. Only list features that ship (docs/features/booking.md). */
 export const MEET_LANDING_BENEFITS = [
   "Guests book in their own time zone, no account needed",
   "Only free times show, checked against your calendar",
-  "Up to three meeting lengths, from 15 to 90 minutes",
+  "Choose a meeting length from 15 to 90 minutes",
   "Buffers between meetings and a daily meeting limit",
   "A video link, or a place or phone number you set",
   "Guests can cancel or reschedule, and you get an email",
   "Optional reminder and thank-you emails to guests",
-  "One-time links for a single booking",
 ] as const;
 
-export const MEET_LANDING_CTA_LABEL = "Try Meet free for 7 days";
+export const MEET_LANDING_CTA_LABEL = "Create a free booking link";
 
 const monthlyPrice = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: BILLING_PLAN.DISPLAY_PRICE.currency.toUpperCase(),
 }).format(BILLING_PLAN.DISPLAY_PRICE.amount / 100);
 
-export const MEET_TRIAL_SUMMARY = `No card required. Then ${monthlyPrice}/month if you subscribe. Compass Calendar is included.`;
-
+export const MEET_FREE_SUMMARY = "One link, unlimited bookings. No card or trial clock.";
+export const MEET_LANDING_BOTTOM_CTA_LABEL = "Set up my free booking link";
+export const MEET_PAID_SUMMARY = `Need separate links for intro calls and client check-ins? The paid Compass Calendar plan includes up to three meeting types for ${monthlyPrice}/month. Calendly Standard is $12 per seat per month, billed monthly.`;
 export const MEET_COMPARISON_ROWS = [
-  [
-    "Price in USD",
-    `${monthlyPrice}/month, billed monthly`,
-    "$12/seat/month, billed monthly",
-  ],
-  ["Meeting types", "Up to 3", "Unlimited"],
+  ["Price", "$0", "$0"],
+  ["Active meeting types", "1 one-on-one type", "1 event type"],
+  ["Bookings", "Unlimited", "Unlimited"],
   ["Availability and conflict checks", "Yes", "Yes"],
   ["Guests can reschedule or cancel", "Yes", "Yes"],
-  ["Reminders", "Optional day-before email", "Custom reminder workflows"],
-  [
-    "Calendar workspace for managing your day",
-    "Compass Calendar included",
-    "Connect an external calendar",
-  ],
-  ["Collect payments at booking", "Not available", "Stripe or PayPal"],
-  [
-    "Group or multi-host meetings",
-    "One host and one guest",
-    "Group and collective events; round robin requires Teams",
-  ],
+  ["Automatic guest reminders", "Optional day-before email", "Not included"],
 ] as const;
 
 export const MEET_CALENDLY_MONTHLY_SOURCE_URL =
@@ -66,4 +52,4 @@ export const MEET_CALENDLY_MONTHLY_SOURCE_URL =
 export const MEET_CALENDLY_PRICING_URL = "https://calendly.com/pricing";
 
 export const MEET_LANDING_META_DESCRIPTION =
-  "Create a meeting scheduling link guests can book without an account. A simple Calendly alternative from Compass Calendar.";
+  "Create a free scheduling link with unlimited bookings and an optional day-before reminder. No credit card. A simple Calendly alternative from Compass Calendar.";

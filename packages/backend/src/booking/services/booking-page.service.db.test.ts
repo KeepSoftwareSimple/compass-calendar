@@ -550,6 +550,10 @@ describe("BookingPageService", () => {
 
   it("rejects enable when billing forbids writes", async () => {
     const { user } = await UtilDriver.setupTestUser();
+    await mongoService.user.updateOne(
+      { _id: user._id },
+      { $unset: { emailConfirmedAt: "", google: "", identities: "" } },
+    );
     const calendar = writableCalendar();
     mockHealthySync([calendar]);
     syncSpies.push(

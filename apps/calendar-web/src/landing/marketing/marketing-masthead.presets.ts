@@ -6,6 +6,7 @@ export const MARKETING_PRODUCTS_OVERVIEW_HREF = "/products";
 /** Last segment of the masthead folder path, after COMPASS /. */
 export type MarketingMastheadLeaf =
   | "LANDING PAGE"
+  | "CALENDAR"
   | "MEET"
   | "PRODUCTS"
   | "FOR"
@@ -23,6 +24,12 @@ export type MarketingMastheadConfig = {
 export const CALENDAR_LANDING_MASTHEAD = {
   currentProduct: "calendar",
   leaf: "LANDING PAGE",
+  mobileBrandSuffix: "CALENDAR",
+} satisfies MarketingMastheadConfig;
+
+export const CALENDAR_PRODUCT_MASTHEAD = {
+  currentProduct: "calendar",
+  leaf: "CALENDAR",
   mobileBrandSuffix: "CALENDAR",
 } satisfies MarketingMastheadConfig;
 

@@ -17,7 +17,7 @@ describe("CompassProductMenu", () => {
     expect(screen.getByRole("menu")).toBeVisible();
     expect(screen.getByRole("menuitem", { name: "Calendar" })).toHaveAttribute(
       "href",
-      "/",
+      "/calendar",
     );
     expect(screen.getByRole("menuitem", { name: "Meet" })).toHaveAttribute(
       "aria-current",

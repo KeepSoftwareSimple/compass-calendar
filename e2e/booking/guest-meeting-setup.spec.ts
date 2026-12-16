@@ -143,11 +143,11 @@ test.describe("on a phone", () => {
   for (const scenario of [
     {
       status: "awaiting_checkout",
-      name: "a phone visitor publishes after starting a card-free trial",
+      name: "a phone visitor publishes without starting a Calendar trial",
     },
     {
       status: "expired",
-      name: "an expired phone host must subscribe before publishing",
+      name: "an expired phone host can publish a free booking link",
     },
   ] as const) {
     test(scenario.name, async ({ page, context }) => {
@@ -191,45 +191,20 @@ test.describe("on a phone", () => {
       });
       await dispatchClick(publish);
 
-      if (scenario.status === "expired") {
-        const subscribe = page.getByRole("dialog", {
-          name: "Subscribe to keep using Compass",
-        });
-        await expect(subscribe).toBeVisible();
-        await expect(
-          subscribe.getByRole("button", { name: "Subscribe", exact: true }),
-        ).toBeVisible();
-        await expect(
-          page.getByRole("button", { name: "Start free trial" }),
-        ).toHaveCount(0);
-        expect(harness.putBodies).toEqual([]);
-        expect(harness.billingActions).toEqual([]);
-        await subscribe
-          .getByRole("button", { name: "Subscribe", exact: true })
-          .click();
-        await expect(
-          subscribe.getByRole("button", { name: "Back" }),
-        ).toBeVisible();
-        expect(harness.putBodies).toEqual([]);
-        return;
-      }
-      const trial = page.getByRole("dialog", {
-        name: "Start your 7-day free trial",
-      });
-      await expect(trial).toBeVisible();
-      expect(harness.putBodies).toEqual([]);
-      expect(harness.billingActions).toEqual([]);
-      await trial.getByRole("button", { name: "Start free trial" }).click();
-      await expect(trial).toBeHidden();
-      expect(harness.billingActions).toEqual(["trial"]);
-      expect(harness.putBodies).toEqual([]);
-      await dispatchClick(publish);
+      await expect(
+        page.getByRole("dialog", { name: /Start your 7-day free trial/ }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("dialog", { name: /Subscribe to keep using Compass/ }),
+      ).toHaveCount(0);
       await expect(
         page.getByText("Your meeting page is live. Link copied."),
       ).toBeVisible();
       await expect(
         meetPage.getByRole("textbox", { name: "Meeting link" }),
       ).toHaveValue(/^https:\/\/compasscalendar\.com\/meet\//);
+      expect(harness.billingActions).toEqual([]);
+      expect(harness.putBodies).toHaveLength(1);
     });
   }
 });

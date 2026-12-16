@@ -4,6 +4,7 @@ import {
   type BookingPageStatusReason,
   type BookingPageStatusResponse,
   BookingPageStatusResponseSchema,
+  resolveBookingMeetingTypes,
 } from "@core/types/booking.contracts";
 import {
   CalendarIdSchema,
@@ -11,6 +12,7 @@ import {
   type EventId,
 } from "@core/types/domain-primitives";
 import { type BusyAvailabilityResponse } from "@core/types/sync/availability.contracts";
+import { ownsEmail } from "@core/user/verified-signup.util";
 import { assertBillingAllowsWrites } from "@backend/billing/billing.guard";
 import { type BookingPageRecord } from "@backend/booking/booking-page.record";
 import {
@@ -19,23 +21,41 @@ import {
   loadDestinationCatalog,
 } from "@backend/booking/services/booking-destination-readiness";
 import { type CalendarBookingPort } from "@backend/booking/services/calendar-booking.port";
+import mongoService from "@backend/common/services/mongo.service";
 
 const isBillingRequiredError = (error: unknown): boolean =>
   error instanceof BaseError && error.code === "BILLING_REQUIRED";
 
-export const hostAllowsGuestWrites = async (
+export async function resolveMeetAccess(
   userId: ObjectId,
-): Promise<boolean> => {
+): Promise<"full" | "free" | "blocked"> {
   try {
     await assertBillingAllowsWrites(userId.toString());
-    return true;
+    return "full";
   } catch (error) {
-    if (isBillingRequiredError(error)) {
-      return false;
-    }
-    throw error;
+    if (!isBillingRequiredError(error)) throw error;
   }
-};
+
+  const user = await mongoService.user.findOne(
+    { _id: userId },
+    {
+      projection: { emailConfirmedAt: 1, "google.googleId": 1, identities: 1 },
+    },
+  );
+  return user && ownsEmail(user) ? "free" : "blocked";
+}
+
+export const hostAllowsGuestWrites = async (
+  userId: ObjectId,
+): Promise<boolean> => (await resolveMeetAccess(userId)) !== "blocked";
+
+export function meetingTypesForMeetAccess(
+  page: Pick<BookingPageRecord, "durationMinutes" | "meetingTypes">,
+  access: "full" | "free" | "blocked",
+) {
+  const types = resolveBookingMeetingTypes(page);
+  return access === "full" ? types : types.slice(0, access === "free" ? 1 : 0);
+}
 
 export type BookabilityProbe = {
   bookable: boolean;

@@ -16,7 +16,7 @@ export const PRODUCTS_MEET_HEADING = "Compass Meet";
 export const PRODUCTS_MEET_DESCRIPTION =
   "A simple Calendly alternative. Share one link, guests pick an open time, and the meeting lands on your calendar.";
 
-export const PRODUCTS_CALENDAR_CTA = "Open calendar";
+export const PRODUCTS_CALENDAR_CTA = "See Compass Calendar";
 
 export const PRODUCTS_MEET_CTA = "See meeting pages";
 

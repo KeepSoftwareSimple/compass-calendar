@@ -9,7 +9,9 @@ import {
   MEET_LANDING_DOCUMENT_TITLE,
   MEET_LANDING_HEADLINE,
   MEET_LANDING_SUPPORTING,
-  MEET_TRIAL_SUMMARY,
+  MEET_FREE_SUMMARY,
+  MEET_LANDING_BOTTOM_CTA_LABEL,
+  MEET_PAID_SUMMARY,
 } from "@booking-web/landing/meet-landing.copy";
 import {
   trackBookingLandingViewed,
@@ -59,7 +61,7 @@ export function MeetLandingPage() {
             Try a sample booking
           </a>
         </div>
-        <p className="text-sm text-text-muted">{MEET_TRIAL_SUMMARY}</p>
+        <p className="text-sm text-text-muted">{MEET_FREE_SUMMARY}</p>
       </header>
 
       <section aria-labelledby="meet-how-heading" className="grid gap-4">
@@ -91,13 +93,12 @@ export function MeetLandingPage() {
           Compass Meet vs. Calendly
         </h2>
         <p>
-          If you mainly book one-on-one calls and want scheduling and your
-          calendar in one place, try Compass Meet. If you only need one meeting
-          type and one calendar, Calendly Free may be enough.
+          Both free plans give you a booking link. Compass also sends a
+          day-before reminder if you turn it on.
         </p>
         <div className="rounded-md border border-border">
           <table
-            aria-label="Compass Meet and Calendly Standard comparison"
+            aria-label="Compass Meet Free and Calendly Free comparison"
             className="w-full table-fixed border-collapse text-left text-xs sm:text-sm"
           >
             <thead>
@@ -106,10 +107,10 @@ export function MeetLandingPage() {
                   Feature
                 </th>
                 <th scope="col" className="p-2 sm:p-3">
-                  Compass Meet
+                  Compass Meet Free
                 </th>
                 <th scope="col" className="p-2 sm:p-3">
-                  Calendly Standard
+                  Calendly Free
                 </th>
               </tr>
             </thead>
@@ -126,8 +127,9 @@ export function MeetLandingPage() {
             </tbody>
           </table>
         </div>
+        <p>{MEET_PAID_SUMMARY}</p>
         <p className="text-sm text-text-muted">
-          Monthly billing shown. See{" "}
+          See{" "}
           <a className="c-focus-ring underline" href="/pricing">
             Compass pricing
           </a>
@@ -170,11 +172,29 @@ export function MeetLandingPage() {
           </ul>
         </details>
         <p className="text-sm text-text-muted">
-          You can try the example above without signing in. To publish a real
-          link, you’ll need a Compass account and a connected calendar. If you
-          don’t subscribe when the trial ends, your link stops taking new
-          bookings.
+          Try the sample without signing in. To publish a link of your own,
+          verify your account and connect a calendar. Your primary link stays
+          available on Free, even if you stop using the paid Calendar plan.
         </p>
+      </section>
+      <section
+        aria-labelledby="meet-start-heading"
+        className="flex flex-col items-start gap-4 rounded-lg border border-border p-5 sm:p-7"
+      >
+        <h2 id="meet-start-heading" className="font-semibold text-xl">
+          Start with one meeting you book every week
+        </h2>
+        <p className="max-w-lg text-text-muted">
+          An intro call or a client check-in is enough. Set up the link, then
+          try it with someone you know before sharing it with clients.
+        </p>
+        <a
+          className="c-focus-ring inline-flex min-h-11 items-center rounded-md bg-accent px-4 font-medium text-on-accent text-sm hover:bg-accent-hover"
+          href={setupHref}
+          onClick={() => trackBookingSetupCtaClicked("landing_bottom")}
+        >
+          {MEET_LANDING_BOTTOM_CTA_LABEL}
+        </a>
       </section>
     </MarketingSiteShell>
   );
