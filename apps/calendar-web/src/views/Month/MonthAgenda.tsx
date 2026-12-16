@@ -13,6 +13,8 @@ export function MonthAgenda({
   canNudge = false,
   canAdjustDates = false,
   onClose,
+  onCreateTimed,
+  onCreateAllDay,
   onFocus,
   onOpen,
   agendaRef,
@@ -26,6 +28,8 @@ export function MonthAgenda({
   canNudge?: boolean;
   canAdjustDates?: boolean;
   onClose?: () => void;
+  onCreateTimed?: () => void;
+  onCreateAllDay?: () => void;
   onFocus: (id: string) => void;
   onOpen: (item: MonthOccurrence) => void;
   agendaRef: Ref<HTMLElement>;
@@ -82,9 +86,32 @@ export function MonthAgenda({
         </p>
       )}
       {occurrences.length === 0 ? (
-        <p className="text-sm text-text-muted">
-          {canCreate ? "No events. Type a time to add one." : "No events."}
-        </p>
+        <div className="space-y-2">
+          <p className="text-sm text-text-muted">No events.</p>
+          {canCreate && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="c-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded border border-border px-2 text-sm text-text hover:bg-text/10"
+                onClick={onCreateTimed}
+                type="button"
+              >
+                New event <ShortcutHint>C</ShortcutHint>
+              </button>
+              <button
+                className="c-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded border border-border px-2 text-sm text-text hover:bg-text/10"
+                onClick={onCreateAllDay}
+                type="button"
+              >
+                New all-day event <ShortcutHint>⇧ C</ShortcutHint>
+              </button>
+            </div>
+          )}
+          {canCreate && (
+            <p className="text-text-muted text-xs">
+              Or type a time, like 1130.
+            </p>
+          )}
+        </div>
       ) : (
         <ol className="min-h-0 flex-1 space-y-1 overflow-y-auto p-1">
           {occurrences.map((item, index) => (

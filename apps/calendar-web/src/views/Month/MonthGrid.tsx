@@ -57,7 +57,7 @@ export function MonthGrid({
   preview,
   onSelectedCell,
 }: MonthGridProps) {
-  const container = useRef<HTMLTableCellElement>(null);
+  const container = useRef<HTMLDivElement>(null);
   const [capacity, setCapacity] = useState(1);
   const { monthKey, weeks } = window;
   const layouts = useMemo(
@@ -102,7 +102,10 @@ export function MonthGrid({
   }, [weeks.length]);
 
   return (
-    <div className="min-h-0 min-w-0 flex-1 overflow-auto" ref={container}>
+    <div
+      className="min-h-0 min-w-0 flex-1 overflow-auto scroll-pt-8"
+      ref={container}
+    >
       <table
         aria-description="Arrow keys move between dates. Page Up and Page Down change the month. Enter or Space opens the day agenda."
         aria-label={`${dayjs.utc(`${monthKey}-01`).format("MMMM YYYY")} calendar`}
@@ -113,7 +116,7 @@ export function MonthGrid({
           minHeight: HEADER_HEIGHT + weeks.length * ROW_MIN_HEIGHT,
         }}
       >
-        <thead className="block">
+        <thead className="sticky top-0 z-5 block bg-background">
           <tr className="grid h-full grid-cols-7 items-end text-center">
             {weekdays.map((day) => (
               <th

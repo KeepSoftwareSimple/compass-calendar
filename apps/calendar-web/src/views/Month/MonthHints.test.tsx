@@ -65,15 +65,25 @@ it("shows event numbers immediately and keeps focus while typing", async () => {
   expect(screen.queryByText("Adjust dates")).not.toBeInTheDocument();
 });
 
-it("does not advertise unavailable creation from an empty agenda", () => {
-  const { rerender } = render(
-    <MonthAgenda {...agendaProps} occurrences={[]} />,
-  );
+it("shows actionable empty-day shortcuts only when editing is allowed", async () => {
+  const user = userEvent.setup();
+  const calls: string[] = [];
+  const empty = {
+    ...agendaProps,
+    occurrences: [],
+    onCreateTimed: () => calls.push("timed"),
+    onCreateAllDay: () => calls.push("allDay"),
+  };
+  const { rerender } = render(<MonthAgenda {...empty} />);
   expect(screen.getByText("No events.")).toBeInTheDocument();
-  expect(screen.queryByText(/Type a time/)).not.toBeInTheDocument();
-
-  rerender(<MonthAgenda {...agendaProps} occurrences={[]} canCreate />);
   expect(
-    screen.getByText("No events. Type a time to add one."),
-  ).toBeInTheDocument();
+    screen.queryByRole("button", { name: /New .*event/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText(/type a time/)).not.toBeInTheDocument();
+
+  rerender(<MonthAgenda {...empty} canCreate />);
+  expect(screen.getByText("Or type a time, like 1130.")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "New event" }));
+  await user.click(screen.getByRole("button", { name: "New all-day event" }));
+  expect(calls).toEqual(["timed", "allDay"]);
 });

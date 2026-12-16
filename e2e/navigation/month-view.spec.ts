@@ -133,6 +133,62 @@ test.describe("Month calendar", () => {
     await expect(page).toHaveURL(/\/month\/2027-02-11$/);
   });
 
+  test("keeps weekday labels visible when a short Month grid scrolls", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1080, height: 460 });
+    await page.goto("/month/2027-01-30", { waitUntil: "domcontentloaded" });
+    const grid = page.getByRole("grid", { name: "January 2027 calendar" });
+    await expect(
+      grid.getByRole("gridcell", { name: /January 30, 2027/ }),
+    ).toBeFocused();
+    const viewport = await grid.evaluate((table) => {
+      const scroller = table.parentElement!;
+      scroller.scrollTop = scroller.scrollHeight;
+      return {
+        top: scroller.getBoundingClientRect().top,
+        scroll: scroller.scrollTop,
+      };
+    });
+    expect(viewport.scroll).toBeGreaterThan(0);
+    const weekday = await grid
+      .getByRole("columnheader", { name: "Saturday" })
+      .boundingBox();
+    expect(weekday!.y).toBeGreaterThanOrEqual(viewport.top);
+    expect(weekday!.y + weekday!.height).toBeLessThanOrEqual(viewport.top + 32);
+  });
+
+  test("starts timed and all-day drafts from an empty day agenda", async ({
+    page,
+  }) => {
+    await page.goto("/month/2027-01-28", { waitUntil: "domcontentloaded" });
+    const day = page.getByRole("gridcell", { name: /January 28, 2027/ });
+    await expect(day).toBeFocused();
+    await page.keyboard.press("Space");
+    const agenda = page.getByRole("region", { name: "Day agenda" });
+    await expect(agenda.getByText("No events.")).toBeVisible();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(
+      agenda.getByRole("button", { name: "New event", exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("region", { name: "Event details" }),
+    ).toBeVisible();
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(day).toBeFocused();
+    await page.keyboard.press("Space");
+    await agenda.getByRole("button", { name: "New all-day event" }).click();
+    const range = page.getByRole("region", { name: "New all-day event" });
+    await expect(range).toContainText("Jan 28, 2027");
+    await page.keyboard.press("ArrowRight");
+    await expect(range).toContainText("Jan 28, 2027 to Jan 29, 2027");
+    await page.keyboard.press("Escape");
+    await expect(day).toBeFocused();
+  });
+
   test("creates, flips, shrinks and resizes an all-day range with the keyboard", async ({
     page,
   }) => {

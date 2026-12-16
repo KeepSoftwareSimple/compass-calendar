@@ -969,6 +969,8 @@ export function MonthView() {
                     resetJump();
                     closeAgenda();
                   }}
+                  onCreateTimed={createTimed}
+                  onCreateAllDay={createAllDay}
                   onFocus={setFocusedId}
                   onOpen={(item) => openOccurrence(agendaDate, item)}
                   agendaRef={setAgendaElement}
