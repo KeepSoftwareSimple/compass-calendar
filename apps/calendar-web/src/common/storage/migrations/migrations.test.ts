@@ -31,10 +31,17 @@ describe("storage migrations", () => {
   });
 
   describe("runDataMigrations", () => {
-    it("resolves without error when there are no data migrations", async () => {
+    it("runs registered data migrations once and records completion", async () => {
       const store = createMockOfflineDataStore();
 
       await expect(runDataMigrations(store)).resolves.toBeUndefined();
+      expect(store.setMigrationRecord).toHaveBeenCalledWith(
+        "demo-pipe-occurrence-id-v1",
+      );
+
+      store.setMigrationRecord.mockClear();
+      await runDataMigrations(store);
+      expect(store.setMigrationRecord).not.toHaveBeenCalled();
     });
   });
 
