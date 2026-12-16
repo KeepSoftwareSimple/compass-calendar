@@ -74,7 +74,7 @@ describe("MeetLandingPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows COMPASS / MEET in the masthead path", async () => {
+  it("shows Compass / Meet in the masthead path", async () => {
     renderBookingRoute("/meet");
     await screen.findByRole("heading", {
       level: 1,
@@ -83,7 +83,7 @@ describe("MeetLandingPage", () => {
 
     const masthead = document.querySelector("header.masthead");
     expect(masthead).not.toBeNull();
-    expect(masthead).toHaveTextContent("MEET");
+    expect(masthead).toHaveTextContent("Meet");
   });
 
   it("links the setup CTA to guest meeting setup", async () => {

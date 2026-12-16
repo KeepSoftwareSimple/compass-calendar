@@ -64,7 +64,7 @@ test("the BuJo masthead links to /for and the Calendar product page", async ({
     name: "Breadcrumb",
   });
   await pathAfterCalendar
-    .getByRole("link", { name: "FOR", exact: true })
+    .getByRole("link", { name: "For", exact: true })
     .click();
 
   await expect(page).toHaveURL(/\/for$/);

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type SyncConnectionSummary } from "@core/types/user.types";
 import { createStoreWrapper } from "@web/__tests__/render-with-store";
@@ -31,6 +31,10 @@ import {
   initialEventJumpState,
   useEventJumpStore,
 } from "@web/shortcuts/shift-hint/event-jump.store";
+import {
+  resetEventFormFocusStoreForTests,
+  useEventFormFocusStore,
+} from "@web/shortcuts/tips/event-form-focus.store";
 import {
   getHintPlainText,
   getPartsPlainText,
@@ -159,6 +163,7 @@ describe("SidebarStatusBar", () => {
     useEdgeFocusStore.setState(initialEdgeFocusState, true);
     useFirstEventPromptStore.setState(initialFirstEventPromptState, true);
     resetTimeTravelStoreForTests();
+    resetEventFormFocusStoreForTests();
     document.body.innerHTML = "";
   });
 
@@ -168,6 +173,7 @@ describe("SidebarStatusBar", () => {
     useEdgeFocusStore.setState(initialEdgeFocusState, true);
     useFirstEventPromptStore.setState(initialFirstEventPromptState, true);
     resetTimeTravelStoreForTests();
+    resetEventFormFocusStoreForTests();
     document.body.innerHTML = "";
   });
 
@@ -458,6 +464,45 @@ describe("SidebarStatusBar", () => {
 
     expect(screen.queryByText(KEYBOARD_PLACE_HINT)).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(FIRST_EVENT_SAVE_HINT);
+  });
+
+  it("shows event-form footer tips in the status bar while focus is inside the open form", () => {
+    useFirstEventPromptStore.setState({ isDone: true }, false);
+    seedKeyboardPlaceDraft();
+    draftActions.setFormOpen(true);
+    useEventFormFocusStore.setState(
+      { focusInsideForm: true, tabNavigationApplies: true },
+      false,
+    );
+    const { wrapper } = createStoreWrapper();
+
+    render(<SidebarStatusBar />, { wrapper });
+
+    const tips = within(screen.getByTestId("sidebar-status-bar")).getByTestId(
+      "event-form-footer-tips",
+    );
+    expect(tips.textContent).toContain("between fields");
+    expect(screen.queryByText(FIRST_EVENT_SAVE_HINT)).not.toBeInTheDocument();
+  });
+
+  it("keeps event-form footer tips in the status bar while a save is in flight", () => {
+    useFirstEventPromptStore.setState({ isDone: true }, false);
+    seedKeyboardPlaceDraft();
+    draftActions.setFormOpen(true);
+    useEventFormFocusStore.setState(
+      { focusInsideForm: true, tabNavigationApplies: true },
+      false,
+    );
+    const { queryClient, wrapper } = createStoreWrapper();
+    seedPendingEventMutations(queryClient, ["event-1"]);
+
+    render(<SidebarStatusBar />, { wrapper });
+
+    const tips = within(screen.getByTestId("sidebar-status-bar")).getByTestId(
+      "event-form-footer-tips",
+    );
+    expect(tips.textContent).toContain("between fields");
+    expect(screen.queryByText("Saving changes…")).not.toBeInTheDocument();
   });
 
   it("shows Life tips instead of hidden form tips when an open draft survives on Life", () => {

@@ -42,11 +42,16 @@ import {
 } from "@web/shortcuts/shift-hint/event-jump.store";
 import { DatePickerContextualHint } from "@web/shortcuts/tips/DatePickerContextualHint";
 import { useDatePickerHintStore } from "@web/shortcuts/tips/date-picker-hint.store";
+import {
+  selectEventFormFocusInside,
+  useEventFormFocusStore,
+} from "@web/shortcuts/tips/event-form-focus.store";
 import { ShortcutTipIndicator } from "@web/shortcuts/tips/ShortcutTipIndicator";
 import { useShortcutHintContext } from "@web/shortcuts/tips/useShortcutHintContext";
 import { useSseDegraded } from "@web/sse/hooks/useSseDegraded";
 import { TimeTravelIndicator } from "@web/timezone/TimeTravelIndicator";
 import { useTimeTravelZone } from "@web/timezone/time-travel.store";
+import { EventFormFooterTips } from "@web/views/Forms/EventForm/SaveSection/EventFormFooterTips";
 
 /**
  * Pinned status bar at the bottom of the sidebar, just above the actions bar.
@@ -86,6 +91,7 @@ export const SidebarStatusBar: FC<{ lifeThisWeekEligible?: boolean }> = ({
     gridModeHintsEligible && (isEdgeFocus || Boolean(edgeFocusAnnouncement));
   const draftActivity = useDraftStore(selectDraftActivity);
   const isDraftFormOpen = useDraftStore(selectIsEventFormOpen);
+  const formFocusInside = useEventFormFocusStore(selectEventFormFocusInside);
   const isKeyboardPlace =
     gridModeHintsEligible &&
     draftActivity === "keyboardPlace" &&
@@ -138,18 +144,23 @@ export const SidebarStatusBar: FC<{ lifeThisWeekEligible?: boolean }> = ({
     <EdgeFocusIndicator />
   ) : isKeyboardPlace ? (
     <KeyboardPlaceIndicator />
+  ) : datePickerHintActive ? (
+    <DatePickerContextualHint />
+  ) : isDraftFormOpen && formFocusInside ? (
+    <EventFormFooterTips />
   ) : !status ? (
     isTimeTraveling ? (
       <TimeTravelIndicator />
-    ) : datePickerHintActive ? (
-      <DatePickerContextualHint />
     ) : hint ? (
       <ShortcutTipIndicator hint={hint} locked={writeLocked} />
     ) : null
   ) : null;
 
   return (
-    <div className="flex min-h-6 shrink-0 items-center justify-center px-4 py-0.5">
+    <div
+      className="flex min-h-6 shrink-0 items-center justify-center px-4 py-0.5"
+      data-testid="sidebar-status-bar"
+    >
       <EventPastePreviewIndicator
         schedule={showQuickTime ? undefined : pasteSchedule}
       />

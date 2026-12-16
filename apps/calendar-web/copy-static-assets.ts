@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { LIFE_QUOTES } from "@core/life/life-quotes";
 import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
 import {
   BUJO_LANDING_MASTHEAD,
@@ -115,6 +116,11 @@ export async function copyStaticAssets(
   await Bun.write(
     path.join(outdir, LANDING_ASSET_DIR, "config.js"),
     `window.COMPASS_API_BASEURL = ${JSON.stringify(apiBaseUrl)};\n`,
+  );
+  // The empty desktop rotates through the life view's time quotes.
+  await Bun.write(
+    path.join(outdir, LANDING_ASSET_DIR, "life-quotes.js"),
+    `window.COMPASS_LIFE_QUOTES = ${JSON.stringify(LIFE_QUOTES)};\n`,
   );
   await Bun.write(
     path.join(outdir, LANDING_ASSET_DIR, "crt.css"),
