@@ -1,5 +1,5 @@
+import { verifiedSignupCountFilter } from "@core/user/verified-signup.util";
 import mongoService from "@backend/common/services/mongo.service";
-import { verifiedSignupCountFilter } from "@backend/email/email-confirmation";
 
 export const PUBLIC_LANDING_STATS_REFRESH_MS = 10 * 60_000;
 
@@ -21,10 +21,17 @@ export function resetPublicStatsCacheForTests(): void {
   }
 }
 
+/** Bound landing stat scans so a slow Atlas count cannot block deploy health. */
+const LANDING_STATS_QUERY_MAX_MS = 60_000;
+
 async function loadPublicLandingStats(): Promise<PublicLandingStats> {
   const [signups, events] = await Promise.all([
-    mongoService.user.countDocuments(verifiedSignupCountFilter()),
-    mongoService.event.estimatedDocumentCount(),
+    mongoService.user.countDocuments(verifiedSignupCountFilter(), {
+      maxTimeMS: LANDING_STATS_QUERY_MAX_MS,
+    }),
+    mongoService.event.estimatedDocumentCount({
+      maxTimeMS: LANDING_STATS_QUERY_MAX_MS,
+    }),
   ]);
   return { signups, events };
 }

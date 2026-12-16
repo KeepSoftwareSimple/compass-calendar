@@ -35,7 +35,6 @@ async function start() {
     await ensureEmailIndexes();
     await ensureCalendarIndexes();
     await ensureUserIndexes();
-    await warmPublicLandingStatsCache();
 
     await new Promise((resolve) =>
       httpServer.listen(CONFIG.PORT, () => {
@@ -56,6 +55,12 @@ async function start() {
         resolve(undefined);
       }),
     );
+
+    // Large Atlas clusters can take minutes to scan users for the landing stat;
+    // cutover health probes only wait for /api/health, so warm after listen.
+    void warmPublicLandingStatsCache().catch((error) => {
+      logger.error("Public landing stats warm failed", error);
+    });
 
     // One multiplexed poll of Sync's global change feed for the life of this
     // process, fanning invalidations out to whichever SSE subscribers are
