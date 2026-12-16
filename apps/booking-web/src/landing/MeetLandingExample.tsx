@@ -57,17 +57,17 @@ export function MeetLandingExample() {
   };
 
   return (
-    <section
-      aria-labelledby="meeting-example-heading"
-      className="mt-3 border-border border-t"
-    >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-3">
-        <h2 id="meeting-example-heading" className="font-medium text-sm">
+    <section aria-labelledby="meeting-example-heading" className="meet-win">
+      <div className="meet-tb">
+        <span className="meet-tb-box" aria-hidden="true" />
+        <span className="meet-stripes" aria-hidden="true" />
+        <h2 id="meeting-example-heading" className="meet-tbt">
           What your guests see
         </h2>
-        <p className="text-text-muted text-xs">Interactive example</p>
+        <span className="meet-stripes" aria-hidden="true" />
+        <p className="meet-tb-note">Interactive example</p>
       </div>
-      <div className="flex flex-col gap-4 rounded-md border border-border p-4 sm:p-6">
+      <div className="meet-example-body flex flex-col gap-4 p-4 sm:p-6">
         {step !== "confirmed" ? (
           <header className="flex flex-col gap-1">
             <h3 className="font-semibold text-xl">Meet with Alex Chen</h3>
