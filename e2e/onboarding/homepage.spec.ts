@@ -52,7 +52,15 @@ test.describe("on a desktop", () => {
 
     await page.keyboard.press("Escape");
     await expect(meet).toBeHidden();
-    await expect(page.getByText("Nothing open. Pick an icon.")).toBeVisible();
+    // The empty desktop shows a life view quote, a new one each time.
+    const quote = page.locator("#empty");
+    await expect(quote).toBeVisible();
+    await expect(quote).toHaveText(/^“.+” \(.+\)$/);
+    const first = await quote.textContent();
+    await page.getByRole("button", { name: "Open Meet" }).click();
+    await page.keyboard.press("Escape");
+    await expect(quote).toBeVisible();
+    await expect(quote).not.toHaveText(first ?? "");
   });
 
   test("the prompt keeps the focus and the menubar menus work", async ({

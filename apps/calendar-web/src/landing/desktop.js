@@ -376,9 +376,20 @@ function openWindow(name) {
   for (const icon of $$(".ico"))
     icon.setAttribute("aria-pressed", String(icon.dataset.open === name));
   $("#empty").hidden = Boolean(name);
-  if (!name) return;
+  if (!name) return showQuote();
   markTodo(name);
   if (name === "terminal") focusPrompt();
+}
+
+// The empty desktop shows a life view quote, a new one each time.
+let quoteIndex = -1;
+function showQuote() {
+  const quotes = window.COMPASS_LIFE_QUOTES;
+  if (!quotes?.length) return;
+  let next = Math.floor(Math.random() * quotes.length);
+  if (next === quoteIndex) next = (next + 1) % quotes.length;
+  quoteIndex = next;
+  $("#empty").textContent = quotes[next];
 }
 
 // On a desktop the prompt always has the focus while the terminal is open.
