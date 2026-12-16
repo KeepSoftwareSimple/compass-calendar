@@ -629,6 +629,7 @@ export type RescheduleBookingReservationResponse = z.infer<
 >;
 
 export const AdminGetBookingPageResponseSchema = BookingPageSchema.extend({
+  hideInviteAttribution: z.boolean().optional(),
   bookingUrl: z.url(),
 });
 export type AdminGetBookingPageResponse = z.infer<
@@ -680,6 +681,7 @@ const AdminPutBookingPageInputObjectSchema = z.strictObject({
   meetingLocation: BookingMeetingLocationSchema.default(null),
   /** Email guests a reminder the day before and a thank-you after. */
   guestEmails: z.boolean().default(false),
+  hideInviteAttribution: z.boolean().optional(),
 });
 
 export const AdminPutBookingPageInputSchema = z.preprocess(
@@ -712,6 +714,7 @@ export function pickAdminPutBookingPageInput(source: {
   guestQuestion?: AdminPutBookingPageInput["guestQuestion"];
   meetingLocation?: AdminPutBookingPageInput["meetingLocation"];
   guestEmails?: AdminPutBookingPageInput["guestEmails"];
+  hideInviteAttribution?: boolean;
 }): AdminPutBookingPageInput {
   return {
     ...(source.slug !== undefined ? { slug: source.slug } : {}),
@@ -731,6 +734,9 @@ export function pickAdminPutBookingPageInput(source: {
     guestQuestion: source.guestQuestion ?? null,
     meetingLocation: source.meetingLocation ?? null,
     guestEmails: source.guestEmails ?? false,
+    ...(source.hideInviteAttribution !== undefined
+      ? { hideInviteAttribution: source.hideInviteAttribution }
+      : {}),
   };
 }
 

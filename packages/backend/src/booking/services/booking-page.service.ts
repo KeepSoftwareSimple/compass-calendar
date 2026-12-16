@@ -35,6 +35,7 @@ import {
   destinationReadinessReason,
   loadDestinationCatalog,
 } from "@backend/booking/services/booking-destination-readiness";
+import { canRemoveBookingInviteAttribution } from "@backend/booking/services/booking-invite-attribution";
 import { resolveMeetAccess } from "@backend/booking/services/booking-readiness";
 import calendarService from "@backend/calendar/services/calendar.service";
 import mongoService from "@backend/common/services/mongo.service";
@@ -233,6 +234,19 @@ class BookingPageService {
         })
       : [];
     const fields = mapPutInputToRecordFields(input, existing);
+    const previousAttributionChoice = existing?.hideInviteAttribution;
+    if (
+      input.hideInviteAttribution === undefined ||
+      (input.hideInviteAttribution !== previousAttributionChoice &&
+        (input.hideInviteAttribution || previousAttributionChoice) &&
+        !(await canRemoveBookingInviteAttribution(userId)))
+    ) {
+      if (previousAttributionChoice !== undefined) {
+        fields.hideInviteAttribution = previousAttributionChoice;
+      } else {
+        delete fields.hideInviteAttribution;
+      }
+    }
     if (access !== "full" && input.meetingTypes) {
       const previousTypes = existing
         ? (mapPutInputToRecordFields(

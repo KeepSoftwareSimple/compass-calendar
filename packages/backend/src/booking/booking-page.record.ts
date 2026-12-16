@@ -57,6 +57,7 @@ export const BookingPageRecordSchema = z.object({
   guestQuestion: BookingGuestQuestionSchema.optional(),
   meetingLocation: BookingMeetingLocationSchema.optional(),
   guestEmails: z.boolean().optional(),
+  hideInviteAttribution: z.boolean().optional(),
   // Newest last, capped by the repository. Only hashes are stored.
   oneTimeLinks: z
     .array(

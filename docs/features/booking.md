@@ -319,7 +319,7 @@ One booking-page record per user.
 | Max meetings per day    | `dailyBookingLimit`: `1` to `10`, or `null` for no limit (default). Counts confirmed Compass bookings per host-local day; a day at the limit offers no slots.                                                                                                                                                                                                                                                   |
 | Location                | `meetingLocation`: optional, up to 200 characters (an address, a phone number). Blank means none. When set, meetings skip the video link; the location shows on the public page (`Where: …`), the confirmation, the calendar event's location, and the guest reminder email. Changing it updates the page and confirmation at once; existing events pick it up on their next Edit details.                      |
 | Question for guests     | `guestQuestion`: optional, up to 120 characters. Blank means none. Replaces the **Notes** label on the guest form, confirmation, and Edit details; the answer is stored and delivered as `notes`.                                                                                                                                                                                                               |
-| Guest emails            | `guestEmails`: default `false`. When on, Compass emails each guest a reminder and a follow-up (see Guest emails).                                                                                                                                                                                                                                                                                               |
+| Guest emails            | `guestEmails`: default `false`. When on, Compass emails guests a thank-you afterward (see Booking emails).                                                                                                                                                                                                                                                                                               |
 
 **Slot grid:** starts in the host timezone step by the meeting length,
 capped at 30 minutes (15-minute meetings every 15 minutes, longer ones on
@@ -450,25 +450,15 @@ Link copied.`, or `Live. Use Copy to share your link.` if the
   edits. **Discard** (Shift+Escape or Mod+Enter) closes Settings without
   saving.
 
-## Guest emails
+## Booking emails
 
-With **Email guests a reminder the day before and a thank-you after**
-on, a confirmed booking queues two emails to the guest on the shared
-email queue (`booking-guest` sequence,
-`packages/backend/src/email/booking-guest-email.ts`):
+Compass sends separate reminders to the host and guest regardless of calendar provider, even if the host turns off the public page after a booking. When a meeting is booked more than a day out, both reminders go out 24 hours before it starts. For meetings booked closer in, both reminders go out an hour before. If a booking is less than an hour away, the invite is the immediate heads-up.
 
-- **Reminder** 24 hours before the start: the time in the guest's
-  timezone, the video link when the event has one, the location when the
-  page has one, and a pointer to the
-  invite's cancel and reschedule links. Skipped when the booking is less
-  than 24 hours away.
-- **Follow-up** one hour after the end: a thank-you with a link to book
-  another time. Skipped when the page is off.
+Each reminder shows the time in the recipient's time zone, gives the video link or location when available, and links directly to reschedule and cancel. Rescheduled bookings get reminders for the new time; canceled bookings and expired reminders are not sent.
 
-A reschedule queues fresh emails for the new time. At send time Compass
-cancels any email whose booking was cancelled or moved, or whose host
-turned guest emails off. The host unsubscribing from Compass email does
-not cancel guest emails.
+New calendar invitations include a “Booked with Compass Calendar Meet” footer. Paid hosts can remove it in Meeting Settings without changing their reminders or management links.
+
+**Send guests a thank-you email after the meeting** is still optional. This queues a follow-up an hour after the meeting with a link to book again. It is skipped when the booking page is off.
 
 ## One-time links
 
