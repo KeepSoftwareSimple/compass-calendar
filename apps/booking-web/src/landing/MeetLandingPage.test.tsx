@@ -54,9 +54,9 @@ describe("MeetLandingPage", () => {
     expect(
       screen.queryByRole("link", { name: "Set up your own meeting page" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/No card required/i)).toBeInTheDocument();
+    expect(screen.getByText(/No card or trial clock/i)).toBeInTheDocument();
     expect(screen.getByRole("table")).toHaveAccessibleName(
-      "Compass Meet and Calendly Standard comparison",
+      "Compass Meet Free and Calendly Free comparison",
     );
     expect(screen.queryByText(/Already use Compass/i)).not.toBeInTheDocument();
 
@@ -95,5 +95,8 @@ describe("MeetLandingPage", () => {
 
     const cta = screen.getByRole("link", { name: MEET_LANDING_CTA_LABEL });
     expect(cta).toHaveAttribute("href", "/?meetingSetup=1");
+    expect(
+      screen.getByRole("link", { name: "Set up my free booking link" }),
+    ).toHaveAttribute("href", "/?meetingSetup=1");
   });
 });

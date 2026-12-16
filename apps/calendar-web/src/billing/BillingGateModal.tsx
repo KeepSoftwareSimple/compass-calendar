@@ -18,6 +18,7 @@ import { deferGoogleReconnectToastIfVisible } from "@web/common/utils/toast/goog
 import { deferProviderDelayedToastIfVisible } from "@web/common/utils/toast/provider-delayed.toast";
 import { OverlayPanel } from "@web/components/OverlayPanel/OverlayPanel";
 import { PixelPirateScouting } from "@web/components/WelcomeModal/PixelPirateScouting";
+import { settingsActions } from "@web/settings/settings.store";
 import { useAppLockReason } from "@web/shortcuts/app-lock";
 
 type BillingGateModalProps = {
@@ -43,7 +44,7 @@ export const BillingGateModal: FC<BillingGateModalProps> = ({ status }) => {
     : "Subscribe to keep using Compass";
   const body = isAwaitingCheckout
     ? null
-    : "Your trial has ended. Subscribe to keep editing your calendar and accepting new bookings. Your paid plan starts when you complete checkout.";
+    : "Your trial has ended. Subscribe to keep editing your calendar. Your primary Meet booking link stays free. Your paid plan starts when you complete checkout.";
   const primaryLabel = isAwaitingCheckout ? null : "Subscribe";
 
   useEffect(() => {
@@ -112,6 +113,13 @@ export const BillingGateModal: FC<BillingGateModalProps> = ({ status }) => {
               type="button"
             >
               {primaryLabel}
+            </button>
+            <button
+              className="c-button c-button-secondary inline-flex items-center justify-center rounded-full px-6 py-2"
+              onClick={() => settingsActions.openSettings("booking")}
+              type="button"
+            >
+              Manage free booking link
             </button>
           </div>
         </div>

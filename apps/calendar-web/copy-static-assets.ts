@@ -5,6 +5,7 @@ import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
 import {
   BUJO_LANDING_MASTHEAD,
   CALENDAR_LANDING_MASTHEAD,
+  CALENDAR_PRODUCT_MASTHEAD,
   FOR_INDEX_MASTHEAD,
   PRODUCTS_MASTHEAD,
 } from "@web/landing/marketing/marketing-masthead.presets";
@@ -18,6 +19,7 @@ import {
 import {
   BUJO_LANDING_ASSET_DIR,
   BUJO_LANDING_HTML,
+  CALENDAR_PRODUCT_HTML,
   FOR_INDEX_HTML,
   LANDING_ASSET_DIR,
   LANDING_HTML,
@@ -207,6 +209,17 @@ async function copyForPages(
           `<p class="products-plan-note">${productsPlanNoteHtml()}</p>`,
         ),
         { masthead: PRODUCTS_MASTHEAD, campaign: "products" },
+      ),
+      statusOrigin,
+    ),
+  );
+
+  await Bun.write(
+    path.join(outdir, CALENDAR_PRODUCT_HTML),
+    withFooter(
+      injectMarketingChrome(
+        await Bun.file(path.join(landingDir, CALENDAR_PRODUCT_HTML)).text(),
+        { masthead: CALENDAR_PRODUCT_MASTHEAD, campaign: "calendar_product" },
       ),
       statusOrigin,
     ),

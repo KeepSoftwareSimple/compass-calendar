@@ -31,6 +31,7 @@ import { useGuestMeetingSetupEntry } from "@web/booking/useGuestMeetingSetupEntr
 import { useGuestMeetingSetupResume } from "@web/booking/useGuestMeetingSetupResume";
 import { useGuestRsvpNotice } from "@web/booking/useGuestRsvpNotice";
 import { useNewMeetingsNotice } from "@web/booking/useNewMeetingsNotice";
+import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
 import { isMobileOS } from "@web/common/utils/device/device.util";
 import { isSearchFlagOn } from "@web/common/utils/parse/search-flag.util";
 import { AuthModal } from "@web/components/AuthModal/AuthModal";
@@ -119,6 +120,9 @@ export function RootShell() {
   const guestMeetingSetupActive = useSettingsStore(
     selectGuestMeetingSetupActive,
   );
+  const meetingSettingsOpen = useSettingsStore(
+    (state) => state.isSettingsOpen && state.settingsPage === "booking",
+  );
   const rootSearch = useSearch({ from: "__root__" });
   const { auth: authParam } = rootSearch;
   const checkoutRequested = isSearchFlagOn(rootSearch.checkout);
@@ -174,6 +178,10 @@ export function RootShell() {
   useGuestMeetingSetupResume();
   useSettingsSearchEntry();
 
+  const meetOwnsSurface =
+    meetingSettingsOpen ||
+    guestMeetingSetupActive ||
+    (IS_BOOKING_ENABLED && isMobile && authenticated);
   const readOnlyStatus =
     access.kind === "server" && access.isReadOnly ? access.status : null;
   const isAwaitingCheckoutExplore =
@@ -184,18 +192,25 @@ export function RootShell() {
     isCelebrating ||
     checkoutRequested ||
     signupTrialStepActive ||
-    isAwaitingCheckoutExplore
+    isAwaitingCheckoutExplore ||
+    meetOwnsSurface
       ? null
       : readOnlyStatus;
   const showAwaitingCheckoutBanner =
-    isAwaitingCheckoutExplore && !isCelebrating && !checkoutRequested;
+    isAwaitingCheckoutExplore &&
+    !isCelebrating &&
+    !checkoutRequested &&
+    !meetOwnsSurface;
   const showCalendarOnboarding =
     gateStatus === null &&
     !isCelebrating &&
     !checkoutRequested &&
     !deferCalendarOnboarding &&
     !isMobile;
-  const showPastDue = access.kind === "server" && access.status === "past_due";
+  const showPastDue =
+    access.kind === "server" &&
+    access.status === "past_due" &&
+    !meetOwnsSurface;
 
   // Also picks up the shortcut practice run a welcome sign-up queued, once the
   // sign-up and trial steps in the auth modal are out of the way.
