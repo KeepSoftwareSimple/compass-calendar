@@ -261,6 +261,7 @@ describe("BillingService (db)", () => {
       subscriptionStatus: "trialing",
       trialEndsAt: trialEndsAt.toISOString(),
       isReadOnly: false,
+      isCardlessTrial: true,
       cancelAtPeriodEnd: false,
     });
   });
