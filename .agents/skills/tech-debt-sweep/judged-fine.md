@@ -11,6 +11,125 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-16 (second sweep)
+
+One finding, one PR: #5565's `verifiedSignupCountFilter` tests field presence
+where the `ownsEmail` it mirrors tests truthiness, so the public signup stat
+and the welcome-email gate can disagree about the same account. The window the
+first 2026-12-16 entry did not cover is six merges: #5562, #5564, #5561, #5565,
+#5566 and #5567. #5563 is that sweep's own output and is excluded. Gate step 1
+was clean on all three detectors before the finding: `bun knip` reports no
+unused files or exports (the same three standing config hints), `bun lint`
+passes every rule, `bun type-check` passes. Deepened to 471 commits with
+`git fetch --deepen=400` before trusting the churn guard; no `refactor:` commit
+has touched `email-confirmation.ts`, `public-stats.service.ts` or
+`welcome-sequence.enrollment.ts` in 30 days.
+
+**The finding.** The 2026-12-15 entry kept #5546's confirmation gate because
+"the new `incomingHasVerifiedLogin` condition and the queued-row skip both read
+ownership through one `ownsEmail` helper rather than re-deriving it. An abuse
+fix with a single owner for its rule". #5565 landed the next day and added a
+second deriver of that rule, ten lines below it in the same file:
+
+```ts
+export function ownsEmail(user) {
+  return Boolean(
+    user.emailConfirmedAt || user.google?.googleId ||
+      (user.identities?.length ?? 0) > 0,
+  );
+}
+
+export function verifiedSignupCountFilter(): Filter<Schema_User> {
+  return { $or: [
+    { emailConfirmedAt: { $exists: true } },
+    { "google.googleId": { $exists: true } },
+    { "identities.0": { $exists: true } },
+  ] };
+}
+```
+
+The field paths match, so the copy reads as safe; the *predicates* do not.
+`$exists: true` matches a field that is present and falsy. Verified against
+HEAD with an in-memory Mongo, inserting one user per shape and comparing
+`countDocuments` to `ownsEmail`:
+
+```
+google slot with an empty googleId -> counted: 1, ownsEmail: false
+null emailConfirmedAt              -> counted: 1, ownsEmail: false
+```
+
+`google.googleId: ""` is reachable: both `refreshGoogleProfile` and
+`googleSignup` write `gUser.sub ?? ""`. Such an account is advertised on the
+landing page as a signup while `ownsEmail` refuses it a welcome email, which is
+the exact set #5565 set out to exclude ("landing stats count only confirmed or
+OAuth-linked users"). The plain unconfirmed password signup, that commit's main
+target, is counted correctly: `upsertUserFromAuth` omits `google` entirely and
+`mergeLoginIdentities` leaves `identities` undefined, so neither clause matches.
+
+The guard could not have caught it. The only test on the filter asserted the
+filter's own literal shape back to itself, so it passes however the two drift
+and fails whenever either is corrected.
+
+Closed by matching each clause to its counterpart (`$type: "date"`,
+`$type: "string"` with `$ne: ""`) and replacing the tautology with
+`email-confirmation.db.test.ts`, which runs both over one fixture matrix. Not
+folded into a single owner: `ownsEmail` decides whether Compass may email a
+person and the filter feeds a marketing number, and those can change for
+different reasons, so this is the 2026-11-10 `remainderMasterId` remedy, a
+mirror pinned on both sides rather than collapsed. On HEAD the new test fails on
+exactly the two shapes above and on the aggregate (5 counted, 3 owned).
+
+**Examined and left alone.**
+
+- **#5565 / #5566 signup abuse signals.** `EMAIL_SIGNUP_HONEYPOT_FIELD_ID`,
+  `EMAIL_SIGNUP_FILL_MS_FIELD_ID` and `EMAIL_SIGNUP_MIN_FORM_MS` have one owner
+  in `packages/core/src/auth/email-signup-abuse.constants.ts`; the web signals
+  builder, the SuperTokens `formFields` registration and the backend assessor
+  all import them. #5566 renamed the started-at field and updated every site.
+  The `compass_hp` and `compass_fill_ms` literals in `AuthModal.test.tsx` and
+  `header-session.test.ts` pin a wire contract from outside the module, which is
+  a guard rather than a second owner.
+
+- **`name="compass_aux_0"` on the honeypot input** (`SignUpForm.tsx`). Looks
+  like a drifted copy of `EMAIL_SIGNUP_HONEYPOT_FIELD_ID`, and is deliberately
+  not one: #5566 renamed the DOM attribute to something non-semantic so password
+  managers do not autofill it, while the transport id stays `compass_hp`. The
+  value reaches the server through React state, not the `name`. Deriving one
+  from the other would undo that fix.
+
+- **#5567 rate-limit skip split across two files.** A one-function
+  `-skip.predicates.ts` imported only by a one-function `-skip.util.ts` reads
+  like ceremony, but the split is what keeps the staging-only condition unit
+  testable without `CONFIG` or `AsyncLocalStorage`, and the production-ignores-
+  the-spoofable-header rationale is in the comment. Taste, not debt.
+
+- **`MICROSOFT_GRAPH_ORIGIN`-style allowlists.** `emailSignupPerIpLimiter` and
+  `emailSignupGlobalLimiter` repeat `windowMs`, `standardHeaders` and the
+  handler. Their limits (5 vs 40) and key generators are the point of having
+  two; folding the shared options into a factory to save six lines is a fix
+  larger than the problem.
+
+- **The `/api/signup` no-op pass-through** (`express.server.ts`). `app.post(..., (_req, _res, next) => next())` exists so the limiters run on that path before
+  SuperTokens claims it. Odd-looking and load-bearing; the comment above the
+  mount explains the ordering.
+
+- **#5561 Month grid simplification.** Deleted `month-grid-layout.ts` and moved
+  the work into `MonthGridCell`/`MonthView`. `bun knip` confirms nothing dangles.
+  The Month view is under active product iteration (#5530 then #5561 inside the
+  window) and the churn guard applies.
+
+- **#5562 phone homepage notes app.** Landing `desktop.js`/`desktop.css` product
+  iteration, three weeks after #5557 rewrote the same surface. Visual design
+  churn, not structural debt, same judgment as the reflection typography cluster.
+
+- **#5564 day-column stress test.** Fifteen-line e2e timezone pin across
+  utc/denver midnight. A test stabilized against a real boundary, not widened.
+
+- **Backend suite baseline.** 77 pre-existing failures in the HTTP controller
+  and SSE suites in this container, identical on clean `origin/main`
+  (1149 pass / 77 fail) and with the change (1156 pass / 77 fail, the +7 being
+  this PR's new cases less the deleted tautology). Environmental, not a lead.
+
 ## 2026-12-16
 
 One finding, one PR: #5552's conference href helper never reached Up Next or
