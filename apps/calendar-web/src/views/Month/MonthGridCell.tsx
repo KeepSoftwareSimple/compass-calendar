@@ -183,7 +183,7 @@ export const MonthGridCell = memo(function MonthGridCell({
         {layout.count > 0 && inMonth && !dayJump && !isPickingAllDayRange && (
           <span
             aria-hidden
-            className="rounded-full bg-surface-overlay px-1.5 text-[10px] text-text-muted leading-none tabular-nums"
+            className="rounded-full bg-surface-overlay px-1.5 text-[10px] text-text-muted tabular-nums leading-none"
           >
             {layout.count}
           </span>
