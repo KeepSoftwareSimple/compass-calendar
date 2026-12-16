@@ -56,10 +56,9 @@ jobs:
           UPTIME_HOST_REFRESH_TOKEN: ${{ secrets.UPTIME_HOST_REFRESH_TOKEN }}
           UPTIME_GUEST_REFRESH_TOKEN: ${{ secrets.UPTIME_GUEST_REFRESH_TOKEN }}
           UPTIME_GUEST_PROVIDER: ${{ vars.UPTIME_GUEST_PROVIDER || 'google' }}
+          UPTIME_RESEND_API_KEY: ${{ secrets.UPTIME_RESEND_API_KEY }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          MICROSOFT_CLIENT_ID: ${{ vars.MICROSOFT_CLIENT_ID }}
-          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
         run: bun .github/scripts/booking-uptime.ts
       - name: Report journey result
         if: always()
