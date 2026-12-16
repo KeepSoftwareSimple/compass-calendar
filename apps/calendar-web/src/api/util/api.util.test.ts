@@ -470,4 +470,38 @@ describe("handleErrorResponse", () => {
     signOutSpy.mockRestore();
     window.history.pushState({}, "", "/week");
   });
+
+  it("keeps a password-reset deep link on /day when session refresh returns 401", async () => {
+    window.history.pushState(
+      {},
+      "",
+      "/day/2026-12-16?auth=reset&token=reset-token",
+    );
+    markUserAsAuthenticated("person@example.com");
+    mockNavigate.mockClear();
+    const signOutSpy = spyOn(session, "signOut").mockResolvedValue(undefined);
+    const error = createApiError(
+      { status: Status.UNAUTHORIZED },
+      { url: "/event" },
+    );
+
+    await expect(
+      handleErrorResponse(error, { onGoogleRevoked: undefined }),
+    ).rejects.toBe(error);
+
+    expect(signOutSpy).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    const [options] = mockNavigate.mock.calls[0] as unknown as [
+      {
+        to: string;
+        search: (prev: Record<string, unknown>) => Record<string, unknown>;
+      },
+    ];
+    expect(options.to).toBe(".");
+    expect(
+      options.search({ auth: "reset", token: "reset-token", ref: "email" }),
+    ).toEqual({ auth: "reset", token: "reset-token", ref: "email" });
+    signOutSpy.mockRestore();
+    window.history.pushState({}, "", "/week");
+  });
 });

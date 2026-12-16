@@ -124,6 +124,14 @@ function getViewFromParam(param: string | undefined): AuthView | null {
   return param ? (PARAM_TO_VIEW[param.toLowerCase()] ?? null) : null;
 }
 
+/** Auth links from email or checkout should survive session-expiry handling. */
+export function preservesAuthSearchOnSessionExpiry(
+  auth: string | undefined,
+): boolean {
+  const view = getViewFromParam(auth);
+  return view !== null && view !== "login";
+}
+
 /**
  * Hook to create auth modal state
  *

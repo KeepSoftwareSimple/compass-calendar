@@ -11,7 +11,10 @@ import { DEFAULT_CALENDAR_ROUTE } from "@web/common/constants/routes";
 import { importOrReload } from "@web/common/utils/browser/missing-chunk-reload.util";
 import { isSearchFlagOn } from "@web/common/utils/parse/search-flag.util";
 import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
-import { VIEW_TO_PARAM } from "@web/components/AuthModal/hooks/useAuthModal";
+import {
+  preservesAuthSearchOnSessionExpiry,
+  VIEW_TO_PARAM,
+} from "@web/components/AuthModal/hooks/useAuthModal";
 import {
   type ApiError,
   type ApiRequestConfig,
@@ -164,12 +167,15 @@ export const signOut = async (status: SignoutStatus) => {
     await router.navigate({ to: DEFAULT_CALENDAR_ROUTE });
     return;
   }
+  const authParam = new URLSearchParams(search).get("auth") ?? undefined;
+  const keepAuthSearch = preservesAuthSearchOnSessionExpiry(authParam);
   const auth = VIEW_TO_PARAM.login;
   await router.navigate(
-    canStayOnPage
+    canStayOnPage || keepAuthSearch
       ? {
           to: ".",
-          search: (prev: Record<string, unknown>) => ({ ...prev, auth }),
+          search: (prev: Record<string, unknown>) =>
+            keepAuthSearch ? prev : { ...prev, auth },
         }
       : { to: DEFAULT_CALENDAR_ROUTE, search: { auth } },
   );
