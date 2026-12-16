@@ -92,6 +92,23 @@ it("redacts busy titles and routes visible event clicks with the date", async ()
   expect(openEvent.mock.calls).toEqual([[selectedDate, busy]]);
 });
 
+it("opens an empty day when clicking the cell background", async () => {
+  const user = userEvent.setup();
+  const onOpenDate = mock();
+  render(
+    <MonthGrid
+      {...basicProps}
+      occurrences={new Map()}
+      onOpenDate={onOpenDate}
+    />,
+  );
+  const cell = screen.getByRole("gridcell", {
+    name: /Friday, July 31, 2026, 0 events/,
+  });
+  await user.click(cell);
+  expect(onOpenDate.mock.calls).toEqual([["2026-07-31"]]);
+});
+
 it("opens an empty day by clicking its date without adding tab stops", async () => {
   const user = userEvent.setup();
   const onOpenDate = mock();

@@ -26,9 +26,29 @@ it("uses a background highlight for focused agenda rows instead of a focus ring"
     />,
   );
   const row = screen.getByRole("button", { name: /Devotion/i });
-  expect(row.className).toContain("focus-visible:bg-surface-overlay");
-  expect(row.className).toContain("aria-current:bg-surface-overlay");
+  expect(row.className).toContain("focus-visible:bg-text/15");
+  expect(row.className).toContain("aria-current:bg-text/15");
   expect(row.className).not.toContain("c-focus-ring");
+});
+
+it("renders previous and next day controls when handlers are provided", () => {
+  render(
+    <MonthAgenda
+      agendaRef={null}
+      date="2026-12-17"
+      focusedId={null}
+      occurrences={[]}
+      onFocus={() => {}}
+      onOpen={() => {}}
+      onNextDay={() => {}}
+      onPreviousDay={() => {}}
+      showLabels={false}
+    />,
+  );
+  expect(
+    screen.getByRole("button", { name: "Previous day" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Next day" })).toBeInTheDocument();
 });
 
 it("redacts busy titles and distinguishes continuing events from midnight starts", () => {

@@ -255,6 +255,26 @@ test.describe("Month calendar", () => {
       .toBe("2027-02-02");
   });
 
+  test("opens an empty day from a cell click and steps the agenda by day", async ({
+    page,
+  }) => {
+    await page.goto("/month/2027-02-01", { waitUntil: "domcontentloaded" });
+    const cell = page.getByRole("gridcell", {
+      name: /February 2, 2027, 0 events/,
+    });
+    await cell.click({ position: { x: 12, y: 48 } });
+    const agenda = page.getByRole("region", { name: "Day agenda" });
+    await expect(agenda.getByRole("heading")).toHaveText("Tuesday, February 2");
+    await agenda.getByRole("button", { name: "Next day" }).click();
+    await expect(agenda.getByRole("heading")).toHaveText(
+      "Wednesday, February 3",
+    );
+    await expect(page).toHaveURL(/\/month\/2027-02-03$/);
+    await agenda.getByRole("button", { name: "Previous day" }).click();
+    await expect(agenda.getByRole("heading")).toHaveText("Tuesday, February 2");
+    await expect(page).toHaveURL(/\/month\/2027-02-02$/);
+  });
+
   test("opens and closes a quiet day from the date label without a keyboard", async ({
     page,
   }) => {

@@ -1,4 +1,5 @@
 import { Origin } from "@core/constants/core.constants";
+import dayjs from "@core/util/date/dayjs";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { gridEventDefaultPosition } from "@web/common/utils/event/event.util";
 import { monthOccurrences } from "@web/views/Month/month-occurrences";
@@ -151,6 +152,32 @@ describe("Month event projection", () => {
     expect(projected.get(dates[1])).toMatchObject([
       { continuesBefore: true, startMinute: 0, endMinute: 1 },
     ]);
+  });
+
+  test("sorts all-day items before timed items in the agenda order", () => {
+    const events = [
+      event("timed", "2027-03-14T10:00:00-04:00", "2027-03-14T11:00:00-04:00"),
+      event("allday", "2027-03-14", "2027-03-15", true),
+    ];
+    const projected = monthOccurrences(dates, events, zone, new Set());
+    const day = projected.get("2027-03-14");
+    expect(day?.map((item) => item.id)).toEqual(["allday", "timed"]);
+  });
+
+  test("projects five hundred timed events within a sane budget", () => {
+    const monthDates = Array.from({ length: 31 }, (_, index) =>
+      dayjs.utc("2027-03-01").add(index, "day").format("YYYY-MM-DD"),
+    );
+    const events = Array.from({ length: 500 }, (_, index) =>
+      event(
+        `event-${index}`,
+        `2027-03-${String((index % 28) + 1).padStart(2, "0")}T10:00:00-04:00`,
+        `2027-03-${String((index % 28) + 1).padStart(2, "0")}T11:00:00-04:00`,
+      ),
+    );
+    const start = performance.now();
+    monthOccurrences(monthDates, events, zone, new Set());
+    expect(performance.now() - start).toBeLessThan(250);
   });
 
   test("uses all-day civil keys and an exclusive end in any zone", () => {

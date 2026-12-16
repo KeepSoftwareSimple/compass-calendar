@@ -1,5 +1,6 @@
 import { type Ref } from "react";
 import dayjs from "@core/util/date/dayjs";
+import { ArrowButton } from "@web/components/Button/ArrowButton";
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
 import { type MonthOccurrence } from "@web/views/Month/month-occurrences";
 
@@ -13,6 +14,8 @@ export function MonthAgenda({
   canNudge = false,
   canAdjustDates = false,
   onClose,
+  onNextDay,
+  onPreviousDay,
   onCreateTimed,
   onCreateAllDay,
   onFocus,
@@ -28,6 +31,8 @@ export function MonthAgenda({
   canNudge?: boolean;
   canAdjustDates?: boolean;
   onClose?: () => void;
+  onNextDay?: () => void;
+  onPreviousDay?: () => void;
   onCreateTimed?: () => void;
   onCreateAllDay?: () => void;
   onFocus: (id: string) => void;
@@ -37,14 +42,24 @@ export function MonthAgenda({
   return (
     <section
       aria-label="Day agenda"
-      className="flex h-63 shrink-0 flex-col gap-2 px-0.5 focus:outline-none"
+      className="flex min-h-0 flex-1 flex-col gap-2 px-0.5 focus:outline-none"
       ref={agendaRef}
       tabIndex={-1}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2">
-        <h2 className="min-w-0 font-medium text-sm text-text">
+      <div className="flex shrink-0 items-center gap-1">
+        {onPreviousDay && (
+          <ArrowButton
+            direction="left"
+            label="Previous day"
+            onClick={onPreviousDay}
+          />
+        )}
+        <h2 className="min-w-0 flex-1 font-medium text-sm text-text">
           {dayjs.utc(date).format("dddd, MMMM D")}
         </h2>
+        {onNextDay && (
+          <ArrowButton direction="right" label="Next day" onClick={onNextDay} />
+        )}
         {onClose && (
           <button
             aria-label="Close day agenda"
@@ -117,7 +132,7 @@ export function MonthAgenda({
           {occurrences.map((item, index) => (
             <li key={item.id}>
               <button
-                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-text transition-colors hover:bg-text/10 focus-visible:bg-surface-overlay focus-visible:outline-none aria-current:bg-surface-overlay forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-accent forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-offset-1"
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-text transition-colors hover:bg-text/10 focus-visible:bg-text/15 focus-visible:outline-none aria-current:bg-text/15 forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-accent forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-offset-1"
                 type="button"
                 aria-current={focusedId === item.id || undefined}
                 data-month-interaction-event-id={item.id}

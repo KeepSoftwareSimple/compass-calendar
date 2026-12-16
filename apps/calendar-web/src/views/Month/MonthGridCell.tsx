@@ -31,6 +31,7 @@ type Props = {
   isRowEnd: boolean;
   isSelected: boolean;
   isToday: boolean;
+  today: string;
   layout: ReturnType<typeof visibleMonthDay>;
   onEventContextMenu?(
     event: MouseEvent<HTMLButtonElement>,
@@ -84,6 +85,7 @@ export const MonthGridCell = memo(function MonthGridCell({
   isRowEnd,
   isSelected,
   isToday,
+  today,
   layout,
   onEventContextMenu,
   onOpenDate,
@@ -103,6 +105,7 @@ export const MonthGridCell = memo(function MonthGridCell({
     eventNumber(item) > 0 ? (
       <ShortcutHint className="shrink-0">{eventNumber(item)}</ShortcutHint>
     ) : null;
+  const isPast = inMonth && !isToday && date < today;
   const dateLabel = dayjs.utc(date).format("dddd, MMMM D, YYYY");
   const dayNumber = date.endsWith("-01")
     ? dayjs.utc(date).format("MMM D")
@@ -138,6 +141,10 @@ export const MonthGridCell = memo(function MonthGridCell({
       onClick={(event) => {
         event.currentTarget.focus();
         onSelectDate(date);
+        if (isPickingAllDayRange || layout.count > 0) return;
+        const target = event.target as HTMLElement;
+        if (target.closest("button")) return;
+        onOpenDate(date);
       }}
       ref={selectedRef}
       // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: this cell belongs to a focusable ARIA grid.
@@ -159,9 +166,11 @@ export const MonthGridCell = memo(function MonthGridCell({
             !isPickingAllDayRange && "cursor-pointer hover:underline",
             isToday
               ? "font-semibold text-accent underline decoration-2 underline-offset-3"
-              : inMonth
-                ? "text-text"
-                : "text-text-muted",
+              : isPast
+                ? "text-text-muted"
+                : inMonth
+                  ? "text-text"
+                  : "text-text-muted",
             isToday && pulsing && "c-now-cue-label-shimmer",
           )}
           key={pulseKey("month-date", isToday)}
@@ -171,6 +180,14 @@ export const MonthGridCell = memo(function MonthGridCell({
         >
           {dayNumber}
         </button>
+        {layout.count > 0 && inMonth && !dayJump && !isPickingAllDayRange && (
+          <span
+            aria-hidden
+            className="rounded-full bg-surface-overlay px-1.5 text-[10px] text-text-muted leading-none tabular-nums"
+          >
+            {layout.count}
+          </span>
+        )}
         {preview && !dayJump && (
           <span className="truncate text-text-muted text-xs" aria-hidden>
             Draft

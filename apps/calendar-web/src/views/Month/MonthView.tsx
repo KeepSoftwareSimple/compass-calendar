@@ -467,6 +467,17 @@ export function MonthView() {
     setAgendaDate(null);
     select(date);
   };
+  const shiftAgendaDay = (offsetDays: number) => {
+    const next = dayjs.utc(agendaDate ?? dateString).add(offsetDays, "day");
+    const nextKey = next.format(DATE_FORMAT);
+    focusAgendaNext.current = true;
+    setFocusedId(null);
+    setAgendaDate(nextKey);
+    if (nextKey !== dateString) {
+      focusGridFrom.current = dateString;
+      select(nextKey);
+    }
+  };
 
   const activeMove = useRef<{
     event: GridEvent;
@@ -884,7 +895,7 @@ export function MonthView() {
         <main
           id={ID_MAIN}
           ref={mainRef}
-          className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background pt-5 pl-4 xl:pl-8"
+          className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background pt-5 pl-2 sm:pl-4 xl:pl-8"
         >
           <CalendarHeader
             label={window.label}
@@ -1017,6 +1028,8 @@ export function MonthView() {
                     resetJump();
                     closeAgenda();
                   }}
+                  onNextDay={() => shiftAgendaDay(1)}
+                  onPreviousDay={() => shiftAgendaDay(-1)}
                   onCreateTimed={createTimed}
                   onCreateAllDay={createAllDay}
                   onFocus={setFocusedId}
