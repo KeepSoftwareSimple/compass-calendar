@@ -153,7 +153,7 @@ test.describe("on a phone", () => {
     isMobile: true,
   });
 
-  test("the terminal becomes buttons and the CTA becomes email", async ({
+  test("the terminal becomes Notes, where a tap swaps the menu for a page", async ({
     page,
   }) => {
     await page.goto("/");
@@ -161,22 +161,43 @@ test.describe("on a phone", () => {
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
     await expect(
+      page.getByRole("button", { name: "Open Notes" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "About Compass" }),
+    ).toBeHidden();
+    await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+    await expect(
       page.getByRole("textbox", { name: "Terminal command" }),
     ).toBeHidden();
     await expect(
       page.getByRole("link", { name: /Open calendar/ }),
     ).toBeHidden();
+    await expect(
+      page
+        .getByRole("region", { name: "Notes" })
+        .getByRole("link", { name: /Set up your meeting page/ }),
+    ).toHaveAttribute("href", /\/\?meetingSetup=1/);
 
-    await page.getByRole("button", { name: "What is this?" }).tap();
+    const menuItem = page.getByRole("button", { name: "What is this?" });
+    await menuItem.tap();
     const output = page.getByRole("log");
     await expect(output).toContainText("Tap Let people book time to see it.");
     await expect(output).not.toContainText("compass:~$");
+    await expect(menuItem).toBeHidden();
+
+    await page.getByRole("button", { name: "Back" }).tap();
+    await expect(menuItem).toBeVisible();
+    await page.getByRole("button", { name: "About" }).tap();
+    await output.getByRole("button", { name: "Privacy", exact: true }).tap();
+    await expect(output).toContainText("We do not sell your personal data.");
+    await expect(output).not.toContainText("ABOUT COMPASS");
 
     await page.getByRole("button", { name: "Open Meet" }).tap();
     await expect(
       page
         .getByRole("region", { name: "Compass Meet" })
-        .getByRole("textbox", { name: "Your email" }),
+        .getByRole("link", { name: /Set up your meeting page/ }),
     ).toBeVisible();
   });
 
@@ -191,6 +212,7 @@ test.describe("on a phone", () => {
       await route.fulfill({ json: { ok: true, updatesSubscribed: false } });
     });
     await page.goto("/");
+    await page.getByRole("button", { name: "Open Calendar" }).tap();
     const email = page.getByRole("textbox", { name: "Your email" });
     const pirate = page.getByRole("img", {
       name: "Pixel pirate cheering",
@@ -230,6 +252,7 @@ test.describe("on a phone", () => {
       }
     });
     await page.goto("/");
+    await page.getByRole("button", { name: "Open Calendar" }).tap();
     const email = page.getByRole("textbox", { name: "Your email" });
     const send = page.getByRole("button", { name: "Send me the desktop link" });
     const status = page.getByRole("status");

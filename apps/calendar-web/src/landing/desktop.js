@@ -107,6 +107,24 @@ const PIXELS = {
     "  #sssrrrrsss#  ",
     "  ############  ",
   ],
+  notes: [
+    " ############## ",
+    " #rrrrrrrrrrrr# ",
+    " ############## ",
+    " #............# ",
+    " #.########...# ",
+    " #............# ",
+    " #.##########.# ",
+    " #............# ",
+    " #.#######....# ",
+    " #............# ",
+    " #.#########..# ",
+    " #............# ",
+    " #.........oo.# ",
+    " ############## ",
+    "  oooooooooooo  ",
+    "                ",
+  ],
   logo: [
     "     #     ",
     "    ###    ",
@@ -341,9 +359,6 @@ function openWindow(name) {
     name === "terminal" ? "Calendar.app" : "compass@desk: ~";
   if (!name) return;
   markTodo(name);
-  // On a phone the email form follows the open window.
-  const slot = wins[name].querySelector("[data-mail-slot]");
-  if (slot) slot.append($("#email-form"));
 }
 
 function dragWindow(win, event) {
@@ -380,7 +395,7 @@ Meet      Share a link and let people book time with you. Type 4 to see it.`;
 const PHONE_COPY = [
   [
     "A keyboard calendar. Type a time to draft an event, then move it with the arrow keys.",
-    "A keyboard calendar for flying through your week.",
+    "A keyboard calendar. It's fast.",
   ],
   ["Type 4 to see it.", "Tap Let people book time to see it."],
   ["Type gift.", "Tap the Gift icon."],
@@ -493,8 +508,10 @@ function printExtras(extras) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "opt";
+      // Phones get just the name: "Blog", not "b  blog      Latest posts".
+      const name = item.text.split(/\s+/)[1];
       button.textContent = phone.matches
-        ? item.text.replace(/^\S\s+/, "")
+        ? name[0].toUpperCase() + name.slice(1)
         : item.text;
       button.addEventListener("click", () => run(item.key));
       log.append(button);
@@ -519,6 +536,26 @@ function pricingText() {
     : PRICING;
 }
 
+// On a phone the terminal is a note: a tap swaps the menu for a page with a Back button.
+function showMenu() {
+  log.replaceChildren();
+  $("#menu").hidden = false;
+}
+
+function showPage() {
+  log.replaceChildren();
+  $("#menu").hidden = true;
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "opt back";
+  back.textContent = "← Back";
+  back.addEventListener("click", () => {
+    showMenu();
+    $("#menu button").focus();
+  });
+  log.append(back);
+}
+
 function run(raw) {
   const c = raw.trim().toLowerCase().replace(/\s+/g, " ");
   if (!c) return;
@@ -526,11 +563,17 @@ function run(raw) {
     log.replaceChildren();
     return;
   }
-  if (!phone.matches) print(`compass:~$ ${raw.trim()}`, "lcmd");
+  const opens = OPENS[c] !== "gift" || giftOn() ? OPENS[c] : undefined;
+  if (phone.matches) {
+    if (opens) return openWindow(opens);
+    showPage();
+  } else {
+    print(`compass:~$ ${raw.trim()}`, "lcmd");
+  }
   markTodo("typed");
-  if (OPENS[c] && (OPENS[c] !== "gift" || giftOn())) {
-    print(`Opening ${OPENS[c]}...`);
-    openWindow(OPENS[c]);
+  if (opens) {
+    print(`Opening ${opens}...`);
+    openWindow(opens);
   } else if (c === "2" || c === "about") {
     print(aboutText());
     printExtras([

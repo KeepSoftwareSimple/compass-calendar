@@ -817,8 +817,24 @@ button.todo:hover span + span {
 }
 
 /* Phones: no typing, so the terminal becomes buttons and CTAs become email. */
+@media (min-width: 641px) {
+  .desk .phone-only {
+    display: none;
+  }
+}
+
 @media (max-width: 640px) {
-  .desk :is(.menus, .clock, .tray, .cta .kc, .desk-only, .log .lcmd, .opt .kc) {
+  .desk
+    :is(
+      .menu-logo,
+      .menus,
+      .clock,
+      .tray,
+      .cta .kc,
+      .desk-only,
+      .log .lcmd,
+      .opt .kc
+    ) {
     display: none;
   }
   .mail {
@@ -826,7 +842,26 @@ button.todo:hover span + span {
   }
   .menubar {
     gap: 4px 14px;
-    padding: 0 8px;
+    min-height: 52px;
+    padding: 0 10px;
+  }
+  .brand {
+    color: var(--accent);
+    font-size: 24px;
+  }
+  .menubar .login {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--accent);
+    background: var(--on-accent);
+    box-shadow: 2px 2px 0 var(--accent);
+    text-decoration: none;
+  }
+  .menubar .login:active {
+    box-shadow: none;
+    transform: translate(2px, 2px);
   }
   .desktop {
     align-content: flex-start;
@@ -885,9 +920,13 @@ button.todo:hover span + span {
     white-space: normal;
   }
   .opts .opt::after,
-  .log .opt::after {
-    content: "→";
+  .log .opt:not(.back)::after {
+    content: "→" / "";
     margin-left: auto;
+  }
+  .log .back {
+    border-color: var(--border);
+    box-shadow: none;
   }
   .opt:active {
     box-shadow: none;
