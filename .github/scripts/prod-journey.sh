@@ -18,11 +18,6 @@ if [ -z "${!PREFIX:-}" ] || [ -z "${!PASSWORD_KEY:-}" ]; then
   exit 1
 fi
 
-if [ -z "${STRIPE_SYNTHETIC_JOURNEY_DISCOUNT_ID:-}" ]; then
-  echo "::error::Missing STRIPE_SYNTHETIC_JOURNEY_DISCOUNT_ID (100% off coupon or promotion code for synthetic checkout)"
-  exit 1
-fi
-
 export PROD_JOURNEY_ENABLED=1
 export PROD_BASE_URL="${PROD_BASE_URL:-https://compasscalendar.com}"
 

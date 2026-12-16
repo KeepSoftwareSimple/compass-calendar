@@ -45,7 +45,6 @@ jobs:
           PROD_JOURNEY_MICROSOFT_PASSWORD: ${{ secrets.PROD_JOURNEY_MICROSOFT_PASSWORD }}
           PROD_JOURNEY_APPLE_EMAIL: ${{ secrets.PROD_JOURNEY_APPLE_EMAIL }}
           PROD_JOURNEY_APPLE_PASSWORD: ${{ secrets.PROD_JOURNEY_APPLE_PASSWORD }}
-          STRIPE_SYNTHETIC_JOURNEY_DISCOUNT_ID: ${{ secrets.STRIPE_SYNTHETIC_JOURNEY_DISCOUNT_ID }}
         run: bash .github/scripts/prod-journey.sh
 
       - name: Fallback prod journey account cleanup
