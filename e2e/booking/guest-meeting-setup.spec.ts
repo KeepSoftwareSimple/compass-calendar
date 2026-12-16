@@ -140,47 +140,89 @@ test.describe("on a phone", () => {
     });
   });
 
-  test("a phone visitor sets up, signs up and goes live without the calendar", async ({
-    page,
-    context,
-  }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    const harness = await prepareGuestMeetingSetup(page);
+  for (const scenario of [
+    {
+      status: "awaiting_checkout",
+      name: "a phone visitor publishes after starting a card-free trial",
+    },
+    {
+      status: "expired",
+      name: "an expired phone host must subscribe before publishing",
+    },
+  ] as const) {
+    test(scenario.name, async ({ page, context }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      const harness = await prepareGuestMeetingSetup(page, {
+        trial: scenario.status,
+      });
 
-    // The meeting page fills the screen: no Settings modal, no mobile gate.
-    const meetPage = page.getByRole("main");
-    await expect(
-      meetPage.getByRole("heading", { name: "Your meeting page" }),
-    ).toBeVisible({ timeout: 15000 });
-    await expect(page.getByRole("dialog", { name: "Settings" })).toHaveCount(0);
-    await expect(meetPage.getByText(/^Step 1 of \d+$/)).toBeVisible();
+      // The meeting page fills the screen: no Settings modal, no mobile gate.
+      const meetPage = page.getByRole("main");
+      await expect(
+        meetPage.getByRole("heading", { name: "Your meeting page" }),
+      ).toBeVisible({ timeout: 15000 });
+      await expect(page.getByRole("dialog", { name: "Settings" })).toHaveCount(
+        0,
+      );
+      await expect(meetPage.getByText(/^Step 1 of \d+$/)).toBeVisible();
 
-    const continueButton = meetPage.getByRole("button", {
-      name: SETUP_WIZARD_FORWARD_BUTTON,
+      const continueButton = meetPage.getByRole("button", {
+        name: SETUP_WIZARD_FORWARD_BUTTON,
+      });
+      await dispatchClick(continueButton);
+      await expect(meetPage.getByText(/^Step 2 of \d+$/)).toBeVisible();
+      await dispatchClick(continueButton);
+      await expect(meetPage.getByText(/^Step 3 of \d+$/)).toBeVisible();
+      await dispatchClick(continueButton);
+      await dispatchClick(
+        meetPage.getByRole("button", { name: GUEST_GO_LIVE }),
+      );
+      await expect(
+        page.getByRole("heading", { name: /nice to meet you/i }),
+      ).toBeVisible();
+
+      await harness.completeSignUp();
+
+      await expect(
+        meetPage.getByRole("heading", { name: "Ready to go live" }),
+      ).toBeVisible({ timeout: 15000 });
+      const publish = meetPage.getByRole("button", {
+        name: /Turn on and copy link/,
+      });
+      await dispatchClick(publish);
+
+      if (scenario.status === "expired") {
+        const subscribe = page.getByRole("dialog", {
+          name: "Subscribe to keep using Compass",
+        });
+        await expect(subscribe).toBeVisible();
+        await expect(
+          subscribe.getByRole("button", { name: "Subscribe", exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: "Start free trial" }),
+        ).toHaveCount(0);
+        expect(harness.putBodies).toEqual([]);
+        expect(harness.billingActions).toEqual([]);
+        return;
+      }
+      const trial = page.getByRole("dialog", {
+        name: "Start your 7-day free trial",
+      });
+      await expect(trial).toBeVisible();
+      expect(harness.putBodies).toEqual([]);
+      expect(harness.billingActions).toEqual([]);
+      await trial.getByRole("button", { name: "Start free trial" }).click();
+      await expect(trial).toBeHidden();
+      expect(harness.billingActions).toEqual(["trial"]);
+      expect(harness.putBodies).toEqual([]);
+      await dispatchClick(publish);
+      await expect(
+        page.getByText("Your meeting page is live. Link copied."),
+      ).toBeVisible();
+      await expect(
+        meetPage.getByRole("textbox", { name: "Meeting link" }),
+      ).toHaveValue(/^https:\/\/compasscalendar\.com\/meet\//);
     });
-    await dispatchClick(continueButton);
-    await expect(meetPage.getByText(/^Step 2 of \d+$/)).toBeVisible();
-    await dispatchClick(continueButton);
-    await expect(meetPage.getByText(/^Step 3 of \d+$/)).toBeVisible();
-    await dispatchClick(continueButton);
-    await dispatchClick(meetPage.getByRole("button", { name: GUEST_GO_LIVE }));
-    await expect(
-      page.getByRole("heading", { name: /nice to meet you/i }),
-    ).toBeVisible();
-
-    await harness.completeSignUp();
-
-    await expect(
-      meetPage.getByRole("heading", { name: "Ready to go live" }),
-    ).toBeVisible({ timeout: 15000 });
-    await dispatchClick(
-      meetPage.getByRole("button", { name: /Turn on and copy link/ }),
-    );
-    await expect(
-      page.getByText("Your meeting page is live. Link copied."),
-    ).toBeVisible();
-    await expect(
-      meetPage.getByRole("textbox", { name: "Meeting link" }),
-    ).toHaveValue(/^https:\/\/compasscalendar\.com\/meet\//);
-  });
+  }
 });
