@@ -32,13 +32,7 @@ function MenuLink({
   );
 }
 
-export function CompassProductMenu({
-  current,
-  mobileBrandSuffix,
-}: {
-  current: MarketingProduct;
-  mobileBrandSuffix?: string;
-}) {
+export function CompassProductMenu({ current }: { current: MarketingProduct }) {
   const { menuId, open, close, toggle, rootRef, triggerRef } =
     useCompassProductMenu();
 
@@ -61,12 +55,6 @@ export function CompassProductMenu({
       >
         <CompassBrandMark />
         <span aria-hidden="true">Compass</span>
-        {mobileBrandSuffix ? (
-          <span className="mobile-brand" aria-hidden="true">
-            {" "}
-            {mobileBrandSuffix}
-          </span>
-        ) : null}
       </button>
       <div
         id={menuId}
