@@ -24,6 +24,7 @@ export type PlainEmailContent = {
   paragraphs: readonly string[];
   /** Final href, already tagged with any UTM params. */
   cta?: { label: string; href: string };
+  actionLinks?: readonly { label: string; href: string }[];
   /** Footer opt-out link. Label defaults to "Unsubscribe". */
   unsubscribe?: { httpsUrl: string; label?: string };
   firstName?: string;
@@ -72,6 +73,9 @@ export function renderPlainEmail(content: PlainEmailContent): {
           ),
         ),
         ...(cta && !inline ? [paragraph(link(cta.href, cta.label))] : []),
+        ...(content.actionLinks ?? []).map(({ href, label }) =>
+          paragraph(link(href, label)),
+        ),
         paragraph(escapeHtml(signOff)),
         ...(unsubscribe
           ? [
@@ -94,6 +98,9 @@ export function renderPlainEmail(content: PlainEmailContent): {
       cta ? p.replace(cta.label, `${cta.label} (${cta.href})`) : p,
     ),
     ...(cta && !inline ? [`${cta.label}: ${cta.href}`] : []),
+    ...(content.actionLinks ?? []).map(
+      ({ href, label }) => `${label}: ${href}`,
+    ),
     signOff,
     ...(unsubscribe ? [`${unsubscribeLabel}: ${unsubscribe.httpsUrl}`] : []),
   ].join("\n\n");

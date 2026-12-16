@@ -1038,12 +1038,28 @@ export function BookingSettingsSection({
             />
           </div>
 
+          <p className="text-sm text-text-muted">
+            Compass emails a reminder to you and your guest before each meeting.
+          </p>
           <BookingCheckboxRow
             checked={form.guestEmails}
             onChange={(guestEmails) => updateForm({ guestEmails })}
           >
-            Email guests a reminder the day before and a thank-you after
+            Send guests a thank-you email after the meeting
           </BookingCheckboxRow>
+
+          {access.kind === "server" &&
+          (access.status === "active" || access.status === "past_due") &&
+          !access.isReadOnly ? (
+            <BookingCheckboxRow
+              checked={form.hideInviteAttribution ?? false}
+              onChange={(hideInviteAttribution) =>
+                updateForm({ hideInviteAttribution })
+              }
+            >
+              Remove Compass Meet attribution from booking invitations
+            </BookingCheckboxRow>
+          ) : null}
 
           <BookingBlockingCalendarsField
             availabilityCalendars={availabilityCalendars}

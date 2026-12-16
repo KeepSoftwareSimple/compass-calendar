@@ -1,7 +1,12 @@
 import { Logger } from "@core/logger/winston.logger";
 import { emailListIncludes } from "@core/util/email.util";
 import { logMongoNetworkError } from "@core/util/mongo-network-error.util";
-import { buildBookingUrl } from "@backend/booking/booking-page.mapper";
+import { verifyCancelToken } from "@backend/booking/booking-cancel-token";
+import { bookingOperationRepository } from "@backend/booking/booking-operation.repository";
+import {
+  buildBookingUrl,
+  guestActionUrls,
+} from "@backend/booking/booking-page.mapper";
 import { bookingPageRepository } from "@backend/booking/booking-page.repository";
 import { bookingReservationRepository } from "@backend/booking/booking-reservation.repository";
 import { resolveMeetLinksByEventId } from "@backend/booking/services/owner-upcoming-meet-links";
@@ -13,8 +18,10 @@ import {
   isBillingConfirmationKind,
 } from "@backend/email/billing-confirmation";
 import {
+  bookingGuestEmailLedgerId,
   bookingGuestEmailSendAt,
   isBookingGuestEmailKind,
+  loadBookingReminderHost,
   renderBookingGuestEmail,
 } from "@backend/email/booking-guest-email";
 import { renderBookingHostEmail } from "@backend/email/booking-host-email.content";
@@ -453,12 +460,23 @@ export class EmailDispatchService {
       const page =
         reservation &&
         (await bookingPageRepository.findById(reservation.pageId));
+      if (!reservation || !page || reservation.status !== "confirmed") {
+        return null;
+      }
+      // Legacy guest reminder rows have no revision suffix. Let those already
+      // queued deliver once with their existing schedule/setting.
+      const legacyReminder =
+        kind === "reminder" &&
+        row._id ===
+          `booking-guest:${reservationId.toHexString()}:${reservation.slotStart.getTime()}:reminder`;
+      const matches =
+        row._id === bookingGuestEmailLedgerId(kind, reservation) &&
+        row.sendAt.getTime() ===
+          bookingGuestEmailSendAt(kind, reservation).getTime();
       if (
-        !reservation ||
-        !page?.guestEmails ||
-        reservation.status !== "confirmed" ||
-        bookingGuestEmailSendAt(kind, reservation).getTime() !==
-          row.sendAt.getTime()
+        (!legacyReminder && !matches) ||
+        ((legacyReminder || kind === "follow-up") && !page.guestEmails) ||
+        (kind !== "follow-up" && reservation.slotStart.getTime() <= Date.now())
       ) {
         return null;
       }
@@ -472,12 +490,8 @@ export class EmailDispatchService {
     }
     const { reservation, page } = current;
 
-    const host = await mongoService.user.findOne(
-      { _id: page.userId },
-      { projection: { email: 1, name: 1, isSynthetic: 1 } },
-    );
-    const hostName = host?.name?.trim();
-    if (!host || !hostName) {
+    const host = await loadBookingReminderHost(page.userId);
+    if (!host) {
       await skip("Missing host");
       return;
     }
@@ -485,7 +499,24 @@ export class EmailDispatchService {
       await skip("Synthetic account");
       return;
     }
-    if (!isAllowlistedRecipient(reservation.guestEmail)) {
+    const isHostReminder = kind === "host-reminder";
+    const recipient = isHostReminder ? host.email : reservation.guestEmail;
+    if (
+      !recipient ||
+      (isHostReminder && isBookingHostEmailStopped(host.emailPreferences))
+    ) {
+      await skip("Recipient unavailable");
+      return;
+    }
+    // If someone books themselves, send one reminder instead of two.
+    if (
+      isHostReminder &&
+      emailListIncludes([reservation.guestEmail], recipient)
+    ) {
+      await skip("Host and guest have the same address");
+      return;
+    }
+    if (!isAllowlistedRecipient(recipient)) {
       await skip("Recipient not allowlisted");
       return;
     }
@@ -500,7 +531,7 @@ export class EmailDispatchService {
     }
 
     let meetLink: string | null = null;
-    if (kind === "reminder" && reservation.calendarEventId) {
+    if (kind !== "follow-up" && reservation.calendarEventId) {
       try {
         const links = await resolveMeetLinksByEventId(
           page.userId,
@@ -513,9 +544,24 @@ export class EmailDispatchService {
       }
     }
 
+    // The booking operation already holds the token used in the provider invite.
+    // Do not copy it to the email ledger, analytics, or a new token store.
+    const operation =
+      kind !== "follow-up" &&
+      (await bookingOperationRepository.findCreateByReservationId(
+        reservationId,
+      ));
+    const actionUrls =
+      operation &&
+      verifyCancelToken(reservation.cancelTokenHash, operation.cancelToken)
+        ? guestActionUrls(reservationId.toHexString(), operation.cancelToken)
+        : undefined;
     const rendered = renderBookingGuestEmail({
       kind,
-      hostName,
+      hostName: host.name?.trim() || host.firstName?.trim() || "your host",
+      hostFirstName: host.firstName,
+      pageTimeZone: page.timeZone,
+      actionUrls,
       guestName: reservation.guestName,
       guestTimeZone: reservation.guestTimeZone,
       slotStart: reservation.slotStart,
@@ -529,7 +575,7 @@ export class EmailDispatchService {
       stillSendable: async () => (await isCurrent()) !== null,
       send: {
         idempotencyKey: row._id,
-        to: reservation.guestEmail,
+        to: recipient,
         subject: rendered.subject,
         html: rendered.html,
         text: rendered.text,

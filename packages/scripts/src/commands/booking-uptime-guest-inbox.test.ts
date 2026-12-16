@@ -1,9 +1,10 @@
 import {
-  countMicrosoftInvitationMessages,
+  countResendInvitationMessages,
   googleInvitationInboxUrl,
-  microsoftInvitationInboxUrl,
-  microsoftInvitationMessagesFilter,
   parseGuestInboxProvider,
+  resendEmailMatchesInvitation,
+  resendInvitationSearchStartDate,
+  resendReceivedEmailsListUrl,
 } from "@scripts/commands/booking-uptime-guest-inbox";
 import { describe, expect, it } from "bun:test";
 
@@ -14,12 +15,15 @@ describe("parseGuestInboxProvider", () => {
     expect(parseGuestInboxProvider("google")).toBe("google");
   });
 
-  it("accepts microsoft", () => {
-    expect(parseGuestInboxProvider("microsoft")).toBe("microsoft");
+  it("accepts resend", () => {
+    expect(parseGuestInboxProvider("resend")).toBe("resend");
   });
 
   it("rejects unknown values", () => {
     expect(() => parseGuestInboxProvider("yahoo")).toThrow(
+      "Invalid UPTIME_GUEST_PROVIDER",
+    );
+    expect(() => parseGuestInboxProvider("microsoft")).toThrow(
       "Invalid UPTIME_GUEST_PROVIDER",
     );
   });
@@ -33,36 +37,84 @@ describe("googleInvitationInboxUrl", () => {
   });
 });
 
-describe("microsoft invitation search", () => {
-  it("escapes apostrophes in the OData filter", () => {
-    expect(microsoftInvitationMessagesFilter("guest's run")).toBe(
-      "contains(subject,'guest''s run') and hasAttachments eq true",
-    );
+describe("resend invitation search", () => {
+  const guest = "uptime-guest@mail.compasscalendar.com";
+  const runName = "Compass uptime abc";
+
+  it("bounds the list URL to the guest and a recent start date", () => {
+    const url = resendReceivedEmailsListUrl({
+      guestEmail: guest,
+      startDate: "2026-12-14",
+    });
+    expect(url.pathname).toBe("/emails/receiving");
+    expect(url.searchParams.get("to")).toBe(guest);
+    expect(url.searchParams.get("start_date")).toBe("2026-12-14");
+    expect(url.searchParams.get("limit")).toBe("100");
   });
 
-  it("builds a Graph messages URL with attachment expansion", () => {
-    const url = microsoftInvitationInboxUrl("Compass uptime xyz");
-    expect(url.pathname).toBe("/v1.0/me/messages");
-    expect(url.searchParams.get("$filter")).toBe(
-      "contains(subject,'Compass uptime xyz') and hasAttachments eq true",
-    );
-    expect(url.searchParams.get("$expand")).toContain("attachments");
-  });
-
-  it("counts only messages with an ICS attachment", () => {
+  it("uses a rolling UTC window for recent inbound mail", () => {
     expect(
-      countMicrosoftInvitationMessages({
-        value: [
+      resendInvitationSearchStartDate(new Date("2026-12-16T15:30:00.000Z")),
+    ).toBe("2026-12-15");
+  });
+
+  it("matches subject, recipient, and calendar attachments", () => {
+    const invitation = {
+      id: "1",
+      to: [guest],
+      subject: `Invitation: ${runName}`,
+      attachments: [{ filename: "invite.ics", content_type: "text/calendar" }],
+    };
+    expect(resendEmailMatchesInvitation(invitation, guest, runName)).toBe(true);
+    expect(
+      resendEmailMatchesInvitation(
+        { ...invitation, attachments: [{ filename: "notes.txt" }] },
+        guest,
+        runName,
+      ),
+    ).toBe(false);
+    expect(
+      resendEmailMatchesInvitation(
+        { ...invitation, subject: "Other meeting" },
+        guest,
+        runName,
+      ),
+    ).toBe(false);
+    expect(
+      resendEmailMatchesInvitation(
+        { ...invitation, to: ["other@mail.compasscalendar.com"] },
+        guest,
+        runName,
+      ),
+    ).toBe(false);
+  });
+
+  it("counts only matching received emails", () => {
+    expect(
+      countResendInvitationMessages(
+        [
           {
-            attachments: [{ name: "invite.ics", contentType: "text/calendar" }],
+            id: "a",
+            to: [guest],
+            subject: runName,
+            attachments: [{ filename: "a.ics" }],
           },
-          { attachments: [{ name: "notes.txt" }] },
           {
-            attachments: [{ contentType: "text/calendar", name: "event.ICS" }],
+            id: "b",
+            to: [guest],
+            subject: runName,
+            attachments: [{ content_type: "text/calendar" }],
+          },
+          {
+            id: "c",
+            to: [guest],
+            subject: runName,
+            attachments: [{ filename: "readme.txt" }],
           },
         ],
-      }),
+        guest,
+        runName,
+      ),
     ).toBe(2);
-    expect(countMicrosoftInvitationMessages({ value: [] })).toBe(0);
   });
 });

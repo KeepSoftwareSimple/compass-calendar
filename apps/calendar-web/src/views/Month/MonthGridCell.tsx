@@ -3,19 +3,16 @@ import { type MouseEvent, memo, type Ref } from "react";
 import { type Calendar } from "@core/types/calendar.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
 import dayjs from "@core/util/date/dayjs";
-import {
-  getEventPalette,
-  useEventPalette,
-} from "@web/common/styles/theme.util";
+import { useEventPalette } from "@web/common/styles/theme.util";
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
 import { EMPTY_HIDDEN_EVENT_IDS } from "@web/events/hidden/hidden-event-id";
-import {
-  calendarAccentAccessibleSuffix,
-  calendarGradient,
-  mergedCalendarStops,
-} from "@web/grid/components/calendar-accent.util";
+import { calendarAccentAccessibleSuffix } from "@web/grid/components/calendar-accent.util";
 import { resolveGridEventCardChrome } from "@web/grid/grid-event-card-chrome";
 import { useNowCuePulse } from "@web/grid/now-cue/useNowCuePulse";
+import {
+  monthEventChromeFill,
+  monthEventChromeImage,
+} from "@web/views/Month/month-grid-chrome";
 import {
   MONTH_EVENT_TARGET_SIZE,
   type MonthGridOccurrence,
@@ -68,13 +65,9 @@ function chromeFor(
     EMPTY_HIDDEN_EVENT_IDS,
   );
   const calendar = item.event.isBusy ? null : chrome.calendarIdentity;
-  const fill =
-    chrome.focusColor ??
-    getEventPalette(item.event.color, item.event.colorHex).base;
-  const stops = calendar ? mergedCalendarStops(calendar) : null;
   return {
-    fill,
-    fillImage: stops ? calendarGradient(stops) : undefined,
+    fill: monthEventChromeFill(lookup, item.event),
+    fillImage: monthEventChromeImage(lookup, item.event),
     labelSuffix: calendar ? calendarAccentAccessibleSuffix(calendar) : "",
   };
 }
@@ -217,7 +210,10 @@ export const MonthGridCell = memo(function MonthGridCell({
               key={item.id}
               style={{
                 top: lane * MONTH_EVENT_TARGET_SIZE,
-                backgroundColor: `color-mix(in srgb, ${chrome.fill} 35%, var(--color-background))`,
+                backgroundColor: chrome.fillImage
+                  ? undefined
+                  : `color-mix(in srgb, ${chrome.fill} 35%, var(--color-background))`,
+                backgroundImage: chrome.fillImage,
               }}
               tabIndex={-1}
               type="button"

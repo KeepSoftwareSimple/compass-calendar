@@ -41,6 +41,13 @@ const basicProps = {
   onSelectDate: () => {},
 };
 
+it("fits narrow viewports without a fixed minimum grid width", () => {
+  render(<MonthGrid {...basicProps} occurrences={new Map()} />);
+  const calendar = screen.getByRole("grid", { name: "August 2026 calendar" });
+  expect(calendar.className).not.toContain("min-w-[420px]");
+  expect(calendar.className).toContain("min-w-0");
+});
+
 it("exposes the selected date as the only tab stop and opens crowded days", async () => {
   const user = userEvent.setup();
   const openDate = mock();

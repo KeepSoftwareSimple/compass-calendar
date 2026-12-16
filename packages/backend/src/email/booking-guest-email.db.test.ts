@@ -5,6 +5,8 @@ import {
   cleanupTestDb,
   setupTestDb,
 } from "@backend/__tests__/helpers/mock.db.setup";
+import { hashCancelToken } from "@backend/booking/booking-cancel-token";
+import { bookingOperationRepository } from "@backend/booking/booking-operation.repository";
 import { type BookingPageRecord } from "@backend/booking/booking-page.record";
 import { type BookingReservationRecord } from "@backend/booking/booking-reservation.record";
 import { CONFIG } from "@backend/common/constants/config.constants";
@@ -28,8 +30,13 @@ import {
 
 describe("booking guest emails", () => {
   const original = { ...CONFIG };
-  const send = mock(async () => ({ messageId: "guest-message" }));
+  const send = mock(
+    async (
+      _input: import("@backend/email/providers/email.port").EmailSendInput,
+    ) => ({ messageId: "booking-message" }),
+  );
   const hostId = new ObjectId();
+  const inviteToken = "test-booking-manage-token";
   const calendarId = "000000000000000000000002";
   const slotStart = new Date("2026-10-24T17:00:00.000Z");
   const slotEnd = new Date("2026-10-24T17:30:00.000Z");
@@ -66,7 +73,7 @@ describe("booking guest emails", () => {
     guestTimeZone: "America/New_York",
     status: "confirmed",
     calendarEventId: null,
-    cancelTokenHash: "hash",
+    cancelTokenHash: hashCancelToken(inviteToken),
     createdAt: now,
     updatedAt: now,
   });
@@ -76,6 +83,23 @@ describe("booking guest emails", () => {
     const reservation = reservationFor(record);
     await mongoService.bookingPage.insertOne(record);
     await mongoService.bookingReservation.insertOne(reservation);
+    await bookingOperationRepository.insertCreate({
+      _id: new ObjectId(),
+      reservationId: reservation._id,
+      kind: "create",
+      status: "confirmed",
+      pageId: record._id,
+      userId: hostId,
+      calendarId: record.destinationCalendarId,
+      eventId: "fixture-provider-event",
+      slotStart,
+      slotEnd,
+      guestName: reservation.guestName,
+      guestEmail: reservation.guestEmail,
+      notes: null,
+      guestTimeZone: reservation.guestTimeZone,
+      cancelToken: inviteToken,
+    });
     await enqueueBookingGuestEmails(record, reservation);
     return { record, reservation };
   };
@@ -114,10 +138,11 @@ describe("booking guest emails", () => {
     mock.restore();
   });
 
-  it("queues nothing when the host left guest emails off", async () => {
+  it("queues the two transactional reminders even with the optional follow-up off", async () => {
     await seed({ guestEmails: false });
 
-    expect(await mongoService.emailSend.countDocuments()).toBe(0);
+    expect(await mongoService.emailSend.countDocuments()).toBe(2);
+    expect(await rowStatus("follow-up")).toBeUndefined();
   });
 
   it("tells the guest where to meet when the page has a location", async () => {
@@ -126,37 +151,39 @@ describe("booking guest emails", () => {
     setSystemTime(new Date("2026-10-23T17:00:00.000Z"));
     await new EmailDispatchService().dispatchDue();
 
-    const reminder = send.mock.calls[0]?.[0] as { text?: string };
-    expect(reminder.text).toContain("Where: 12 Main St");
+    expect(send).toHaveBeenCalledTimes(2);
+    for (const [{ text }] of send.mock.calls) {
+      expect(text).toContain("Where: 12 Main St");
+    }
   });
 
-  it("reminds the guest a day before and thanks them after", async () => {
+  it("reminds both participants with local times and links, then thanks only the guest", async () => {
     await seed();
 
     setSystemTime(new Date("2026-10-23T17:00:00.000Z"));
     await new EmailDispatchService().dispatchDue();
 
-    expect(send).toHaveBeenCalledTimes(1);
-    const reminder = send.mock.calls[0]?.[0] as {
-      to?: string;
-      subject?: string;
-      text?: string;
-    };
-    expect(reminder.to).toBe("alex@example.com");
-    expect(reminder.subject).toBe("Reminder: meeting with Sam Host");
-    expect(reminder.text).toMatch(/^Hey Alex,/);
-    expect(reminder.text).toContain("Sat, Oct 24, 1:00 PM");
-    expect(reminder.text).toContain("use the links in your calendar invite");
-    expect(reminder.text).toMatch(/\n\nCompass Calendar$/);
+    expect(send).toHaveBeenCalledTimes(2);
+    const messages = send.mock.calls.map(([message]) => message);
+    const guest = messages.find(({ to }) => to === "alex@example.com");
+    const host = messages.find(({ to }) => to === "host@example.com");
+    expect(guest?.subject).toBe("Reminder: meeting with Sam Host");
+    expect(guest?.text).toContain("Hey Alex,");
+    expect(guest?.text).toContain("Sat, Oct 24, 1:00 PM");
+    expect(host?.subject).toBe("Reminder: meeting with Alex Rivera");
+    expect(host?.text).toContain("Sat, Oct 24, 10:00 AM");
+    for (const email of [guest, host]) {
+      expect(email?.text).toContain(`?token=${inviteToken}`);
+      expect(email?.text).toContain("/meet/cancel/");
+      expect(email?.html).toContain("/meet/reschedule/");
+    }
+    expect(host?.idempotencyKey).not.toBe(guest?.idempotencyKey);
 
     setSystemTime(new Date("2026-10-24T18:30:00.000Z"));
     await new EmailDispatchService().dispatchDue();
 
-    expect(send).toHaveBeenCalledTimes(2);
-    const followUp = send.mock.calls[1]?.[0] as {
-      subject?: string;
-      text?: string;
-    };
+    expect(send).toHaveBeenCalledTimes(3);
+    const followUp = send.mock.calls[2]![0];
     expect(followUp.subject).toBe("Thanks for meeting with Sam Host");
     expect(followUp.text).toContain("Book another time (");
     expect(followUp.text).toContain("/meet/host-page)");
@@ -174,6 +201,7 @@ describe("booking guest emails", () => {
 
     expect(send).not.toHaveBeenCalled();
     expect(await rowStatus("reminder")).toBe("canceled");
+    expect(await rowStatus("host-reminder")).toBe("canceled");
   });
 
   it("drops the old reminder after a reschedule and keeps the new one", async () => {
@@ -195,10 +223,10 @@ describe("booking guest emails", () => {
 
     setSystemTime(new Date("2026-10-24T17:00:00.000Z"));
     await new EmailDispatchService().dispatchDue();
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(
-      (send.mock.calls[0]?.[0] as { text?: string } | undefined)?.text,
-    ).toContain("Sun, Oct 25, 1:00 PM");
+    expect(send).toHaveBeenCalledTimes(2);
+    for (const [{ text }] of send.mock.calls) {
+      expect(text).toContain("Sun, Oct 25");
+    }
   });
 
   it("keeps guest emails queued when the host unsubscribes", async () => {

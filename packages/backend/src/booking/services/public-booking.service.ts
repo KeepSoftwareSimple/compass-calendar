@@ -86,6 +86,10 @@ import {
   loadDestinationCatalog,
 } from "@backend/booking/services/booking-destination-readiness";
 import {
+  BOOKING_ATTRIBUTION_URL,
+  resolveBookingInviteAttribution,
+} from "@backend/booking/services/booking-invite-attribution";
+import {
   emptyBookableStatus,
   hostAllowsGuestWrites,
   mapProbeToStatus,
@@ -378,11 +382,17 @@ const bookingEventDescription = (
   notes: string | null | undefined,
   cancelUrl: string,
   rescheduleUrl: string,
+  showAttribution: boolean,
 ): string => {
   const links = `<a href="${escapeHtml(cancelUrl)}">Cancel</a> | <a href="${escapeHtml(rescheduleUrl)}">Reschedule</a>`;
   const trimmed = notes?.trim();
-  if (!trimmed) return links;
-  return `${escapeHtml(trimmed).replace(/\n/g, "<br>")}<br><br>${links}`;
+  const heading = trimmed
+    ? `${escapeHtml(trimmed).replace(/\n/g, "<br>")}<br><br>`
+    : "";
+  const attribution = showAttribution
+    ? `<br><br>Booked with <a href="${BOOKING_ATTRIBUTION_URL}">Compass Calendar Meet</a>`
+    : "";
+  return `${heading}${links}${attribution}`;
 };
 
 /**
@@ -1515,6 +1525,7 @@ export class PublicBookingService {
                 current.notes,
                 cancelUrl,
                 rescheduleUrl,
+                await resolveBookingInviteAttribution(page),
               ),
               location: page.meetingLocation ?? null,
               timeZone: page.timeZone,
@@ -1827,6 +1838,7 @@ export class PublicBookingService {
             current.notes,
             cancelUrl,
             rescheduleUrl,
+            await resolveBookingInviteAttribution(page),
           ),
           location: page.meetingLocation ?? null,
           start: DateTimeSchema.parse(current.slotStart.toISOString()),
