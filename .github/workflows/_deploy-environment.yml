@@ -11,6 +11,11 @@ on:
         description: 'GitHub Environment to deploy to'
         required: true
         type: string
+      allow_rollback:
+        description: 'Allow deploying a tag older than live production (production only)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,6 +38,29 @@ jobs:
           IMAGE_VERSION="${{ inputs.tag }}"
           IMAGE_VERSION="${IMAGE_VERSION#v}"
           echo "image_version=${IMAGE_VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Block accidental production rollback
+        if: inputs.environment == 'production' && inputs.allow_rollback != true
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          requested="${REQUESTED_TAG#v}"
+          body=$(curl -fsSL --max-time 20 https://www.compasscalendar.com/version.json) || {
+            echo "::warning::Could not fetch live production version.json; skipping rollback guard"
+            exit 0
+          }
+          live=$(printf '%s' "$body" | sed -nE 's/.*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' | head -n 1)
+          live="${live#v}"
+          if [ -z "$live" ]; then
+            echo "::warning::Live production version.json had no version field; skipping rollback guard"
+            exit 0
+          fi
+          older=$(printf '%s\n' "$requested" "$live" | sort -V | head -n 1)
+          if [ "$older" = "$requested" ] && [ "$requested" != "$live" ]; then
+            echo "tag ${REQUESTED_TAG} is older than live v${live}; rerun with allow_rollback=true to roll back"
+            exit 1
+          fi
 
       - name: Check out release tag
         uses: actions/checkout@v7

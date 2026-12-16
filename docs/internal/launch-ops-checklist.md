@@ -5,6 +5,9 @@ Short checklist for release / high-traffic days. Pair with
 
 ## Before send
 
+Ad-hoc read-only Mongo on prod or staging: pipe a script to
+`.github/scripts/mongo-query.sh` (see header comment; URI never printed).
+
 Staging auto-deploys from `main`; production Google connect/reconnect smokes
 (WP-00, #3841) run at the next production release, not before staging send.
 

@@ -78,6 +78,9 @@ Playwright. Docs index: `docs/README.md`.
   deploy urgent fixes promptly, and stage customer-visible rollouts where
   supported. Watch health checks and verify the affected flow. Record the tag,
   result, and rollback target, or the condition and owner for deferred promotion.
+- One deployer at a time: before dispatching a prod deploy, check
+  `gh run list --workflow deploy-production.yml` for a running/queued run;
+  deploy the newest staging-verified tag, not every tag; batch routine merges.
 - Use `agent-loop-needs-human` only for a specific action or decision that
   requires a person. Name the action and who can take it.
 - Claude Code web: `apt-get install -y gh` each session (not persistent).
@@ -93,3 +96,4 @@ Playwright. Docs index: `docs/README.md`.
 - Tech-debt sweep (usually no PR): `.agents/skills/tech-debt-sweep/SKILL.md`
 - Error autofix Routine: `docs/internal/error-autofix-routine.md`
 - Testing playbook: `docs/development/testing-playbook.md`
+- Read-only prod/staging Mongo (stdin script): `.github/scripts/mongo-query.sh`

@@ -1,5 +1,7 @@
 name: Deploy production
 
+run-name: Deploy production ${{ inputs.tag }}
+
 on:
   workflow_dispatch:
     inputs:
@@ -7,6 +9,11 @@ on:
         description: 'Release tag being deployed, such as v1.2.3'
         required: true
         type: string
+      allow_rollback:
+        description: 'Allow deploying a tag older than live production'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +37,7 @@ jobs:
     with:
       tag: ${{ inputs.tag }}
       environment: production
+      allow_rollback: ${{ inputs.allow_rollback }}
     secrets: inherit
 
   health-check:
