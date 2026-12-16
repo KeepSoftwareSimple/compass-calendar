@@ -260,6 +260,12 @@ Dispatch from `main` and watch that run through its production health check.
 gh workflow run deploy-production.yml --ref main -f tag=v1.2.3
 ```
 
+Post-deploy smoke from a trusted machine: `.github/scripts/verify-prod.sh v1.2.3`.
+
+One deployer at a time: before dispatching, check `gh run list --workflow deploy-production.yml`
+for a running or queued deploy. Deploy the newest staging-verified tag, and batch routine merges.
+To deploy a tag older than live production, pass `-f allow_rollback=true`.
+
 Confirm the running version and affected behavior. Record the tag, run link,
 outcome, and rollback target on the issue or PR. For a deferred release,
 record the condition for deploying and the owner.

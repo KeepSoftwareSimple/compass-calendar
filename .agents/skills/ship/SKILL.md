@@ -60,8 +60,10 @@ the repo records it.
    health checks succeeded. Check what else the tag contains, and capture the
    current production tag as a rollback candidate. Run
    `gh workflow run deploy-production.yml --ref main -f tag=<tag>` and watch
-   that run through its health check. Confirm the running version and relevant
-   behavior. If verification fails, diagnose and recover, using the previous
+   that run through its health check. After deploy, run
+   `.github/scripts/verify-prod.sh <tag>` for a quick prod smoke. Confirm the
+   running version and relevant behavior. If verification fails, diagnose and
+   recover, using the previous
    known-good release when compatible with the current data and configuration.
    Record the outcome or the conditions and owner for a deferred promotion on
    the issue or PR. See `docs/CI-CD/workflows.md#production-deploy`.
