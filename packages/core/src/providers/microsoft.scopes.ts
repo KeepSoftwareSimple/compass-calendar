@@ -5,6 +5,7 @@ export const MICROSOFT_SCOPE_OFFLINE_ACCESS = "offline_access";
 export const MICROSOFT_SCOPE_USER_READ = "User.Read";
 export const MICROSOFT_SCOPE_CALENDARS_READWRITE = "Calendars.ReadWrite";
 export const MICROSOFT_SCOPE_PEOPLE_READ = "People.Read";
+export const MICROSOFT_SCOPE_MAIL_READ = "Mail.Read";
 
 // Scopes Sync requests from Microsoft on every connect flow. Contacts are
 // optional feature scopes (below), added only when the caller asks for the

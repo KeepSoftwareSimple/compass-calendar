@@ -54,9 +54,9 @@ describe("MeetLandingPage", () => {
     expect(
       screen.queryByRole("link", { name: "Set up your own meeting page" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/No card required/i)).toBeInTheDocument();
+    expect(screen.getByText(/No card or trial clock/i)).toBeInTheDocument();
     expect(screen.getByRole("table")).toHaveAccessibleName(
-      "Compass Meet and Calendly Standard comparison",
+      "Compass Meet Free and Calendly Free comparison",
     );
     expect(screen.queryByText(/Already use Compass/i)).not.toBeInTheDocument();
 
@@ -74,7 +74,7 @@ describe("MeetLandingPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows COMPASS / MEET in the masthead path", async () => {
+  it("shows Compass / Meet in the masthead path", async () => {
     renderBookingRoute("/meet");
     await screen.findByRole("heading", {
       level: 1,
@@ -83,7 +83,7 @@ describe("MeetLandingPage", () => {
 
     const masthead = document.querySelector("header.masthead");
     expect(masthead).not.toBeNull();
-    expect(masthead).toHaveTextContent("MEET");
+    expect(masthead).toHaveTextContent("Meet");
   });
 
   it("links the setup CTA to guest meeting setup", async () => {
@@ -95,5 +95,8 @@ describe("MeetLandingPage", () => {
 
     const cta = screen.getByRole("link", { name: MEET_LANDING_CTA_LABEL });
     expect(cta).toHaveAttribute("href", "/?meetingSetup=1");
+    expect(
+      screen.getByRole("link", { name: "Set up my free booking link" }),
+    ).toHaveAttribute("href", "/?meetingSetup=1");
   });
 });

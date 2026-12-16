@@ -146,7 +146,7 @@ describe("BookingSetupWizard", () => {
       screen.getByRole("button", {
         name: "Publish your meeting page",
       }),
-    ).toHaveAccessibleDescription("Starts your free trial");
+    ).toHaveAccessibleDescription("One free booking link. No card required.");
     expect(
       screen.getByText(
         "Review your settings. Your page turns on after sign-up.",
@@ -158,7 +158,7 @@ describe("BookingSetupWizard", () => {
     renderWizard({ setupStep: "live", writableCalendarCount: 1 });
 
     expect(
-      screen.queryByText("Starts your free trial"),
+      screen.queryByText("One free booking link. No card required."),
     ).not.toBeInTheDocument();
   });
 

@@ -7,10 +7,10 @@ import { type DestinationCatalog } from "@backend/booking/services/booking-desti
 import {
   emptyBookableStatus,
   mapProbeToStatus,
+  meetingTypesForMeetAccess,
   probeBookability,
 } from "@backend/booking/services/booking-readiness";
 import { type CalendarBookingPort } from "@backend/booking/services/calendar-booking.port";
-import { eventMutationError } from "@backend/event/event.error";
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 
 const calendarId = () => CalendarIdSchema.parse(new ObjectId().toString());
@@ -159,24 +159,20 @@ describe("probeBookability", () => {
     });
   });
 
-  it("skips availability when billing blocks writes", async () => {
-    const getAvailability = mock(async () => busy(true));
-    spyOn(billingGuard, "assertBillingAllowsWrites").mockRejectedValue(
-      eventMutationError(
-        "BILLING_REQUIRED",
-        "A paid subscription is required to make changes",
-      ),
-    );
-
-    const probe = await probeBookability(page(), probeWindow, {
-      getAvailability,
-    } as unknown as CalendarBookingPort);
-
-    expect(getAvailability).not.toHaveBeenCalled();
-    expect(mapProbeToStatus(probe)).toEqual({
-      bookable: false,
-      reasons: [{ kind: "billing", reason: "BILLING_REQUIRED" }],
+  it("limits free hosts to the primary type without changing stored types", () => {
+    const stored = page({
+      meetingTypes: [
+        { id: "primary", label: "Intro call", durationMinutes: 30 },
+        { id: "extra", label: "Follow-up", durationMinutes: 45 },
+      ],
     });
+    expect(
+      meetingTypesForMeetAccess(stored, "free").map((type) => type.id),
+    ).toEqual(["primary"]);
+    expect(
+      meetingTypesForMeetAccess(stored, "full").map((type) => type.id),
+    ).toEqual(["primary", "extra"]);
+    expect(meetingTypesForMeetAccess(stored, "blocked")).toEqual([]);
   });
 
   it("does not let a healthy blocking calendar mask a disconnected destination", async () => {

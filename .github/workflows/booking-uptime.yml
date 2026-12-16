@@ -55,6 +55,8 @@ jobs:
           UPTIME_CALENDAR_ID: ${{ secrets.UPTIME_CALENDAR_ID }}
           UPTIME_HOST_REFRESH_TOKEN: ${{ secrets.UPTIME_HOST_REFRESH_TOKEN }}
           UPTIME_GUEST_REFRESH_TOKEN: ${{ secrets.UPTIME_GUEST_REFRESH_TOKEN }}
+          UPTIME_GUEST_PROVIDER: ${{ vars.UPTIME_GUEST_PROVIDER || 'google' }}
+          UPTIME_RESEND_API_KEY: ${{ secrets.UPTIME_RESEND_API_KEY }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: bun .github/scripts/booking-uptime.ts

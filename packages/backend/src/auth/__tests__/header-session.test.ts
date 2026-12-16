@@ -1,4 +1,3 @@
-import superTokensNode from "supertokens-node";
 import {
   cleanupCollections,
   cleanupTestDb,
@@ -50,11 +49,6 @@ describe("header sessions for native clients", () => {
       process.env["SUPERTOKENS_URI"] ?? "http://127.0.0.1:3567";
     CONFIG.SUPERTOKENS_KEY =
       process.env["SUPERTOKENS_KEY"] ?? "local-dev-supertokens-key";
-
-    const initMock = superTokensNode.init as {
-      mockRestore?: () => void;
-    };
-    initMock.mockRestore?.();
 
     const app = initExpressServer();
     httpServer = http.createServer(app);

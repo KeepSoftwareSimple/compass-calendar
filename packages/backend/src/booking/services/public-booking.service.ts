@@ -29,7 +29,6 @@ import {
   PublicGetBookingReservationResponseSchema,
   RescheduleBookingReservationInputSchema,
   RescheduleBookingReservationResponseSchema,
-  resolveBookingMeetingTypes,
   toPublicBookingPage,
 } from "@core/types/booking.contracts";
 import { createsGoogleMeetFromConference } from "@core/types/calendar.contracts";
@@ -87,10 +86,16 @@ import {
   loadDestinationCatalog,
 } from "@backend/booking/services/booking-destination-readiness";
 import {
+  BOOKING_ATTRIBUTION_URL,
+  resolveBookingInviteAttribution,
+} from "@backend/booking/services/booking-invite-attribution";
+import {
   emptyBookableStatus,
   hostAllowsGuestWrites,
   mapProbeToStatus,
+  meetingTypesForMeetAccess,
   probeBookability,
+  resolveMeetAccess,
 } from "@backend/booking/services/booking-readiness";
 import { type CalendarBookingPort } from "@backend/booking/services/calendar-booking.port";
 import { CalendarBookingService } from "@backend/booking/services/calendar-booking.service";
@@ -377,11 +382,17 @@ const bookingEventDescription = (
   notes: string | null | undefined,
   cancelUrl: string,
   rescheduleUrl: string,
+  showAttribution: boolean,
 ): string => {
   const links = `<a href="${escapeHtml(cancelUrl)}">Cancel</a> | <a href="${escapeHtml(rescheduleUrl)}">Reschedule</a>`;
   const trimmed = notes?.trim();
-  if (!trimmed) return links;
-  return `${escapeHtml(trimmed).replace(/\n/g, "<br>")}<br><br>${links}`;
+  const heading = trimmed
+    ? `${escapeHtml(trimmed).replace(/\n/g, "<br>")}<br><br>`
+    : "";
+  const attribution = showAttribution
+    ? `<br><br>Booked with <a href="${BOOKING_ATTRIBUTION_URL}">Compass Calendar Meet</a>`
+    : "";
+  return `${heading}${links}${attribution}`;
 };
 
 /**
@@ -745,14 +756,21 @@ export class PublicBookingService {
     oneTimeToken?: unknown,
   ): Promise<PublicBookingPage> {
     const page = await resolveGuestPage(slug, oneTimeToken);
-    await assertHostAllowsGuestWrites(page.userId);
+    const access = await resolveMeetAccess(page.userId);
+    if (access === "blocked") {
+      throw bookingError("SLOT_UNAVAILABLE", GUEST_PAGE_NOT_ACCEPTING_BOOKINGS);
+    }
     const hostDisplayName = await getHostDisplayName(page.userId);
     const conference = await resolveBookingDestinationConference(page);
     // resolveGuestPage only returns an off page for a valid one-time link,
     // and to that guest the page is open.
     return PublicBookingPageSchema.parse(
       toPublicBookingPage(
-        { ...page, enabled: true },
+        {
+          ...page,
+          enabled: true,
+          meetingTypes: meetingTypesForMeetAccess(page, access),
+        },
         hostDisplayName,
         conference,
       ),
@@ -833,8 +851,12 @@ export class PublicBookingService {
   ): Promise<BookingSlotsResponse> {
     const query = parseSlotsQuery(rawQuery);
     const page = await resolveGuestPage(slug, query.oneTimeToken);
+    const access = await resolveMeetAccess(page.userId);
+    if (access === "blocked") {
+      return BookingSlotsResponseSchema.parse({ slots: [], bookable: false });
+    }
     const meetingType = findPublicMeetingType(
-      resolveBookingMeetingTypes(page),
+      meetingTypesForMeetAccess(page, access),
       query.meetingTypeId,
     );
     if (!meetingType) throw slotNoLongerAvailable();
@@ -1031,10 +1053,13 @@ export class PublicBookingService {
     const page = await resolveGuestPage(slug, input.oneTimeToken, {
       allowUsedOneTimeLink: true,
     });
-    await assertHostAllowsGuestWrites(page.userId);
+    const access = await resolveMeetAccess(page.userId);
+    if (access === "blocked") {
+      throw bookingError("SLOT_UNAVAILABLE", GUEST_PAGE_NOT_ACCEPTING_BOOKINGS);
+    }
     assertGuestEmail(input.guestEmail);
     const meetingType = findPublicMeetingType(
-      resolveBookingMeetingTypes(page),
+      meetingTypesForMeetAccess(page, access),
       input.meetingTypeId,
     );
     if (!meetingType) throw slotNoLongerAvailable();
@@ -1500,6 +1525,7 @@ export class PublicBookingService {
                 current.notes,
                 cancelUrl,
                 rescheduleUrl,
+                await resolveBookingInviteAttribution(page),
               ),
               location: page.meetingLocation ?? null,
               timeZone: page.timeZone,
@@ -1762,6 +1788,18 @@ export class PublicBookingService {
 
     let current = operation;
     if (current.status === "pending" || current.status === "failed") {
+      const access = await resolveMeetAccess(page.userId);
+      if (
+        access === "blocked" ||
+        (access === "free" &&
+          !findPublicMeetingType(
+            meetingTypesForMeetAccess(page, access),
+            current.meetingTypeId,
+          ))
+      ) {
+        await this.compensateCreateOperation(current);
+        throw slotNoLongerAvailable();
+      }
       await this.afterOverlapClaim();
       if (
         await this.losesOverlapClaim(
@@ -1800,6 +1838,7 @@ export class PublicBookingService {
             current.notes,
             cancelUrl,
             rescheduleUrl,
+            await resolveBookingInviteAttribution(page),
           ),
           location: page.meetingLocation ?? null,
           start: DateTimeSchema.parse(current.slotStart.toISOString()),

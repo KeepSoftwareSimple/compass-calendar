@@ -3,10 +3,13 @@ import { showAppUpdateAvailableToast } from "@web/common/utils/toast/app-update-
 import {
   isAppUpdateNoticeHandled,
   markAppUpdateNoticeHandled,
+  markAppUpdateToastShown,
+  wasAppUpdateToastShownWithinDay,
 } from "@web/components/Sidebar/SidebarActions/app-update-notice.storage";
 
 /**
- * Surfaces a one-time toast when `/version.json` reports a newer app build.
+ * Surfaces a toast when `/version.json` reports a newer app build, at most
+ * once a day. The sidebar refresh button still shows for every newer build.
  */
 export function useAppUpdateAvailableNotice(
   isUpdateAvailable: boolean,
@@ -19,8 +22,12 @@ export function useAppUpdateAvailableNotice(
     if (lastNotifiedVersionRef.current === availableVersion) return;
     if (isAppUpdateNoticeHandled(availableVersion)) return;
 
+    const now = Date.now();
+    if (wasAppUpdateToastShownWithinDay(now)) return;
+
     lastNotifiedVersionRef.current = availableVersion;
     markAppUpdateNoticeHandled(availableVersion);
+    markAppUpdateToastShown(now);
     showAppUpdateAvailableToast(availableVersion);
   }, [availableVersion, isUpdateAvailable]);
 }

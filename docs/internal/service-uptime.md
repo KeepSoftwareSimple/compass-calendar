@@ -39,10 +39,16 @@ Test with staging monitors mapped only to the staging environment. Set `UPTIME_R
 
 ## Daily booking
 
-Create a dedicated Google-backed booking host with several free, non-overlapping times in the next week and a Google guest inbox controlled by the team. Use synthetic account tagging in the existing product configuration. The Playwright check suppresses browser requests to the Compass analytics proxy. Set `UPTIME_MEET_SLUG` to the dedicated test host in each environment. Set these environment secrets in staging-cloud and production for their respective fixtures:
+Create a dedicated Google-backed booking host with several free, non-overlapping times in the next week and a guest inbox controlled by the team. Use synthetic account tagging in the existing product configuration. The Playwright check suppresses browser requests to the Compass analytics proxy. Set `UPTIME_MEET_SLUG` to the dedicated test host in each environment. Set these environment secrets in staging-cloud and production for their respective fixtures:
 
-- `UPTIME_GUEST_EMAIL`, matching the authenticated guest mailbox, and `UPTIME_CALENDAR_ID`, the fixture host's destination calendar.
-- `UPTIME_HOST_REFRESH_TOKEN` with read access to that calendar and `UPTIME_GUEST_REFRESH_TOKEN` with Gmail read access for that inbox. Use the OAuth client configured by `GOOGLE_CLIENT_ID` (environment variable) and `GOOGLE_CLIENT_SECRET` (secret).
+- `UPTIME_GUEST_EMAIL`, the guest address that receives invitations, and `UPTIME_CALENDAR_ID`, the fixture host's destination calendar.
+- `UPTIME_HOST_REFRESH_TOKEN` with read access to that calendar.
 - `UPTIME_BOOKING_JOURNEY_HEARTBEAT` for that environment.
+
+Set repository variable `UPTIME_GUEST_PROVIDER` to `google` (default) or `resend`.
+
+When it is `google` or unset, set `UPTIME_GUEST_REFRESH_TOKEN` with Gmail read access and use `GOOGLE_CLIENT_ID` (environment variable) and `GOOGLE_CLIENT_SECRET` (secret). The check searches Gmail for the invitation `.ics`.
+
+When it is `resend`, set `UPTIME_GUEST_EMAIL` to an address on the verified inbound domain `mail.compasscalendar.com` (for example `uptime-guest@mail.compasscalendar.com`), store a Resend API key with received-email access in environment secret `UPTIME_RESEND_API_KEY`, and leave `UPTIME_GUEST_REFRESH_TOKEN` unset. The check lists recent mail from the Resend receiving API filtered by that recipient, matches the journey subject prefix (`Compass uptime <uuid>`), and requires a `text/calendar` or `.ics` attachment. `UPTIME_GUEST_REFRESH_TOKEN` is not used for the Resend path.
 
 Run **Guest booking uptime** manually on staging, then production. Check the actual invitation and cancellation on the first run. Enable asynchronous checks after successful staging deployments with repository variable `UPTIME_STAGING_BOOKING=true`. Once both pass, set repository variable `UPTIME_DAILY_BOOKING=true` for the 12:19 UTC daily production run. The workflow fails on missing credentials, a missing invitation, wrong event details, duplicate meetings, a stale reschedule, or a slot that stays occupied. Its cleanup uses the capability of the reservation it just created. If the runner dies before cleanup, use the logged fixture identifier to find the test meeting on the dedicated host and cancel through the host's meeting inbox. Avoid rerunning an ambiguous submission until its reservation has been reconciled.

@@ -27,12 +27,12 @@ test.describe("Compass product menu", () => {
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("meet landing masthead shows / MEET and marks Meet in the menu", async ({
+  test("meet landing masthead shows / Meet and marks Meet in the menu", async ({
     page,
   }) => {
     await page.goto(publicBookingAppUrl("/meet"));
     const masthead = page.locator("header.masthead");
-    await expect(masthead).toContainText("MEET");
+    await expect(masthead).toContainText("Meet");
     await masthead.getByRole("button", { name: /COMPASS/i }).click();
     await expect(page.getByRole("menuitem", { name: "Meet" })).toHaveAttribute(
       "aria-current",
@@ -48,17 +48,17 @@ test.describe("Compass product menu", () => {
       {
         slug: "meet",
         goto: async (page: Page) => page.goto(publicBookingAppUrl("/meet")),
-        pattern: /COMPASS\s+\/\s+MEET/,
+        pattern: /Compass\s+\/\s+Meet/,
       },
       {
         slug: "products",
         goto: async (page: Page) => page.goto("/products"),
-        pattern: /COMPASS\s+\/\s+PRODUCTS/,
+        pattern: /Compass\s+\/\s+Products/,
       },
       {
         slug: "bujo",
         goto: async (page: Page) => page.goto("/for/bujo"),
-        pattern: /COMPASS\s+\/\s+FOR\s+\/\s+BUJO/,
+        pattern: /Compass\s+\/\s+For\s+\/\s+BuJo/,
       },
     ] as const;
 
@@ -80,22 +80,22 @@ test.describe("Compass product menu", () => {
       {
         slug: "meet",
         goto: async (page: Page) => page.goto(publicBookingAppUrl("/meet")),
-        suffix: "MEET",
+        suffix: "Meet",
       },
       {
         slug: "products",
         goto: async (page: Page) => page.goto("/products"),
-        suffix: "PRODUCTS",
+        suffix: "Products",
       },
       {
         slug: "for",
         goto: async (page: Page) => page.goto("/for"),
-        suffix: "FOR",
+        suffix: "For",
       },
       {
         slug: "bujo",
         goto: async (page: Page) => page.goto("/for/bujo"),
-        suffix: "BUJO",
+        suffix: "BuJo",
       },
     ] as const;
 
@@ -226,11 +226,14 @@ test.describe("Compass product menu", () => {
       page.getByRole("heading", { level: 1, name: "Compass products" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Open calendar" }),
-    ).toHaveAttribute("href", "/");
+      page.getByRole("link", { name: "See Compass Calendar" }),
+    ).toHaveAttribute("href", "/calendar");
     await expect(
       page.getByRole("link", { name: "See meeting pages" }),
     ).toHaveAttribute("href", "/meet");
+    await expect(
+      page.getByText(/one free booking link with no card or trial/i),
+    ).toBeVisible();
     await expect(page.getByText(/\$7\.99\/mo/i)).toBeVisible();
   });
 });

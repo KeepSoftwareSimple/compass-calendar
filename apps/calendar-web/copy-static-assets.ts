@@ -1,9 +1,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { LIFE_QUOTES } from "@core/life/life-quotes";
 import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
 import {
   BUJO_LANDING_MASTHEAD,
   CALENDAR_LANDING_MASTHEAD,
+  CALENDAR_PRODUCT_MASTHEAD,
   FOR_INDEX_MASTHEAD,
   PRODUCTS_MASTHEAD,
 } from "@web/landing/marketing/marketing-masthead.presets";
@@ -17,6 +19,7 @@ import {
 import {
   BUJO_LANDING_ASSET_DIR,
   BUJO_LANDING_HTML,
+  CALENDAR_PRODUCT_HTML,
   FOR_INDEX_HTML,
   LANDING_ASSET_DIR,
   LANDING_HTML,
@@ -114,6 +117,11 @@ export async function copyStaticAssets(
     path.join(outdir, LANDING_ASSET_DIR, "config.js"),
     `window.COMPASS_API_BASEURL = ${JSON.stringify(apiBaseUrl)};\n`,
   );
+  // The empty desktop rotates through the life view's time quotes.
+  await Bun.write(
+    path.join(outdir, LANDING_ASSET_DIR, "life-quotes.js"),
+    `window.COMPASS_LIFE_QUOTES = ${JSON.stringify(LIFE_QUOTES)};\n`,
+  );
   await Bun.write(
     path.join(outdir, LANDING_ASSET_DIR, "crt.css"),
     await resolveLandingCrtCss(landingDir),
@@ -201,6 +209,17 @@ async function copyForPages(
           `<p class="products-plan-note">${productsPlanNoteHtml()}</p>`,
         ),
         { masthead: PRODUCTS_MASTHEAD, campaign: "products" },
+      ),
+      statusOrigin,
+    ),
+  );
+
+  await Bun.write(
+    path.join(outdir, CALENDAR_PRODUCT_HTML),
+    withFooter(
+      injectMarketingChrome(
+        await Bun.file(path.join(landingDir, CALENDAR_PRODUCT_HTML)).text(),
+        { masthead: CALENDAR_PRODUCT_MASTHEAD, campaign: "calendar_product" },
       ),
       statusOrigin,
     ),

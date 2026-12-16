@@ -39,7 +39,6 @@ import {
   selectSyncConnections,
   useUserMetadataStore,
 } from "@web/auth/state/user-metadata.store";
-import { requestTrialStep } from "@web/billing/trial-step-request";
 import { useAppAccess } from "@web/billing/useAppAccess";
 import { BookingBlockingCalendarsField } from "@web/booking/BookingBlockingCalendarsField";
 import { BookingCheckboxRow } from "@web/booking/BookingCheckboxRow";
@@ -174,7 +173,8 @@ export function BookingSettingsSection({
       (connection) => connection.connectionState === "HEALTHY",
     ) || googleConnectionState === "HEALTHY";
   const access = useAppAccess();
-  const isReadOnly = access.kind === "server" && access.isReadOnly;
+  const isFreeMeet =
+    guestPreview || (access.kind === "server" && access.isReadOnly);
   const effectiveTimeZone = useEffectiveTimeZone();
   const {
     data: calendars = [],
@@ -599,9 +599,13 @@ export function BookingSettingsSection({
     options?: { silent?: boolean; fromSetupGoLive?: boolean },
   ) => {
     if (promptSignupBeforeSave()) return;
+    const meetingForm =
+      isFreeMeet && form.meetingTypes
+        ? { ...form, meetingTypes: form.meetingTypes.slice(0, 1) }
+        : form;
     const error = validateBookingForm({
       enabling: enabled,
-      form,
+      form: meetingForm,
       horizonInvalid,
       minNoticeInvalid,
       writableCalendars,
@@ -610,21 +614,12 @@ export function BookingSettingsSection({
       setSaveError(error);
       return;
     }
-    if (access.kind === "server" && access.status === "awaiting_checkout") {
-      void requestTrialStep({ trigger: "booking" });
-      return;
-    }
-    if (isReadOnly) {
-      // RootShell already owns the Subscribe gate for expired accounts.
-      setSaveError({ message: "Subscribe to turn your meeting page back on." });
-      return;
-    }
     setSaveError(null);
     const wasLive = isLive;
     const silent = options?.silent === true;
     if (silent && setupStep == null) focusSwitchAfterSetupRef.current = true;
     saveMutation.mutate(
-      { ...form, enabled },
+      { ...meetingForm, enabled },
       {
         onError: (mutationError) => {
           if (silent && setupStep == null) {
@@ -738,13 +733,6 @@ export function BookingSettingsSection({
         advanceSetupStep();
         return;
       }
-      if (access.kind === "server" && access.status === "awaiting_checkout") {
-        // Keep a newly signed-in host in the wizard. Start the clock only
-        // when they reach Publish, not when they pick a draft address.
-        trackBookingSetupStepCompleted("address");
-        advanceSetupStep();
-        return;
-      }
       void saveMutation
         .mutateAsync({ ...form, enabled: false })
         .then((page) => {
@@ -840,7 +828,7 @@ export function BookingSettingsSection({
     <>
       <fieldset
         className="flex flex-col gap-2"
-        disabled={isReadOnly || saveMutation.isPending}
+        disabled={saveMutation.isPending}
       >
         <BookingStatusHeader
           addressPreview={addressPreview}
@@ -867,7 +855,7 @@ export function BookingSettingsSection({
               month: "short",
               day: "numeric",
             })}
-            . Subscribe after it ends to keep accepting bookings.
+            . Your primary booking link stays live after the trial.
           </p>
         ) : null}
         {savedSlug != null ? (
@@ -880,9 +868,17 @@ export function BookingSettingsSection({
             slug={form.slug ?? ""}
           />
         ) : null}
-        {savedSlug != null ? <BookingOneTimeLinkButton /> : null}
+        {savedSlug != null && !isFreeMeet ? <BookingOneTimeLinkButton /> : null}
+
+        {isFreeMeet ? (
+          <p className="text-sm text-text-muted">
+            Meet Free includes one booking link. Extra meeting types are paused
+            on the free plan, but their settings and existing bookings are kept.
+          </p>
+        ) : null}
 
         <BookingMeetingTypesField
+          primaryOnly={isFreeMeet}
           savedPage={isLive ? savedPage : null}
           form={form}
           invalid={saveError?.field === "duration"}
@@ -1042,12 +1038,28 @@ export function BookingSettingsSection({
             />
           </div>
 
+          <p className="text-sm text-text-muted">
+            Compass emails a reminder to you and your guest before each meeting.
+          </p>
           <BookingCheckboxRow
             checked={form.guestEmails}
             onChange={(guestEmails) => updateForm({ guestEmails })}
           >
-            Email guests a reminder the day before and a thank-you after
+            Send guests a thank-you email after the meeting
           </BookingCheckboxRow>
+
+          {access.kind === "server" &&
+          (access.status === "active" || access.status === "past_due") &&
+          !access.isReadOnly ? (
+            <BookingCheckboxRow
+              checked={form.hideInviteAttribution ?? false}
+              onChange={(hideInviteAttribution) =>
+                updateForm({ hideInviteAttribution })
+              }
+            >
+              Remove Compass Meet attribution from booking invitations
+            </BookingCheckboxRow>
+          ) : null}
 
           <BookingBlockingCalendarsField
             availabilityCalendars={availabilityCalendars}

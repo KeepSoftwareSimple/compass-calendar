@@ -506,7 +506,11 @@ describe("PublicBookingService", () => {
   });
 
   it("rejects confirm extra keys before creating an event", async () => {
-    const { slug } = await enableBookingPage();
+    const { slug, userId } = await enableBookingPage();
+    await mongoService.user.updateOne(
+      { _id: userId },
+      { $unset: { emailConfirmedAt: "", google: "", identities: "" } },
+    );
 
     await expect(
       service.createReservation(slug, {
@@ -522,7 +526,11 @@ describe("PublicBookingService", () => {
   });
 
   it("rejects confirm when bookable is false without creating an event", async () => {
-    const { slug } = await enableBookingPage();
+    const { slug, userId } = await enableBookingPage();
+    await mongoService.user.updateOne(
+      { _id: userId },
+      { $unset: { emailConfirmedAt: "", google: "", identities: "" } },
+    );
     getAvailability.mockImplementation(async () => busyResponse(false));
 
     await expect(
@@ -539,7 +547,11 @@ describe("PublicBookingService", () => {
   });
 
   it("rejects confirm when the host cannot write and submits no create command", async () => {
-    const { slug } = await enableBookingPage();
+    const { slug, userId } = await enableBookingPage();
+    await mongoService.user.updateOne(
+      { _id: userId },
+      { $unset: { emailConfirmedAt: "", google: "", identities: "" } },
+    );
     spyOn(billingGuard, "assertBillingAllowsWrites").mockRejectedValue(
       eventMutationError(
         "BILLING_REQUIRED",
@@ -568,7 +580,11 @@ describe("PublicBookingService", () => {
   });
 
   it("returns unbookable slots when the host cannot write", async () => {
-    const { slug } = await enableBookingPage();
+    const { slug, userId } = await enableBookingPage();
+    await mongoService.user.updateOne(
+      { _id: userId },
+      { $unset: { emailConfirmedAt: "", google: "", identities: "" } },
+    );
     spyOn(billingGuard, "assertBillingAllowsWrites").mockRejectedValue(
       eventMutationError(
         "BILLING_REQUIRED",
@@ -587,7 +603,11 @@ describe("PublicBookingService", () => {
   });
 
   it("rejects public page GET when the host cannot write without billing wording", async () => {
-    const { slug } = await enableBookingPage();
+    const { slug, userId } = await enableBookingPage();
+    await mongoService.user.updateOne(
+      { _id: userId },
+      { $unset: { emailConfirmedAt: "", google: "", identities: "" } },
+    );
     spyOn(billingGuard, "assertBillingAllowsWrites").mockRejectedValue(
       eventMutationError(
         "BILLING_REQUIRED",
@@ -606,6 +626,33 @@ describe("PublicBookingService", () => {
     expect(JSON.stringify(error)).not.toMatch(
       /billing|plan|payment|paid|subscription/i,
     );
+  });
+
+  it("keeps only the primary link bookable after a verified host downgrades", async () => {
+    const { slug } = await enableBookingPage("Verified host", {
+      meetingTypes: [
+        { id: "intro", label: "Intro call", durationMinutes: 30 },
+        { id: "followup", label: "Follow-up", durationMinutes: 45 },
+      ],
+    });
+    spyOn(billingGuard, "assertBillingAllowsWrites").mockRejectedValue(
+      eventMutationError("BILLING_REQUIRED", "Calendar is read-only"),
+    );
+
+    expect(
+      (await service.getPublicPage(slug)).meetingTypes?.map(({ id }) => id),
+    ).toEqual(["intro"]);
+    const range = {
+      start: `${BOOKING_MONDAY}T00:00:00.000Z`,
+      end: `${BOOKING_TUESDAY}T00:00:00.000Z`,
+      timeZone: "UTC",
+    };
+    await expect(
+      service.getSlots(slug, { ...range, meetingTypeId: "followup" }),
+    ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
+    await expect(
+      service.getSlots(slug, { ...range, meetingTypeId: "intro" }),
+    ).resolves.toMatchObject({ bookable: true });
   });
 
   it("rejects slot not in engine output", async () => {
@@ -2349,7 +2396,7 @@ describe("PublicBookingService", () => {
       description: string;
     };
     expect(eventInput.description).toBe(
-      `bring coffee<br><br><a href="${created.cancelUrl.replace(/&/g, "&amp;")}">Cancel</a> | <a href="${created.rescheduleUrl.replace(/&/g, "&amp;")}">Reschedule</a>`,
+      `bring coffee<br><br><a href="${created.cancelUrl.replace(/&/g, "&amp;")}">Cancel</a> | <a href="${created.rescheduleUrl.replace(/&/g, "&amp;")}">Reschedule</a><br><br>Booked with <a href="https://www.compasscalendar.com/meet">Compass Calendar Meet</a>`,
     );
   });
 
@@ -2450,7 +2497,7 @@ describe("PublicBookingService", () => {
       }
     ).description;
     expect(description).toMatch(
-      /^bring tea<br><br><a href=".+">Cancel<\/a> \| <a href=".+">Reschedule<\/a>$/,
+      /^bring tea<br><br><a href=".+">Cancel<\/a> \| <a href=".+">Reschedule<\/a><br><br>Booked with <a href="https:\/\/www\.compasscalendar\.com\/meet">Compass Calendar Meet<\/a>$/,
     );
     const stored = await bookingReservationRepository.findById(reservationId);
     expect(stored?.guestName).toBe("Grace Hopper");

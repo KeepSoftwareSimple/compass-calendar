@@ -121,6 +121,11 @@ export const WEB_LOCATOR_ALLOWLIST: ConstraintAllow[] = [
     reason: "the color swatch is aria-hidden",
   },
   {
+    glob: "apps/calendar-web/src/components/Sidebar/SidebarStatusBar.test.tsx",
+    reason:
+      "the pinned status bar and form footer tips are data-testid layout surfaces",
+  },
+  {
     glob: "apps/calendar-web/src/components/Tooltip/*.test.tsx",
     reason: "shortcut-node is a test-only child without a name",
   },

@@ -14,20 +14,14 @@ export const PRODUCTS_CALENDAR_DESCRIPTION =
 export const PRODUCTS_MEET_HEADING = "Compass Meet";
 
 export const PRODUCTS_MEET_DESCRIPTION =
-  "A simple Calendly alternative. Share one link, guests pick an open time, and the meeting lands on your calendar.";
+  "A simple Calendly alternative. Share a free booking link and let guests pick an open time.";
 
-export const PRODUCTS_CALENDAR_CTA = "Open calendar";
+export const PRODUCTS_CALENDAR_CTA = "See Compass Calendar";
 
 export const PRODUCTS_MEET_CTA = "See meeting pages";
 
 export function productsPlanNoteHtml(): string {
-  const month = formatBillingMoney(
-    BILLING_PLAN.DISPLAY_PRICE.amount,
-    BILLING_PLAN.DISPLAY_PRICE.currency,
-  );
-  const interval =
-    BILLING_PLAN.DISPLAY_PRICE.interval === "month" ? "mo" : "yr";
-  return `Both are included in the same Compass plan (${month}/${interval}, ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial, cancel anytime). <a href="/pricing" target="_blank" rel="noopener noreferrer">Pricing</a>`;
+  return `${productsPlanNoteText()} <a href="/pricing" target="_blank" rel="noopener noreferrer">Pricing</a>`;
 }
 
 export function productsPlanNoteText(): string {
@@ -37,5 +31,5 @@ export function productsPlanNoteText(): string {
   );
   const interval =
     BILLING_PLAN.DISPLAY_PRICE.interval === "month" ? "mo" : "yr";
-  return `Both are included in the same Compass plan (${month}/${interval}, ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial, cancel anytime).`;
+  return `Meet includes one free booking link with no card or trial. Try Calendar as a guest, or start a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial of the full Compass plan (${month}/${interval}).`;
 }

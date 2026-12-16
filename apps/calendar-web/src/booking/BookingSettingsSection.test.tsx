@@ -69,9 +69,10 @@ const actualAppAccessModule = await import("@web/billing/useAppAccess");
 const actualUseAppAccess = actualAppAccessModule.useAppAccess;
 const actualUseIsAppAccessPending = actualAppAccessModule.useIsAppAccessPending;
 let isAppAccessMocked = true;
+let mockedAppAccess: ReturnType<typeof actualUseAppAccess> = { kind: "open" };
 mock.module("@web/billing/useAppAccess", () => ({
   useAppAccess: (...args: Parameters<typeof actualUseAppAccess>) =>
-    isAppAccessMocked ? { kind: "open" as const } : actualUseAppAccess(...args),
+    isAppAccessMocked ? mockedAppAccess : actualUseAppAccess(...args),
   useIsAppAccessPending: () =>
     isAppAccessMocked ? false : actualUseIsAppAccessPending(),
 }));
@@ -105,6 +106,7 @@ afterAll(() => {
 });
 
 afterEach(() => {
+  mockedAppAccess = { kind: "open" };
   isAppAccessMocked = true;
   mockTrack.mockClear();
   setSystemTime();
@@ -526,7 +528,7 @@ describe("BookingSettingsSection", () => {
       "What should we cover?",
     );
     await user.click(
-      screen.getByRole("checkbox", { name: /Email guests a reminder/ }),
+      screen.getByRole("checkbox", { name: /Send guests a thank-you email/ }),
     );
     await user.click(
       screen.getByRole("button", { name: BOOKING_SAVE_CHANGES_LABEL }),
@@ -1219,7 +1221,13 @@ describe("BookingSettingsSection", () => {
     expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
   });
 
-  it("go live PUTs enabled true, focuses the switch, and toasts live copy", async () => {
+  it("publishes a free link without starting the Calendar trial", async () => {
+    mockedAppAccess = {
+      kind: "server",
+      status: "awaiting_checkout",
+      trialEndsAt: null,
+      isReadOnly: true,
+    };
     const user = userEvent.setup({ delay: null });
     const { port, mocks } = createTestToastPort();
     registerToastPort(port);

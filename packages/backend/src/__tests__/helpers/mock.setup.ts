@@ -1,5 +1,4 @@
 import { type NextFunction, type Response } from "express";
-import superTokensNode from "supertokens-node";
 import { type SessionRequest } from "supertokens-node/framework/express";
 import {
   type SessionContainerInterface,
@@ -33,7 +32,7 @@ import { CONFIG } from "@backend/common/constants/config.constants";
 import { type SupertokensAccessTokenPayload } from "@backend/common/types/supertokens.types";
 import { sseServer } from "@backend/servers/sse/sse.server";
 import userService from "@backend/user/services/user.service";
-import { afterAll, afterEach, beforeEach, mock, spyOn } from "bun:test";
+import { afterAll, afterEach, beforeEach, mock } from "bun:test";
 import { randomUUID } from "node:crypto";
 
 const fixturesByFile = new Map<
@@ -270,8 +269,6 @@ export function setupBackendTestSeams(): void {
 
 function applyPreloadSpies(): void {
   registerTestLoggerFactory();
-  spyOn(superTokensNode, "init").mockImplementation(() => undefined);
-  spyOn(superTokensNode, "getAllCORSHeaders").mockReturnValue([]);
 }
 
 /** Process-wide mock.restore() that keeps preload spies intact for parallel workers. */

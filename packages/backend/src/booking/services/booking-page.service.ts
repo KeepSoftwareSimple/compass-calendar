@@ -13,7 +13,6 @@ import {
 } from "@core/types/booking.contracts";
 import { type TimeZone, TimeZoneSchema } from "@core/types/domain-primitives";
 import { isDuplicateKeyError } from "@core/util/mongo-duplicate-key.util";
-import { assertBillingAllowsWrites } from "@backend/billing/billing.guard";
 import { bookingError } from "@backend/booking/booking.error";
 import {
   generateCancelToken,
@@ -36,6 +35,8 @@ import {
   destinationReadinessReason,
   loadDestinationCatalog,
 } from "@backend/booking/services/booking-destination-readiness";
+import { canRemoveBookingInviteAttribution } from "@backend/booking/services/booking-invite-attribution";
+import { resolveMeetAccess } from "@backend/booking/services/booking-readiness";
 import calendarService from "@backend/calendar/services/calendar.service";
 import mongoService from "@backend/common/services/mongo.service";
 
@@ -212,8 +213,14 @@ class BookingPageService {
       );
     }
 
+    const access = await resolveMeetAccess(userId);
     if (input.enabled) {
-      await assertBillingAllowsWrites(userId.toString());
+      if (access === "blocked") {
+        throw bookingError(
+          "BILLING_REQUIRED",
+          "Verify your email to publish your meeting link",
+        );
+      }
       await assertHealthyWritableDestinationForEnable(userId.toString(), input);
     }
 
@@ -227,6 +234,34 @@ class BookingPageService {
         })
       : [];
     const fields = mapPutInputToRecordFields(input, existing);
+    const previousAttributionChoice = existing?.hideInviteAttribution;
+    if (
+      input.hideInviteAttribution === undefined ||
+      (input.hideInviteAttribution !== previousAttributionChoice &&
+        (input.hideInviteAttribution || previousAttributionChoice) &&
+        !(await canRemoveBookingInviteAttribution(userId)))
+    ) {
+      if (previousAttributionChoice !== undefined) {
+        fields.hideInviteAttribution = previousAttributionChoice;
+      } else {
+        delete fields.hideInviteAttribution;
+      }
+    }
+    if (access !== "full" && input.meetingTypes) {
+      const previousTypes = existing
+        ? (mapPutInputToRecordFields(
+            { ...input, meetingTypes: undefined },
+            existing,
+          ).meetingTypes ?? [])
+        : [];
+      const primary = fields.meetingTypes?.[0];
+      if (primary) {
+        fields.meetingTypes = [
+          { ...primary, id: previousTypes[0]?.id ?? primary.id },
+          ...previousTypes.slice(1),
+        ];
+      }
+    }
     let bookingSlug = existing?.bookingSlug;
     let slugSource: SlugSource = "allocated";
 
@@ -288,6 +323,12 @@ class BookingPageService {
   async createOneTimeLink(
     userId: ObjectId,
   ): Promise<CreateBookingOneTimeLinkResponse> {
+    if ((await resolveMeetAccess(userId)) !== "full") {
+      throw bookingError(
+        "BILLING_REQUIRED",
+        "One-time links require the full Compass plan",
+      );
+    }
     const page = await bookingPageRepository.findByUserId(userId);
     if (!page?.bookingSlug) {
       throw bookingError("PAGE_NOT_FOUND", "Save a meeting page address first");
