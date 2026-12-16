@@ -1,7 +1,6 @@
 import {
   ownsEmail,
   renderEmailConfirmation,
-  verifiedSignupCountFilter,
 } from "@backend/email/email-confirmation";
 import { describe, expect, it } from "bun:test";
 
@@ -40,18 +39,6 @@ describe("ownsEmail", () => {
         ],
       }),
     ).toBe(true);
-  });
-});
-
-describe("verifiedSignupCountFilter", () => {
-  it("counts confirmed password signups and OAuth identities", () => {
-    expect(verifiedSignupCountFilter()).toEqual({
-      $or: [
-        { emailConfirmedAt: { $exists: true } },
-        { "google.googleId": { $exists: true } },
-        { "identities.0": { $exists: true } },
-      ],
-    });
   });
 });
 

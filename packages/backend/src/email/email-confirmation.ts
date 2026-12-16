@@ -27,12 +27,21 @@ export function ownsEmail(
   );
 }
 
-/** Mongo filter for accounts that count toward the public signup stat. */
+/**
+ * Mongo filter for accounts that count toward the public signup stat: the
+ * query form of `ownsEmail`, which cannot run inside Mongo.
+ *
+ * Each clause matches the *truthiness* its `ownsEmail` counterpart tests, not
+ * mere presence: a stored `google.googleId` of `""` (the `gUser.sub ?? ""`
+ * fallback in `refreshGoogleProfile` and `googleSignup`) proves nothing, and
+ * `$exists: true` would still have counted it. `email-confirmation.db.test.ts`
+ * runs both over the same documents so the two cannot drift apart again.
+ */
 export function verifiedSignupCountFilter(): Filter<Schema_User> {
   return {
     $or: [
-      { emailConfirmedAt: { $exists: true } },
-      { "google.googleId": { $exists: true } },
+      { emailConfirmedAt: { $type: "date" } },
+      { "google.googleId": { $type: "string", $ne: "" } },
       { "identities.0": { $exists: true } },
     ],
   };
