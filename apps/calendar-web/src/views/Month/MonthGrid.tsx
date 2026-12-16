@@ -153,6 +153,7 @@ export function MonthGrid({
                   isRowEnd={column === days.length - 1}
                   isSelected={date === selectedDate}
                   isToday={date === today}
+                  today={today}
                   key={date}
                   isPickingAllDayRange={Boolean(allDayRange)}
                   layout={layouts[row]?.get(date) ?? EMPTY_LAYOUT}
