@@ -33,7 +33,12 @@ export function TrialBadge() {
     ? `${formatTrialBadgeDescription(daysLeft)}. It will not renew`
     : formatTrialBadgeDescription(daysLeft);
 
-  return (
+  return access.isCardlessTrial ? (
+    <span className="c-keycap text-xs" title={description}>
+      <span aria-hidden="true">{formatTrialBadgeLabel(daysLeft)}</span>
+      <span className="sr-only">{description}. No automatic subscription.</span>
+    </span>
+  ) : (
     <TooltipWrapper description={description} shortcut="B">
       <button
         aria-label={`${description}. Subscribe now.`}

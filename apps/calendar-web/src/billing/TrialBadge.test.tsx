@@ -80,6 +80,21 @@ describe("TrialBadge", () => {
     expect(badge).toHaveTextContent("5d");
   });
 
+  it("shows time left on a cardless trial without offering to end it", () => {
+    access = {
+      kind: "server",
+      status: "trialing",
+      isReadOnly: false,
+      isCardlessTrial: true,
+      trialEndsAt: trialEndingIn(5),
+    };
+    render(<TrialBadge />);
+    expect(screen.getByText("5d")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Subscribe now/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("names the last day rather than showing 0", () => {
     access = {
       kind: "server",

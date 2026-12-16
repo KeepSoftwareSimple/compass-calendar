@@ -858,6 +858,18 @@ export function BookingSettingsSection({
           onRetryStatus={() => void statusQuery.refetch()}
         />
 
+        {access.kind === "server" &&
+        access.isCardlessTrial &&
+        access.trialEndsAt ? (
+          <p className="text-sm text-text-muted">
+            Your free trial ends{" "}
+            {new Date(access.trialEndsAt).toLocaleDateString(undefined, {
+              month: "short",
+              day: "numeric",
+            })}
+            . Subscribe after it ends to keep accepting bookings.
+          </p>
+        ) : null}
         {savedSlug != null ? (
           <BookingMeetingLinkField
             bookingUrl={savedPage?.bookingUrl ?? null}
