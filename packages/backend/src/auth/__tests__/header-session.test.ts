@@ -111,6 +111,11 @@ describe("header sessions for native clients", () => {
           { id: "email", value: email },
           { id: "password", value: password },
           { id: "name", value: name },
+          { id: "compass_hp", value: "" },
+          {
+            id: "compass_started_at",
+            value: String(Date.now() - 5_000),
+          },
         ],
       }),
     });

@@ -5,7 +5,9 @@ import {
   type Ref,
   useCallback,
   useRef,
+  useState,
 } from "react";
+import { type EmailSignupClientSignals } from "@web/auth/compass/email-signup-abuse.signals";
 import {
   type SignUpFormData,
   SignUpSchema,
@@ -19,7 +21,10 @@ import { useZodForm } from "../hooks/useZodForm";
 
 interface SignUpFormProps {
   /** Callback when form is submitted with valid data */
-  onSubmit: (data: SignUpFormData) => void | Promise<void>;
+  onSubmit: (
+    data: SignUpFormData,
+    signals: EmailSignupClientSignals,
+  ) => void | Promise<void>;
   /** Callback when name field changes (for dynamic greeting) */
   onNameChange?: (name: string) => void;
   /** Whether form submission is in progress */
@@ -39,10 +44,17 @@ export const SignUpForm: FC<SignUpFormProps> = ({
   isSubmitting,
   emailInputRef,
 }) => {
+  const [honeypot, setHoneypot] = useState("");
+  const signupStartedAtMsRef = useRef(Date.now());
+
   const form = useZodForm({
     schema: SignUpSchema,
     initialValues: { name: "", email: "", password: "" },
-    onSubmit,
+    onSubmit: (data) =>
+      onSubmit(data, {
+        honeypot,
+        startedAtMs: signupStartedAtMsRef.current,
+      }),
   });
 
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -75,7 +87,20 @@ export const SignUpForm: FC<SignUpFormProps> = ({
   );
 
   return (
-    <form onSubmit={form.handleSubmit} className="flex w-full flex-col gap-4">
+    <form
+      onSubmit={form.handleSubmit}
+      className="relative flex w-full flex-col gap-4"
+    >
+      <input
+        type="text"
+        name="company"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden
+        className="absolute h-0 w-0 overflow-hidden opacity-0"
+        value={honeypot}
+        onChange={(event) => setHoneypot(event.target.value)}
+      />
       <p className="pointer-coarse:hidden text-text-muted text-xs">
         Tab moves between fields. Hold{" "}
         {resolveModifier("Mod") === "Meta" ? "⌘" : "Ctrl"} and press 1, 2, or 3

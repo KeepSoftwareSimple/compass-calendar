@@ -598,14 +598,18 @@ describe("AuthModal", () => {
           }),
         );
       });
-      expect(mockEmailPassword.signUp).toHaveBeenCalledWith({
-        shouldTryLinkingWithSessionUser: false,
-        formFields: [
-          { id: "name", value: "Alex" },
-          { id: "email", value: "test@example.com" },
-          { id: "password", value: "password123" },
-        ],
-      });
+      expect(mockEmailPassword.signUp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          shouldTryLinkingWithSessionUser: false,
+          formFields: expect.arrayContaining([
+            { id: "name", value: "Alex" },
+            { id: "email", value: "test@example.com" },
+            { id: "password", value: "password123" },
+            { id: "compass_hp", value: "" },
+            expect.objectContaining({ id: "compass_started_at" }),
+          ]),
+        }),
+      );
     });
 
     // Signing up is always a fresh identity. Linking it to whatever session

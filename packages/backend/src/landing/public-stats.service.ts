@@ -1,4 +1,5 @@
 import mongoService from "@backend/common/services/mongo.service";
+import { verifiedSignupCountFilter } from "@backend/email/email-confirmation";
 
 export const PUBLIC_LANDING_STATS_REFRESH_MS = 10 * 60_000;
 
@@ -22,7 +23,7 @@ export function resetPublicStatsCacheForTests(): void {
 
 async function loadPublicLandingStats(): Promise<PublicLandingStats> {
   const [signups, events] = await Promise.all([
-    mongoService.user.countDocuments({}),
+    mongoService.user.countDocuments(verifiedSignupCountFilter()),
     mongoService.event.estimatedDocumentCount(),
   ]);
   return { signups, events };

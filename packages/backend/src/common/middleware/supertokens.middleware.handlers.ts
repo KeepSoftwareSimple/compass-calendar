@@ -7,6 +7,11 @@ import { CHECKOUT_RESET_HEADER } from "@core/constants/billing.constants";
 import { NodeEnv } from "@core/constants/core.constants";
 import { Logger } from "@core/logger/winston.logger";
 import { providerKindFromThirdPartyId } from "@core/types/sync/identity.contracts";
+import {
+  assessEmailSignupAbuse,
+  emailSignupAbuseRejectMessage,
+  logEmailSignupAbuse,
+} from "@backend/auth/email-signup-abuse";
 import { emailForVerifiedAccountLinkLookup } from "@backend/auth/services/account-linking.util";
 import {
   appleAuthService,
@@ -382,6 +387,15 @@ export async function handleEmailPasswordSignUp(
   input: Parameters<SignUpPOSTFn>[0],
   originalSignUpPOST: SignUpPOSTFn,
 ): Promise<Awaited<ReturnType<SignUpPOSTFn>>> {
+  const abuse = assessEmailSignupAbuse(input.formFields);
+  if (abuse) {
+    logEmailSignupAbuse(abuse);
+    return {
+      status: "GENERAL_ERROR",
+      message: emailSignupAbuseRejectMessage(),
+    };
+  }
+
   const response = await originalSignUpPOST(input);
 
   if (response.status === "OK") {

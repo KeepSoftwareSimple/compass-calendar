@@ -9,6 +9,7 @@ import {
   HTTP_JSON_BODY_LIMIT,
 } from "@core/server/http-server";
 import { AuthRoutes } from "@backend/auth/auth.routes.config";
+import { emailSignupRateLimitMiddleware } from "@backend/auth/email-signup-rate-limit.middleware";
 import {
   BillingRoutes,
   mountStripeWebhook,
@@ -64,6 +65,13 @@ export const initExpressServer = () => {
   mountStripeWebhook(app);
   mountResendEmailWebhook(app);
   app.use(syntheticSignupHeaderMiddleware());
+  app.post(
+    "/api/signup",
+    ...emailSignupRateLimitMiddleware,
+    (_req, _res, next) => {
+      next();
+    },
+  );
   app.use(supertokensMiddleware());
   app.use(express.json({ limit: HTTP_JSON_BODY_LIMIT }));
 

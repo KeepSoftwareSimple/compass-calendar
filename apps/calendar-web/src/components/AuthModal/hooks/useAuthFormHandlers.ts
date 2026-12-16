@@ -1,6 +1,10 @@
 import { type AnyRouter, useRouter, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CHECKOUT_RESET_HEADER } from "@core/constants/billing.constants";
+import {
+  type EmailSignupClientSignals,
+  emailSignupAbuseFormFields,
+} from "@web/auth/compass/email-signup-abuse.signals";
 import { getEmailPasswordPort } from "@web/auth/compass/hooks/emailpassword.port";
 import { useCompleteAuthentication } from "@web/auth/compass/hooks/useCompleteAuthentication";
 import {
@@ -43,7 +47,10 @@ interface UseAuthFormHandlersOptions {
 export interface UseAuthFormHandlersResult {
   isSubmitting: boolean;
   submitError: string | null;
-  handleSignUp: (data: SignUpFormData) => Promise<void>;
+  handleSignUp: (
+    data: SignUpFormData,
+    signals: EmailSignupClientSignals,
+  ) => Promise<void>;
   handleLogin: (data: LogInFormData) => Promise<void>;
   handleForgotPassword: (data: ForgotPasswordFormData) => Promise<void>;
   handleResetPassword: (data: ResetPasswordFormData) => Promise<void>;
@@ -75,7 +82,7 @@ export function useAuthFormHandlers({
   }, [currentView]);
 
   const handleSignUp = useCallback(
-    async (data: SignUpFormData) => {
+    async (data: SignUpFormData, signals: EmailSignupClientSignals) => {
       trackSignupStep("signup_form_submitted", { method: "email" });
       setIsSubmitting(true);
       setSubmitError(null);
@@ -90,6 +97,7 @@ export function useAuthFormHandlers({
             { id: "name", value: data.name },
             { id: "email", value: data.email },
             { id: "password", value: data.password },
+            ...emailSignupAbuseFormFields(signals),
           ],
         });
 

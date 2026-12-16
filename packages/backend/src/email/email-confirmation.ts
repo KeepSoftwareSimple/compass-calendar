@@ -1,4 +1,4 @@
-import { type ObjectId } from "mongodb";
+import { type Filter, type ObjectId } from "mongodb";
 import { Logger } from "@core/logger/winston.logger";
 import { type Schema_User } from "@core/types/user.types";
 import { emailListIncludes } from "@core/util/email.util";
@@ -25,6 +25,17 @@ export function ownsEmail(
       user.google?.googleId ||
       (user.identities?.length ?? 0) > 0,
   );
+}
+
+/** Mongo filter for accounts that count toward the public signup stat. */
+export function verifiedSignupCountFilter(): Filter<Schema_User> {
+  return {
+    $or: [
+      { emailConfirmedAt: { $exists: true } },
+      { "google.googleId": { $exists: true } },
+      { "identities.0": { $exists: true } },
+    ],
+  };
 }
 
 export function buildEmailConfirmUrl(token: string): string {
