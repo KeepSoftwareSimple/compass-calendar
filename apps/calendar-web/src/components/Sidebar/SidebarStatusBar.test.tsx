@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type SyncConnectionSummary } from "@core/types/user.types";
 import { createStoreWrapper } from "@web/__tests__/render-with-store";
@@ -478,8 +478,31 @@ describe("SidebarStatusBar", () => {
 
     render(<SidebarStatusBar />, { wrapper });
 
-    expect(screen.getByText(/between fields/)).toBeInTheDocument();
+    const tips = within(screen.getByTestId("sidebar-status-bar")).getByTestId(
+      "event-form-footer-tips",
+    );
+    expect(tips.textContent).toContain("between fields");
     expect(screen.queryByText(FIRST_EVENT_SAVE_HINT)).not.toBeInTheDocument();
+  });
+
+  it("keeps event-form footer tips in the status bar while a save is in flight", () => {
+    useFirstEventPromptStore.setState({ isDone: true }, false);
+    seedKeyboardPlaceDraft();
+    draftActions.setFormOpen(true);
+    useEventFormFocusStore.setState(
+      { focusInsideForm: true, tabNavigationApplies: true },
+      false,
+    );
+    const { queryClient, wrapper } = createStoreWrapper();
+    seedPendingEventMutations(queryClient, ["event-1"]);
+
+    render(<SidebarStatusBar />, { wrapper });
+
+    const tips = within(screen.getByTestId("sidebar-status-bar")).getByTestId(
+      "event-form-footer-tips",
+    );
+    expect(tips.textContent).toContain("between fields");
+    expect(screen.queryByText("Saving changes…")).not.toBeInTheDocument();
   });
 
   it("shows Life tips instead of hidden form tips when an open draft survives on Life", () => {

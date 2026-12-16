@@ -150,18 +150,3 @@ test("event form footer hints live in the sidebar status bar above the toolbar",
     path: testInfo.outputPath("event-form-footer-hint-occurrence-after.png"),
   });
 });
-
-test("capture Tyler occurrence sidebar before footer-hint fix", async ({
-  page,
-}, testInfo) => {
-  test.skip(
-    process.env.CAPTURE_FOOTER_BEFORE !== "1",
-    "Set CAPTURE_FOOTER_BEFORE=1 to record main-layout artifact",
-  );
-
-  await seedTylerEvents(page);
-  await openTylerOccurrenceEdit(page);
-  await page.locator("#sidebar").screenshot({
-    path: testInfo.outputPath("before-recurring-hint-gap-1280.png"),
-  });
-});

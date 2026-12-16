@@ -144,13 +144,13 @@ export const SidebarStatusBar: FC<{ lifeThisWeekEligible?: boolean }> = ({
     <EdgeFocusIndicator />
   ) : isKeyboardPlace ? (
     <KeyboardPlaceIndicator />
+  ) : isDraftFormOpen && formFocusInside ? (
+    <EventFormFooterTips />
   ) : !status ? (
     isTimeTraveling ? (
       <TimeTravelIndicator />
     ) : datePickerHintActive ? (
       <DatePickerContextualHint />
-    ) : isDraftFormOpen && formFocusInside ? (
-      <EventFormFooterTips />
     ) : hint ? (
       <ShortcutTipIndicator hint={hint} locked={writeLocked} />
     ) : null
