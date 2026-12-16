@@ -112,9 +112,14 @@ jobs:
       # so they are linted here. Pinned; the image bundles shellcheck for
       # run: steps.
       - name: Lint workflows
+        # From the GitHub release, checksum pinned: Docker Hub pulls on the
+        # runners started failing with "authentication required" (Dec 16).
         run: |
-          docker run --rm -v "${GITHUB_WORKSPACE}:/repo" -w /repo \
-            rhysd/actionlint:1.7.12 -color \
+          curl -sSfL -o "${RUNNER_TEMP}/actionlint.tgz" \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  ${RUNNER_TEMP}/actionlint.tgz" | sha256sum -c -
+          tar -xzf "${RUNNER_TEMP}/actionlint.tgz" -C "${RUNNER_TEMP}" actionlint
+          "${RUNNER_TEMP}/actionlint" -color \
             -ignore 'unexpected key "queue" for "concurrency" section'
           # `queue:` is a real concurrency key (_deploy-environment.yml) that
           # 1.7.12 still does not know; `macos-26-intel` is known since 1.7.12.
