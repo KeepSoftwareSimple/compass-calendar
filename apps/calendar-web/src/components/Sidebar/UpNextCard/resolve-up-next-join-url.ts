@@ -1,5 +1,5 @@
 import { type Event } from "@core/types/event.contracts";
-import { isVirtualMeetingUrl } from "@core/util/conference/virtual-meeting-url";
+import { toVirtualMeetingHref } from "@core/util/conference/to-virtual-meeting-href";
 import { type GridEvent } from "@web/common/types/web.event.types";
 
 const DESCRIPTION_HREF_PATTERN = /href=["'](https?:[^"']+)["']/gi;
@@ -39,7 +39,7 @@ function* urlsFromDescription(description: string): Generator<string> {
 
 function joinableUrl(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
-  return isVirtualMeetingUrl(raw) ? raw : undefined;
+  return toVirtualMeetingHref(raw);
 }
 
 /** First recognized video-meeting URL embedded in a description. */
