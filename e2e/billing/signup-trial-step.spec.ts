@@ -3,7 +3,8 @@ import { E2E_APP_CONFIG_VERSION } from "../utils/test-constants";
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-const TRIAL_CHARGE_LINE = /No charge until .+\. Cancel anytime\./;
+const TRIAL_CHARGE_LINE =
+  /No card required\. Your trial ends automatically after 7 days\./;
 
 const jsonResponse = (body: unknown) => ({
   status: 200,
@@ -37,6 +38,16 @@ test("awaiting checkout can explore the calendar and opt into the trial step", a
     );
   });
 
+  let started = false;
+  let checkoutCalls = 0;
+  const billingStatus = () => ({
+    subscriptionStatus: started ? "trialing" : "awaiting_checkout",
+    trialEndsAt: started
+      ? new Date(Date.now() + 604_800_000).toISOString()
+      : null,
+    isReadOnly: !started,
+    isCardlessTrial: started,
+  });
   await page.route("**/api/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
 
@@ -60,13 +71,13 @@ test("awaiting checkout can explore the calendar and opt into the trial step", a
     }
 
     if (path.endsWith("/api/billing/status")) {
-      return route.fulfill(
-        jsonResponse({
-          subscriptionStatus: "awaiting_checkout",
-          trialEndsAt: null,
-          isReadOnly: true,
-        }),
-      );
+      return route.fulfill(jsonResponse(billingStatus()));
+    }
+
+    if (path.endsWith("/api/billing/trial/start")) {
+      expect(route.request().method()).toBe("POST");
+      started = true;
+      return route.fulfill(jsonResponse(billingStatus()));
     }
 
     if (path.endsWith("/api/billing/subscription")) {
@@ -84,9 +95,8 @@ test("awaiting checkout can explore the calendar and opt into the trial step", a
     }
 
     if (path.endsWith("/api/billing/checkout/session")) {
-      return route.fulfill(
-        jsonResponse({ clientSecret: "cs_test_e2e_signup_trial_step" }),
-      );
+      checkoutCalls += 1;
+      return route.abort();
     }
 
     if (path.endsWith("/api/calendars")) {
@@ -144,47 +154,22 @@ test("awaiting checkout can explore the calendar and opt into the trial step", a
     page.getByRole("dialog", { name: "Start your 7-day free trial" }),
   ).toBeVisible({ timeout: 15000 });
 
-  await expect(page.getByText(TRIAL_CHARGE_LINE)).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Start free trial" }),
-  ).toBeVisible();
-
-  await page.getByRole("button", { name: "Start free trial" }).click();
-
-  await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Start free trial" }),
-  ).toHaveCount(0);
+  const dialog = page.getByRole("dialog", {
+    name: "Start your 7-day free trial",
+  });
+  await expect(dialog.getByText(TRIAL_CHARGE_LINE)).toBeVisible();
 
   if (process.env.CAPTURE_SIGNUP_TRIAL_SCREENSHOT === "1") {
-    const dialog = page.getByRole("dialog", {
-      name: "Start your 7-day free trial",
-    });
     await dialog.screenshot({
       path: test.info().outputPath("signup-trial-step-layout-1280.png"),
     });
   }
 
-  await expect(page.getByRole("button", { name: "Back" })).toBeFocused();
-  await page.keyboard.press("Escape");
-
-  await expect(
-    page.getByRole("dialog", { name: "Start your 7-day free trial" }),
-  ).toBeVisible();
-  await expect(page.getByText(TRIAL_CHARGE_LINE)).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Start free trial" }),
-  ).toBeVisible();
-
-  const trialDialogAfterBack = page.getByRole("dialog", {
-    name: "Start your 7-day free trial",
-  });
-  await trialDialogAfterBack.getByRole("button", { name: "Back" }).click();
-
-  await expect(
-    page.getByRole("dialog", { name: "Finish starting your trial" }),
-  ).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Start free trial" }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(
     page.getByText("Start your 7-day free trial to plan your week."),
-  ).toBeVisible();
+  ).toHaveCount(0);
+  expect(started).toBe(true);
+  expect(checkoutCalls).toBe(0);
 });

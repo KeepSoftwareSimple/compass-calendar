@@ -1,7 +1,7 @@
 name: Prod journey
 
-# Production synthetic journey. Manual only until test logins and Stripe
-# discount secrets are provisioned. Do not enable schedule until Tyler OKs.
+# Production synthetic journey. Manual only; requires a way to verify each
+# isolated account without disabling the real trial activation guard.
 on:
   workflow_dispatch:
 
@@ -39,6 +39,7 @@ jobs:
         env:
           DISCORD_ERRORS_WEBHOOK_URL: ${{ secrets.DISCORD_ERRORS_WEBHOOK_URL }}
           PROD_JOURNEY_PROVIDER: ${{ matrix.provider }}
+          PROD_JOURNEY_VERIFIED_SIGNUP_READY: ${{ vars.PROD_JOURNEY_VERIFIED_SIGNUP_READY }}
           PROD_JOURNEY_GOOGLE_EMAIL: ${{ secrets.PROD_JOURNEY_GOOGLE_EMAIL }}
           PROD_JOURNEY_GOOGLE_PASSWORD: ${{ secrets.PROD_JOURNEY_GOOGLE_PASSWORD }}
           PROD_JOURNEY_MICROSOFT_EMAIL: ${{ secrets.PROD_JOURNEY_MICROSOFT_EMAIL }}
