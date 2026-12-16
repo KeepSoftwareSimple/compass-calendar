@@ -1,4 +1,4 @@
-import { EventIdSchema } from "@core/types/domain-primitives";
+import { type EventId, EventIdSchema } from "@core/types/domain-primitives";
 import { composeOccurrenceId } from "@core/util/occurrence-id";
 import { type LocalEventRecord } from "@web/events/types/local-event.record";
 import { type OfflineDataStore } from "../../offline-data/offline-data.store";
@@ -21,7 +21,7 @@ export function isLegacyDemoPipeOccurrenceRecord(
 
 export function canonicalDemoOccurrenceIdFromLegacy(
   legacyId: string,
-): string | null {
+): EventId | null {
   const pipeIndex = legacyId.indexOf("|");
   if (pipeIndex === -1) return null;
   const seriesId = legacyId.slice(0, pipeIndex);

@@ -1,3 +1,4 @@
+import { EventIdSchema } from "@core/types/domain-primitives";
 import dayjs from "@core/util/date/dayjs";
 import { createMockOfflineDataStore } from "@web/__tests__/utils/storage/mock-offline-data-store.util";
 import { normalizeLocalEventRecords } from "@web/events/queries/event.query.normalize";
@@ -44,7 +45,7 @@ function legacyPipeWeeklySyncOccurrence(
   if (!canonical) {
     throw new Error("expected canonical weekly sync occurrence in demo seed");
   }
-  const legacyId = canonical.id.replace("::", "|");
+  const legacyId = EventIdSchema.parse(canonical.id.replace("::", "|"));
   return {
     ...canonical,
     id: legacyId,
@@ -66,13 +67,16 @@ describe("demoPipeOccurrenceIdMigration", () => {
     );
     if (!userTimed) throw new Error("expected dentist demo row");
 
+    const userPipeId = EventIdSchema.parse(
+      "507f1f77bcf86cd799439099|2026-12-23T14:00:00.000Z",
+    );
     const fakeUserPipe: LocalEventRecord = {
       ...userTimed,
-      id: "507f1f77bcf86cd799439099|2026-12-23T14:00:00.000Z",
+      id: userPipeId,
       isDemo: false,
       event: {
         ...userTimed.event,
-        id: "507f1f77bcf86cd799439099|2026-12-23T14:00:00.000Z",
+        id: userPipeId,
       },
     };
 
@@ -150,7 +154,7 @@ describe("demoPipeOccurrenceIdMigration", () => {
 describe("isLegacyDemoPipeOccurrenceRecord", () => {
   it("matches only demo occurrence rows with a pipe separator", () => {
     const referenceNow = dayjs("2026-12-16T12:00:00-05:00");
-    const legacy = legacyPipeWeeklySyncOccurrence(referenceNow, 7);
+    const legacy = legacyPipeWeeklySyncOccurrence(referenceNow);
     expect(isLegacyDemoPipeOccurrenceRecord(legacy)).toBe(true);
     expect(isLegacyDemoPipeOccurrenceRecord({ ...legacy, isDemo: false })).toBe(
       false,
