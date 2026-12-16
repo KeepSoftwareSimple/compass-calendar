@@ -32,6 +32,10 @@ import {
   useEventJumpStore,
 } from "@web/shortcuts/shift-hint/event-jump.store";
 import {
+  resetEventFormFocusStoreForTests,
+  useEventFormFocusStore,
+} from "@web/shortcuts/tips/event-form-focus.store";
+import {
   getHintPlainText,
   getPartsPlainText,
   getShortcutHint,
@@ -159,6 +163,7 @@ describe("SidebarStatusBar", () => {
     useEdgeFocusStore.setState(initialEdgeFocusState, true);
     useFirstEventPromptStore.setState(initialFirstEventPromptState, true);
     resetTimeTravelStoreForTests();
+    resetEventFormFocusStoreForTests();
     document.body.innerHTML = "";
   });
 
@@ -168,6 +173,7 @@ describe("SidebarStatusBar", () => {
     useEdgeFocusStore.setState(initialEdgeFocusState, true);
     useFirstEventPromptStore.setState(initialFirstEventPromptState, true);
     resetTimeTravelStoreForTests();
+    resetEventFormFocusStoreForTests();
     document.body.innerHTML = "";
   });
 
@@ -458,6 +464,22 @@ describe("SidebarStatusBar", () => {
 
     expect(screen.queryByText(KEYBOARD_PLACE_HINT)).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(FIRST_EVENT_SAVE_HINT);
+  });
+
+  it("shows event-form footer tips in the status bar while focus is inside the open form", () => {
+    useFirstEventPromptStore.setState({ isDone: true }, false);
+    seedKeyboardPlaceDraft();
+    draftActions.setFormOpen(true);
+    useEventFormFocusStore.setState(
+      { focusInsideForm: true, tabNavigationApplies: true },
+      false,
+    );
+    const { wrapper } = createStoreWrapper();
+
+    render(<SidebarStatusBar />, { wrapper });
+
+    expect(screen.getByText(/between fields/)).toBeInTheDocument();
+    expect(screen.queryByText(FIRST_EVENT_SAVE_HINT)).not.toBeInTheDocument();
   });
 
   it("shows Life tips instead of hidden form tips when an open draft survives on Life", () => {
