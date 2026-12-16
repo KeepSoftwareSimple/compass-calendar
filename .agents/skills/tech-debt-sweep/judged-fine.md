@@ -11,6 +11,98 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-16
+
+One finding, one PR: #5552's conference href helper never reached Up Next or
+the host-inbox meet-link picker, so a javascript: URL with a Meet hostname
+still becomes a join href. The window the 2026-12-15 entry did not cover is
+thirteen merges: #5549, #5547, #5550, #5530, #5551, #5556, #5552, #5557,
+#5553, #5558, #5554, #5555 and #5560. #5548 is that sweep's own output and is
+excluded. Gate step 1 was clean on all three detectors before the finding:
+`bun knip` reports no unused files or exports (the same three standing config
+hints), `bun lint` passes every rule, `bun type-check` passes. History 5120
+commits, not shallow.
+
+**The finding.** `toVirtualMeetingHref` (#5552) owns "normalized http(s) href
+for a recognized conference host" and the inbox test pins `javascript:alert(1)`.
+Two leftover sites still implement the same rule as host-match plus raw URL:
+
+```ts
+return isVirtualMeetingUrl(raw) ? raw : undefined;
+```
+
+`isVirtualMeetingUrl` does not check protocol. Verified against HEAD:
+
+```
+javascript://meet.google.com/%0Aalert(1)
+```
+
+parses as `{ protocol: "javascript:", hostname: "meet.google.com" }`. The
+inbox helper returns undefined. `resolveUpNextJoinUrl` returns the javascript:
+string, and `UpNextCard` puts it on `href` and `window.open`. `pickMeetLink`
+would emit the same string as `meetLink` for the guest email CTA. The Up Next
+suite never tries a javascript: conference URL, so it stays green.
+
+Closed by routing both leftovers through `toVirtualMeetingHref`, and by
+implementing that helper with `toHttpOrHttpsHref` so the http(s) rule has one
+owner. Behavior preserved for real Meet/Zoom links: `https://meet.google.com/abc-defg-hij`
+and `https://zoom.us/j/123456789` still round-trip as those hrefs. The
+regression test feeds Up Next the javascript: Meet URL above; it fails on HEAD
+with that string as the join href.
+
+**Examined and left alone.**
+
+- **#5549 cancel reason.** `BOOKING_CANCEL_REASON_MAX_LENGTH` is the one owner;
+  the guest form, the input schema, and the reservation record all import it.
+  `booking.contracts.ts` is also off limits (#5495).
+
+- **#5547 public-stats prefetch, then #5557 deleted the format block.** The
+  `landing-journey-public-stats-format.ts` eval of `journey.js` is gone with
+  the terminal rewrite. `createPublicStatsReader`'s cache is gone too;
+  `public-stats.js` is prefetch-only. That file is off limits (#5548).
+
+- **#5550 status completion.** Four-line e2e flake pin, then rewritten in
+  #5557. Not a lead.
+
+- **#5530 Month view.** New window/layout/shortcut modules. `DAYS_IN_WEEK = 7`
+  is local arithmetic, not a second owner of a named constant. Do not fold
+  month layout into week overlap: they change for different reasons.
+
+- **#5551 Graph URL guard.** `MICROSOFT_GRAPH_ORIGIN` looks like a copy of
+  `MICROSOFT_GRAPH_BASE_URL`'s host. It is the allowlist for attacker-controlled
+  nextLink/deltaLink values, not a caption derived from the base URL. Deriving
+  origin from `BASE_URL` would make a poisoned base URL also poison the
+  allowlist. Leave the pin.
+
+- **#5556 then #5557 landing rewrite.** `desktop.js` ticker copy ("people
+  signed up") and about copy ("people have signed up for Compass") share
+  shape, not intent. `STATUS_WORDS` vs `service-status.js` overview labels
+  are different UI. `journey.js` is deleted; the old churn guard on it is
+  moot. `copy-static-assets.ts` is still off limits (#5513).
+
+- **#5552 `normalizeHttpUrl` in Up Next description parsing.** Description
+  extraction already requires `https?:` in the regex, so javascript: cannot
+  enter that path. Folding it into `toHttpOrHttpsHref` would reject
+  `https:host/path` hrefs that today get normalized. Leave it.
+
+- **#5552 `isHttpOrHttpsUrl`.** Only the unit test imports it. knip does not
+  flag it. Not a leftover href site.
+
+- **#5553 / #5558 booking uptime canary.** Heartbeat and slot-recovery checks
+  in CI scripts. Not a drifted domain rule.
+
+- **#5554 host readiness copy.** One fallback in `BookingStatusHeader`. No
+  second owner.
+
+- **#5555 stable meeting-type links.** Host copy includes `?type=` for every
+  saved type, including type #1; the guest page omits type #1 from the URL.
+  Different intent (stable host links vs short guest URLs).
+  `booking.contracts.ts` is off limits (#5495).
+
+- **#5560 Calendly cutover origins.** `compassOrigins` is an allowlist of
+  production hosts, not a copy of `FRONTEND_URL`. Folding them would reject
+  production URLs in local and local URLs in production.
+
 ## 2026-12-15
 
 One finding, one PR: #5545's stats line names its anchor date twice, once as

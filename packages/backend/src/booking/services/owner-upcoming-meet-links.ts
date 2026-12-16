@@ -2,7 +2,7 @@ import { type ObjectId } from "mongodb";
 import { Logger } from "@core/logger/winston.logger";
 import { DateTimeSchema } from "@core/types/domain-primitives";
 import { SyncEventCalendarIdSchema } from "@core/types/sync/event.contracts";
-import { isVirtualMeetingUrl } from "@core/util/conference/virtual-meeting-url";
+import { toVirtualMeetingHref } from "@core/util/conference/to-virtual-meeting-href";
 import { type BookingReservationRecord } from "@backend/booking/booking-reservation.record";
 import { toSyncPrincipal } from "@backend/common/services/sync-service/sync-principal";
 import { getSyncServiceClient } from "@backend/common/services/sync-service/sync-service.factory";
@@ -14,10 +14,7 @@ const pickMeetLink = (
   conference: { url: string; label: string | null } | null,
 ): string | null => {
   const url = conference?.url?.trim();
-  if (!url || !isVirtualMeetingUrl(url)) {
-    return null;
-  }
-  return url;
+  return url ? (toVirtualMeetingHref(url) ?? null) : null;
 };
 
 export async function resolveMeetLinksByEventId(

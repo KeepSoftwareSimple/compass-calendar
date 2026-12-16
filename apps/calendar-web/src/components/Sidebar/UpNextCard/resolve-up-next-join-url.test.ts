@@ -107,4 +107,16 @@ describe("resolveUpNextJoinUrl", () => {
 
     expect(resolveUpNextJoinUrl(gridEvent, undefined)).toBeUndefined();
   });
+
+  it("drops a meeting-host url that is not http(s)", () => {
+    const gridEvent = {
+      _id: "abc",
+      conference: {
+        url: "javascript://meet.google.com/%0Aalert(1)",
+        label: "Meet",
+      },
+    } as Parameters<typeof resolveUpNextJoinUrl>[0];
+
+    expect(resolveUpNextJoinUrl(gridEvent, undefined)).toBeUndefined();
+  });
 });

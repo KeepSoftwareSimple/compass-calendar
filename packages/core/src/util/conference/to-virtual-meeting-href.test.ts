@@ -10,5 +10,9 @@ describe("toVirtualMeetingHref", () => {
   it("rejects unknown hosts and non-http schemes", () => {
     expect(toVirtualMeetingHref("https://example.com/meet")).toBeUndefined();
     expect(toVirtualMeetingHref("javascript:alert(1)")).toBeUndefined();
+    expect(
+      toVirtualMeetingHref("javascript://meet.google.com/%0Aalert(1)"),
+    ).toBeUndefined();
+    expect(toVirtualMeetingHref("ftp://meet.google.com/abc")).toBeUndefined();
   });
 });
