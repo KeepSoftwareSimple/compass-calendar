@@ -348,13 +348,28 @@ export function MonthView() {
     isAgendaOpen,
     isFormOpen,
   ]);
+  const occurrenceStillExists = useCallback(
+    (id: string) =>
+      [...occurrences.values()].some((items) =>
+        items.some((item) => item.id === id),
+      ),
+    [occurrences],
+  );
   useLayoutEffect(() => {
     if (!isAgendaOpen || !focusedId || isFormOpen) return;
     if (agendaOccurrences.some((item) => item.id === focusedId)) return;
+    if (occurrenceStillExists(focusedId)) return;
     setFocusedId(null);
     setAgendaDate(null);
     requestAnimationFrame(focusGrid);
-  }, [agendaOccurrences, focusedId, focusGrid, isAgendaOpen, isFormOpen]);
+  }, [
+    agendaOccurrences,
+    focusedId,
+    focusGrid,
+    isAgendaOpen,
+    isFormOpen,
+    occurrenceStillExists,
+  ]);
   useEffect(() => {
     return useDraftStore.subscribe((state, prev) => {
       if (!prev.gridDraft || state.gridDraft) return;
@@ -363,7 +378,10 @@ export function MonthView() {
       const dayCleared = list.length === 0;
       const focus = focusedIdRef.current;
       const focusRemoved =
-        Boolean(focus) && !list.some((item) => item.id === focus);
+        Boolean(focus) &&
+        ![...occurrencesRef.current.values()].some((items) =>
+          items.some((item) => item.id === focus),
+        );
       if (dayCleared || focusRemoved) {
         setFocusedId(null);
         setAgendaDate(null);
