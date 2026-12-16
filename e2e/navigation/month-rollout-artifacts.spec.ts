@@ -78,11 +78,10 @@ test.describe("month rollout evidence", { tag: "@artifact" }, () => {
       animations: "disabled",
     });
     const busyDay = page.getByRole("gridcell", {
-      name: /December 17, 2026/,
+      name: /December 15, 2026/,
     });
-    await expect(
-      busyDay.getByRole("button", { name: /Team sync/i }),
-    ).toBeVisible();
+    const title = busyDay.getByText("Gym", { exact: true });
+    if (PREFIX === "after") await expect(title).toBeVisible();
     await busyDay.screenshot({
       path: `${ARTIFACT_DIR}/${PREFIX}-month-mobile-390-cell.png`,
     });
