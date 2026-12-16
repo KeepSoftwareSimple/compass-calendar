@@ -45,7 +45,8 @@ export const MEET_COMPARISON_ROWS = [
   ],
   ["Meeting types", "Up to 3", "Unlimited"],
   ["Availability and conflict checks", "Yes", "Yes"],
-  ["Guest rescheduling, cancellations and reminders", "Yes", "Yes"],
+  ["Guests can reschedule or cancel", "Yes", "Yes"],
+  ["Reminders", "Optional day-before email", "Custom reminder workflows"],
   [
     "Calendar workspace for managing your day",
     "Compass Calendar included",
