@@ -1,7 +1,7 @@
 import {
+  EMAIL_SIGNUP_FILL_MS_FIELD_ID,
   EMAIL_SIGNUP_HONEYPOT_FIELD_ID,
   EMAIL_SIGNUP_MIN_FORM_MS,
-  EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
 } from "@core/auth/email-signup-abuse.constants";
 import { Logger } from "@core/logger/winston.logger";
 import { type AuthFormField } from "@backend/common/middleware/supertokens.middleware.types";
@@ -21,7 +21,6 @@ export function emailSignupAbuseRejectMessage(): string {
 /** Returns a rejection reason when the signup looks automated. */
 export function assessEmailSignupAbuse(
   formFields: AuthFormField[] | undefined,
-  nowMs = Date.now(),
 ): EmailSignupAbuseReason | null {
   const fields = formFields ?? [];
   const honeypot = getFormFieldValue(fields, EMAIL_SIGNUP_HONEYPOT_FIELD_ID);
@@ -29,15 +28,9 @@ export function assessEmailSignupAbuse(
     return "honeypot";
   }
 
-  const startedRaw = getFormFieldValue(
-    fields,
-    EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
-  );
-  const startedMs = startedRaw ? Number(startedRaw) : Number.NaN;
-  if (
-    !Number.isFinite(startedMs) ||
-    nowMs - startedMs < EMAIL_SIGNUP_MIN_FORM_MS
-  ) {
+  const fillRaw = getFormFieldValue(fields, EMAIL_SIGNUP_FILL_MS_FIELD_ID);
+  const fillMs = fillRaw ? Number(fillRaw) : Number.NaN;
+  if (!Number.isFinite(fillMs) || fillMs < EMAIL_SIGNUP_MIN_FORM_MS) {
     return "too_fast";
   }
 

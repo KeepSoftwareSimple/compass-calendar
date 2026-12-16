@@ -45,7 +45,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({
   emailInputRef,
 }) => {
   const [honeypot, setHoneypot] = useState("");
-  const signupStartedAtMsRef = useRef(Date.now());
+  const signupPerfStartRef = useRef(performance.now());
 
   const form = useZodForm({
     schema: SignUpSchema,
@@ -53,7 +53,9 @@ export const SignUpForm: FC<SignUpFormProps> = ({
     onSubmit: (data) =>
       onSubmit(data, {
         honeypot,
-        startedAtMs: signupStartedAtMsRef.current,
+        fillElapsedMs: Math.round(
+          performance.now() - signupPerfStartRef.current,
+        ),
       }),
   });
 
@@ -93,7 +95,7 @@ export const SignUpForm: FC<SignUpFormProps> = ({
     >
       <input
         type="text"
-        name="company"
+        name="compass_aux_0"
         tabIndex={-1}
         autoComplete="off"
         aria-hidden

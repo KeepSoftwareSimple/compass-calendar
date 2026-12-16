@@ -1,7 +1,7 @@
 import {
+  EMAIL_SIGNUP_FILL_MS_FIELD_ID,
   EMAIL_SIGNUP_HONEYPOT_FIELD_ID,
   EMAIL_SIGNUP_MIN_FORM_MS,
-  EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
 } from "@core/auth/email-signup-abuse.constants";
 import { assessEmailSignupAbuse } from "@backend/auth/email-signup-abuse";
 import { describe, expect, it } from "bun:test";
@@ -16,19 +16,30 @@ const fields = (
 ];
 
 describe("assessEmailSignupAbuse", () => {
-  const now = 1_700_000_000_000;
-
-  it("accepts a signup with an empty honeypot and enough fill time", () => {
+  it("accepts a signup with an empty honeypot and enough client fill time", () => {
     expect(
       assessEmailSignupAbuse(
         fields([
           { id: EMAIL_SIGNUP_HONEYPOT_FIELD_ID, value: "" },
           {
-            id: EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
-            value: String(now - EMAIL_SIGNUP_MIN_FORM_MS),
+            id: EMAIL_SIGNUP_FILL_MS_FIELD_ID,
+            value: String(EMAIL_SIGNUP_MIN_FORM_MS),
           },
         ]),
-        now,
+      ),
+    ).toBeNull();
+  });
+
+  it("does not compare fill time to server clock", () => {
+    expect(
+      assessEmailSignupAbuse(
+        fields([
+          { id: EMAIL_SIGNUP_HONEYPOT_FIELD_ID, value: "" },
+          {
+            id: EMAIL_SIGNUP_FILL_MS_FIELD_ID,
+            value: String(EMAIL_SIGNUP_MIN_FORM_MS + 60_000),
+          },
+        ]),
       ),
     ).toBeNull();
   });
@@ -39,11 +50,10 @@ describe("assessEmailSignupAbuse", () => {
         fields([
           { id: EMAIL_SIGNUP_HONEYPOT_FIELD_ID, value: "bot@spam.com" },
           {
-            id: EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
-            value: String(now - EMAIL_SIGNUP_MIN_FORM_MS),
+            id: EMAIL_SIGNUP_FILL_MS_FIELD_ID,
+            value: String(EMAIL_SIGNUP_MIN_FORM_MS),
           },
         ]),
-        now,
       ),
     ).toBe("honeypot");
   });
@@ -54,20 +64,18 @@ describe("assessEmailSignupAbuse", () => {
         fields([
           { id: EMAIL_SIGNUP_HONEYPOT_FIELD_ID, value: "" },
           {
-            id: EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
-            value: String(now - 100),
+            id: EMAIL_SIGNUP_FILL_MS_FIELD_ID,
+            value: "100",
           },
         ]),
-        now,
       ),
     ).toBe("too_fast");
   });
 
-  it("rejects when the started-at field is missing", () => {
+  it("rejects when the fill-ms field is missing", () => {
     expect(
       assessEmailSignupAbuse(
         fields([{ id: EMAIL_SIGNUP_HONEYPOT_FIELD_ID, value: "" }]),
-        now,
       ),
     ).toBe("too_fast");
   });

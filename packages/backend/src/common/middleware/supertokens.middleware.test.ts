@@ -6,8 +6,9 @@ import Session from "supertokens-node/recipe/session";
 import ThirdParty from "supertokens-node/recipe/thirdparty";
 import UserMetadata from "supertokens-node/recipe/usermetadata";
 import {
+  EMAIL_SIGNUP_FILL_MS_FIELD_ID,
   EMAIL_SIGNUP_HONEYPOT_FIELD_ID,
-  EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
+  EMAIL_SIGNUP_MIN_FORM_MS,
 } from "@core/auth/email-signup-abuse.constants";
 import { CHECKOUT_RESET_HEADER } from "@core/constants/billing.constants";
 import { APP_NAME, NodeEnv } from "@core/constants/core.constants";
@@ -38,8 +39,8 @@ const asMock = <T extends (...args: any[]) => any>(fn: T): Mock<T> =>
 const signupAbuseFormFields = () => [
   { id: EMAIL_SIGNUP_HONEYPOT_FIELD_ID, value: "" },
   {
-    id: EMAIL_SIGNUP_STARTED_AT_FIELD_ID,
-    value: String(Date.now() - 10_000),
+    id: EMAIL_SIGNUP_FILL_MS_FIELD_ID,
+    value: String(EMAIL_SIGNUP_MIN_FORM_MS + 1_000),
   },
 ];
 
