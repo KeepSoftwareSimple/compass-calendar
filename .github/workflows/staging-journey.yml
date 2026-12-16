@@ -19,6 +19,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  product-entry:
+    name: Staging Calendar and Meet visitor flows
+    if: ${{ inputs.artifact_probe != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: staging-journey
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: bunx playwright test --config e2e/playwright.staging-product-journey.config.ts
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: staging-product-journey-${{ github.run_id }}
+          path: e2e/test-results/staging-product-journey/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Notify Discord on failure
+        if: failure()
+        env:
+          DISCORD_ERRORS_WEBHOOK_URL: ${{ secrets.DISCORD_ERRORS_WEBHOOK_URL }}
+        run: |
+          bash .github/scripts/discord-notify.sh \
+            "Staging Calendar or Meet visitor flow failed. ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+
   journey:
     name: "staging journey (${{ matrix.provider }})"
     runs-on: ubuntu-latest
@@ -44,6 +75,7 @@ jobs:
         env:
           DISCORD_ERRORS_WEBHOOK_URL: ${{ secrets.DISCORD_ERRORS_WEBHOOK_URL }}
           STAGING_JOURNEY_ARTIFACT_PROBE: ${{ inputs.artifact_probe == true && '1' || '' }}
+          STAGING_BOOKING_MEETING_TYPES_SLUG: ${{ vars.STAGING_BOOKING_MEETING_TYPES_SLUG }}
           STAGING_JOURNEY_PROVIDER: ${{ matrix.provider }}
           STAGING_JOURNEY_GOOGLE_EMAIL: ${{ secrets.STAGING_JOURNEY_GOOGLE_EMAIL }}
           STAGING_JOURNEY_GOOGLE_PASSWORD: ${{ secrets.STAGING_JOURNEY_GOOGLE_PASSWORD }}

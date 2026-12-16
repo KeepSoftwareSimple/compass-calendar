@@ -32,7 +32,7 @@ test("a ?type= link to a missing page shows not found", async ({ page }) => {
   await expect(typeButtons(page)).toHaveCount(0);
 });
 
-test("an unknown ?type= falls back to type #1 and keys switch in place", async ({
+test("an unknown ?type= is unavailable and keys switch in place from the picker", async ({
   page,
 }) => {
   test.skip(
@@ -43,6 +43,12 @@ test("an unknown ?type= falls back to type #1 and keys switch in place", async (
   await page.goto(`/meet/${typesSlug}?type=compass-e2e-gone`, {
     waitUntil: "domcontentloaded",
   });
+  await expect(
+    page.getByRole("heading", { name: "Meeting type unavailable" }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(typeButtons(page)).toHaveCount(0);
+  await page.getByRole("link", { name: "See other meeting types" }).click();
+
   const buttons = typeButtons(page);
   await expect(buttons.first()).toBeVisible({ timeout: 30_000 });
   expect(await buttons.count()).toBeGreaterThanOrEqual(2);

@@ -815,7 +815,7 @@ Conversion windows: host settings_opened to link_copied, 7 days; guest
 page_viewed to reservation_created, 1 day.
 
 Acquisition funnel (landing visitor to live page): `booking_landing_viewed`
-→ `booking_setup_cta_clicked` (`source: landing`) → `booking_settings_opened`
+→ `booking_setup_cta_clicked` (`source: landing` or `landing_bottom`) → `booking_settings_opened`
 (`configured_host: false`) → `signup_started` (`source: meeting_page_setup`)
 → `booking_page_enabled`, 7 days, unique users. booking-web and calendar-web
 share one origin, so the anonymous PostHog id set on `/meet` carries into `/`
@@ -859,7 +859,7 @@ address draft save). First-time go-live vs later re-enable is
 | `booking_submit_failed`        | `reason` (`validation` \| `conflict` \| `unavailable` \| `rate_limited` \| `transport`), `duration_minutes`                                                                                                                                  | Confirm fails client validation or the mutation errors                                                                                                        | `booking_submit_attempted`                                                              |
 | `booking_reservation_created`  | `duration_minutes`                                                                                                                                                                                                                           | Guest confirm mutation succeeds (browser-observed, not server completion)                                                                                     | `booking_submit_attempted`                                                              |
 | `booking_landing_viewed`       | (none)                                                                                                                                                                                                                                       | Bare `/meet` landing page mounts, once per page instance                                                                                                      | Unique visitors on `/meet`                                                              |
-| `booking_setup_cta_clicked`    | `source` (`landing` \| `footer`)                                                                                                                                                                                                             | A "Set up" link to `/?meetingSetup=1` is clicked: the landing hero or its existing-users line (`landing`), or the shared footer on any public page (`footer`) | `booking_landing_viewed` for `landing`; `$pageview` with a `booking_route` for `footer` |
+| `booking_setup_cta_clicked`    | `source` (`landing` \| `landing_bottom` \| `footer`)                                                                                                                                                                                                             | A "Set up" link to `/?meetingSetup=1` is clicked: the landing hero (`landing`), bottom offer (`landing_bottom`), or shared footer on any public page (`footer`) | `booking_landing_viewed` for either landing CTA; `$pageview` with a `booking_route` for `footer` |
 
 Do not send scheduled timestamps, IANA zone names, slugs, or guest
 identifiers on these events. `timezone_differs` is true when the guest

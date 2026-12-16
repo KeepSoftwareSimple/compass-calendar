@@ -21,7 +21,9 @@ describe("Compass Calendar product landing", () => {
     expect(calendar).toContain(
       'rel="canonical" href="https://www.compasscalendar.com/calendar"',
     );
-    expect(calendar.match(/href="\/week\?from=homepage/g)).toHaveLength(2);
+    expect(calendar.match(/href="\/week\?from=calendar_product/g)).toHaveLength(
+      2,
+    );
     expect(calendar).not.toContain("auth=signup");
   });
 });
