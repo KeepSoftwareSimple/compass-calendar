@@ -56,20 +56,22 @@ export function EventFormPanel({
 
   return (
     <Suspense fallback={null}>
-      <EventForm
-        key={getGridDraftId(draft) ?? draft.kind}
-        draft={draft}
-        fieldErrors={fieldErrors}
-        isDraft={isDraft}
-        isExistingEvent={isExistingEvent}
-        onClose={onClose}
-        onDelete={confirmation.onDelete}
-        onDuplicate={onDuplicate}
-        onSubmit={(nextDraft, scopeAsk) => {
-          if (nextDraft) void confirmation.onSubmit(nextDraft, scopeAsk);
-        }}
-        setDraft={setDraft}
-      />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <EventForm
+          key={getGridDraftId(draft) ?? draft.kind}
+          draft={draft}
+          fieldErrors={fieldErrors}
+          isDraft={isDraft}
+          isExistingEvent={isExistingEvent}
+          onClose={onClose}
+          onDelete={confirmation.onDelete}
+          onDuplicate={onDuplicate}
+          onSubmit={(nextDraft, scopeAsk) => {
+            if (nextDraft) void confirmation.onSubmit(nextDraft, scopeAsk);
+          }}
+          setDraft={setDraft}
+        />
+      </div>
       {confirmationUi}
     </Suspense>
   );
