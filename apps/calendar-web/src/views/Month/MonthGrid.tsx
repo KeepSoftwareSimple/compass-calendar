@@ -103,7 +103,7 @@ export function MonthGrid({
 
   return (
     <div
-      className="min-h-0 min-w-0 flex-1 overflow-auto scroll-pt-8"
+      className="min-h-0 min-w-0 flex-1 scroll-pt-8 overflow-auto"
       ref={container}
     >
       <table
