@@ -231,6 +231,9 @@ test.describe("Compass product menu", () => {
     await expect(
       page.getByRole("link", { name: "See meeting pages" }),
     ).toHaveAttribute("href", "/meet");
+    await expect(
+      page.getByText(/one free booking link with no card or trial/i),
+    ).toBeVisible();
     await expect(page.getByText(/\$7\.99\/mo/i)).toBeVisible();
   });
 });
