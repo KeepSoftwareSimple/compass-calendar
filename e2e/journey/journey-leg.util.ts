@@ -9,6 +9,8 @@ import {
   COMPASS_SYNTHETIC_ACCOUNT_HEADER,
   redactJourneyEmailForLog,
 } from "@core/analytics/synthetic-account.util";
+import { EMAIL_SIGNUP_MIN_FORM_MS } from "@core/auth/email-signup-abuse.constants";
+import { waitForWritableCalendarsReady } from "../utils/event-test-utils";
 import {
   clearPendingJourneyAccount,
   writePendingJourneyAccount,
@@ -75,10 +77,19 @@ export const journeyCredentials = (scope: JourneyScope): JourneyCredentials => {
  */
 export const seedJourneyOnboarding = async (
   page: Page,
-  { snoozeConnectPrompt = false }: { snoozeConnectPrompt?: boolean } = {},
+  {
+    snoozeConnectPrompt = false,
+    calendarTimeZone,
+  }: { snoozeConnectPrompt?: boolean; calendarTimeZone?: string } = {},
 ) => {
   await page.addInitScript(
-    ({ snoozeConnect }: { snoozeConnect: boolean }) => {
+    ({
+      snoozeConnect,
+      timeZone,
+    }: {
+      snoozeConnect: boolean;
+      timeZone?: string;
+    }) => {
       localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
       localStorage.setItem(
         "compass.onboarding.has-seen-shortcut-showcase",
@@ -91,8 +102,11 @@ export const seedJourneyOnboarding = async (
           String(Date.now()),
         );
       }
+      if (timeZone) {
+        localStorage.setItem("compass.timezone.default", timeZone);
+      }
     },
-    { snoozeConnect: snoozeConnectPrompt },
+    { snoozeConnect: snoozeConnectPrompt, timeZone: calendarTimeZone },
   );
 };
 
@@ -107,10 +121,30 @@ export const signUpJourneyAccount = async (
   { name, email, password }: { name: string; email: string; password: string },
 ) => {
   await page.goto("/week?auth=signup", { waitUntil: "domcontentloaded" });
+  await expect(page.getByLabel("Name")).toBeVisible({ timeout: 30_000 });
+  // SignUpForm stamps startedAt on mount; the abuse gate needs this dwell time.
+  await page.waitForTimeout(EMAIL_SIGNUP_MIN_FORM_MS + 500);
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
+  const signupSettled = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().includes("/api/signup"),
+  );
   await page.getByRole("button", { name: "Sign up" }).click();
+  const signupResponse = await signupSettled;
+  if (!signupResponse.ok()) {
+    let detail = "";
+    try {
+      detail = JSON.stringify(await signupResponse.json());
+    } catch {
+      detail = await signupResponse.text().catch(() => "");
+    }
+    throw new Error(
+      `Journey signup failed (${signupResponse.status()}): ${detail}`,
+    );
+  }
 };
 
 /** Signup closes the auth modal; the trial step is opened explicitly via URL. */
@@ -118,6 +152,35 @@ export const waitForJourneySignUpComplete = async (page: Page) => {
   await expect(page.getByLabel("Password")).toHaveCount(0, {
     timeout: 120_000,
   });
+};
+
+/**
+ * Synthetic staging legs need a server session and writable billing before
+ * event replace PUTs can land. Failing fast here beats a five-minute
+ * waitForResponse timeout on the edit step.
+ */
+export const waitForJourneyServerWritesReady = async (page: Page) => {
+  await waitForJourneySignUpComplete(page);
+  await page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/user/metadata") && response.ok(),
+    { timeout: 120_000 },
+  );
+  await waitForWritableCalendarsReady(page);
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(async () => {
+          const response = await fetch("/api/billing/status", {
+            credentials: "include",
+          });
+          if (!response.ok) return false;
+          const status = (await response.json()) as { isReadOnly?: boolean };
+          return status.isReadOnly === false;
+        }),
+      { timeout: 120_000 },
+    )
+    .toBe(true);
 };
 
 export const openJourneyTrialStep = async (page: Page) => {

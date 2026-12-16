@@ -1,6 +1,7 @@
 import type express from "express";
 import rateLimit, { type Options } from "express-rate-limit";
 import { Logger } from "@core/logger/winston.logger";
+import { shouldSkipEmailSignupRateLimitForSyntheticJourney } from "@backend/auth/email-signup-rate-limit-skip.util";
 import { normalizeBookingClientIp } from "@backend/booking/booking-client-ip";
 import { createBookingRateLimitStore } from "@backend/booking/booking-rate-limit.store";
 
@@ -24,6 +25,9 @@ const onSignupRateLimited: Options["handler"] = (
   response.status(options.statusCode).json(rateLimitedBody);
 };
 
+const skipSyntheticJourneySignup: Options["skip"] = () =>
+  shouldSkipEmailSignupRateLimitForSyntheticJourney();
+
 /** Per-IP budget for password sign-up (shared across app replicas). */
 export const emailSignupPerIpLimiter = rateLimit({
   windowMs: HOUR_MS,
@@ -34,6 +38,7 @@ export const emailSignupPerIpLimiter = rateLimit({
   store: createBookingRateLimitStore("signup:ip"),
   keyGenerator: (req) => normalizeBookingClientIp(req.ip),
   handler: onSignupRateLimited,
+  skip: skipSyntheticJourneySignup,
 });
 
 /** Global budget so one botnet cannot exhaust mail by spreading IPs. */
@@ -46,6 +51,7 @@ export const emailSignupGlobalLimiter = rateLimit({
   store: createBookingRateLimitStore("signup:global"),
   keyGenerator: () => "global",
   handler: onSignupRateLimited,
+  skip: skipSyntheticJourneySignup,
 });
 
 /** Mounted on POST /api/signup before SuperTokens. */

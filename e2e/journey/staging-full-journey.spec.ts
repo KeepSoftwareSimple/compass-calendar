@@ -6,6 +6,7 @@ import {
   dismissExploreTrialBannerIfOpen,
   expectTimedEventVisible,
   fillTitleAndSaveEventForm,
+  openEventForEditingWithKeyboard,
   openTimedEventFormWithKeyboard,
 } from "../utils/event-test-utils";
 import {
@@ -18,12 +19,15 @@ import {
   seedJourneyOnboarding,
   signUpJourneyAccount,
   uniqueJourneyEmail,
+  waitForJourneyServerWritesReady,
 } from "./journey-leg.util";
 
 const provider = journeyProvider("STAGING");
+const STAGING_JOURNEY_TIME_ZONE = "America/Denver";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 test.use({ viewport: { width: 1280, height: 800 } });
+test.use({ timezoneId: STAGING_JOURNEY_TIME_ZONE });
 test.use({
   extraHTTPHeaders: {
     [COMPASS_SYNTHETIC_ACCOUNT_HEADER]: "true",
@@ -38,7 +42,10 @@ test(`staging full journey (${provider || "unset"})`, async ({ page }) => {
 
   const { accountEmail, password } = journeyCredentials("STAGING");
 
-  await seedJourneyOnboarding(page, { snoozeConnectPrompt: true });
+  await seedJourneyOnboarding(page, {
+    snoozeConnectPrompt: true,
+    calendarTimeZone: STAGING_JOURNEY_TIME_ZONE,
+  });
 
   const uniqueEmail = uniqueJourneyEmail(accountEmail);
 
@@ -48,11 +55,7 @@ test(`staging full journey (${provider || "unset"})`, async ({ page }) => {
     password,
   });
 
-  await expect(
-    page.getByRole("dialog", { name: /welcome back|trial/i }),
-  ).toBeHidden({
-    timeout: 120_000,
-  });
+  await waitForJourneyServerWritesReady(page);
 
   await page
     .locator("#mainGrid")
@@ -83,7 +86,7 @@ test(`staging full journey (${provider || "unset"})`, async ({ page }) => {
       /\/api\/event\//.test(response.url()) &&
       response.ok(),
   );
-  await page.getByRole("button", { name: createdTitle }).last().click();
+  await openEventForEditingWithKeyboard(page, createdTitle);
   await fillTitleAndSaveEventForm(page, editedTitle);
   await replaceSettled;
   await expectTimedEventVisible(page, editedTitle);
