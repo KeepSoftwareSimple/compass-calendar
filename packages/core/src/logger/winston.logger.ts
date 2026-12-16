@@ -54,12 +54,22 @@ const getSharedTransports = (): winston.transport[] => {
   return sharedTransports;
 };
 
+const loggersByNamespace = new Map<string, winston.Logger>();
+
 export const Logger = (namespace?: string) => {
+  const key = namespace ?? "";
+  const existing = loggersByNamespace.get(key);
+  if (existing) {
+    return existing;
+  }
+
   const logger = winston.createLogger({
     level: process.env["LOG_LEVEL"],
     format: winston.format.combine(winston.format.splat(), redactBookingLogs()),
     transports: getSharedTransports(),
   });
 
-  return namespace ? logger.child({ namespace }) : logger;
+  const resolved = namespace ? logger.child({ namespace }) : logger;
+  loggersByNamespace.set(key, resolved);
+  return resolved;
 };

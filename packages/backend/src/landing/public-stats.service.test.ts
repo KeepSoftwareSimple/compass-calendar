@@ -1,4 +1,4 @@
-import { verifiedSignupCountFilter } from "@backend/email/email-confirmation";
+import { verifiedSignupCountFilter } from "@core/user/verified-signup.util";
 import { afterEach, describe, expect, it, jest, mock } from "bun:test";
 
 const userCountDocuments = mock(() => Promise.resolve(0));
@@ -41,8 +41,13 @@ describe("public-stats.service", () => {
     });
     expect(userCountDocuments).toHaveBeenCalledWith(
       verifiedSignupCountFilter(),
+      {
+        maxTimeMS: 60_000,
+      },
     );
-    expect(eventEstimatedDocumentCount).toHaveBeenCalledWith();
+    expect(eventEstimatedDocumentCount).toHaveBeenCalledWith({
+      maxTimeMS: 60_000,
+    });
     expect(userCountDocuments).toHaveBeenCalledTimes(1);
     expect(eventEstimatedDocumentCount).toHaveBeenCalledTimes(1);
   });

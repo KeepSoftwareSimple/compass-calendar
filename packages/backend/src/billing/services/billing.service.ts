@@ -6,6 +6,7 @@ import { BILLING_PLAN } from "@core/constants/billing.constants";
 import { Status } from "@core/errors/status.codes";
 import { type BillingStatusResponse } from "@core/types/billing.types";
 import { type Schema_UserBilling } from "@core/types/user.types";
+import { verifiedSignupCountFilter } from "@core/user/verified-signup.util";
 import { WRITE_ACCESS_BY_STATUS } from "@backend/billing/billing.constants";
 import { BillingHttpError } from "@backend/billing/billing.errors";
 import { CONFIG } from "@backend/common/constants/config.constants";
@@ -15,7 +16,6 @@ import {
   isStripeConfigured,
 } from "@backend/common/constants/config.util";
 import mongoService from "@backend/common/services/mongo.service";
-import { verifiedSignupCountFilter } from "@backend/email/email-confirmation";
 import { shouldBypassBillingStatusForSynthetic } from "@backend/user/synthetic-account.service";
 
 /**
