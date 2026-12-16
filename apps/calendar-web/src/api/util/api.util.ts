@@ -138,12 +138,72 @@ export const parseGoogleConnectError = (
   return parseApiError(error, GoogleConnectErrorResponseSchema);
 };
 
+let signOutTurn: Promise<void> = Promise.resolve();
+
+/**
+ * Short-lived reset/signup email link state for 401 handling. Cleared when the
+ * auth modal closes or `?auth=` leaves a preserved value.
+ */
+let authDeepLinkHoldHref: string | null = null;
+
+/** Clears preserved email deep-link state (e.g. when the auth modal closes). */
+export function clearAuthDeepLinkHold(): void {
+  authDeepLinkHoldHref = null;
+}
+
 export const signOut = async (status: SignoutStatus) => {
+  const previousTurn = signOutTurn;
+  let releaseTurn!: () => void;
+  signOutTurn = new Promise<void>((resolve) => {
+    releaseTurn = resolve;
+  });
+  await previousTurn;
+  try {
+    await runSignOut(status);
+  } finally {
+    releaseTurn();
+  }
+};
+
+async function runSignOut(status: SignoutStatus) {
   // An expired session gets one clean prompt: the login modal. No toast,
   // because notices are hidden while the modal is open and a queued
   // "signed out" toast would surface after the user signs back in.
   if (status !== Status.UNAUTHORIZED) {
     showErrorToast("Login required, cuz security");
+  }
+
+  const locationBefore = {
+    pathname: window.location.pathname,
+    search: window.location.search,
+  };
+  // Navigate in-app rather than assigning window.location: a document
+  // navigation would reload the app and drop the prompt it needs to show.
+  // Imported dynamically to avoid a module cycle (this file sits on the API
+  // error path the router pulls back in).
+  const { router } = await importOrReload(() => import("@web/routers"));
+  const routerSearch = router.state?.location?.search;
+  refreshAuthDeepLinkHold(
+    locationBefore.pathname,
+    locationBefore.search,
+    routerSearch,
+  );
+  const keepAuthDeepLink =
+    status === Status.UNAUTHORIZED && authDeepLinkHoldHref !== null;
+
+  // SuperTokens signOut rewrites `?auth=` (reset becomes login). Email deep
+  // links only need the query params; skip clearing the stale session here.
+  if (keepAuthDeepLink) {
+    const currentHref = `${window.location.pathname}${window.location.search}`;
+    if (authDeepLinkHoldHref && currentHref !== authDeepLinkHoldHref) {
+      const deepLink = new URL(authDeepLinkHoldHref, window.location.origin);
+      await router.navigate({
+        to: deepLink.pathname,
+        search: Object.fromEntries(deepLink.searchParams.entries()),
+        replace: true,
+      });
+    }
+    return;
   }
 
   await session.signOut();
@@ -155,11 +215,6 @@ export const signOut = async (status: SignoutStatus) => {
   if (canStayOnPage && status !== Status.UNAUTHORIZED) {
     return;
   }
-  // Navigate in-app rather than assigning window.location: a document
-  // navigation would reload the app and drop the prompt it needs to show.
-  // Imported dynamically to avoid a module cycle (this file sits on the API
-  // error path the router pulls back in).
-  const { router } = await importOrReload(() => import("@web/routers"));
   if (status !== Status.UNAUTHORIZED) {
     await router.navigate({ to: DEFAULT_CALENDAR_ROUTE });
     return;
@@ -173,7 +228,76 @@ export const signOut = async (status: SignoutStatus) => {
         }
       : { to: DEFAULT_CALENDAR_ROUTE, search: { auth } },
   );
-};
+}
+
+function isPreservedAuthDeepLink(auth: string | undefined): boolean {
+  if (!auth) return false;
+  switch (auth.toLowerCase()) {
+    case VIEW_TO_PARAM.login:
+      return false;
+    case VIEW_TO_PARAM.loginAfterReset:
+    case VIEW_TO_PARAM.signUp:
+    case VIEW_TO_PARAM.startTrial:
+    case VIEW_TO_PARAM.forgotPassword:
+    case VIEW_TO_PARAM.resetPassword:
+      return true;
+    default:
+      return false;
+  }
+}
+
+function readAuthParamFromSearch(search: unknown): string | undefined {
+  if (!search || typeof search !== "object") return undefined;
+  const auth = (search as Record<string, unknown>).auth;
+  return typeof auth === "string" ? auth : undefined;
+}
+
+function refreshAuthDeepLinkHold(
+  pathname: string,
+  search: string,
+  routerSearch: unknown,
+): void {
+  const locAuth = new URLSearchParams(search).get("auth") ?? undefined;
+  const routerAuth = readAuthParamFromSearch(routerSearch);
+
+  if (isPreservedAuthDeepLink(locAuth ?? undefined)) {
+    authDeepLinkHoldHref = `${pathname}${search}`;
+    return;
+  }
+
+  if (isPreservedAuthDeepLink(routerAuth)) {
+    const params = searchParamsFromRouterSearch(routerSearch);
+    const query = params.toString();
+    authDeepLinkHoldHref = query ? `${pathname}?${query}` : pathname;
+    return;
+  }
+
+  const locAuthLower = locAuth?.toLowerCase();
+  const hasToken = new URLSearchParams(search).has("token");
+  if (
+    authDeepLinkHoldHref !== null &&
+    hasToken &&
+    locAuthLower === VIEW_TO_PARAM.login
+  ) {
+    // SuperTokens rewrote reset to login while the reset token is still set.
+    return;
+  }
+
+  authDeepLinkHoldHref = null;
+}
+
+function searchParamsFromRouterSearch(search: unknown): URLSearchParams {
+  const params = new URLSearchParams();
+  if (!search || typeof search !== "object") return params;
+  for (const [key, value] of Object.entries(search)) {
+    if (value === undefined || value === null) continue;
+    if (typeof value === "string") params.set(key, value);
+    else if (typeof value === "number" || typeof value === "boolean") {
+      params.set(key, String(value));
+    }
+  }
+  return params;
+}
 
 export const getRequestUrl = (url: string): string => {
   if (/^https?:\/\//.test(url)) {

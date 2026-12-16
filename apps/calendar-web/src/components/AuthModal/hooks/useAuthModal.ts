@@ -12,6 +12,7 @@ import {
   BillingPlanIntervalSchema,
   BillingPromotionCodeSchema,
 } from "@core/types/billing.types";
+import { clearAuthDeepLinkHold } from "@web/api/util/api.util";
 import { useSession } from "@web/auth/compass/session/useSession";
 import {
   type SearchFlag,
@@ -183,7 +184,10 @@ export function useAuthModalState(): AuthModalContextValue {
       currentView: view ?? "login",
       openModal: (nextView: AuthView = "login") => setAuthView(nextView),
       openStartTrialStep,
-      closeModal: () => setAuthView(null),
+      closeModal: () => {
+        clearAuthDeepLinkHold();
+        setAuthView(null);
+      },
       setView: (nextView: AuthView) => setAuthView(nextView),
     }),
     [authenticated, view, setAuthView, openStartTrialStep],
