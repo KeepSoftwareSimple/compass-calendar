@@ -19,6 +19,7 @@ import {
 const LANDING_CALENDAR_OPEN_EVENTS = {
   homepage: "homepage_calendar_opened",
   bujo: "bujo_calendar_opened",
+  calendar_product: "calendar_product_guest_opened",
 } satisfies Record<string, DirectTrackProductEvent>;
 
 export type LandingCalendarOpenSource =

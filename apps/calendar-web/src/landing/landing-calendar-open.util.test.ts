@@ -30,7 +30,7 @@ describe("readLandingCalendarOpenSource", () => {
     ).toBeNull();
   });
 
-  it("allowlists homepage and bujo only", () => {
+  it("allowlists the three owned landing sources", () => {
     expect(
       readLandingCalendarOpenSource(
         "/week",
@@ -79,6 +79,16 @@ describe("applyLandingCalendarOpenHandoff", () => {
     expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("bujo");
     expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBe("in-progress");
     expect(track).toHaveBeenCalledWith("bujo_calendar_opened");
+  });
+
+  it("tracks Calendar product guest arrivals separately from the homepage", () => {
+    applyLandingCalendarOpenHandoff(
+      "/week",
+      new URLSearchParams("from=calendar_product&utm_campaign=guest"),
+    );
+    expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("calendar_product");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBe("in-progress");
+    expect(track).toHaveBeenCalledWith("calendar_product_guest_opened");
   });
 
   it("does not re-queue practice for a guest who already played it", () => {
