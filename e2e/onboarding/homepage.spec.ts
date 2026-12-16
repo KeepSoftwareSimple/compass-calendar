@@ -71,11 +71,13 @@ test.describe("on a desktop", () => {
     await expect(prompt).toBeFocused();
 
     await page.getByText("File", { exact: true }).click();
-    await page.getByRole("button", { name: "Meet.app" }).click();
+    await page.getByRole("button", { name: "Meet.app", exact: true }).click();
     await expect(
       page.getByRole("region", { name: "Compass Meet" }),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Meet.app" })).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: "Meet.app", exact: true }),
+    ).toBeHidden();
   });
 
   test("menu keys run commands and desktop icons open windows", async ({
