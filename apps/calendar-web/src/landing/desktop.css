@@ -979,7 +979,6 @@ button.todo:hover span + span {
 }
 .plan h2,
 .plan h3,
-.plan-eyebrow,
 .plan-price {
   font-family: var(--font);
   font-weight: 400;
@@ -1020,11 +1019,6 @@ button.todo:hover span + span {
   inset-inline-start: 0;
   color: var(--health-good);
   content: "✓";
-}
-.plan .plan-eyebrow {
-  margin-bottom: 8px;
-  font-size: 24px;
-  color: var(--muted);
 }
 .plan-lede {
   max-width: 60ch;

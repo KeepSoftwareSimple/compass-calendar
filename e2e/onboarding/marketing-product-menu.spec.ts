@@ -197,7 +197,7 @@ test.describe("Compass product menu", () => {
     await page.goto("/products");
     await expect(page).toHaveURL(/\/#plan$/);
     const plan = page.getByRole("region", {
-      name: /One plan|less than Calendly/i,
+      name: /One plan\. Two apps\./i,
     });
     await expect(
       plan.getByText("Compass Calendar", { exact: true }),
