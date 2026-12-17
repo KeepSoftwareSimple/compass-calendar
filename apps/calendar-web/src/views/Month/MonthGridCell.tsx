@@ -170,14 +170,6 @@ export const MonthGridCell = memo(function MonthGridCell({
         >
           {dayNumber}
         </button>
-        {layout.count > 0 && inMonth && !dayJump && !isPickingAllDayRange && (
-          <span
-            aria-hidden
-            className="rounded-full bg-surface-overlay px-1.5 text-[10px] text-text-muted tabular-nums leading-none"
-          >
-            {layout.count}
-          </span>
-        )}
         {preview && !dayJump && (
           <span className="truncate text-text-muted text-xs" aria-hidden>
             Draft
