@@ -404,7 +404,7 @@ function dragWindow(win, event) {
 // Terminal
 const log = $("#log");
 const SITE = "https://www.compasscalendar.com";
-const PRICING = `Free       $0         Calendar in this browser, plus one Meet booking link.
+const PRICING = `Free       $0         Calendar in this browser, plus a Meet booking page.
 Compass    $7.99/mo   Calendar and Meet on one plan. 7-day free trial.
 Self-host  $0         MIT source on GitHub.
 
