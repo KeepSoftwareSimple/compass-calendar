@@ -555,7 +555,18 @@ describe("handleErrorResponse", () => {
     ).rejects.toBe(error);
 
     expect(signOutSpy).toHaveBeenCalledTimes(1);
-    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    const [options] = mockNavigate.mock.calls[0] as unknown as [
+      {
+        to: string;
+        search: (prev: Record<string, unknown>) => Record<string, unknown>;
+      },
+    ];
+    expect(options.to).toBe(".");
+    expect(options.search({ auth: "reset", token: "reset-token" })).toEqual({
+      auth: "login",
+      token: "reset-token",
+    });
     signOutSpy.mockRestore();
     resumeAuthDeepLinkHold();
     window.history.pushState({}, "", "/week");

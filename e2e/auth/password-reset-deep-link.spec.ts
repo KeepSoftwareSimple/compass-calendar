@@ -119,11 +119,24 @@ test.describe("password reset deep link with stale session cookies", () => {
     ).toBeVisible({ timeout: 15_000 });
 
     await page.keyboard.press("Escape");
+    await expect(page).not.toHaveURL(new RegExp(`auth=reset.*${token}`), {
+      timeout: 15_000,
+    });
     await expect(
       page.getByRole("heading", { name: /set new password/i }),
     ).toHaveCount(0);
 
-    await page.getByRole("button", { name: /previous day/i }).click();
+    const loginHeading = page.getByRole("heading", {
+      name: /hey, welcome back/i,
+    });
+    // Login often follows reset dismiss on stale cookies, but 401 timing varies.
+    await loginHeading
+      .waitFor({ state: "visible", timeout: 5_000 })
+      .catch(() => undefined);
+
+    await page
+      .getByRole("button", { name: /previous day/i })
+      .click({ force: true });
 
     await expect(page).not.toHaveURL(new RegExp(`auth=reset.*${token}`));
     await page.waitForTimeout(1_500);

@@ -156,20 +156,15 @@ let authDeepLinkHoldHref: string | null = null;
  */
 let authDeepLinkHoldDismissed = false;
 
-/** After the user dismisses the auth modal, skip auto-opening login on 401. */
-let suppressUnauthorizedLoginModal = false;
-
 /** Clears preserved email deep-link state (e.g. when the auth modal closes). */
 export function clearAuthDeepLinkHold(): void {
   authDeepLinkHoldHref = null;
   authDeepLinkHoldDismissed = true;
-  suppressUnauthorizedLoginModal = true;
 }
 
 /** Allows 401 handling to preserve a reset/signup link the user opened again. */
 export function resumeAuthDeepLinkHold(): void {
   authDeepLinkHoldDismissed = false;
-  suppressUnauthorizedLoginModal = false;
 }
 
 export const signOut = async (status: SignoutStatus) => {
@@ -228,10 +223,6 @@ async function runSignOut(status: SignoutStatus) {
   }
 
   await session.signOut();
-
-  if (suppressUnauthorizedLoginModal && status === Status.UNAUTHORIZED) {
-    return;
-  }
 
   const { pathname, search } = window.location;
   const canStayOnPage =
