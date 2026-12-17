@@ -11,7 +11,7 @@ test("homepage → Calendar product → usable guest week", async ({ page }) => 
     .getByRole("link", { name: "Learn about Compass Calendar" })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Plan your week from the keyboard" }),
+    page.getByRole("heading", { name: "The fast calendar" }),
   ).toBeVisible();
   await page
     .getByRole("link", { name: "Try Calendar as a guest" })
@@ -24,6 +24,27 @@ test("homepage → Calendar product → usable guest week", async ({ page }) => 
   await expect(
     page.getByRole("dialog", { name: "Welcome to Compass Calendar" }),
   ).toBeHidden();
+  await expect(
+    page.getByRole("region", { name: "Shortcut practice" }),
+  ).toHaveCount(0);
+
+  // Guest mode writes only to this browser's isolated storage.
+  await page.getByRole("button", { name: "Add event", exact: true }).click();
+  const editor = page.getByRole("form");
+  await expect(editor.getByRole("textbox", { name: "Title" })).toHaveValue("");
+  const title = "Visitor journey first event";
+  await editor.getByRole("textbox", { name: "Title" }).fill(title);
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: title, exact: true }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Getting started", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Try a practice round" }),
+  ).toBeVisible();
 });
 
 test("Meet bottom CTA opens the no-card setup wizard", async ({ page }) => {

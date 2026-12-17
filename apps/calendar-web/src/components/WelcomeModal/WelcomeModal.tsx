@@ -22,10 +22,6 @@ import { SIGN_IN_BUTTONS } from "@web/components/AuthModal/components/SignInProv
 import { useAuthModal } from "@web/components/AuthModal/hooks/useAuthModal";
 import { OverlayPanel } from "@web/components/OverlayPanel/OverlayPanel";
 import { hasPlayDeepLink } from "@web/components/ShortcutShowcase/play-link";
-import {
-  hasSeenShortcutShowcase,
-  markShowcaseInProgress,
-} from "@web/components/ShortcutShowcase/showcase.storage";
 import { shortcutShowcaseActions } from "@web/components/ShortcutShowcase/showcase.store";
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
 import { keyboardKey } from "@web/shortcuts/is-bare-letter-key";
@@ -35,7 +31,6 @@ import { useFaqDisclosure } from "./useFaqDisclosure";
 import { useWelcomeJumpShortcuts } from "./useWelcomeJumpShortcuts";
 import { WelcomeFaqList } from "./WelcomeFaqList";
 import { WelcomeLinks } from "./WelcomeLinks";
-import { WelcomeSteps } from "./WelcomeSteps";
 import { welcomeGuideActions } from "./welcome.guide.store";
 import {
   hasSeenWelcome,
@@ -99,6 +94,7 @@ export function WelcomeModal() {
       !isWelcomeOnboardingPathBlockedFromWindow(),
   );
   const [step, setStep] = useState<WelcomeStep>(1);
+  const accountBackStep = useRef<WelcomeStep>(1);
   const { closing, beginDismiss, cancelDismiss } =
     useDismissTransition(MODAL_DISMISS_MS);
   // Suppress OverlayPanel's unmount restore when handing off to Auth — Auth
@@ -186,6 +182,7 @@ export function WelcomeModal() {
 
   const advance = () => {
     if (closing || isAuthHandoffInFlight()) return;
+    accountBackStep.current = 2;
     setStep(nextWelcomeStep);
   };
 
@@ -194,7 +191,9 @@ export function WelcomeModal() {
   // visitor into the practice game before they chose anything.
   const goBack = () => {
     if (closing || isAuthHandoffInFlight()) return;
-    setStep(previousWelcomeStep);
+    setStep((current) =>
+      current === 3 ? accountBackStep.current : previousWelcomeStep(current),
+    );
   };
 
   // Fade the backdrop and gently scale the panel before unmounting, so the
@@ -213,10 +212,14 @@ export function WelcomeModal() {
     });
   };
 
-  // New accounts learn the keys in shortcut practice before they see their week:
-  // the game resumes once sign-up returns to the calendar.
-  const queueShowcaseAfterSignup = () => {
-    if (!hasSeenShortcutShowcase()) markShowcaseInProgress();
+  const openGuestCalendar = () => {
+    if (closing || isAuthHandoffInFlight()) return;
+    markWelcomeSeen("guest_calendar");
+    track("welcome_modal_dismissed", { cta: "guest_calendar" });
+    beginDismiss(() => {
+      welcomeGuideActions.setFirstVisitOpen(false);
+      setIsOpen(false);
+    });
   };
 
   const beginAuthHandoff = () => {
@@ -232,7 +235,6 @@ export function WelcomeModal() {
     beginAuthHandoff();
     markWelcomeSeen(cta);
     if (cta === "sign_up") {
-      queueShowcaseAfterSignup();
       void trackSignupStartedAtClick("welcome_modal");
     }
     track("welcome_modal_dismissed", { cta });
@@ -247,7 +249,6 @@ export function WelcomeModal() {
     providerHandoffRef.current = true;
     setHandingOff(true);
     cancelDismiss();
-    queueShowcaseAfterSignup();
     markWelcomeSeen(`sign_up_${kind}`);
     track("welcome_modal_dismissed", { cta: `sign_up_${kind}` });
     void trackSignupStartedAtClick(`welcome_modal_${kind}`);
@@ -277,6 +278,8 @@ export function WelcomeModal() {
         } else {
           handOffToAuth("sign_up");
         }
+      } else if (step === 1) {
+        openGuestCalendar();
       } else {
         advance();
       }
@@ -290,6 +293,11 @@ export function WelcomeModal() {
       handOffToAuth("log_in");
       return;
     }
+    if (step === 3 && key === "s") {
+      e.preventDefault();
+      openGuestCalendar();
+      return;
+    }
     if (step !== 3) return;
     const providerKind = signInProviderForShortcutLetter(key, available);
     if (providerKind) {
@@ -301,9 +309,6 @@ export function WelcomeModal() {
     } else if (key === "u") {
       e.preventDefault();
       handOffToAuth("sign_up");
-    } else if (key === "s") {
-      e.preventDefault();
-      explore();
     }
   };
 
@@ -361,9 +366,6 @@ export function WelcomeModal() {
       skipFocusRestoreRef={skipFocusRestoreRef}
       widthClassName="w-120"
     >
-      {/* The welcome overlay is the one calendar surface where the mouse
-          works: a landing page should behave like a normal site. Keyboard-only
-          starts once the visitor enters the calendar. */}
       <div className="flex w-full flex-col gap-6">
         {/* Top row: pirate top-left, Log in top-right, on every screen so a
             returning user is never walked through the pitch. Back sits
@@ -413,32 +415,56 @@ export function WelcomeModal() {
           <div className="c-welcome-step-in flex w-full flex-col gap-6">
             <div className="flex w-full flex-col gap-2">
               <h1 className="font-[VT323,monospace] text-4xl text-text leading-none">
-                The Keyboard Calendar
+                The fast calendar
               </h1>
               <p className="text-text-muted">
-                Rediscover the joy of shortcuts as you build your perfect
-                schedule. Click any button here, or use Enter and the key hints
-                beside each action.
-              </p>
-              <p className="text-sm text-text-muted">
-                Compass is a faster, simpler, open-source keyboard-first
-                calendar for busy professionals who live at their keyboard.
+                Click a time to add an event. Drag it when plans change. Use
+                shortcuts when you want to go faster.
               </p>
             </div>
             <div className="flex w-full flex-col items-center gap-3">
               <button
                 type="button"
                 ref={primaryRef}
-                onClick={advance}
+                onClick={openGuestCalendar}
                 className={PRIMARY_CTA_CLASS}
                 {...navigationBusyProps}
               >
-                Get started for free
-                <ShortcutHint className="ml-2">Enter</ShortcutHint>
+                Open guest calendar
               </button>
-              <p className="text-center font-[VT323,monospace] text-base text-text-muted">
-                No account needed.
+              <p className="text-center text-text-muted text-xs">
+                No account needed. Guest events stay in this browser.
               </p>
+              <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+                <button
+                  type="button"
+                  className={QUIET_TEXT_CTA_CLASS}
+                  onClick={explore}
+                  {...navigationBusyProps}
+                >
+                  Try a practice round
+                </button>
+                <button
+                  type="button"
+                  className={QUIET_TEXT_CTA_CLASS}
+                  onClick={() => {
+                    if (navigationBusy) return;
+                    accountBackStep.current = 1;
+                    setStep(3);
+                  }}
+                  {...navigationBusyProps}
+                >
+                  Create an account
+                </button>
+                <button
+                  type="button"
+                  className={QUIET_TEXT_CTA_CLASS}
+                  onClick={advance}
+                  {...navigationBusyProps}
+                >
+                  How it works
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -516,7 +542,7 @@ export function WelcomeModal() {
               {hasSignInProviders ? renderEmailChoice("U") : null}
               <button
                 type="button"
-                onClick={explore}
+                onClick={openGuestCalendar}
                 className={QUIET_TEXT_CTA_CLASS}
                 {...navigationBusyProps}
               >
@@ -528,8 +554,6 @@ export function WelcomeModal() {
             </div>
           </div>
         )}
-
-        <WelcomeSteps step={step} />
 
         {step === 3 && (
           <WelcomeLinks flashedKey={null} variant="accountChoice" />

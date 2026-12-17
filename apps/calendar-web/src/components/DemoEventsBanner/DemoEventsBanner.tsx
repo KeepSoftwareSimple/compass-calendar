@@ -1,8 +1,6 @@
 import { type FC } from "react";
-import { KEYMAP } from "@core/shortcuts/keymap";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
-import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import {
   DEMO_EVENTS_BANNER_SHORTCUT_KEY,
   useNoticeActionShortcut,
@@ -26,29 +24,43 @@ export function dismissDemoEventsBanner(): void {
 
 interface DemoEventsBannerProps {
   onDismiss: () => void;
+  onClear?: () => void;
+  clearing?: boolean;
+  clearFailed?: boolean;
 }
 
-/**
- * The first thing a new visitor reads on the calendar, so it has to behave
- * like the calendar: no button, its own key dismisses it, and a click
- * anywhere on it shows that key through the pointer hint instead of acting.
- */
-export const DemoEventsBanner: FC<DemoEventsBannerProps> = ({ onDismiss }) => {
+export const DemoEventsBanner: FC<DemoEventsBannerProps> = ({
+  onDismiss,
+  onClear,
+  clearing,
+  clearFailed,
+}) => {
   useNoticeActionShortcut(DEMO_EVENTS_BANNER_SHORTCUT_KEY, onDismiss);
 
   return (
-    <div
-      className="flex items-center justify-between gap-3 border-border border-b bg-surface-panel px-4 py-2 text-text-muted text-xs"
-      role="status"
-    >
-      <span className="inline-flex flex-wrap items-center gap-1.5">
-        Sample events to help you explore. Clear them from the command palette
-        <ShortcutKeys keys={[...KEYMAP.commandPalette.keycaps]} />
-      </span>
-      <span className="inline-flex shrink-0 items-center gap-2 text-text">
-        Okay
-        <ShortcutKeys keys={DEMO_EVENTS_BANNER_SHORTCUT_KEY} />
-      </span>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-border border-b px-3 py-1.5 text-text-muted text-xs">
+      <span>Sample events</span>
+      {onClear && (
+        <button
+          type="button"
+          className="c-focus-ring rounded underline underline-offset-2 hover:text-text"
+          onClick={onClear}
+          disabled={clearing}
+        >
+          {clearing ? "Clearing samples…" : "Clear samples"}
+        </button>
+      )}
+      <button
+        type="button"
+        className="c-focus-ring rounded px-1 hover:text-text"
+        onClick={onDismiss}
+        aria-label="Dismiss sample events tip"
+      >
+        Dismiss
+      </button>
+      {clearFailed && (
+        <span role="status">Couldn't clear samples. Try again.</span>
+      )}
     </div>
   );
 };

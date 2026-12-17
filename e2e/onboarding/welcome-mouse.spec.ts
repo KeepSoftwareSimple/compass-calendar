@@ -15,17 +15,17 @@ test("walks the welcome flow with the mouse only", async ({
   await expect(welcomeDialog).toBeVisible();
   await expect(welcomeDialog.getByText(/No clicks allowed/)).toHaveCount(0);
 
-  await welcomeDialog
-    .getByRole("button", { name: "Get started for free" })
-    .click();
-  await expect(welcomeDialog.getByText("Step 2 of 3")).toBeVisible();
+  await welcomeDialog.getByRole("button", { name: "How it works" }).click();
+  await expect(
+    welcomeDialog.getByRole("heading", { name: "How Compass works" }),
+  ).toBeVisible();
 
   const faqQuestions = [
     "Who is Compass for?",
     "How is Compass different?",
-    "What does 'the keyboard calendar' actually mean?",
+    "Do I have to use the keyboard?",
     "Does it work with Google Calendar and Outlook?",
-    "I don't know any shortcuts yet. Will I be lost?",
+    "Where can I learn the shortcuts?",
     "Can I trust you?",
   ] as const;
 
@@ -36,7 +36,9 @@ test("walks the welcome flow with the mouse only", async ({
   }
 
   await welcomeDialog.getByRole("button", { name: "Next" }).click();
-  await expect(welcomeDialog.getByText("Step 3 of 3")).toBeVisible();
+  await expect(
+    welcomeDialog.getByRole("heading", { name: "Let's get started" }),
+  ).toBeVisible();
 
   await expect(
     welcomeDialog.getByRole("link", { name: "Pricing" }),

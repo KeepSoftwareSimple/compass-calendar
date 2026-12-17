@@ -9,16 +9,18 @@ export type FaqItem = {
 export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     question: "Who is Compass for?",
-    answer: "Compass is for busy professionals who live at their keyboard.",
+    answer:
+      "Compass is for anyone who wants to spend less time managing their calendar.",
   },
   {
     question: "How is Compass different?",
-    answer: "Everything here is faster, simpler, open-source...er.",
+    answer:
+      "Add an event from the grid without leaving your week. Move it with a drag, or use shortcuts to skip the extra steps.",
   },
   {
-    question: "What does 'the keyboard calendar' actually mean?",
+    question: "Do I have to use the keyboard?",
     answer:
-      "You can target any element on screen without endless Tabbing, chain shortcuts into sequences, and do everything from the mighty command palette. It feels a bit like playing Tetris.",
+      "No. Click to add or open an event and drag to move it. Use shortcuts whenever they save you time.",
   },
   {
     question: "Does it work with Google Calendar and Outlook?",
@@ -26,9 +28,9 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
       "Yes. Your Google Calendar and Microsoft Outlook events sync both ways, so changes you make in Compass show up there, and the other way around.",
   },
   {
-    question: "I don't know any shortcuts yet. Will I be lost?",
+    question: "Where can I learn the shortcuts?",
     answer: [
-      "No. The practice arena walks you through the core shortcut patterns, hints appear right when they're useful, and ",
+      "Try a practice round when you have a minute. Hints appear as you go, and ",
       { key: "?" },
       " opens the full legend. ",
       { keys: KEYMAP.commandPalette.keycaps },

@@ -32,7 +32,6 @@ import {
   RUN_DURATION_MS,
 } from "@web/components/ShortcutShowcase/game.tasks";
 import { PracticeCalendar } from "@web/components/ShortcutShowcase/PracticeCalendar";
-import { hasPlayDeepLink } from "@web/components/ShortcutShowcase/play-link";
 import { type PracticeNudgeDirection } from "@web/components/ShortcutShowcase/practice.state";
 import {
   selectShowcaseActive,
@@ -47,7 +46,6 @@ import {
   TEXT_BUTTON_CLASS,
 } from "@web/components/ShortcutShowcase/showcase-buttons";
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
-import { hasSeenWelcome } from "@web/components/WelcomeModal/welcome.modal.util";
 import { settingsActions } from "@web/settings/settings.store";
 import { useAppLockReason } from "@web/shortcuts/app-lock";
 import {
@@ -773,14 +771,6 @@ const ShowcaseTakeover: FC = () => {
 
 export const ShortcutShowcase: FC = () => {
   const isActive = useShortcutShowcaseStore(selectShowcaseActive);
-
-  useEffect(() => {
-    // A ?play= deep link owns activation (ShowcasePlayLink); resuming too
-    // would double-activate the run.
-    if (hasPlayDeepLink()) return;
-    if (!hasSeenWelcome()) return;
-    shortcutShowcaseActions.resumeIfInProgress();
-  }, []);
 
   if (!isActive) return null;
   return <ShowcaseTakeover />;

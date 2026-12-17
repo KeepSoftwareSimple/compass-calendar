@@ -136,8 +136,8 @@ test("first event save after hosted signup opens the trial step", async ({
     );
     localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
     localStorage.setItem(
-      "compass.onboarding.has-seen-shortcut-showcase",
-      "true",
+      "compass.onboarding.shortcut-showcase-step",
+      "in-progress",
     );
     localStorage.removeItem("compass.onboarding.first-event-done");
     sessionStorage.removeItem(
@@ -166,6 +166,9 @@ test("first event save after hosted signup opens the trial step", async ({
     page.getByRole("complementary", { name: "Create your first event" }),
   ).toBeVisible({ timeout: 15000 });
   await expect(
+    page.getByRole("region", { name: "Shortcut practice" }),
+  ).toHaveCount(0);
+  await expect(
     page.getByRole("dialog", { name: "Bring your events" }),
   ).toHaveCount(0);
   await waitForWritableCalendarsReady(page);
@@ -186,6 +189,15 @@ test("first event save after hosted signup opens the trial step", async ({
     .getByRole("complementary", { name: "Create your first event" })
     .getByRole("button", { name: "Add event" })
     .click();
+
+  const editor = page.getByRole("form");
+  await editor
+    .getByRole("textbox", { name: "Title" })
+    .fill("First trial event");
+  await expect(
+    page.getByRole("dialog", { name: "Start your 7-day free trial" }),
+  ).toHaveCount(0);
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
 
   const trialDialog = page.getByRole("dialog", {
     name: "Start your 7-day free trial",

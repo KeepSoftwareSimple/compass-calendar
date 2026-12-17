@@ -4,24 +4,14 @@ import { expect, type Page, test } from "@playwright/test";
 test.use({ storageState: { cookies: [], origins: [] } });
 test.use({ viewport: { width: 1600, height: 900 } });
 
-const dismissWelcomeWithExplore = async (page: Page) => {
+const startPracticeFromWelcome = async (page: Page) => {
   const welcomeDialog = page.getByRole("dialog", {
     name: "Welcome to Compass Calendar",
   });
   await expect(welcomeDialog).toBeVisible();
-  // Three screens, one primary action each: Enter advances.
-  await expect(
-    welcomeDialog.getByRole("button", { name: "Get started for free" }),
-  ).toBeFocused();
-  await page.keyboard.press("Enter");
-  await expect(
-    welcomeDialog.getByRole("button", { name: "Who is Compass for?" }),
-  ).toBeVisible();
-  await page.keyboard.press("Enter");
-  await expect(
-    welcomeDialog.getByRole("button", { name: "Continue as guest" }),
-  ).toBeVisible();
-  await page.keyboard.press("s");
+  await welcomeDialog
+    .getByRole("button", { name: "Try a practice round" })
+    .click();
   await expect(welcomeDialog).toBeHidden();
 };
 
@@ -148,11 +138,11 @@ const clearTheQueue = async (page: Page) => {
   await expect(showcase).toContainText("You cleared the week!");
 };
 
-test("exploring without an account opens shortcut practice", async ({
+test("practice is available directly from welcome without an account", async ({
   page,
 }) => {
   await page.goto("/week", { waitUntil: "domcontentloaded" });
-  await dismissWelcomeWithExplore(page);
+  await startPracticeFromWelcome(page);
   await startPracticing(page);
   await expect(
     page.getByRole("complementary", { name: "Create your first event" }),
@@ -318,7 +308,7 @@ test("Escape leaves from the how-to card and it never auto-replays", async ({
   ).toBeHidden();
 });
 
-test("reloading mid-game re-offers a fresh run from the how-to card", async ({
+test("reloading mid-game returns to the calendar and practice remains discoverable", async ({
   page,
 }) => {
   await page.goto("/week", { waitUntil: "domcontentloaded" });
@@ -332,16 +322,24 @@ test("reloading mid-game re-offers a fresh run from the how-to card", async ({
   await expect(showcase).toContainText("Task 2/12");
 
   await page.reload({ waitUntil: "domcontentloaded" });
-  const resumed = page.getByRole("region", { name: "Shortcut practice" });
-  await expect(resumed).toBeVisible();
-  // A run has no mid-run resume: the attempt re-offers whole.
-  await expect(resumed).toContainText("Shortcut practice");
+  await expect(showcase).toHaveCount(0);
   await expect(
-    resumed.getByRole("button", { name: "Start practicing" }),
+    page.getByRole("region", { name: "Timed events grid" }),
   ).toBeVisible();
   await expect(
     page.getByRole("dialog", { name: "Welcome to Compass Calendar" }),
   ).toBeHidden();
+
+  await page.getByRole("button", { name: "Getting started" }).click();
+  const guide = page.getByRole("dialog", {
+    name: "Welcome to Compass Calendar",
+  });
+  await expect(guide).toBeVisible();
+  await guide.getByRole("button", { name: "Try a practice round" }).click();
+  await expect(guide).toBeHidden();
+  await expect(
+    showcase.getByRole("button", { name: "Start practicing" }),
+  ).toBeVisible();
 });
 
 test("a ?play=1 link starts the game directly, skipping the welcome modal", async ({

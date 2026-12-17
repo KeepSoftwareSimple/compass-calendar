@@ -20,12 +20,12 @@ export function WelcomeGuideBody({
     <>
       <div className="flex w-full flex-col gap-2">
         <h2 className="font-[VT323,monospace] text-4xl text-text leading-none">
-          The Keyboard Calendar
+          Get started with Compass
         </h2>
         <p className="text-text-muted">
-          Rediscover the joy of shortcuts as you build your perfect schedule.
-          Click any button here, or use Enter and the key hints beside each
-          action.
+          Click a time to add an event, or click an event to open it. Drag an
+          event to move it. Shortcuts do the same things without reaching for
+          your mouse, but you don't need them to get started.
         </p>
       </div>
 

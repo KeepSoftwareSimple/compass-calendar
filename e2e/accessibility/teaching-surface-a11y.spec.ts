@@ -36,17 +36,8 @@ test("exploring without an account returns focus to the week view without trappi
   });
   await expect(welcomeDialog).toBeVisible();
   await welcomeDialog
-    .getByRole("button", { name: "Get started for free" })
+    .getByRole("button", { name: "Open guest calendar" })
     .click();
-  await welcomeDialog.getByRole("button", { name: "Next" }).click();
-  await welcomeDialog
-    .getByRole("button", { name: "Continue as guest" })
-    .click();
-  await expect(
-    page.getByRole("region", { name: "Shortcut practice" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
   await expect(welcomeDialog).toBeHidden();
 
   await page.keyboard.press("Tab");

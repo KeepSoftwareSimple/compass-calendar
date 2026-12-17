@@ -411,12 +411,12 @@ Self-host  $0         MIT source on GitHub.
 Scroll down or type plan for what's included.`;
 const ONE = `Compass is a suite of scheduling apps for people who want to master their time.
 
-Calendar  A keyboard calendar. Type a time to draft an event, then move it with the arrow keys.
+Calendar  The fast calendar. Click a time to add an event or type it to start a draft.
 Meet      Share a link and let people book time with you. Type 4 to see it.`;
 const PHONE_COPY = [
   [
-    "A keyboard calendar. Type a time to draft an event, then move it with the arrow keys.",
-    "A keyboard calendar. It's fast.",
+    "The fast calendar. Click a time to add an event or type it to start a draft.",
+    "The fast calendar. Click, drag, or use shortcuts.",
   ],
   ["Type 4 to see it.", "Tap Setup meetings to see it."],
   ["Type gift.", "Tap the Gift icon."],
@@ -876,7 +876,7 @@ console.log(`
    "It is not down on any map; true places never are."
 
 NAME
-     compass - a keyboard calendar
+     compass - the fast calendar
 
 SOURCE
      https://github.com/KeepSoftwareSimple/compass-calendar

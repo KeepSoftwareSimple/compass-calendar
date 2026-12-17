@@ -10,7 +10,9 @@ async function renderPracticeWeek() {
     script.remove();
   document.body.innerHTML = page.body.innerHTML;
   wirePracticeWeek(
-    screen.getByRole("region", { name: "Plan an event without the mouse" }),
+    screen.getByRole("region", {
+      name: "Try adding an event with the keyboard",
+    }),
   );
 }
 

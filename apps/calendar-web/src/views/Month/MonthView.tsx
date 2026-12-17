@@ -1001,6 +1001,7 @@ export function MonthView() {
           className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background pt-5 pl-2 sm:pl-4 xl:pl-8"
         >
           <CalendarHeader
+            view="month"
             label={window.label}
             onPrev={previousPeriod}
             onNext={nextPeriod}

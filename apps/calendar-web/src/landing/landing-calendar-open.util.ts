@@ -1,8 +1,6 @@
 import { type DirectTrackProductEvent, track } from "@web/auth/posthog/track";
-import {
-  hasSeenShortcutShowcase,
-  markShowcaseInProgress,
-} from "@web/components/ShortcutShowcase/showcase.storage";
+import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
+import { sessionBrowserStore } from "@web/common/storage/browser-key-value.store";
 import {
   hasSeenWelcome,
   markWelcomeSeen,
@@ -48,17 +46,35 @@ export function readLandingCalendarOpenSource(
   return isLandingCalendarOpenSource(from) ? from : null;
 }
 
+/** Keeps app-entry attribution through auth without retaining arbitrary UTMs. */
+export function takeSignupLandingSource(): LandingCalendarOpenSource | null {
+  const key = STORAGE_KEYS.CALENDAR_ONBOARDING_SOURCE;
+  const source = sessionBrowserStore.get(key);
+  sessionBrowserStore.remove(key);
+  return isLandingCalendarOpenSource(source) ? source : null;
+}
+
 export function applyLandingCalendarOpenHandoff(
   pathname: string,
   search: URLSearchParams,
 ): void {
   const source = readLandingCalendarOpenSource(pathname, search);
+  // The pricing CTA can hand off directly to account creation, bypassing Week.
+  if (
+    pathname === "/" &&
+    search.get("auth") === "signup" &&
+    search.get("utm_campaign") === "homepage_plan"
+  ) {
+    sessionBrowserStore.set(
+      STORAGE_KEYS.CALENDAR_ONBOARDING_SOURCE,
+      "homepage",
+    );
+  }
   if (!source) return;
+  sessionBrowserStore.set(STORAGE_KEYS.CALENDAR_ONBOARDING_SOURCE, source);
 
   if (!hasSeenWelcome()) {
-    // Static landing pages replace the welcome modal, not first-time practice.
-    // Let RootShell open the queued game using its auth and mobile gates.
-    if (!hasSeenShortcutShowcase()) markShowcaseInProgress();
+    // Landing CTAs open the actual guest calendar; practice is opt-in.
     markWelcomeSeen(source);
   }
 

@@ -408,7 +408,7 @@ describe("RootShell calendar onboarding on /life", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Your calendar is ready. Add something to it."),
+      screen.getByText("Click a time on the calendar, or add an event here."),
     ).toBeInTheDocument();
   });
 });

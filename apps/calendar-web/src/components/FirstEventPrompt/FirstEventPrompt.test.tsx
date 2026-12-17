@@ -181,7 +181,7 @@ describe("FirstEventPrompt", () => {
     });
     expect(prompt).toBeTruthy();
     expect(
-      screen.getByText("Your calendar is ready. Add something to it."),
+      screen.getByText("Click a time on the calendar, or add an event here."),
     ).toBeTruthy();
     const addEvent = screen.getByRole("button", { name: "Add event" });
     expect(addEvent).toBeTruthy();
@@ -282,7 +282,7 @@ describe("FirstEventPrompt", () => {
     });
   });
 
-  it("creates the default first event when Add event is clicked", async () => {
+  it("opens the first event editor when Add event is clicked", async () => {
     const user = userEvent.setup();
     markShowcaseSeen();
     render(<FirstEventPrompt />);
@@ -292,7 +292,7 @@ describe("FirstEventPrompt", () => {
     expect(quickCreateFirstEvent).toHaveBeenCalledTimes(1);
   });
 
-  it("creates the default first event when C is pressed", async () => {
+  it("opens the first event editor when C is pressed", async () => {
     const user = userEvent.setup();
     markShowcaseSeen();
     render(<FirstEventPrompt />);

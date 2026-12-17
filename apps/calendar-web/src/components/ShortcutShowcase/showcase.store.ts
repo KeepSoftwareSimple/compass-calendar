@@ -2,15 +2,12 @@ import { create } from "zustand";
 import { track } from "@web/auth/posthog/track";
 import {
   clearShowcaseProgress,
-  hasSeenShortcutShowcase,
-  hasShowcaseInProgress,
   markShortcutShowcaseSeen,
-  markShowcaseInProgress,
   type ShortcutShowcaseOutcome,
 } from "@web/components/ShortcutShowcase/showcase.storage";
 
 /** How the practice arena was opened, so the activation funnel can tell them apart. */
-export type ShowcaseEntry = "welcome" | "post_signup" | "palette" | "link";
+export type ShowcaseEntry = "welcome" | "palette" | "link";
 
 /** Where a user who left early went next, so the funnel can tell them apart. */
 export type ShowcaseExit = "calendar" | "signup";
@@ -28,7 +25,7 @@ export type ShortcutShowcaseState = {
   hasSeenShowcase: boolean;
   /** First Skip/Esc arms leave; the second actually skips. */
   skipPending: boolean;
-  /** Null for a resumed attempt: same attempt, not a new activation. */
+  /** How the current practice was opened, or null when inactive. */
   entry: ShowcaseEntry | null;
 };
 
@@ -66,7 +63,7 @@ const activate = (entry: ShowcaseEntry) => {
     skipPending: false,
     entry,
   });
-  markShowcaseInProgress();
+  clearShowcaseProgress();
   track("shortcut_showcase_started", { entry });
 };
 
@@ -89,21 +86,6 @@ export const shortcutShowcaseActions = {
   /** A shared ?play=1 link: an explicit request, so no seen-flag gating. */
   startFromLink: () => {
     activate("link");
-  },
-  /**
-   * Re-offer an unfinished attempt after reload, from the how-to card. Does
-   * not fire started: this is the same attempt, not a new activation.
-   */
-  resumeIfInProgress: () => {
-    const { isActive } = useShortcutShowcaseStore.getState();
-    if (isActive) return;
-    if (hasSeenShortcutShowcase()) return;
-    if (!hasShowcaseInProgress()) return;
-    useShortcutShowcaseStore.setState({
-      isActive: true,
-      skipPending: false,
-      entry: null,
-    });
   },
   /** Graduation persists the flag before its reveal animation finishes. */
   markSeen,

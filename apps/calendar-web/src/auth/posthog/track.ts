@@ -71,6 +71,7 @@ export type ProductEvent =
   | "mobile_gate_link_copied"
   | "mobile_gate_waitlist_clicked"
   | "first_event_prompt_shown"
+  | "first_event_prompt_clicked"
   | "first_event_prompt_completed"
   | "first_event_prompt_dismissed"
   | "connect_calendar_prompt_dismissed"

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test.use({ storageState: { cookies: [], origins: [] } });
 test.use({ viewport: { width: 1600, height: 900 } });
 
-test("Enter advances welcome after clicking modal body text", async ({
+test("Enter opens the guest calendar after clicking modal body text", async ({
   page,
 }) => {
   await page.goto("/week", { waitUntil: "domcontentloaded" });
@@ -14,10 +14,16 @@ test("Enter advances welcome after clicking modal body text", async ({
   await expect(welcomeDialog).toBeVisible();
 
   await welcomeDialog
-    .getByRole("heading", { name: "The Keyboard Calendar" })
+    .getByRole("heading", { name: "The fast calendar" })
     .click();
   await expect(welcomeDialog).toBeFocused();
 
   await page.keyboard.press("Enter");
-  await expect(welcomeDialog.getByText("Step 2 of 3")).toBeVisible();
+  await expect(welcomeDialog).toBeHidden();
+  await expect(
+    page.getByRole("region", { name: "Timed events grid" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Shortcut practice" }),
+  ).toHaveCount(0);
 });

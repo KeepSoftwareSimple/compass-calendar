@@ -48,6 +48,7 @@ export type SignupSource =
   | "anon_nudge"
   | "local_mode_connect_prompt"
   | "command_palette"
+  | "calendar_guide"
   | "connect_chooser"
   | "shortcut_showcase"
   | "meeting_page_setup"

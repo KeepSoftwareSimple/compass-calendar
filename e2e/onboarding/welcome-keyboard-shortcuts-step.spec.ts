@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import {
+  fillTitleAndSaveEventForm,
   installDeterministicBrowserClock,
   openCommandPaletteWithKeyboard,
 } from "../utils/event-test-utils";
@@ -14,17 +15,16 @@ const openPractice = async (page: Page) => {
     name: "Welcome to Compass Calendar",
   });
   await expect(welcomeDialog).toBeVisible();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Enter");
-  await expect(welcomeDialog.getByText("Step 3 of 3")).toBeVisible();
-  await page.keyboard.press("s");
+  await welcomeDialog
+    .getByRole("button", { name: "Try a practice round" })
+    .click();
   await expect(welcomeDialog).toBeHidden();
   const practice = page.getByRole("region", { name: "Shortcut practice" });
   await expect(practice).toBeVisible();
   return practice;
 };
 
-test("local explorers learn shortcuts in shortcut practice after the account choice", async ({
+test("local explorers can choose shortcut practice before making an account", async ({
   page,
 }) => {
   const practice = await openPractice(page);
@@ -50,6 +50,7 @@ test("calendar shortcuts work after leaving practice", async ({ page }) => {
   });
   await expect(firstEventPrompt).toBeVisible();
   await page.keyboard.press("c");
+  await fillTitleAndSaveEventForm(page, "First keyboard event");
   await expect(firstEventPrompt).toContainText("It's on the calendar.");
 
   await openCommandPaletteWithKeyboard(page);
