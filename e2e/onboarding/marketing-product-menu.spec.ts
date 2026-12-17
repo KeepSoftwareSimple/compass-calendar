@@ -73,44 +73,31 @@ test.describe("Compass product menu", () => {
     }
   });
 
-  test.describe("mobile masthead path", () => {
+  test.describe("mobile masthead matches the homepage", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     const mobilePages = [
       {
         slug: "meet",
         goto: async (page: Page) => page.goto(publicBookingAppUrl("/meet")),
-        suffix: "Meet",
       },
-      {
-        slug: "products",
-        goto: async (page: Page) => page.goto("/products"),
-        suffix: "Products",
-      },
-      {
-        slug: "for",
-        goto: async (page: Page) => page.goto("/for"),
-        suffix: "For",
-      },
-      {
-        slug: "bujo",
-        goto: async (page: Page) => page.goto("/for/bujo"),
-        suffix: "BuJo",
-      },
+      { slug: "products", goto: async (page: Page) => page.goto("/products") },
+      { slug: "for", goto: async (page: Page) => page.goto("/for") },
+      { slug: "bujo", goto: async (page: Page) => page.goto("/for/bujo") },
     ] as const;
 
-    for (const { slug, goto, suffix } of mobilePages) {
-      test(`no dangling slash in masthead path on ${slug}`, async ({
-        page,
-      }) => {
+    for (const { slug, goto } of mobilePages) {
+      test(`Compass wordmark and Log in on ${slug}`, async ({ page }) => {
         await goto(page);
         const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
         await expect(breadcrumb).toBeVisible();
         const pathText = (await breadcrumb.innerText())
           .replace(/\s+/g, " ")
           .trim();
-        expect(pathText).not.toMatch(/\/\s*$/);
-        expect(pathText).toMatch(new RegExp(`COMPASS\\s+${suffix}`, "i"));
+        expect(pathText).toMatch(/^COMPASS$/i);
+        await expect(
+          page.getByRole("banner").getByRole("link", { name: "Log in" }),
+        ).toBeVisible();
       });
     }
   });

@@ -14,7 +14,7 @@ export function MarketingMasthead({
   loginKeyShortcuts?: string;
   loginId?: string;
 }) {
-  const { currentProduct, leaf, pathPrefix, mobileBrandSuffix } = config;
+  const { currentProduct, leaf, pathPrefix } = config;
   const clockRef = useRef<HTMLSpanElement>(null);
   useEffect(
     () => (clockRef.current ? startMastheadClock(clockRef.current) : undefined),
@@ -25,10 +25,7 @@ export function MarketingMasthead({
     <header className="masthead">
       <div className="masthead-inner">
         <nav className="masthead-brand masthead-path" aria-label="Breadcrumb">
-          <CompassProductMenu
-            current={currentProduct}
-            mobileBrandSuffix={mobileBrandSuffix}
-          />
+          <CompassProductMenu current={currentProduct} />
           {pathPrefix?.map((segment) => (
             <span
               key={segment.href}
