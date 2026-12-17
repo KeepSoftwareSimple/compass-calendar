@@ -37,4 +37,17 @@ describe("isEmailConfirmationRequiredError", () => {
     });
     expect(isEmailConfirmationRequiredError(error)).toBe(false);
   });
+
+  it("matches a legacy trial refusal that carried no code", () => {
+    const error = apiErrorWithBody(403, {
+      error:
+        "Confirm your email before starting a free trial. Then return here and try again.",
+    });
+    expect(isEmailConfirmationRequiredError(error)).toBe(true);
+  });
+
+  it("does not match an unrelated error without a code", () => {
+    const error = apiErrorWithBody(500, { error: "Something went wrong" });
+    expect(isEmailConfirmationRequiredError(error)).toBe(false);
+  });
 });

@@ -817,6 +817,10 @@ export function BookingSettingsSection({
           updateForm({ weeklyAvailability })
         }
         setupError={addressSetupError ?? wizardSetupError}
+        setupEmailConfirmationRequired={
+          setupStep !== "address" &&
+          saveError?.emailConfirmationRequired === true
+        }
         setupStep={setupStep}
         syncConnections={connections}
         guestGoLive={guestPreview}

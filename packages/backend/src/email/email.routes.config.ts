@@ -120,14 +120,13 @@ export class EmailRoutes extends CommonRoutesConfig {
         emailReflectionController.confirmEnable,
       );
 
-    this.app
-      .route("/api/email/confirmation/resend")
-      .all(verifySession())
-      .post(
-        confirmationResendDailyLimiter,
-        confirmationResendPerMinuteLimiter,
-        emailResendConfirmationController.resend,
-      );
+    this.app.route("/api/email/confirmation/resend").all(verifySession()).post(
+      // Per-minute first, so a double click rejected by the minute limit
+      // does not also use up one of the 5 daily sends.
+      confirmationResendPerMinuteLimiter,
+      confirmationResendDailyLimiter,
+      emailResendConfirmationController.resend,
+    );
 
     return this.app;
   }

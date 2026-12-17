@@ -27,6 +27,14 @@ export class EmailResendConfirmationController {
       });
       return;
     }
+    if (result.status === "send_failed") {
+      res.status(Status.BAD_GATEWAY).json({
+        code: "EMAIL_SEND_FAILED",
+        message:
+          "Could not send the confirmation email. Try again in a minute.",
+      });
+      return;
+    }
     res
       .status(Status.OK)
       .json(

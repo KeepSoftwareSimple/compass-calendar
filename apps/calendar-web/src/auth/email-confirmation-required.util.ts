@@ -12,7 +12,8 @@ export function isEmailConfirmationRequiredError(error: unknown): boolean {
   if (!isApiError(error)) return false;
   const code = getApiErrorCode(error);
   if (code === EMAIL_CONFIRMATION_REQUIRED_CODE) return true;
-  if (code !== "BILLING_REQUIRED") return false;
+  // Trial start used to refuse with no code at all, only the message.
+  if (code !== undefined && code !== "BILLING_REQUIRED") return false;
   const message = getApiErrorMessage(error) ?? "";
   return LEGACY_EMAIL_CONFIRMATION_HINT.test(message);
 }

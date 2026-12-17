@@ -7,7 +7,10 @@ import { Status } from "@core/errors/status.codes";
 import { type BillingStatusResponse } from "@core/types/billing.types";
 import { EMAIL_CONFIRMATION_REQUIRED_CODE } from "@core/types/email-lifecycle.contracts";
 import { type Schema_UserBilling } from "@core/types/user.types";
-import { verifiedSignupCountFilter } from "@core/user/verified-signup.util";
+import {
+  ownsEmail,
+  verifiedSignupCountFilter,
+} from "@core/user/verified-signup.util";
 import { WRITE_ACCESS_BY_STATUS } from "@backend/billing/billing.constants";
 import { BillingHttpError } from "@backend/billing/billing.errors";
 import { CONFIG } from "@backend/common/constants/config.constants";
@@ -90,11 +93,30 @@ class BillingService {
     );
     const status = await this.getStatus(userId);
     if (status.subscriptionStatus === "awaiting_checkout") {
+      // Usually the address is unconfirmed, but a verified account can also
+      // stay awaiting_checkout (for example a legacy card-less trial row with
+      // no end date). Only call it an email problem when it is one.
+      const user = await mongoService.user.findOne(
+        { _id: mongoService.objectId(userId) },
+        {
+          projection: {
+            emailConfirmedAt: 1,
+            "google.googleId": 1,
+            identities: 1,
+          },
+        },
+      );
+      if (!user || !ownsEmail(user)) {
+        throw new BillingHttpError(
+          Status.FORBIDDEN,
+          "Confirm your email before starting a free trial. Then return here and try again.",
+          undefined,
+          EMAIL_CONFIRMATION_REQUIRED_CODE,
+        );
+      }
       throw new BillingHttpError(
         Status.FORBIDDEN,
-        "Confirm your email before starting a free trial. Then return here and try again.",
-        undefined,
-        EMAIL_CONFIRMATION_REQUIRED_CODE,
+        "Could not start your trial. Try again, or subscribe to keep making changes.",
       );
     }
     return status;
