@@ -176,7 +176,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 440px;
+  min-height: 500px;
+  padding-top: 64px;
   isolation: isolate;
 }
 
@@ -794,7 +795,11 @@
 @media (max-width: 540px) {
   .cal-scene {
     min-height: 0;
-    padding: 44px 0 40px;
+    padding: 60px 0 56px;
+  }
+
+  .cal-layer {
+    transform: none;
   }
 
   .cal-scene-body {

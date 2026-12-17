@@ -29,41 +29,49 @@ export function MonthAllDayRangeControls({
         ? "adjusting start"
         : "adjusting end";
 
+  const hint = (key: string) => (
+    <ShortcutHint className="font-medium" variant="plain">
+      {key}
+    </ShortcutHint>
+  );
+
+  // Sits in the header hint slot, styled like the other Month hints, so
+  // starting a range never adds a row or moves the grid.
   return (
     <section
       aria-label={editing ? "Adjust all-day dates" : "New all-day event"}
       aria-busy={checking || undefined}
-      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-border border-b px-2 py-2 text-sm"
+      className="flex min-w-0 shrink items-center gap-1 overflow-hidden whitespace-nowrap text-text-muted text-xs sm:gap-2 xl:gap-4"
     >
-      <p className="font-medium text-text" role="status">
+      <p className="truncate text-text" role="status">
         {start === last ? label(start) : `${label(start)} to ${label(last)}`}
-        <span className="font-normal text-text-muted"> · {edge}</span>
+        <span className="text-text-muted"> · {edge}</span>
       </p>
-      <span className="inline-flex items-center gap-1 text-text-muted">
-        <ShortcutHint>← ↑ ↓ →</ShortcutHint>
+      <span className="hidden items-center gap-1 lg:inline-flex">
+        {hint("←→")}
         <span className="sr-only">Arrow keys: </span>
         Adjust dates
       </span>
       <button
-        className="c-focus-ring inline-flex items-center gap-1 rounded px-1 text-text-muted hover:text-text"
+        className="c-focus-ring inline-flex min-h-6 shrink-0 items-center gap-1 rounded px-1 text-text-muted hover:text-text"
         type="button"
         disabled={checking}
         aria-keyshortcuts="Home"
         onClick={() => onChooseEdge("start")}
       >
-        Start <ShortcutHint>Home</ShortcutHint>
+        Start <span className="hidden xl:inline">{hint("Home")}</span>
       </button>
       <button
-        className="c-focus-ring inline-flex items-center gap-1 rounded px-1 text-text-muted hover:text-text"
+        className="c-focus-ring inline-flex min-h-6 shrink-0 items-center gap-1 rounded px-1 text-text-muted hover:text-text"
         type="button"
         disabled={checking}
         aria-keyshortcuts="End"
         onClick={() => onChooseEdge("end")}
       >
-        End <ShortcutHint>End</ShortcutHint>
+        End <span className="hidden xl:inline">{hint("End")}</span>
       </button>
       <button
-        className="c-focus-ring rounded border border-border px-2 py-1 text-text"
+        className="c-focus-ring inline-flex min-h-6 items-center gap-1 rounded px-1 hover:text-text"
         type="button"
         aria-disabled={checking || undefined}
         aria-keyshortcuts="Enter"
@@ -71,16 +79,17 @@ export function MonthAllDayRangeControls({
           if (!checking) onConfirm();
         }}
       >
-        {checking ? "Checking event…" : "Details"}{" "}
-        <ShortcutHint>Enter</ShortcutHint>
+        <span className="hidden lg:inline">{hint("Enter")}</span>
+        {checking ? "Checking event…" : "Details"}
       </button>
       <button
-        className="c-focus-ring rounded px-2 py-1 text-text-muted"
+        className="c-focus-ring inline-flex min-h-6 items-center gap-1 rounded px-1 hover:text-text"
         type="button"
         aria-keyshortcuts="Escape"
         onClick={onCancel}
       >
-        Cancel <ShortcutHint>Esc</ShortcutHint>
+        <span className="hidden lg:inline">{hint("Esc")}</span>
+        Cancel
       </button>
     </section>
   );

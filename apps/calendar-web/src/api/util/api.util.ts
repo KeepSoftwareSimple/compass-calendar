@@ -7,7 +7,10 @@ import {
 import { session } from "@web/auth/compass/session/Session";
 import { hasUserEverAuthenticated } from "@web/auth/compass/state/auth.state.util";
 import { ENV_WEB } from "@web/common/constants/env.constants";
-import { DEFAULT_CALENDAR_ROUTE } from "@web/common/constants/routes";
+import {
+  DEFAULT_CALENDAR_ROUTE,
+  ROOT_ROUTES,
+} from "@web/common/constants/routes";
 import { importOrReload } from "@web/common/utils/browser/missing-chunk-reload.util";
 import { isSearchFlagOn } from "@web/common/utils/parse/search-flag.util";
 import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
@@ -146,9 +149,22 @@ let signOutTurn: Promise<void> = Promise.resolve();
  */
 let authDeepLinkHoldHref: string | null = null;
 
+/**
+ * True after the user dismisses the auth modal until the reset/signup query
+ * params leave the address bar. Blocks 401 handling from re-capturing a stale
+ * `?auth=` while close navigation is still in flight.
+ */
+let authDeepLinkHoldDismissed = false;
+
 /** Clears preserved email deep-link state (e.g. when the auth modal closes). */
 export function clearAuthDeepLinkHold(): void {
   authDeepLinkHoldHref = null;
+  authDeepLinkHoldDismissed = true;
+}
+
+/** Allows 401 handling to preserve a reset/signup link the user opened again. */
+export function resumeAuthDeepLinkHold(): void {
+  authDeepLinkHoldDismissed = false;
 }
 
 export const signOut = async (status: SignoutStatus) => {
@@ -210,7 +226,7 @@ async function runSignOut(status: SignoutStatus) {
 
   const { pathname, search } = window.location;
   const canStayOnPage =
-    pathname.startsWith(DEFAULT_CALENDAR_ROUTE) ||
+    isInAppCalendarRoute(pathname) ||
     isSearchFlagOn(new URLSearchParams(search).get("checkout") ?? undefined);
   if (canStayOnPage && status !== Status.UNAUTHORIZED) {
     return;
@@ -227,6 +243,15 @@ async function runSignOut(status: SignoutStatus) {
           search: (prev: Record<string, unknown>) => ({ ...prev, auth }),
         }
       : { to: DEFAULT_CALENDAR_ROUTE, search: { auth } },
+  );
+}
+
+function isInAppCalendarRoute(pathname: string): boolean {
+  return (
+    pathname.startsWith(ROOT_ROUTES.WEEK) ||
+    pathname.startsWith(ROOT_ROUTES.DAY) ||
+    pathname.startsWith(ROOT_ROUTES.MONTH) ||
+    pathname.startsWith(ROOT_ROUTES.LIFE)
   );
 }
 
@@ -259,8 +284,18 @@ function refreshAuthDeepLinkHold(
 ): void {
   const locAuth = new URLSearchParams(search).get("auth") ?? undefined;
   const routerAuth = readAuthParamFromSearch(routerSearch);
+  const locPreserved = isPreservedAuthDeepLink(locAuth ?? undefined);
 
-  if (isPreservedAuthDeepLink(locAuth ?? undefined)) {
+  if (authDeepLinkHoldDismissed) {
+    if (!locPreserved) {
+      authDeepLinkHoldDismissed = false;
+    } else {
+      authDeepLinkHoldHref = null;
+      return;
+    }
+  }
+
+  if (locPreserved) {
     authDeepLinkHoldHref = `${pathname}${search}`;
     return;
   }

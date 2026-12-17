@@ -20,7 +20,7 @@ type SignInProviderButtonsProps = {
   busyLabel?: (kind: ProviderKind) => string;
 };
 
-const SIGN_IN_BUTTONS = {
+export const SIGN_IN_BUTTONS = {
   google: GoogleButton,
   microsoft: MicrosoftButton,
   apple: AppleButton,

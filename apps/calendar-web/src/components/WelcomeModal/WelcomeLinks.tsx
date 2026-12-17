@@ -38,6 +38,14 @@ const DIGIT_LEGAL_LINKS = [
   },
 ] as const;
 
+/** Terms sits past 0, so it takes a letter like Pricing instead of a digit. */
+const TERMS_LETTER = { shortcut: "T", letter: "t" } as const;
+
+/** The letter key for a legal link that has no digit. */
+function legalLetter(label: string) {
+  return label === "Terms" ? TERMS_LETTER : undefined;
+}
+
 /**
  * The footer jump index of legal link `index`. The legal links sit after the
  * social links, and the account-choice screen reuses these indices without
@@ -66,6 +74,7 @@ function JumpAnchor({
   label,
   flashedKey,
   className,
+  hintClassName,
   children,
 }: {
   jumpIndex?: number;
@@ -75,6 +84,8 @@ function JumpAnchor({
   label?: string;
   flashedKey: string | null;
   className: string;
+  /** Extra classes for the shortcut chip, e.g. to reveal it only on hover. */
+  hintClassName?: string;
   children: ReactNode;
 }) {
   return (
@@ -94,6 +105,7 @@ function JumpAnchor({
         <span
           className={classNames(
             "shrink-0",
+            hintClassName,
             flashedShortcutClass(flashedKey, digit),
           )}
         >
@@ -115,7 +127,14 @@ export function WelcomeLinks({
   variant = "guide",
 }: WelcomeLinksProps) {
   const linkClassName =
-    "c-focus-ring inline-flex shrink-0 items-center gap-1 whitespace-nowrap underline-offset-4 hover:text-text hover:underline";
+    "group c-focus-ring inline-flex shrink-0 items-center gap-1 whitespace-nowrap underline-offset-4 hover:text-text hover:underline";
+
+  // The account-choice screen keeps its chips out of sight until hover or
+  // keyboard focus. The guide keeps them visible.
+  const hintClassName =
+    variant === "accountChoice"
+      ? "opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+      : undefined;
 
   if (variant === "accountChoice") {
     return (
@@ -126,19 +145,23 @@ export function WelcomeLinks({
           href={PRICING_LINK.href}
           flashedKey={flashedKey}
           className={linkClassName}
+          hintClassName={hintClassName}
         >
           {PRICING_LINK.label}
         </JumpAnchor>
         {DIGIT_LEGAL_LINKS.map(({ label, href }, index) => {
           const jumpIndex = legalJumpIndex(index);
+          const letter = legalLetter(label);
           return (
             <JumpAnchor
               key={label}
               jumpIndex={jumpIndex}
-              digit={footerDigit(jumpIndex)}
+              letter={letter?.letter}
+              digit={footerDigit(jumpIndex) ?? letter?.shortcut}
               href={href}
               flashedKey={flashedKey}
               className={linkClassName}
+              hintClassName={hintClassName}
             >
               {label}
             </JumpAnchor>
@@ -181,19 +204,23 @@ export function WelcomeLinks({
           href={PRICING_LINK.href}
           flashedKey={flashedKey}
           className={linkClassName}
+          hintClassName={hintClassName}
         >
           {PRICING_LINK.label}
         </JumpAnchor>
         {DIGIT_LEGAL_LINKS.map(({ label, href }, index) => {
           const jumpIndex = legalJumpIndex(index);
+          const letter = legalLetter(label);
           return (
             <JumpAnchor
               key={label}
               jumpIndex={jumpIndex}
-              digit={footerDigit(jumpIndex)}
+              letter={letter?.letter}
+              digit={footerDigit(jumpIndex) ?? letter?.shortcut}
               href={href}
               flashedKey={flashedKey}
               className={linkClassName}
+              hintClassName={hintClassName}
             >
               {label}
             </JumpAnchor>
