@@ -30,6 +30,7 @@ describe("Compass Calendar product landing", () => {
   it("distinguishes the website from the calendar app without an app-wide free price", async () => {
     const home = await Bun.file(`${import.meta.dir}/index.html`).text();
     const calendar = await Bun.file(`${import.meta.dir}/calendar.html`).text();
+    const appShell = await Bun.file(`${import.meta.dir}/../index.html`).text();
     const readJsonLd = (html: string) =>
       JSON.parse(
         html.match(
@@ -48,6 +49,7 @@ describe("Compass Calendar product landing", () => {
       url: "https://www.compasscalendar.com/calendar",
     });
     expect(app.offers).toBeUndefined();
+    expect(appShell).not.toContain('type="application/ld+json"');
     expect(calendar).toContain("Connect Google Calendar, Outlook, or iCloud");
     expect(calendar).toContain(
       'property="og:url" content="https://www.compasscalendar.com/calendar"',
