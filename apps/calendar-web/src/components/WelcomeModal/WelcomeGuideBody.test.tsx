@@ -66,9 +66,7 @@ describe("WelcomeGuideBody", () => {
     pressWindowKey({ key: "1", code: "Digit1" });
 
     expect(question).toHaveAttribute("aria-expanded", "true");
-    expect(
-      screen.getByText(/Compass is for busy professionals who live at/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Compass is for anyone who wants/)).toBeTruthy();
 
     pressWindowKey({ key: "1", code: "Digit1" });
     expect(question).toHaveAttribute("aria-expanded", "false");
@@ -101,7 +99,7 @@ describe("WelcomeGuideBody", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "I don't know any shortcuts yet. Will I be lost?",
+        name: "Where can I learn the shortcuts?",
       }),
     );
 

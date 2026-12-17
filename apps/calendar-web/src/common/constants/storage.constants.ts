@@ -39,12 +39,12 @@ export const STORAGE_KEYS = {
   GUEST_MEETING_SETUP_DRAFT: "compass.booking.guest-meeting-setup-draft",
   // Stable id for guest setup slug suggestions on this browser.
   GUEST_MEETING_SETUP_SLUG_SEED: "compass.booking.guest-setup-slug-seed",
-  // Set when the user finishes or skips the Shortcut Showcase, so it never
-  // auto-launches twice (palette replay ignores it).
+  // Allowlisted landing-page source across this tab's auth redirects.
+  CALENDAR_ONBOARDING_SOURCE: "compass.onboarding.calendar-source",
+  // Practice outcome lives here; only explicit actions open the game.
   HAS_SEEN_SHORTCUT_SHOWCASE: "compass.onboarding.has-seen-shortcut-showcase",
   SHORTCUT_SHOWCASE_OUTCOME: "compass.onboarding.shortcut-showcase-outcome",
-  // Current Shortcut Showcase step id while practice is in progress. Cleared
-  // on finish or a confirmed skip so a reload can resume instead of restarting.
+  // Legacy progress marker, never used to open practice automatically.
   SHORTCUT_SHOWCASE_STEP: "compass.onboarding.shortcut-showcase-step",
   // "completed" | "dismissed": the first-event prompt's terminal state.
   // Absent means it is still live (or never shown).

@@ -19,7 +19,6 @@ import {
   resetProviderAvailabilityForTests,
   setProviderAvailabilityForTests,
 } from "@web/auth/providers/useIsProviderAvailable";
-import { hasShowcaseInProgress } from "@web/components/ShortcutShowcase/showcase.storage";
 import {
   afterAll,
   afterEach,
@@ -92,11 +91,9 @@ function wrapWelcomeModalUi(ui: ReactNode) {
   return <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>;
 }
 
-// Screens 1 and 2 each seat focus on one primary button, and Enter is its
-// native activation. Two presses reach the screen with the auth choices.
+// Account setup is available immediately, without opening the FAQ.
 const goToChooseScreen = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.keyboard("{Enter}");
-  await user.keyboard("{Enter}");
+  await user.click(screen.getByRole("button", { name: "Create an account" }));
   expect(
     screen.getByRole("button", { name: "Continue as guest" }),
   ).toBeTruthy();
@@ -135,12 +132,10 @@ describe("WelcomeModal", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "The Keyboard Calendar",
+        name: "The fast calendar",
       }),
     ).toBeTruthy();
-    expect(
-      screen.getByText(/Click any button here, or use Enter and the key hints/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Click a time to add an event/)).toBeTruthy();
     expect(screen.queryByText(/No clicks allowed/)).toBeNull();
     expect(screen.getByRole("img", { name: /pixel pirate/i })).toBeTruthy();
     expect(screen.getByText("No signup required")).toBeTruthy();
@@ -199,7 +194,7 @@ describe("WelcomeModal", () => {
         screen.queryByRole("dialog", { name: "Welcome to Compass Calendar" }),
       ).toBeNull();
     });
-    expect(useShortcutShowcaseStore.getState().isActive).toBe(true);
+    expect(useShortcutShowcaseStore.getState().isActive).toBe(false);
   });
 
   it("does not restore underlay focus when handing off to auth", async () => {
@@ -220,7 +215,7 @@ describe("WelcomeModal", () => {
       ),
     );
     expect(
-      screen.getByRole("button", { name: "Get started for free" }),
+      screen.getByRole("button", { name: "Open guest calendar" }),
     ).toHaveFocus();
 
     await user.click(screen.getByRole("button", { name: "Log in" }));
@@ -260,17 +255,26 @@ describe("WelcomeModal", () => {
     ).toBeTruthy();
   });
 
-  it("opens on a single Get started action with the headline as the page heading", () => {
+  it("focuses direct guest entry and makes other paths optional", () => {
     renderWelcomeModal();
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "The Keyboard Calendar" }),
+      screen.getByRole("heading", { level: 1, name: "The fast calendar" }),
     ).toBeTruthy();
-    expect(screen.getByText("Step 1 of 3")).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Get started for free" }),
+      screen.getByRole("heading", { name: "The fast calendar" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Open guest calendar" }),
     ).toHaveFocus();
-    expect(screen.getByText("No account needed.")).toBeTruthy();
+    expect(screen.getByText(/No account needed/)).toBeTruthy();
+    for (const name of [
+      "Try a practice round",
+      "Create an account",
+      "How it works",
+    ]) {
+      expect(screen.getByRole("button", { name })).toBeEnabled();
+    }
     for (const name of [
       "Continue with email",
       "Continue with Google",
@@ -287,10 +291,10 @@ describe("WelcomeModal", () => {
     const user = userEvent.setup();
     renderWelcomeModal();
 
-    await user.click(
-      screen.getByRole("button", { name: "Get started for free" }),
-    );
-    expect(screen.getByText("Step 2 of 3")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "How it works" }));
+    expect(
+      screen.getByRole("heading", { name: "How Compass works" }),
+    ).toBeTruthy();
 
     for (const [index, item] of FAQ_ITEMS.entries()) {
       const row = screen.getByRole("button", { name: item.question });
@@ -302,10 +306,14 @@ describe("WelcomeModal", () => {
     }
 
     await user.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByText("Step 3 of 3")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Let's get started" }),
+    ).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByText("Step 2 of 3")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "How Compass works" }),
+    ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Next" }));
 
     await user.click(screen.getByRole("button", { name: "Continue as guest" }));
@@ -315,21 +323,22 @@ describe("WelcomeModal", () => {
         screen.queryByRole("dialog", { name: "Welcome to Compass Calendar" }),
       ).toBeNull();
     });
-    expect(useShortcutShowcaseStore.getState().isActive).toBe(true);
+    expect(useShortcutShowcaseStore.getState().isActive).toBe(false);
   });
 
-  it("advances with Enter after clicking non-button modal content", async () => {
+  it("opens the guest calendar with Enter after clicking non-button modal content", async () => {
     const user = userEvent.setup();
     renderWelcomeModal();
 
     const dialog = screen.getByRole("dialog", WELCOME_DIALOG);
     await user.click(
-      screen.getByRole("heading", { name: "The Keyboard Calendar" }),
+      screen.getByRole("heading", { name: "The fast calendar" }),
     );
     expect(dialog).toHaveFocus();
 
     await user.keyboard("{Enter}");
-    expect(screen.getByText("Step 2 of 3")).toBeTruthy();
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(useShortcutShowcaseStore.getState().isActive).toBe(false);
   });
 
   it("does not advance with Enter when Log in is focused", async () => {
@@ -342,22 +351,28 @@ describe("WelcomeModal", () => {
 
     await user.keyboard("{Enter}");
     expect(mockOpenModal).toHaveBeenCalledWith("login");
-    expect(screen.getByText("Step 1 of 3")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "The fast calendar" }),
+    ).toBeTruthy();
   });
 
-  it("advances with Enter or a click, and Escape steps back", async () => {
+  it("lets users visit the FAQ and account choices, and Escape steps back", async () => {
     const user = userEvent.setup();
     renderWelcomeModal();
 
-    await user.keyboard("{Enter}");
-    expect(screen.getByText("Step 2 of 3")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "How it works" }));
+    expect(
+      screen.getByRole("heading", { name: "How Compass works" }),
+    ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Who is Compass for?" }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
 
     await user.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByText("Step 3 of 3")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Let's get started" }),
+    ).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "Let's get started" }),
     ).toBeTruthy();
@@ -383,15 +398,21 @@ describe("WelcomeModal", () => {
     ).toHaveFocus();
 
     await user.keyboard("{Escape}");
-    expect(screen.getByText("Step 2 of 3")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "How Compass works" }),
+    ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByText("Step 1 of 3")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "The fast calendar" }),
+    ).toBeTruthy();
 
     // Escape on the first screen is a no-op: the dialog stays and nothing
     // starts the practice game behind the visitor's back.
     await user.keyboard("{Escape}");
     expect(screen.getByRole("dialog", WELCOME_DIALOG)).toBeTruthy();
-    expect(screen.getByText("Step 1 of 3")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "The fast calendar" }),
+    ).toBeTruthy();
     expect(useShortcutShowcaseStore.getState().isActive).toBe(false);
     expect(localStorage.getItem(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBeNull();
   });
@@ -407,7 +428,9 @@ describe("WelcomeModal", () => {
     expect(mockOpenModal).not.toHaveBeenCalled();
     expect(useShortcutShowcaseStore.getState().isActive).toBe(false);
     expect(localStorage.getItem(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBeNull();
-    expect(screen.getByText("Step 1 of 3")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "The fast calendar" }),
+    ).toBeTruthy();
 
     await user.keyboard("i");
     expect(mockOpenModal).toHaveBeenCalledWith("login");
@@ -418,7 +441,7 @@ describe("WelcomeModal", () => {
     renderWelcomeModal();
 
     await user.keyboard("1");
-    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "How it works" }));
 
     // The press on screen 1 did not pre-open the row.
     const question = screen.getByRole("button", {
@@ -434,7 +457,7 @@ describe("WelcomeModal", () => {
     renderWelcomeModal();
 
     expect(
-      screen.getByRole("button", { name: "Get started for free" }),
+      screen.getByRole("button", { name: "Open guest calendar" }),
     ).toBeEnabled();
   });
 
@@ -442,7 +465,7 @@ describe("WelcomeModal", () => {
     const user = userEvent.setup();
 
     renderWelcomeModal();
-    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "How it works" }));
 
     const questionButton = screen.getByRole("button", {
       name: "Who is Compass for?",
@@ -460,9 +483,7 @@ describe("WelcomeModal", () => {
     expect(questionButton).toHaveAttribute("aria-expanded", "true");
     expect(answer).toHaveAttribute("aria-hidden", "false");
     expect(answer).toHaveAttribute("data-state", "open");
-    expect(
-      screen.getByText(/Compass is for busy professionals who live at/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Compass is for anyone who wants/)).toBeTruthy();
 
     await new Promise((resolve) => setTimeout(resolve, 350));
     await user.click(questionButton);
@@ -476,7 +497,7 @@ describe("WelcomeModal", () => {
     const user = userEvent.setup();
 
     renderWelcomeModal();
-    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "How it works" }));
 
     const questionButton = screen.getByRole("button", {
       name: "Who is Compass for?",
@@ -491,7 +512,7 @@ describe("WelcomeModal", () => {
     const user = userEvent.setup();
 
     renderWelcomeModal();
-    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "How it works" }));
 
     const questionButton = screen.getByRole("button", {
       name: "Who is Compass for?",
@@ -510,7 +531,7 @@ describe("WelcomeModal", () => {
     const user = userEvent.setup();
     renderWelcomeModal();
 
-    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "How it works" }));
 
     const question = screen.getByRole("button", {
       name: "Who is Compass for?",
@@ -589,13 +610,13 @@ describe("WelcomeModal", () => {
     expect(localStorage.getItem(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
   });
 
-  it("starts shortcut practice directly when exploring without an account", async () => {
+  it("starts shortcut practice only when explicitly chosen", async () => {
     const user = userEvent.setup();
 
     renderWelcomeModal();
-    await goToChooseScreen(user);
-
-    await user.keyboard("s");
+    await user.click(
+      screen.getByRole("button", { name: "Try a practice round" }),
+    );
 
     expect(
       screen.queryByRole("heading", { name: "Essential shortcuts" }),
@@ -613,14 +634,14 @@ describe("WelcomeModal", () => {
     ).not.toBe("true");
   });
 
-  it("does not submit signup when Enter follows S during the practice transition", async () => {
+  it("does not submit signup when Enter follows S during the guest transition", async () => {
     const user = userEvent.setup();
     renderWelcomeModal();
     await goToChooseScreen(user);
     await user.keyboard("s{Enter}");
     expect(mockOpenModal).not.toHaveBeenCalled();
     await waitFor(() =>
-      expect(useShortcutShowcaseStore.getState().isActive).toBe(true),
+      expect(screen.queryByRole("dialog", WELCOME_DIALOG)).toBeNull(),
     );
   });
 
@@ -656,7 +677,7 @@ describe("WelcomeModal", () => {
     ).not.toBe("true");
   });
 
-  it("queues shortcut practice for after sign-up instead of starting it now", async () => {
+  it("does not queue shortcut practice from signup", async () => {
     const user = userEvent.setup();
     renderWelcomeModal();
     await goToChooseScreen(user);
@@ -670,13 +691,15 @@ describe("WelcomeModal", () => {
     expect(
       localStorage.getItem(STORAGE_KEYS.HAS_SEEN_SHORTCUT_SHOWCASE),
     ).not.toBe("true");
-    expect(hasShowcaseInProgress()).toBe(true);
+    expect(
+      localStorage.getItem(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP),
+    ).toBeNull();
   });
 
   it("ignores KeyboardEvents with no key instead of throwing", () => {
     renderWelcomeModal();
     const getStarted = screen.getByRole("button", {
-      name: "Get started for free",
+      name: "Open guest calendar",
     });
 
     expect(() => {

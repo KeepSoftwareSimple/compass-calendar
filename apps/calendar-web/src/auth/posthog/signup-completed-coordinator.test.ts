@@ -1,3 +1,4 @@
+import { applyLandingCalendarOpenHandoff } from "@web/landing/landing-calendar-open.util";
 import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
 
 const capture = mock();
@@ -51,6 +52,22 @@ describe("signup-completed coordinator", () => {
       expect(signupCalls).toEqual([["signup_completed", { method }]]);
     },
   );
+
+  it("preserves an allowlisted Calendar entry through auth", () => {
+    applyLandingCalendarOpenHandoff(
+      "/week",
+      new URLSearchParams("from=homepage"),
+    );
+    scheduleSignupCompleted("email");
+    flushSignupCompletedAfterSessionReady({
+      userId: "homepage-signup",
+      profileEmail: "real.user@gmail.com",
+    });
+    expect(capture).toHaveBeenCalledWith("signup_completed", {
+      method: "email",
+      landing_source: "homepage",
+    });
+  });
 
   it("does not fire signup_completed when nothing was scheduled", () => {
     flushSignupCompletedAfterSessionReady({

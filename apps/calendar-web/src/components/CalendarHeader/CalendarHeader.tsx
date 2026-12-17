@@ -4,6 +4,7 @@ import { ArrowButton } from "@web/components/Button/ArrowButton";
 import { SelectView } from "@web/components/SelectView/SelectView";
 import { SidebarToggleButton } from "@web/components/Sidebar/SidebarToggleButton";
 import { TooltipWrapper } from "@web/components/Tooltip/TooltipWrapper";
+import { welcomeGuideActions } from "@web/components/WelcomeModal/welcome.guide.store";
 
 interface Props {
   /** Left-aligned heading text (e.g. "June 2026" or "Wednesday, July 1"). */
@@ -89,6 +90,15 @@ export const CalendarHeader: FC<Props> = ({
       </div>
 
       {hints}
+      {view !== "life" && (
+        <button
+          type="button"
+          onClick={welcomeGuideActions.open}
+          className="c-focus-ring shrink-0 rounded px-2 py-1 text-text-muted text-xs hover:text-text"
+        >
+          Getting started
+        </button>
+      )}
       <div className="z-2 flex shrink-0 items-center pr-5">
         <SidebarToggleButton />
       </div>

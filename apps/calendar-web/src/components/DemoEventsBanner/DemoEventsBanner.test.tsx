@@ -27,30 +27,25 @@ describe("DemoEventsBanner", () => {
     eventJumpActions.reset();
   });
 
-  it("dismisses on its key and shows that key", () => {
+  it("dismisses on its existing shortcut", () => {
     const onDismiss = mock();
     renderBanner(onDismiss);
-
-    const banner = screen.getByRole("status");
-    expect(banner).toHaveTextContent("Okay");
-    expect(banner).toHaveTextContent(DEMO_EVENTS_BANNER_SHORTCUT_KEY);
 
     pressKey(DEMO_EVENTS_BANNER_SHORTCUT_KEY);
 
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("has no button, and a click only advertises the key", async () => {
+  it("dismisses with the visible button", async () => {
     const onDismiss = mock();
     const user = userEvent.setup();
     renderBanner(onDismiss);
 
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Dismiss sample events tip" }),
+    );
 
-    await user.click(screen.getByText("Okay"));
-
-    expect(onDismiss).not.toHaveBeenCalled();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
   it("stands down while event jump owns the letters", () => {

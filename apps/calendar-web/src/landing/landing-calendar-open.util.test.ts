@@ -57,7 +57,7 @@ describe("applyLandingCalendarOpenHandoff", () => {
     clearOnboardingStorage();
   });
 
-  it("marks welcome seen, queues practice, and tracks homepage for from=homepage", () => {
+  it("marks welcome seen, does not queue practice, and tracks homepage for from=homepage", () => {
     applyLandingCalendarOpenHandoff(
       "/week",
       new URLSearchParams("from=homepage&utm_source=landing"),
@@ -65,11 +65,11 @@ describe("applyLandingCalendarOpenHandoff", () => {
 
     expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
     expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("homepage");
-    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBe("in-progress");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBeNull();
     expect(track).toHaveBeenCalledWith("homepage_calendar_opened");
   });
 
-  it("marks welcome seen, queues practice, and tracks bujo for from=bujo", () => {
+  it("marks welcome seen, does not queue practice, and tracks bujo for from=bujo", () => {
     applyLandingCalendarOpenHandoff(
       "/week",
       new URLSearchParams("from=bujo&utm_source=landing"),
@@ -77,7 +77,7 @@ describe("applyLandingCalendarOpenHandoff", () => {
 
     expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
     expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("bujo");
-    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBe("in-progress");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBeNull();
     expect(track).toHaveBeenCalledWith("bujo_calendar_opened");
   });
 
@@ -87,7 +87,7 @@ describe("applyLandingCalendarOpenHandoff", () => {
       new URLSearchParams("from=calendar_product&utm_campaign=guest"),
     );
     expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("calendar_product");
-    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBe("in-progress");
+    expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBeNull();
     expect(track).toHaveBeenCalledWith("calendar_product_guest_opened");
   });
 

@@ -3,7 +3,6 @@ import {
   lazy,
   Suspense,
   useContext,
-  useEffect,
   useMemo,
   useSyncExternalStore,
 } from "react";
@@ -54,15 +53,11 @@ import {
   selectActiveSurface,
   shouldShowPointerHint,
 } from "@web/components/RootShell/onboarding-surface";
-import {
-  hasPlayDeepLink,
-  ShowcasePlayLink,
-} from "@web/components/ShortcutShowcase/play-link";
+import { ShowcasePlayLink } from "@web/components/ShortcutShowcase/play-link";
 import { ShortcutShowcase } from "@web/components/ShortcutShowcase/ShortcutShowcase";
 import {
   selectShortcutShowcaseSurfaceEligible,
   selectShowcaseActive,
-  shortcutShowcaseActions,
   useShortcutShowcaseStore,
 } from "@web/components/ShortcutShowcase/showcase.store";
 import { UpNextBanner } from "@web/components/Sidebar/UpNextCard/UpNextBanner";
@@ -75,7 +70,6 @@ import {
   useWelcomeGuideStore,
 } from "@web/components/WelcomeModal/welcome.guide.store";
 import {
-  hasSeenWelcome,
   isWelcomeOnboardingPathBlocked,
   selectWelcomeModalSurfaceEligible,
 } from "@web/components/WelcomeModal/welcome.modal.util";
@@ -206,19 +200,13 @@ export function RootShell() {
     !isCelebrating &&
     !checkoutRequested &&
     !deferCalendarOnboarding &&
+    !meetOwnsSurface &&
+    !welcomeOnboardingPathBlocked &&
     !isMobile;
   const showPastDue =
     access.kind === "server" &&
     access.status === "past_due" &&
     !meetOwnsSurface;
-
-  // Also picks up the shortcut practice run a welcome sign-up queued, once the
-  // sign-up and trial steps in the auth modal are out of the way.
-  useEffect(() => {
-    if (!showCalendarOnboarding || isAuthModalOpen || hasPlayDeepLink()) return;
-    if (!hasSeenWelcome()) return;
-    shortcutShowcaseActions.resumeIfInProgress();
-  }, [showCalendarOnboarding, isAuthModalOpen]);
 
   const onboardingFlags = useMemo((): OnboardingSurfaceFlags => {
     const billingGateClear = gateStatus === null;
@@ -324,10 +312,13 @@ export function RootShell() {
         {!isMobile &&
           !guestMeetingSetupActive &&
           !isLifeView &&
-          !checkoutRequested && <LocalModeConnectPrompt />}
-        {/* Weekly reflections are asked about last, once onboarding is done. */}
-        {!isMobile &&
           !checkoutRequested &&
+          activeOnboardingSurface === null && <LocalModeConnectPrompt />}
+        {/* Weekly reflections are asked about last, once onboarding is done. */}
+        {authenticated &&
+          !isMobile &&
+          !checkoutRequested &&
+          !meetOwnsSurface &&
           activeOnboardingSurface === null && <ReflectionInvite />}
       </BottomNoticeStack>
     </AuthModalProvider>

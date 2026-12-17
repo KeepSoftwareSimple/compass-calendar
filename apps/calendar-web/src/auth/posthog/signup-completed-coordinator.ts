@@ -5,6 +5,7 @@ import {
   type SignupMethod,
   trackSignupCompleted,
 } from "@web/auth/posthog/signup-funnel";
+import { takeSignupLandingSource } from "@web/landing/landing-calendar-open.util";
 
 const STORAGE_PREFIX = "compass:signup_completed:";
 const PENDING_SIGNUP_METHOD_KEY = "compass:pending_signup_method";
@@ -107,7 +108,11 @@ export function flushSignupCompletedAfterSessionReady(input: {
     ? syntheticAccountPosthogFlags()
     : undefined;
 
-  trackSignupCompleted(method, syntheticProperties);
+  const landingSource = takeSignupLandingSource();
+  trackSignupCompleted(method, {
+    ...syntheticProperties,
+    ...(landingSource ? { landing_source: landingSource } : {}),
+  });
   markSignupCompletedEmitted(input.userId);
   clearPendingMethod();
 }

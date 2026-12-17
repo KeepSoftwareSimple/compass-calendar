@@ -26,7 +26,7 @@ const CELEBRATE_HOLD_MS = 4_000;
 export const FIRST_EVENT_PROMPT_ARIA_LABEL = "Create your first event";
 
 export const FIRST_EVENT_PROMPT_MESSAGE =
-  "Your calendar is ready. Add something to it.";
+  "Click a time on the calendar, or add an event here.";
 
 export const FIRST_EVENT_PROMPT_PRIMARY_LABEL = "Add event";
 
@@ -67,7 +67,6 @@ const PromptCard: FC = () => {
 
   useAppShortcut("Escape", dismiss, {
     enabled: shortcutsEnabled,
-    ignoreAppLock: true,
     preventDefault: true,
   });
 
