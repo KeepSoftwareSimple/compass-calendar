@@ -75,7 +75,7 @@ export const MEET_COMPARE_LEDE =
 
 export const MEET_COMPARISON_ROWS = [
   ["Price", "$0", "$0"],
-  ["Active meeting types", "1 one-on-one type", "1 event type"],
+  ["Active meeting types", "Up to 3", "1 event type"],
   ["Bookings", "Unlimited", "Unlimited"],
   ["Availability and conflict checks", "Yes", "Yes"],
   ["Guests can reschedule or cancel", "Yes", "Yes"],
@@ -90,7 +90,7 @@ export const MEET_COMPARISON_ROWS = [
 export const MEET_PRICING_HEADING =
   "One link free. Everything for one small price.";
 export const MEET_PRICING_LEDE =
-  "Start free and stay free for as long as one booking link is enough. When you want more, one subscription covers Meet and the full Compass Calendar.";
+  "Start free with up to three meeting types and stay free for as long as you like. When you want more, one subscription covers Meet and the full Compass Calendar.";
 
 export const MEET_PRICING_PLANS = [
   {
@@ -99,7 +99,8 @@ export const MEET_PRICING_PLANS = [
     cadence: "forever",
     summary: "Everything you need to take bookings.",
     features: [
-      "1 meeting type",
+      "Up to 3 meeting types",
+      "Meetings from 15 minutes to 2 hours",
       "Unlimited bookings",
       "Email reminders for you and your guests",
       "Google Meet or Teams links",
@@ -114,7 +115,7 @@ export const MEET_PRICING_PLANS = [
     summary: `Meet plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial.`,
     features: [
       "Everything in Meet Free",
-      "Up to 3 meeting types",
+      "One-time booking links",
       "Remove Compass branding from invites",
       "Compass Calendar, the keyboard calendar",
       "Tasks and your Google or Microsoft calendars in one place",
@@ -130,7 +131,7 @@ export const MEET_SWITCH_HEADING = "Switch one link, not your whole business";
 export const MEET_SWITCH_LEDE =
   "Keep your existing Calendly bookings where they are. Set up your Compass link, book a test meeting with yourself, then swap the old link wherever you share it.";
 export const MEET_SWITCH_NOTE =
-  "Compass Meet doesn’t take payments or route clients to a team yet. If you need those, keep Calendly for those links.";
+  "Compass Meet can send guests to your payment link or intake form after they book, but it doesn’t route clients to a team yet. If you need that, keep Calendly for those links.";
 
 export const MEET_FOUNDER_HEADING = "Made by a person you can reach";
 export const MEET_FOUNDER_BODY =
@@ -147,11 +148,11 @@ export const MEET_FAQS = [
   {
     question: "Is Compass Meet really free?",
     answer:
-      "Yes. One meeting type with unlimited bookings and reminders is free for as long as you use it. You don’t need a card, and there’s no trial that runs out.",
+      "Yes. Up to three meeting types with unlimited bookings and reminders are free for as long as you use them. You don’t need a card, and there’s no trial that runs out.",
   },
   {
     question: "What does the paid plan add?",
-    answer: `Up to three meeting types, like an intro call and a client check-in, and the option to remove Compass branding from invites. It also includes Compass Calendar, our keyboard calendar. It’s ${monthlyPrice} a month with a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial.`,
+    answer: `One-time booking links you can send to a single client, and the option to remove Compass branding from invites. It also includes Compass Calendar, our keyboard calendar. It’s ${monthlyPrice} a month with a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial.`,
   },
   {
     question: "Which calendars and video tools does it work with?",
@@ -176,7 +177,7 @@ export const MEET_FAQS = [
   {
     question: "What happens if I stop paying?",
     answer:
-      "Your first booking link keeps working on the free plan, and every meeting already booked stays on your calendar.",
+      "Your booking page and its meeting types keep working on the free plan, and every meeting already booked stays on your calendar.",
   },
   {
     question: "What if Compass goes away?",
@@ -186,7 +187,12 @@ export const MEET_FAQS = [
   {
     question: "Can it take payments or book a team?",
     answer:
-      "Not yet. Compass Meet is built for one person booking their own clients. If you need paid bookings or round-robin, Calendly or SavvyCal will serve you better today.",
+      "It can send guests to your own payment link or intake form right after they book. It doesn’t collect payment before the booking or route clients to a team yet. If you need those, Calendly or SavvyCal will serve you better today.",
+  },
+  {
+    question: "Can I put it on my website?",
+    answer:
+      "Yes. Settings has a Copy website button that gives you a Book a time button to paste into your site builder.",
   },
 ] as const;
 
