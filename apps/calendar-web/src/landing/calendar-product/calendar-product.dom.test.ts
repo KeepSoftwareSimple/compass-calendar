@@ -102,6 +102,7 @@ describe("/calendar look back previews", () => {
     const email = screen
       .getByText("Your weekly review (51)")
       .closest(".cal-slide");
+    if (!life || !email) throw new Error("missing Look back slides");
     const show = life.closest<HTMLElement>(".cal-reflect-show");
     if (!show) throw new Error("missing Look back previews");
     stop = wireReflectSlides(show);
