@@ -5,6 +5,7 @@ import {
   markWelcomeSeen,
   readWelcomeExit,
   selectWelcomeModalSurfaceEligible,
+  shouldDeferDemoEventsBannerForWelcome,
 } from "@web/components/WelcomeModal/welcome.modal.util";
 import { afterEach, describe, expect, it } from "bun:test";
 
@@ -40,5 +41,13 @@ describe("welcome modal storage", () => {
 
     markWelcomeSeen("sign_up");
     expect(readWelcomeExit()).toBe("sign_up");
+  });
+
+  it("defers the demo banner for first-visit welcome and after explore marks seen", () => {
+    expect(shouldDeferDemoEventsBannerForWelcome(false)).toBe(true);
+    expect(shouldDeferDemoEventsBannerForWelcome(true)).toBe(true);
+    markWelcomeSeen("explore");
+    expect(shouldDeferDemoEventsBannerForWelcome(false)).toBe(false);
+    expect(shouldDeferDemoEventsBannerForWelcome(true)).toBe(true);
   });
 });
