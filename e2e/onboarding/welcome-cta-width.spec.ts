@@ -4,7 +4,7 @@ import { E2E_APP_CONFIG_VERSION } from "../utils/test-constants";
 test.use({ storageState: { cookies: [], origins: [] } });
 test.use({ viewport: { width: 1600, height: 900 } });
 
-test("keeps Google, email signup, and explore buttons the same width", async ({
+test("keeps Google and email signup options the same width", async ({
   page,
 }) => {
   await page.route("**/api/config", async (route) => {
@@ -29,9 +29,8 @@ test("keeps Google, email signup, and explore buttons the same width", async ({
   });
   await expect(welcomeDialog).toBeVisible();
   await welcomeDialog
-    .getByRole("button", { name: "Get started for free" })
+    .getByRole("button", { name: "Create an account" })
     .click();
-  await welcomeDialog.getByRole("button", { name: "Next" }).click();
 
   const trialPrimary = welcomeDialog.getByRole("button", {
     name: "Continue with Google",

@@ -82,9 +82,8 @@ test.describe("staging first-event trial trace", () => {
     });
     if (await welcomeDialog.isVisible().catch(() => false)) {
       await welcomeDialog
-        .getByRole("button", { name: "Get started for free" })
+        .getByRole("button", { name: "Create an account" })
         .click();
-      await welcomeDialog.getByRole("button", { name: "Next" }).click();
       await welcomeDialog
         .getByRole("button", { name: "Continue with email" })
         .click();
@@ -133,6 +132,11 @@ test.describe("staging first-event trial trace", () => {
     }
 
     await firstEventPrompt.getByRole("button", { name: "Add event" }).click();
+    const editor = page.getByRole("form");
+    await editor
+      .getByRole("textbox", { name: "Title" })
+      .fill("First staging event");
+    await editor.getByRole("button", { name: "Save", exact: true }).click();
 
     const trialDialog = page.getByRole("dialog", {
       name: "Start your 7-day free trial",
@@ -140,7 +144,7 @@ test.describe("staging first-event trial trace", () => {
     await expect
       .poll(
         async () => {
-          trace.push(await snapshotState(page, "poll after Add event"));
+          trace.push(await snapshotState(page, "poll after explicit Save"));
           return (
             (await trialDialog.isVisible().catch(() => false)) ||
             (await page

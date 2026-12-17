@@ -144,28 +144,77 @@ test.describe("on a desktop", () => {
   });
 });
 
-test("new guests skip the welcome modal when opening with from=homepage", async ({
+test("new guests open the actual calendar from the homepage without welcome or practice", async ({
   page,
 }) => {
-  await page.goto(
-    "/week?from=homepage&utm_source=landing&utm_campaign=homepage",
-    { waitUntil: "domcontentloaded" },
-  );
+  await page.goto("/?utm_source=landing&utm_campaign=homepage");
+  await page.getByRole("link", { name: /Open calendar/i }).click();
+  await expect(page).toHaveURL(/\/week\?from=homepage/);
   await expect(
     page.getByRole("dialog", { name: "Welcome to Compass Calendar" }),
   ).not.toBeVisible();
   await expect(
     page.getByRole("region", { name: "Timed events grid" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Shortcut practice" }),
+  ).toHaveCount(0);
 });
 
-test("returning guests bypass first-visit practice from the homepage", async ({
+test("the Calendar product page carries the fast-calendar pitch into guest entry", async ({
   page,
 }) => {
-  // Covers existing guests whose welcome was dismissed before this handoff
-  // was added, even if they have not played shortcut practice.
+  await page.goto("/");
+  await expect(
+    page.getByText("The fast calendar. Click, drag, or use shortcuts."),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Open Calendar", exact: true })
+    .click();
+  await page
+    .getByRole("link", { name: /Learn about Compass Calendar/ })
+    .click();
+  await expect(page).toHaveURL(/\/calendar\?utm_source=landing/);
+  await expect(
+    page.getByRole("heading", { name: "The fast calendar", level: 1 }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("link", { name: "Try Calendar as a guest" })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/week\?from=calendar_product/);
+  await expect(
+    page.getByRole("region", { name: "Timed events grid" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Shortcut practice" }),
+  ).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Getting started" }).click();
+  const guide = page.getByRole("dialog", {
+    name: "Welcome to Compass Calendar",
+  });
+  await expect(
+    guide.getByText(/Guest events stay in this browser/),
+  ).toBeVisible();
+  await guide.getByRole("button", { name: "Create an account" }).click();
+  await expect(guide).toBeHidden();
+  await expect(page).toHaveURL(/auth=signup/);
+  await expect(
+    page.getByRole("dialog", { name: "Nice to meet you" }),
+  ).toBeVisible();
+});
+
+test("a stale practice marker does not take over a homepage arrival", async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
+    localStorage.setItem(
+      "compass.onboarding.shortcut-showcase-step",
+      "in-progress",
+    );
   });
 
   await page.goto("/");

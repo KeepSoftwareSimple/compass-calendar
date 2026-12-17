@@ -83,13 +83,14 @@ export async function prepareParityDemoWeek(
   await page.reload({ waitUntil: "domcontentloaded" });
   await expectDemoGrid(page);
   if (dismissDemoBanner) {
-    const banner = page
-      .getByRole("status")
-      .filter({ hasText: "Sample events to help you explore" });
-    const okay = banner.getByText("Okay", { exact: true });
-    if (await okay.isVisible().catch(() => false)) {
-      await okay.click();
-      await banner.waitFor({ state: "hidden", timeout: 5_000 }).catch(() => {});
+    const dismiss = page.getByRole("button", {
+      name: "Dismiss sample events tip",
+    });
+    if (await dismiss.isVisible().catch(() => false)) {
+      await dismiss.click();
+      await dismiss
+        .waitFor({ state: "hidden", timeout: 5_000 })
+        .catch(() => {});
     }
   }
   await page.locator("#mainGrid").focus();

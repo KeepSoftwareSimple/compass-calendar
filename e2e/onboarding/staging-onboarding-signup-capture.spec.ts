@@ -7,11 +7,15 @@ const BASE =
 test.describe("staging onboarding/signup capture", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("welcome keyboard shortcuts step", async ({ page }) => {
+  test("optional welcome practice round", async ({ page }) => {
     test.skip(
       process.env.STAGING_ONBOARDING_CAPTURE !== "1",
       "Set STAGING_ONBOARDING_CAPTURE=1 to run against staging",
     );
+
+    await page.addInitScript(() => {
+      localStorage.removeItem("compass.onboarding.has-seen-welcome");
+    });
 
     for (const { width, height, suffix } of [
       { width: 1280, height: 800, suffix: "1280" },
@@ -25,11 +29,7 @@ test.describe("staging onboarding/signup capture", () => {
       });
       await expect(welcomeDialog).toBeVisible();
       await welcomeDialog
-        .getByRole("button", { name: "Get started for free" })
-        .click();
-      await welcomeDialog.getByRole("button", { name: "Next" }).click();
-      await welcomeDialog
-        .getByRole("button", { name: "Continue as guest" })
+        .getByRole("button", { name: "Try a practice round" })
         .click();
       await expect(
         page.getByRole("region", { name: "Shortcut practice" }),

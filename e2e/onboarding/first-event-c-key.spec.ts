@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { fillTitleAndSaveEventForm } from "../utils/event-test-utils";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 test.use({ viewport: { width: 1280, height: 900 } });
 
-test("the first-event prompt creates from the C keycap shortcut", async ({
+test("the first-event prompt opens a draft from C and saves only on confirmation", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -26,5 +27,9 @@ test("the first-event prompt creates from the C keycap shortcut", async ({
   await expect(addEvent.getByTestId("c-icon")).toBeVisible();
 
   await page.keyboard.press("c");
+  const title = page.getByRole("form").getByRole("textbox", { name: "Title" });
+  await expect(title).toBeVisible();
+  await expect(title).toHaveValue("");
+  await fillTitleAndSaveEventForm(page, "First keyboard event");
   await expect(prompt).toContainText("It's on the calendar.");
 });

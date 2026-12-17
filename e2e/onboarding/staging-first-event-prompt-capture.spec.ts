@@ -10,18 +10,9 @@ async function reachFirstEventPrompt(page: import("@playwright/test").Page) {
   });
   await expect(welcomeDialog).toBeVisible();
   await welcomeDialog
-    .getByRole("button", { name: "Get started for free" })
+    .getByRole("button", { name: "Open guest calendar" })
     .click();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("s");
   await expect(welcomeDialog).toBeHidden();
-  const practice = page.getByRole("region", { name: "Shortcut practice" });
-  await expect(practice).toBeVisible();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("Escape");
-  await expect(practice).toBeHidden();
 
   const prompt = page.getByRole("complementary", {
     name: "Create your first event",

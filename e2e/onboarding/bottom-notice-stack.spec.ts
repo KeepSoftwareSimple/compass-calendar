@@ -120,12 +120,12 @@ async function assertBottomLeftStack(page: Page) {
 
 async function assertPrimaryCtas(page: Page) {
   const refresh = page.getByRole("button", { name: /^Refresh/i });
-  const addCoffee = page.getByRole("button", { name: "Add event" });
+  const addEvent = page.getByRole("button", { name: "Add event" });
   await expect(refresh).toBeVisible();
-  await expect(addCoffee).toBeVisible();
+  await expect(addEvent).toBeVisible();
 
   await expect(refresh).toHaveClass(/c-button-primary/);
-  await expect(addCoffee).toHaveClass(/c-button-primary/);
+  await expect(addEvent).toHaveClass(/c-button-primary/);
 }
 
 async function waitForNoticesFullyInViewport(page: Page, notices: Locator[]) {
