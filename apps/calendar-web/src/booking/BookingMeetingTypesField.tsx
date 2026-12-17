@@ -93,7 +93,6 @@ interface BookingMeetingTypesFieldProps {
     AdminGetBookingPageResponse,
     "bookingUrl" | "durationMinutes" | "meetingTypes"
   > | null;
-  primaryOnly?: boolean;
   onChange: (patch: Partial<AdminPutBookingPageInput>) => void;
 }
 
@@ -108,13 +107,11 @@ export function BookingMeetingTypesField({
   form,
   invalid,
   savedPage,
-  primaryOnly = false,
   onChange,
 }: BookingMeetingTypesFieldProps) {
-  const allTypes = formMeetingTypes(form);
-  const types = primaryOnly ? allTypes.slice(0, 1) : allTypes;
-  const canAdd = !primaryOnly && canAddMeetingType(form);
-  const canRemove = !primaryOnly && canRemoveMeetingType(form);
+  const types = formMeetingTypes(form);
+  const canAdd = canAddMeetingType(form);
+  const canRemove = canRemoveMeetingType(form);
   // A save error lands on the first unnamed type, else on type #1's length.
   const errorAnchorIndex = types.findIndex((type) => type.label.trim() === "");
   const rootRef = useRef<HTMLDivElement>(null);

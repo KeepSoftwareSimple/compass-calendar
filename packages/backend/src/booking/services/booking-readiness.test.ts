@@ -159,7 +159,7 @@ describe("probeBookability", () => {
     });
   });
 
-  it("limits free hosts to the primary type without changing stored types", () => {
+  it("gives free hosts every meeting type and blocked hosts none", () => {
     const stored = page({
       meetingTypes: [
         { id: "primary", label: "Intro call", durationMinutes: 30 },
@@ -168,7 +168,7 @@ describe("probeBookability", () => {
     });
     expect(
       meetingTypesForMeetAccess(stored, "free").map((type) => type.id),
-    ).toEqual(["primary"]);
+    ).toEqual(["primary", "extra"]);
     expect(
       meetingTypesForMeetAccess(stored, "full").map((type) => type.id),
     ).toEqual(["primary", "extra"]);

@@ -1314,6 +1314,47 @@ describe("BookingSettingsSection", () => {
     expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
   });
 
+  it("lets a free host keep all three meeting types", async () => {
+    mockedAppAccess = {
+      kind: "server",
+      status: "awaiting_checkout",
+      trialEndsAt: null,
+      isReadOnly: true,
+    };
+    userMetadataActions.set(healthyGoogleMetadata);
+    server.use(
+      http.get(bookingPageUrl, () =>
+        HttpResponse.json({
+          ...savedOffPage(),
+          meetingTypes: [
+            { id: "default", label: "Intro", durationMinutes: 30 },
+            { id: "type-deep", label: "Deep dive", durationMinutes: 60 },
+            { id: "type-check", label: "Check-in", durationMinutes: 15 },
+          ],
+        }),
+      ),
+    );
+
+    const { wrapper, queryClient } = createStoreWrapper();
+    queryClient.setQueryData(calendarQueryKeys.all, [writableCalendar]);
+    render(
+      <HotkeysProvider>
+        <BookingSettingsSection />
+      </HotkeysProvider>,
+      { wrapper },
+    );
+
+    const list = await screen.findByRole("list", { name: "Meeting types" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((row) => row.getAttribute("aria-label")),
+    ).toEqual(["Intro", "Deep dive", "Check-in"]);
+    expect(
+      screen.queryByText(/Meet Free includes one/),
+    ).not.toBeInTheDocument();
+  });
+
   it("publishes a free link without starting the Calendar trial", async () => {
     mockedAppAccess = {
       kind: "server",

@@ -604,13 +604,9 @@ export function BookingSettingsSection({
     options?: { silent?: boolean; fromSetupGoLive?: boolean },
   ) => {
     if (promptSignupBeforeSave()) return;
-    const meetingForm =
-      isFreeMeet && form.meetingTypes
-        ? { ...form, meetingTypes: form.meetingTypes.slice(0, 1) }
-        : form;
     const error = validateBookingForm({
       enabling: enabled,
-      form: meetingForm,
+      form,
       horizonInvalid,
       minNoticeInvalid,
       writableCalendars,
@@ -624,7 +620,7 @@ export function BookingSettingsSection({
     const silent = options?.silent === true;
     if (silent && setupStep == null) focusSwitchAfterSetupRef.current = true;
     saveMutation.mutate(
-      { ...meetingForm, enabled },
+      { ...form, enabled },
       {
         onError: (mutationError) => {
           if (silent && setupStep == null) {
@@ -891,15 +887,7 @@ export function BookingSettingsSection({
           </div>
         ) : null}
 
-        {isFreeMeet ? (
-          <p className="text-sm text-text-muted">
-            Meet Free includes one booking link. Extra meeting types are paused
-            on the free plan, but their settings and existing bookings are kept.
-          </p>
-        ) : null}
-
         <BookingMeetingTypesField
-          primaryOnly={isFreeMeet}
           savedPage={isLive ? savedPage : null}
           form={form}
           invalid={saveError?.field === "duration"}

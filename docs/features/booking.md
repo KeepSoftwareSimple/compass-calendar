@@ -485,7 +485,8 @@ an iframe, so the meeting page keeps `X-Frame-Options: SAMEORIGIN`.
 
 ## Meeting types
 
-A page offers one to three meeting types (`meetingTypes`: `id`, `label`,
+A page offers one to three meeting types on every plan, Meet Free included
+(`meetingTypes`: `id`, `label`,
 `durationMinutes` of 15, 20, 30, 45, 60, 90 or 120). `durationMinutes` stays on the page
 and always mirrors type #1. Pages saved before meeting types derive one
 `default` type named `<n> min meeting` at read time; a PUT without

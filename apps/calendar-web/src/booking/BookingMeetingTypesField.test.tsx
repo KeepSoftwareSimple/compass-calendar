@@ -18,10 +18,8 @@ type Form = Pick<AdminPutBookingPageInput, "durationMinutes" | "meetingTypes">;
 function Harness({
   initial,
   savedPage,
-  primaryOnly,
 }: {
   initial: Form;
-  primaryOnly?: boolean;
   savedPage?: Pick<
     AdminGetBookingPageResponse,
     "bookingUrl" | "durationMinutes" | "meetingTypes"
@@ -40,7 +38,6 @@ function Harness({
         form={form}
         invalid={false}
         savedPage={savedPage}
-        primaryOnly={primaryOnly}
         onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
       />
       <output aria-label="Saved meeting types">
@@ -61,22 +58,6 @@ const twoTypes: Form = {
 const rows = () => screen.getAllByRole("listitem");
 
 describe("BookingMeetingTypesField", () => {
-  it("keeps free hosts on their primary type without deleting paused types", async () => {
-    const user = userEvent.setup({ delay: null });
-    render(<Harness initial={twoTypes} primaryOnly />);
-    expect(rows()).toHaveLength(1);
-    const label = screen.getByLabelText("Meeting type");
-    await user.clear(label);
-    await user.type(label, "Free intro");
-    rows()[0]?.focus();
-    await user.keyboard("{Delete}t");
-    expect(rows()).toHaveLength(1);
-    expect(label).toHaveValue("Free intro");
-    expect(screen.getByLabelText("Saved meeting types")).toHaveTextContent(
-      "Deep dive",
-    );
-  });
-
   it("shows type #1 from durationMinutes with the Duration name kept", () => {
     render(<Harness initial={{ durationMinutes: 45 }} />);
     expect(screen.getByLabelText("Duration")).toHaveValue("45");
