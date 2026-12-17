@@ -5,6 +5,7 @@ import {
 import { BILLING_PLAN } from "@core/constants/billing.constants";
 import { Status } from "@core/errors/status.codes";
 import { type BillingStatusResponse } from "@core/types/billing.types";
+import { EMAIL_CONFIRMATION_REQUIRED_CODE } from "@core/types/email-lifecycle.contracts";
 import { type Schema_UserBilling } from "@core/types/user.types";
 import { verifiedSignupCountFilter } from "@core/user/verified-signup.util";
 import { WRITE_ACCESS_BY_STATUS } from "@backend/billing/billing.constants";
@@ -92,6 +93,8 @@ class BillingService {
       throw new BillingHttpError(
         Status.FORBIDDEN,
         "Confirm your email before starting a free trial. Then return here and try again.",
+        undefined,
+        EMAIL_CONFIRMATION_REQUIRED_CODE,
       );
     }
     return status;

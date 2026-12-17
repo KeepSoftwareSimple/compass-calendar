@@ -12,7 +12,12 @@ import {
   AdminPutBookingPageInputSchema,
 } from "@core/types/booking.contracts";
 import { BookingApi } from "@web/api/booking.api";
-import { getApiErrorCode, isApiError } from "@web/api/util/api.util";
+import {
+  getApiErrorCode,
+  getApiErrorMessage,
+  isApiError,
+} from "@web/api/util/api.util";
+import { isEmailConfirmationRequiredError } from "@web/auth/email-confirmation-required.util";
 import { useUserMetadataStore } from "@web/auth/state/user-metadata.store";
 import { billingQueryKeys } from "@web/billing/billing.query";
 import { BOOKING_AVAILABILITY_REQUIRED_MESSAGE } from "@web/booking/booking.util";
@@ -62,7 +67,11 @@ export function useBookingStatusQuery(enabled: boolean) {
   });
 }
 
+export const EMAIL_CONFIRMATION_MEETING_COPY =
+  "Confirm your email to publish your meeting link";
+
 export const BOOKING_SAVE_ERROR_COPY: Record<string, string> = {
+  EMAIL_CONFIRMATION_REQUIRED: EMAIL_CONFIRMATION_MEETING_COPY,
   BLOCKING_CALENDAR_INVALID:
     "One of your blocking calendars can't be checked for busy times. Uncheck it and save again.",
   DESTINATION_NOT_WRITABLE:
@@ -75,6 +84,7 @@ export const BOOKING_SAVE_ERROR_COPY: Record<string, string> = {
 };
 
 const INLINE_SAVE_ERROR_FIELDS: Record<string, BookingField> = {
+  EMAIL_CONFIRMATION_REQUIRED: "enabled",
   TIMEZONE_REQUIRED: "timezone",
   DESTINATION_NOT_WRITABLE: "destination",
   BLOCKING_CALENDAR_INVALID: "blocking",
@@ -82,10 +92,24 @@ const INLINE_SAVE_ERROR_FIELDS: Record<string, BookingField> = {
   SLUG_TAKEN: "address",
 };
 
-export function bookingSaveErrorInline(
-  error: unknown,
-): { message: string; field?: BookingField } | null {
+export function bookingSaveErrorInline(error: unknown): {
+  message: string;
+  field?: BookingField;
+  emailConfirmationRequired?: boolean;
+} | null {
   if (!isApiError(error)) return null;
+  if (isEmailConfirmationRequiredError(error)) {
+    const code = getApiErrorCode(error);
+    const message =
+      (code && BOOKING_SAVE_ERROR_COPY[code]) ||
+      getApiErrorMessage(error) ||
+      EMAIL_CONFIRMATION_MEETING_COPY;
+    return {
+      field: "enabled",
+      message,
+      emailConfirmationRequired: true,
+    };
+  }
   const code = getApiErrorCode(error);
   if (!code) return null;
   const field = INLINE_SAVE_ERROR_FIELDS[code];
@@ -106,6 +130,9 @@ function handleBookingSaveError(
   }
   if (isApiError(error)) {
     const code = getApiErrorCode(error);
+    if (isEmailConfirmationRequiredError(error)) {
+      return;
+    }
     if (code === "BILLING_REQUIRED") {
       void queryClient.invalidateQueries({
         queryKey: billingQueryKeys.status,

@@ -4,13 +4,20 @@ import { Status } from "@core/errors/status.codes";
 export class BillingHttpError extends Error {
   readonly status: number;
   readonly clientMessage: string;
+  readonly code?: string;
 
-  constructor(status: number, clientMessage: string, cause?: unknown) {
+  constructor(
+    status: number,
+    clientMessage: string,
+    cause?: unknown,
+    code?: string,
+  ) {
     const detail = cause instanceof Error ? cause.message : clientMessage;
     super(detail);
     this.name = "BillingHttpError";
     this.status = status;
     this.clientMessage = clientMessage;
+    this.code = code;
     if (cause !== undefined) {
       this.cause = cause;
     }

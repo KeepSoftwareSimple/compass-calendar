@@ -17,6 +17,20 @@ const logger = Logger("app:email.confirmation");
 
 export { ownsEmail, verifiedSignupCountFilter };
 
+/** Same gates as signup's one-shot confirmation send. */
+export function emailConfirmationDeliveryAllowed(
+  email: string,
+  isSynthetic?: boolean,
+): boolean {
+  const allowlist = CONFIG.EMAIL_ALLOWLIST;
+  if (CONFIG.EMAIL_PROVIDER === undefined) return false;
+  if (isSyntheticAccount(email, isSynthetic)) return false;
+  if (allowlist.length > 0 && !emailListIncludes(allowlist, email)) {
+    return false;
+  }
+  return true;
+}
+
 export function buildEmailConfirmUrl(token: string): string {
   // BASEURL is `backend.apiUrl`, which already ends in `/api`.
   return `${CONFIG.BASEURL}/email/confirm?token=${encodeURIComponent(token)}`;
@@ -43,12 +57,7 @@ export async function sendEmailConfirmation(
   email: string,
   firstName?: string,
 ): Promise<void> {
-  const allowlist = CONFIG.EMAIL_ALLOWLIST;
-  if (
-    CONFIG.EMAIL_PROVIDER === undefined ||
-    isSyntheticAccount(email) ||
-    (allowlist.length > 0 && !emailListIncludes(allowlist, email))
-  ) {
+  if (!emailConfirmationDeliveryAllowed(email)) {
     return;
   }
   const userIdHex = userId.toHexString();
@@ -91,4 +100,36 @@ export async function confirmEmail(
   // send every overdue step at once.
   await enrollWelcomeSequenceForNewUser(userId, now, true);
   return "confirmed";
+}
+
+export type ResendEmailConfirmationResult =
+  | { status: "sent" }
+  | { status: "already_confirmed" }
+  | { status: "user_not_found" }
+  | { status: "delivery_unavailable" };
+
+/** Authenticated resend for the signed-in user's own address. */
+export async function resendEmailConfirmationForUser(
+  userId: ObjectId,
+): Promise<ResendEmailConfirmationResult> {
+  const user = await mongoService.user.findOne(
+    { _id: userId },
+    {
+      projection: {
+        email: 1,
+        firstName: 1,
+        emailConfirmedAt: 1,
+        google: 1,
+        identities: 1,
+        isSynthetic: 1,
+      },
+    },
+  );
+  if (!user?.email) return { status: "user_not_found" };
+  if (ownsEmail(user)) return { status: "already_confirmed" };
+  if (!emailConfirmationDeliveryAllowed(user.email, user.isSynthetic)) {
+    return { status: "delivery_unavailable" };
+  }
+  await sendEmailConfirmation(userId, user.email, user.firstName);
+  return { status: "sent" };
 }
