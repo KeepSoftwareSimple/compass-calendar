@@ -2,21 +2,20 @@
 
 Scheduling apps for masters of time.
 
-- **[Compass Calendar](https://www.compasscalendar.com)**: the keyboard calendar.
+- **[Compass Calendar](https://www.compasscalendar.com/calendar)**: the fast calendar.
 - **[Compass Calendar Meet](https://www.compasscalendar.com/meet)**: let people book time with you.
 
 ## Compass Calendar
 
-A keyboard calendar that makes scheduling almost fun.
+Plan your week without getting lost in menus.
 
-- Keep your hands on the keyboard and your head in the zone.
-- Type a time to draft an event, then move it with the arrow keys.
-- Keep tasks next to your calendar.
+- Click a time to add an event. Drag it when plans change.
+- Use shortcuts when you want to go faster: type a time to start an event, then move it with the arrow keys.
 - Sync your Google and Microsoft calendars.
 
 The [life view](https://www.compasscalendar.com/life?utm_source=github&utm_medium=referral&utm_campaign=readme) shows your existence as a grid of dots. Seeing how few you have left may make you pause before scheduling more busy work. No AI here.
 
-[Open the calendar](https://www.compasscalendar.com?utm_source=github&utm_medium=referral&utm_campaign=readme). No signup required.
+[Try the calendar as a guest](https://www.compasscalendar.com/week?utm_source=github&utm_medium=referral&utm_campaign=readme). No signup required.
 
 ## Compass Calendar Meet
 
