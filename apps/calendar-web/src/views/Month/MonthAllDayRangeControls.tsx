@@ -9,12 +9,14 @@ export function MonthAllDayRangeControls({
   range,
   editing,
   checking = false,
+  onChooseEdge,
   onConfirm,
   onCancel,
 }: {
   range: MonthAllDayRange;
   editing: boolean;
   checking?: boolean;
+  onChooseEdge(edge: "start" | "end"): void;
   onConfirm(): void;
   onCancel(): void;
 }) {
@@ -42,14 +44,24 @@ export function MonthAllDayRangeControls({
         <span className="sr-only">Arrow keys: </span>
         Adjust dates
       </span>
-      <span className="inline-flex items-center gap-1 text-text-muted">
-        <ShortcutHint>Home</ShortcutHint>
-        <span className="sr-only">Home: </span>
-        Start
-        <ShortcutHint>End</ShortcutHint>
-        <span className="sr-only">End: </span>
-        End
-      </span>
+      <button
+        className="c-focus-ring inline-flex items-center gap-1 rounded px-1 text-text-muted hover:text-text"
+        type="button"
+        disabled={checking}
+        aria-keyshortcuts="Home"
+        onClick={() => onChooseEdge("start")}
+      >
+        Start <ShortcutHint>Home</ShortcutHint>
+      </button>
+      <button
+        className="c-focus-ring inline-flex items-center gap-1 rounded px-1 text-text-muted hover:text-text"
+        type="button"
+        disabled={checking}
+        aria-keyshortcuts="End"
+        onClick={() => onChooseEdge("end")}
+      >
+        End <ShortcutHint>End</ShortcutHint>
+      </button>
       <button
         className="c-focus-ring rounded border border-border px-2 py-1 text-text"
         type="button"

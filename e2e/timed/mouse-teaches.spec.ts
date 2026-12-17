@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
   createEventTitle,
-  dispatchDocumentKey,
   expectTimedEventVisible,
   fillTitleAndSaveEventForm,
   getTimedColumnClickPoint,
@@ -51,42 +50,30 @@ test("text can be selected in the event title field", async ({ page }) => {
   expect(selected).toBe(true);
 });
 
-test("a card click coaches the event's label, then Enter, and celebrates", async ({
+test("a card click opens the event and gives one quiet Enter tip", async ({
   page,
 }) => {
   await prepareTeachingWeek(page);
-
   const title = createEventTitle("Pointer Card");
   await openTimedEventFormWithKeyboard(page);
   await fillTitleAndSaveEventForm(page, title);
-  await expectTimedEventVisible(page, title);
-
-  const eventButton = page
-    .locator("#mainGrid")
-    .getByRole("button", { name: title });
+  const eventButton = page.getByRole("button", { name: title }).first();
   await eventButton.scrollIntoViewIfNeeded();
-  await eventButton.click({ force: true });
-
-  const hint = pointerHint(page);
-  await expect(hint).toContainText("to open it.");
-  await expect(hint).toContainText("shows every event's jump key");
-  const spoken = await hint.textContent();
-  const label = /Type (.+?), then Enter/.exec(spoken ?? "")?.[1];
-  expect(label).toBeTruthy();
-
-  await page.keyboard.type(label!.replaceAll(" ", ""));
-  await expect(hint).toContainText("Next: Enter.");
-  await page.keyboard.press("Enter");
+  await eventButton.click();
   await expect(getFormTitleInput(page)).toHaveValue(title);
-  await expect(hint).toContainText("Nice.");
+  await expect(pointerHint(page)).toContainText("On a focused event");
+  await expect(pointerHint(page)).not.toContainText("shows every event");
 
+  // Escape dismisses the form; clicking the same event still works.
   await page.keyboard.press("Escape");
   await expect(getFormTitleInput(page)).toHaveCount(0);
-  await eventButton.click({ force: true });
-  await expect(page.getByText("to open it.")).toHaveCount(0);
+  await eventButton.click();
+  await expect(getFormTitleInput(page)).toHaveValue(title);
 });
 
-test("day view slot click teaches typed time digits", async ({ page }) => {
+test("Day slot click opens a new event and teaches typed time", async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
     localStorage.setItem(
@@ -102,48 +89,42 @@ test("day view slot click teaches typed time digits", async ({ page }) => {
   const clickPoint = await getTimedColumnClickPoint(page);
   await page.mouse.click(clickPoint.x, clickPoint.y);
 
+  await expect(getFormTitleInput(page)).toBeVisible();
   const hint = pointerHint(page);
   await expect(hint).toBeVisible();
   await expect(hint).toContainText("Type");
 });
 
-test("a slot click teaches typed time digits and typing opens create", async ({
+test("Week slot clicks create events without requiring keyboard shortcuts", async ({
   page,
 }) => {
   await prepareTeachingWeek(page);
-
   await expect(page.locator("#mainGrid")).toHaveClass(/ph-no-rageclick/);
-
-  const clickPoint = await getTimedColumnClickPoint(page);
-  await page.mouse.click(clickPoint.x, clickPoint.y);
-
-  const hint = pointerHint(page);
-  await expect(hint).toBeVisible();
-  await expect(hint).toContainText("Type");
-
-  const digitText = await hint.evaluate((el) => {
-    const fromCopy = (el.textContent ?? "").match(/\d{3,4}/)?.[0] ?? "";
-    if (fromCopy) return fromCopy;
-    const chips = [...el.querySelectorAll("[aria-hidden]")]
-      .map((node) => node.textContent?.trim() ?? "")
-      .filter((text) => /^\d$/.test(text));
-    return chips.join("");
-  });
-  expect(digitText.length).toBeGreaterThanOrEqual(3);
-
-  for (const digit of digitText) {
-    await dispatchDocumentKey(page, digit);
-  }
-
-  await expect(
-    page
-      .locator("#mainGrid")
-      .getByRole("button", { name: /Untitled event/i })
-      .first(),
-  ).toBeVisible({ timeout: 10000 });
+  const point = await getTimedColumnClickPoint(page);
+  await page.mouse.click(point.x, point.y);
+  await expect(getFormTitleInput(page)).toBeVisible();
+  await expect(pointerHint(page)).toContainText("Type");
+  const title = createEventTitle("Created by click");
+  await fillTitleAndSaveEventForm(page, title);
+  await expectTimedEventVisible(page, title);
 });
 
-test("three wheel gestures teach scroll shortcuts", async ({ page }) => {
+test("Week all-day clicks open an all-day draft", async ({ page }) => {
+  await prepareTeachingWeek(page);
+  const column = page.getByRole("columnheader").filter({ visible: true });
+  const allDayCell = page
+    .locator("#allDayColumns")
+    .getByRole("columnheader")
+    .first();
+  await expect(column.first()).toBeVisible();
+  const box = await allDayCell.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await expect(getFormTitleInput(page)).toBeVisible();
+  await expect(pointerHint(page)).toContainText("all-day event");
+});
+
+test("scrolling does not trigger a click tip", async ({ page }) => {
   await prepareTeachingWeek(page);
 
   await page.evaluate(async () => {
@@ -162,9 +143,7 @@ test("three wheel gestures teach scroll shortcuts", async ({ page }) => {
     }
   });
 
-  const hint = pointerHint(page);
-  await expect(hint).toBeVisible();
-  await expect(hint).toContainText("scroll");
+  await expect(pointerHint(page)).toHaveCount(0);
 });
 
 test("a header next-week click teaches K", async ({ page }) => {
@@ -197,6 +176,7 @@ test("tips-muted suppresses pointer pills", async ({ page }) => {
     .locator("#mainGrid")
     .getByRole("button", { name: title });
   await eventButton.click({ force: true });
+  await expect(getFormTitleInput(page)).toHaveValue(title);
   await expect(pointerHint(page)).toHaveCount(0);
 });
 
@@ -230,10 +210,11 @@ test("edit-open usage retires card-click teaching", async ({ page }) => {
     .locator("#mainGrid")
     .getByRole("button", { name: title });
   await eventButton.click({ force: true });
+  await expect(getFormTitleInput(page)).toHaveValue(title);
   await expect(pointerHint(page)).toHaveCount(0);
 });
 
-test("pointer-click Hide shows the keyboard-only toast and keeps the event", async ({
+test("pointer-click Hide works without a keyboard-only warning", async ({
   page,
 }) => {
   await prepareTeachingWeek(page);
@@ -257,8 +238,10 @@ test("pointer-click Hide shows the keyboard-only toast and keeps the event", asy
   await expect(hideItem).toBeVisible();
   await hideItem.click();
 
-  await expect(page.getByText(/Keyboard only, press/i)).toBeVisible();
-  await expect(eventButton).toBeVisible();
+  await expect(page.getByText(/Keyboard only, press/i)).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: new RegExp(`Hidden.*${title}`, "i") }),
+  ).toBeVisible();
 });
 
 test("keyboard activation of native buttons still works", async ({ page }) => {

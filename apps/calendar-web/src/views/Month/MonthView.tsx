@@ -813,6 +813,39 @@ export function MonthView() {
       onCreateAt: createAt,
     });
 
+  const adjustAllDayDates = () => {
+    if (
+      currentRange.current ||
+      isFormOpen ||
+      isAppLocked() ||
+      isFloatingLayerOpen()
+    )
+      return false;
+    const item = agendaOccurrences.find(({ id }) => id === activeId);
+    if (
+      !item?.event.isAllDay ||
+      !canCreate() ||
+      isWriteLockedAtIntent() ||
+      isGridEventScheduleLocked(calendarLookup, item.event)
+    )
+      return false;
+    const sourceEvent = findEventInCache(queryClient, item.id, source);
+    if (sourceEvent?.schedule.kind !== "allDay") return false;
+    const { start, end } = sourceEvent.schedule;
+    resetJump();
+    const last = end > start ? shiftMonthRangeDate(end, -1) : start;
+    setAgendaDate(null);
+    expectedRangeDates.current.add(dateString);
+    setRangeSession({
+      origin: dateString,
+      range: { fixed: start, moving: last },
+      edit: sourceEvent,
+      source,
+    });
+    focusRangeDate(last);
+    return true;
+  };
+
   const handleRangeKey = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (
       event.isDefaultPrevented() ||
@@ -839,29 +872,7 @@ export function MonthView() {
         )
       )
         return;
-      const item = agendaOccurrences.find(({ id }) => id === activeId);
-      if (
-        !item?.event.isAllDay ||
-        !canCreate() ||
-        isWriteLockedAtIntent() ||
-        isGridEventScheduleLocked(calendarLookup, item.event)
-      )
-        return;
-      const sourceEvent = findEventInCache(queryClient, item.id, source);
-      if (sourceEvent?.schedule.kind !== "allDay") return;
-      const { start, end } = sourceEvent.schedule;
-      claim();
-      resetJump();
-      const last = end > start ? shiftMonthRangeDate(end, -1) : start;
-      setAgendaDate(null);
-      expectedRangeDates.current.add(dateString);
-      setRangeSession({
-        origin: dateString,
-        range: { fixed: start, moving: last },
-        edit: sourceEvent,
-        source,
-      });
-      focusRangeDate(last);
+      if (adjustAllDayDates()) claim();
       return;
     }
     if (event.key === "Escape") {
@@ -991,6 +1002,13 @@ export function MonthView() {
                 range={rangeSession.range}
                 editing={Boolean(rangeSession.edit)}
                 checking={checkingRange}
+                onChooseEdge={(edge) => {
+                  const session = currentRange.current;
+                  if (!session || checkingRange) return;
+                  const range = chooseMonthRangeEdge(session.range, edge);
+                  setRangeSession({ ...session, range });
+                  focusRangeDate(range.moving);
+                }}
                 onConfirm={() => void confirmRange()}
                 onCancel={() => cancelRange()}
               />
@@ -1057,9 +1075,10 @@ export function MonthView() {
                   focusedId={activeId}
                   canCreate={canShowWriteHints}
                   canNudge={canNudgeFocused}
-                  canAdjustDates={
-                    canNudgeFocused &&
-                    Boolean(focusedOccurrence?.event.isAllDay)
+                  onAdjustDates={
+                    canNudgeFocused && focusedOccurrence?.event.isAllDay
+                      ? adjustAllDayDates
+                      : undefined
                   }
                   showLabels={jump === "event"}
                   moveNotice={

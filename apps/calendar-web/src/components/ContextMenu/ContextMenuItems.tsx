@@ -27,7 +27,6 @@ import {
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { openExternalUrl } from "@web/common/utils/browser/open-external-url.util";
 import { getGridCardTimesLabel } from "@web/common/utils/datetime/web.date.util";
-import { promptContextMenuKeyboardOnly } from "@web/common/utils/toast/context-menu-keyboard-only.toast";
 import { descriptionToPlainText } from "@web/components/DescriptionEditor/plain-text-description";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import {
@@ -40,6 +39,9 @@ import {
   PICK_KEY_LABELS,
 } from "@web/shortcuts/digit-pick.util";
 import { isBareLetterKey } from "@web/shortcuts/is-bare-letter-key";
+import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
+import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
+import { type ShortcutRegistryId } from "@web/shortcuts/shortcuts.registry";
 import { recordHandledShortcutInvocation } from "@web/shortcuts/tips/shortcut-telemetry";
 import { mapsUrlForLocation } from "@web/views/Forms/EventForm/event-form-field-controls.util";
 import { useDeleteEvent } from "@web/views/Forms/hooks/useDeleteEvent";
@@ -52,12 +54,7 @@ export interface ContextMenuAction {
   onClick: () => void;
   icon: React.ReactNode;
   keys?: string[];
-  /**
-   * Selecting the item (click or Enter/Space) shows a toast naming the
-   * keyboard shortcut instead of running `onClick` - the item is a read-only
-   * pointer to that shortcut, not a working control.
-   */
-  keyboardOnly?: boolean;
+  shortcutId: ShortcutRegistryId;
 }
 
 // Supplied by ContextMenu so each item can wire into floating-ui's roving-focus
@@ -125,7 +122,7 @@ export function ContextMenuItemsView({
       onClick: actions.edit,
       icon: <PenNib aria-hidden="true" size={20} />,
       keys: ["Enter"],
-      keyboardOnly: true,
+      shortcutId: "edit-open",
     },
     ...(location
       ? [
@@ -135,7 +132,7 @@ export function ContextMenuItemsView({
             onClick: () => openExternalUrl(mapsUrlForLocation(location)),
             icon: <MapTrifold aria-hidden="true" size={20} />,
             keys: APP_SHORTCUT_BINDINGS.editOpenLocation.keycaps,
-            keyboardOnly: true,
+            shortcutId: "edit-open-location",
           },
         ]
       : []),
@@ -145,14 +142,14 @@ export function ContextMenuItemsView({
       onClick: actions.duplicate,
       icon: <Copy aria-hidden="true" size={20} />,
       keys: ["Mod", "D"],
-      keyboardOnly: true,
+      shortcutId: "edit-duplicate",
     },
     {
       id: "hide",
       label: isHidden ? "Show" : "Hide",
       keys: [HIDE_EVENT_LETTER],
       onClick: actions.toggleHidden,
-      keyboardOnly: true,
+      shortcutId: "edit-hide",
       icon: isHidden ? (
         <Eye aria-hidden="true" size={20} />
       ) : (
@@ -168,7 +165,7 @@ export function ContextMenuItemsView({
             onClick: actions.delete,
             icon: <Trash aria-hidden="true" size={20} />,
             keys: ["Delete"],
-            keyboardOnly: true,
+            shortcutId: "edit-delete",
           },
         ]),
   ];
@@ -255,18 +252,19 @@ export function ContextMenuItemsView({
         </ul>
       )}
       {menuActions.map((item, index) => {
-        // A real pointer click reports a positive `detail`; Enter/Space
-        // activation of a focused button reports 0 (same signal
-        // PublicBookingMonthGrid uses to tell the two apart). Keyboard
-        // selection of a focused item still runs the action - only the
-        // mouse is turned away, toward the shortcut.
         const select = (clickEvent: React.MouseEvent) => {
-          if (item.keyboardOnly && clickEvent.detail !== 0) {
-            promptContextMenuKeyboardOnly(item.label, item.keys ?? []);
-          } else {
-            item.onClick();
-          }
+          item.onClick();
           close();
+          if (isRealMouseClick(clickEvent) && item.keys) {
+            pulseClickTaughtShortcut(item.shortcutId, {
+              message:
+                item.id === "open-location"
+                  ? "In event details, press {0} to open the location."
+                  : "On a focused event, press {0}.",
+              keys: [item.keys],
+              shortcutKey: item.keys,
+            });
+          }
         };
         const itemProps = nav
           ? nav.getItemProps({
@@ -281,11 +279,7 @@ export function ContextMenuItemsView({
           : { onClick: select };
         return (
           <button
-            className={
-              item.keyboardOnly
-                ? "c-context-menu-item cursor-default"
-                : "c-context-menu-item"
-            }
+            className="c-context-menu-item cursor-pointer"
             key={item.id}
             type="button"
             role="menuitem"
@@ -310,12 +304,15 @@ export function ContextMenuItemsView({
               const label = eventColorLabel(slot);
               const checked = selectedColor === slot;
               const select = (clickEvent: React.MouseEvent) => {
-                if (clickEvent.detail !== 0) {
-                  promptContextMenuKeyboardOnly("pick a color", ["E", "C"]);
-                  close();
-                  return;
-                }
                 pickColor(slot);
+                const key = PICK_KEY_LABELS[colorIndex];
+                if (key && isRealMouseClick(clickEvent)) {
+                  pulseClickTaughtShortcut("edit-pick-by-number", {
+                    message: "In the event menu, press {0} for this color.",
+                    keys: [[key]],
+                    shortcutKey: key,
+                  });
+                }
               };
               const itemProps = nav
                 ? nav.getItemProps({ onClick: select })
@@ -329,8 +326,8 @@ export function ContextMenuItemsView({
                     aria-label={label}
                     className={
                       slot === null
-                        ? `${colorSwatchClassName} cursor-default border-border bg-bg-primary`
-                        : `${colorSwatchClassName} cursor-default`
+                        ? `${colorSwatchClassName} border-border bg-bg-primary`
+                        : colorSwatchClassName
                     }
                     style={
                       slot === null

@@ -9,6 +9,8 @@ import { EMPTY_HIDDEN_EVENT_IDS } from "@web/events/hidden/hidden-event-id";
 import { calendarAccentAccessibleSuffix } from "@web/grid/components/calendar-accent.util";
 import { resolveGridEventCardChrome } from "@web/grid/grid-event-card-chrome";
 import { useNowCuePulse } from "@web/grid/now-cue/useNowCuePulse";
+import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
+import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
 import {
   monthEventChromeFill,
   monthEventChromeImage,
@@ -118,12 +120,24 @@ export const MonthGridCell = memo(function MonthGridCell({
     if (isPickingAllDayRange) return;
     event.stopPropagation();
     onOpenDate(date);
+    if (isRealMouseClick(event)) {
+      pulseClickTaughtShortcut("edit-open", {
+        message: "On a focused date, press {0} to open its agenda.",
+        keys: [["Enter"]],
+      });
+    }
   };
   const activatable = (item: MonthGridOccurrence) => ({
     "data-month-interaction-event-id": item.id,
     onClick: (event: MouseEvent<HTMLButtonElement>) => {
       event.stopPropagation();
       onOpenEvent(date, item);
+      if (!isPickingAllDayRange && isRealMouseClick(event)) {
+        pulseClickTaughtShortcut("edit-open", {
+          message: "On a focused event, press {0} to open it.",
+          keys: [["Enter"]],
+        });
+      }
     },
     onContextMenu: onEventContextMenu
       ? (event: MouseEvent<HTMLButtonElement>) =>

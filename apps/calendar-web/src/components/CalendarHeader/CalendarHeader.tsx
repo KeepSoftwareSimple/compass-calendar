@@ -1,4 +1,5 @@
 import { type FC, type ReactNode } from "react";
+import { REGISTRY_RUNTIME_KEY_SOURCES } from "@core/shortcuts/app-shortcut-bindings";
 import { ArrowButton } from "@web/components/Button/ArrowButton";
 import { SelectView } from "@web/components/SelectView/SelectView";
 import { SidebarToggleButton } from "@web/components/Sidebar/SidebarToggleButton";
@@ -20,10 +21,11 @@ interface Props {
   nextLabel?: string;
   /** Quiet keyboard hints shown beside the title, inside the header row. */
   hints?: ReactNode;
+  view?: "day" | "week" | "life";
 }
 
 /**
- * Shared header for the Day, Week, and Life views: a left-aligned cluster for
+ * Shared header for calendar views: a left-aligned cluster for
  * navigation and orientation (prev/next, then the view switcher) so the
  * arrows sit at a fixed position regardless of the title's width, and a
  * right-aligned sidebar toggle.
@@ -41,7 +43,10 @@ export const CalendarHeader: FC<Props> = ({
   showNavigation = true,
   navigationDisabled = false,
   hints,
+  view = "week",
 }) => {
+  const prevId = view === "life" ? "nav-life-prev" : "nav-previous";
+  const nextId = view === "life" ? "nav-life-next" : "nav-next";
   return (
     <header className="flex h-12 w-full shrink-0 items-center gap-3 text-text-muted">
       {/* min-w-0 lets the title cluster shrink so the sidebar toggle stays in
@@ -52,8 +57,8 @@ export const CalendarHeader: FC<Props> = ({
           <div className="flex items-center gap-3">
             <TooltipWrapper
               description={prevLabel}
-              shortcut="J"
-              shortcutId="nav-previous"
+              shortcut={[...REGISTRY_RUNTIME_KEY_SOURCES[prevId]!]}
+              shortcutId={prevId}
             >
               <ArrowButton
                 disabled={navigationDisabled}
@@ -64,8 +69,8 @@ export const CalendarHeader: FC<Props> = ({
             </TooltipWrapper>
             <TooltipWrapper
               description={nextLabel}
-              shortcut="K"
-              shortcutId="nav-next"
+              shortcut={[...REGISTRY_RUNTIME_KEY_SOURCES[nextId]!]}
+              shortcutId={nextId}
             >
               <ArrowButton
                 disabled={navigationDisabled}

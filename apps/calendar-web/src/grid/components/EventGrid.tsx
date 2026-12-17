@@ -7,6 +7,8 @@ import {
   type GridRefs,
   type GridVisibleDate,
 } from "@web/grid/types/grid.types";
+import { type EmptyGridPointerTarget } from "@web/views/Week/pointer-intent/grid-pointer-target";
+import { useAttachPointerIntentTracker } from "@web/views/Week/pointer-intent/useAttachPointerIntentTracker";
 import { AllDayGridRow } from "./AllDayGridRow";
 import { EventGridRetryOverlay } from "./EventGridRetryOverlay";
 import { TimedGrid } from "./TimedGrid";
@@ -33,6 +35,7 @@ export interface EventGridProps {
    * range is still empty — show an error with Retry instead of a blank grid.
    */
   isImportFailed?: boolean;
+  onCreateAtGridSlot?: (target: EmptyGridPointerTarget) => boolean;
   onRetryEvents?: () => void;
   onRetryImport?: () => void;
   timedEventsLayer: ReactNode;
@@ -52,83 +55,89 @@ export const EventGrid: FC<EventGridProps> = ({
   isErrorEvents = false,
   isImportingEmpty = false,
   isImportFailed = false,
+  onCreateAtGridSlot,
   onRetryEvents,
   onRetryImport,
   timedEventsLayer,
   today,
   visibleDates,
   highlightedColumnKey = null,
-}) => (
-  <div className="relative flex min-h-0 w-full flex-1 flex-col">
-    <AllDayGridRow
-      allDayColumnsRef={gridRefs.allDayRef}
-      allDayRowRef={gridRefs.allDayRowRef}
-      eventsLayer={allDayEventsLayer}
-      forceExpanded={allDayForceExpanded}
-      hiddenCountsByColumn={allDayHiddenCounts}
-      highlightedColumnKey={highlightedColumnKey}
-      rowsCount={allDayRowsCount}
-      visibleDates={visibleDates}
-    />
-    <TimedGrid
-      eventsLayer={timedEventsLayer}
-      highlightedColumnKey={highlightedColumnKey}
-      timedColumnsRef={gridRefs.timedColumnsElementRef}
-      timedGridRef={gridRefs.mainGridElementRef}
-      today={today}
-      visibleDates={visibleDates}
-    />
-    {/* Sibling overlay, not an outline on TimedGrid itself, so the ring isn't clipped by overflow-y-auto and includes the all-day row above. */}
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 hidden shadow-[inset_0_0_0_2px_var(--accent)] outline outline-2 outline-accent outline-offset-0 peer-focus:block peer-focus-visible:block"
-      data-testid="grid-focus-indicator"
-    />
-    {isLoadingEvents && (
-      // First load: keep grid chrome (hour lines, columns) visible under a
-      // small non-blocking spinner — no opaque fill or blur. Retry after
-      // error stays opaque and blocks the grid so Retry cannot click through.
-      <AbsoluteOverflowLoader
-        aria-label="Loading events"
-        className={
-          isErrorEvents
-            ? "bg-background"
-            : "pointer-events-none backdrop-blur-none"
-        }
-        role="status"
-        style={{ zIndex: ZIndex.MAX }}
+}) => {
+  useAttachPointerIntentTracker(
+    isErrorEvents || isImportFailed ? undefined : onCreateAtGridSlot,
+  );
+  return (
+    <div className="relative flex min-h-0 w-full flex-1 flex-col">
+      <AllDayGridRow
+        allDayColumnsRef={gridRefs.allDayRef}
+        allDayRowRef={gridRefs.allDayRowRef}
+        eventsLayer={allDayEventsLayer}
+        forceExpanded={allDayForceExpanded}
+        hiddenCountsByColumn={allDayHiddenCounts}
+        highlightedColumnKey={highlightedColumnKey}
+        rowsCount={allDayRowsCount}
+        visibleDates={visibleDates}
       />
-    )}
-    {isImportingEmpty &&
-      !isLoadingEvents &&
-      !isErrorEvents &&
-      !isImportFailed && (
-        <div
-          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-4"
+      <TimedGrid
+        eventsLayer={timedEventsLayer}
+        highlightedColumnKey={highlightedColumnKey}
+        timedColumnsRef={gridRefs.timedColumnsElementRef}
+        timedGridRef={gridRefs.mainGridElementRef}
+        today={today}
+        visibleDates={visibleDates}
+      />
+      {/* Sibling overlay, not an outline on TimedGrid itself, so the ring isn't clipped by overflow-y-auto and includes the all-day row above. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hidden shadow-[inset_0_0_0_2px_var(--accent)] outline outline-2 outline-accent outline-offset-0 peer-focus:block peer-focus-visible:block"
+        data-testid="grid-focus-indicator"
+      />
+      {isLoadingEvents && (
+        // First load: keep grid chrome (hour lines, columns) visible under a
+        // small non-blocking spinner — no opaque fill or blur. Retry after
+        // error stays opaque and blocks the grid so Retry cannot click through.
+        <AbsoluteOverflowLoader
+          aria-label="Loading events"
+          className={
+            isErrorEvents
+              ? "bg-background"
+              : "pointer-events-none backdrop-blur-none"
+          }
+          role="status"
           style={{ zIndex: ZIndex.MAX }}
-        >
-          <div aria-hidden="true">
-            <PixelPirateScouting className="h-16 w-16" />
-          </div>
-          <p className="text-sm text-text-muted" role="status">
-            Adding your calendar…
-          </p>
-        </div>
+        />
       )}
-    {isImportFailed && !isLoadingEvents && !isErrorEvents && (
-      <EventGridRetryOverlay
-        message="Couldn't add your calendar."
-        onRetry={onRetryImport}
-      />
-    )}
-    {isErrorEvents && !isLoadingEvents && (
-      <EventGridRetryOverlay
-        message="Couldn't load events."
-        onRetry={onRetryEvents}
-      />
-    )}
-  </div>
-);
+      {isImportingEmpty &&
+        !isLoadingEvents &&
+        !isErrorEvents &&
+        !isImportFailed && (
+          <div
+            className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-4"
+            style={{ zIndex: ZIndex.MAX }}
+          >
+            <div aria-hidden="true">
+              <PixelPirateScouting className="h-16 w-16" />
+            </div>
+            <p className="text-sm text-text-muted" role="status">
+              Adding your calendar…
+            </p>
+          </div>
+        )}
+      {isImportFailed && !isLoadingEvents && !isErrorEvents && (
+        <EventGridRetryOverlay
+          message="Couldn't add your calendar."
+          onRetry={onRetryImport}
+        />
+      )}
+      {isErrorEvents && !isLoadingEvents && (
+        <EventGridRetryOverlay
+          message="Couldn't load events."
+          onRetry={onRetryEvents}
+        />
+      )}
+    </div>
+  );
+};
 
 /**
  * First load, or a Retry refetch after failure — both should show the loader.

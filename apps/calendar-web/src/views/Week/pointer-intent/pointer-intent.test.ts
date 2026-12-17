@@ -155,7 +155,7 @@ describe("shouldTeachPointerIntent", () => {
       },
     };
 
-    it("teaches on every click at Explorer even when shortcuts were used", () => {
+    it("does not teach repeated clicks at Explorer", () => {
       writeShortcutUsageProfile(explorerProfile);
       markPointerIntentHintShown("card-click");
       markPointerIntentHintShown("slot-click");
@@ -166,11 +166,11 @@ describe("shouldTeachPointerIntent", () => {
         MAX_POINTER_HINTS_PER_SESSION,
       );
       expect(shouldTeachPointerIntent({ intent: "slot-click", session })).toBe(
-        true,
+        false,
       );
       expect(
         shouldTeachPointerIntent({ intent: "allday-click", session }),
-      ).toBe(true);
+      ).toBe(false);
     });
 
     it("refuses when tips are muted", () => {
@@ -227,7 +227,7 @@ describe("teachingMessageForIntent", () => {
         timeKey: "330a",
         timeLabel: "3:30 AM",
       }),
-    ).toBe("Type 330a to create at 3:30 AM, or press {1}.");
+    ).toBe("Type {0} to start at 3:30 AM.");
   });
 
   it("names the platform Mod key for hover-hunt", () => {

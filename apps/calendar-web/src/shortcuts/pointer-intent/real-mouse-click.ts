@@ -8,5 +8,14 @@ import { type MouseEvent as ReactMouseEvent } from "react";
 export function isRealMouseClick(
   event: Pick<ReactMouseEvent, "detail" | "nativeEvent">,
 ): boolean {
-  return event.detail > 0 && event.nativeEvent instanceof MouseEvent;
+  const native = event.nativeEvent;
+  return (
+    event.detail > 0 &&
+    native instanceof MouseEvent &&
+    !(
+      typeof PointerEvent !== "undefined" &&
+      native instanceof PointerEvent &&
+      native.pointerType === "touch"
+    )
+  );
 }

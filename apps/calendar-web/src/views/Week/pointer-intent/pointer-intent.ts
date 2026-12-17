@@ -44,7 +44,9 @@ export const INTENT_TEACHING: Record<PointerIntent, IntentTeaching> = {
   "slot-click": {
     shortcutIds: ["create-typed-time", "create-timed"],
     message: (ctx) =>
-      `Type ${ctx.timeKey ?? ""} to create at ${ctx.timeLabel ?? ""}, or press {1}.`,
+      ctx.timeKey
+        ? `Type {0} to start at ${ctx.timeLabel}.`
+        : "Press {1} to create an event.",
   },
   // Teach the mouse-free path: pick the day from the keyboard, then create.
   // Day view has one day, so it skips straight to the create key.
