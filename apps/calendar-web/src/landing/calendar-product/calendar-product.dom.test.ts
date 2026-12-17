@@ -53,20 +53,13 @@ describe("/calendar practice week", () => {
     );
   });
 
-  it("shows the keys as they are typed", async () => {
+  it("shows it is listening and lets Backspace fix a typo", async () => {
     await renderPracticeWeek();
     const user = userEvent.setup();
-    const typed = document.querySelector(".cal-listen-typed");
+    expect(screen.getByText("Listening for your keys")).toBeInTheDocument();
 
-    expect(typed?.textContent).toBe("11a");
-    expect(typed).toHaveClass("is-hint");
-
-    await user.keyboard("2p");
-    expect(typed?.textContent).toBe("2p");
-    expect(typed).not.toHaveClass("is-hint");
-
-    await user.keyboard("{Backspace}");
-    expect(typed?.textContent).toBe("2");
+    await user.keyboard("11p{Backspace}a{Enter}");
+    expect(screen.getByRole("status")).toHaveTextContent("Draft: Tue 11:00 AM");
   });
 
   it("lets touch visitors draft and move with buttons", async () => {
@@ -104,11 +97,15 @@ describe("/calendar look back previews", () => {
 
   it("switches between Life view and the sample email", async () => {
     await renderPage();
-    const show = document.querySelector<HTMLElement>(".cal-reflect-show");
+    const lifeImage = screen.getByRole("img", { name: /grid of dots/ });
+    const life = lifeImage.closest(".cal-slide");
+    const email = screen
+      .getByText("Your weekly review (51)")
+      .closest(".cal-slide");
+    const show = life.closest<HTMLElement>(".cal-reflect-show");
     if (!show) throw new Error("missing Look back previews");
     stop = wireReflectSlides(show);
     const user = userEvent.setup();
-    const [life, email] = document.querySelectorAll(".cal-slide");
 
     expect(life).toHaveClass("is-active");
     expect(email).toHaveAttribute("aria-hidden", "true");
