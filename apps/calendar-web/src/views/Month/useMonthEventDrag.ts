@@ -57,6 +57,16 @@ export function useMonthEventDrag({
 }) {
   const calendarLookup = useCalendarLookup();
   const updateEvent = useUpdateEvent();
+  const eventsByIdRef = useRef(eventsById);
+  eventsByIdRef.current = eventsById;
+  const calendarLookupRef = useRef(calendarLookup);
+  calendarLookupRef.current = calendarLookup;
+  const onNudgeAppliedRef = useRef(onNudgeApplied);
+  onNudgeAppliedRef.current = onNudgeApplied;
+  const onNudgeRolledBackRef = useRef(onNudgeRolledBack);
+  onNudgeRolledBackRef.current = onNudgeRolledBack;
+  const updateEventRef = useRef(updateEvent);
+  updateEventRef.current = updateEvent;
   const sessionRef = useRef<ActiveDrag | null>(null);
   const dropTargetRef = useRef<string | null>(null);
   const suppressClickForId = useRef<string | null>(null);
@@ -121,15 +131,20 @@ export function useMonthEventDrag({
       const original = session.event;
       suppressClickForId.current = session.eventId;
       let started = true;
-      started = updateEvent({ event: moved, scopeAsk: "deferred" }, true, {
-        onOptimisticApplied: () => {
-          queueMicrotask(() => {
-            if (started) onNudgeApplied(moved);
-            refocusEventElement(session.eventId);
-          });
+      started = updateEventRef.current(
+        { event: moved, scopeAsk: "deferred" },
+        true,
+        {
+          onOptimisticApplied: () => {
+            queueMicrotask(() => {
+              if (started) onNudgeAppliedRef.current(moved);
+              refocusEventElement(session.eventId);
+            });
+          },
+          onOptimisticRollback: () =>
+            onNudgeRolledBackRef.current(original, moved),
         },
-        onOptimisticRollback: () => onNudgeRolledBack(original, moved),
-      });
+      );
       if (started) {
         // Keyboard nudges settle on Shift release; a drag drop is one gesture.
         recurrenceScopeOpportunityActions.settle();
@@ -230,10 +245,12 @@ export function useMonthEventDrag({
       const eventId = resolveEventId(event.target);
       if (!eventId) return;
 
-      const eventModel = eventsById.get(eventId);
+      const eventModel = eventsByIdRef.current.get(eventId);
       if (!eventModel?._id) return;
-      if (isGridEventInteractionReadOnly(calendarLookup, eventModel)) return;
-      if (isGridEventScheduleLocked(calendarLookup, eventModel)) return;
+      if (isGridEventInteractionReadOnly(calendarLookupRef.current, eventModel))
+        return;
+      if (isGridEventScheduleLocked(calendarLookupRef.current, eventModel))
+        return;
 
       const originDate = monthGridDateFromElement(event.target as Element);
       if (!originDate) return;
@@ -255,17 +272,7 @@ export function useMonthEventDrag({
       grid.removeEventListener("pointerdown", onPointerDown);
       detachWindowTracking();
     };
-  }, [
-    calendarLookup,
-    cancelDrag,
-    enabled,
-    eventsById,
-    gridRef,
-    onNudgeApplied,
-    onNudgeRolledBack,
-    resetDragUi,
-    updateEvent,
-  ]);
+  }, [cancelDrag, enabled, gridRef, resetDragUi]);
 
   const cancelActiveDrag = useCallback(() => {
     if (!sessionRef.current?.didMove) return;
