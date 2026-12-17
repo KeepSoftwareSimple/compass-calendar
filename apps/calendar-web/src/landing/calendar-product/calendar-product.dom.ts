@@ -25,17 +25,37 @@ const STATUS = {
   allDone: "Your real week works the same way.",
 } as const;
 
+/** Keys that can be part of a typed time, like 11a, 1130 or 2:30pm. */
+const TIME_KEY = /^[0-9:apm]$/i;
+const MAX_TYPED = 8;
+const HINT = "11a";
+
+const isEditable = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+const isControl = (target: EventTarget | null): boolean =>
+  target instanceof HTMLElement && ["A", "BUTTON"].includes(target.tagName);
+
 /**
- * The practice week on /calendar: type a time, nudge the draft with Shift and
- * the arrow keys, press Enter to save. The buttons do the same for touch.
+ * The practice week on /calendar listens to the keyboard while it is on
+ * screen, so visitors can type 11a without clicking anything first. Shift and
+ * the arrow keys nudge the draft, Enter saves it. The buttons do the same for
+ * touch. Returns a function that stops listening.
  */
-export function wirePracticeWeek(root: HTMLElement): void {
-  const input = root.querySelector<HTMLInputElement>(".cal-play-input");
+export function wirePracticeWeek(root: HTMLElement): () => void {
   const grid = root.querySelector<HTMLElement>(".cal-play-events");
   const status = root.querySelector<HTMLElement>(".cal-play-status");
-  if (!input || !grid || !status) return;
+  const listen = root.querySelector<HTMLElement>(".cal-play-listen");
+  const typedEl = root.querySelector<HTMLElement>(".cal-listen-typed");
+  if (!grid || !status) return () => {};
 
   let draft: PracticeDraft | undefined;
+  let typed = "";
+  // Until the observer reports, go by where the practice week is right now.
+  const box = root.getBoundingClientRect();
+  let inView = box.top < window.innerHeight && box.bottom >= 0;
   const done = new Set<Step>();
   const draftEl = document.createElement("span");
   draftEl.className = "cal-play-event is-draft";
@@ -44,6 +64,26 @@ export function wirePracticeWeek(root: HTMLElement): void {
 
   const say = (message: string) => {
     status.textContent = message;
+  };
+
+  const showTyped = () => {
+    if (!typedEl) return;
+    const shown = typed || (done.has("draft") ? "" : HINT);
+    typedEl.replaceChildren(
+      ...[...shown].map((char) => {
+        const key = document.createElement("kbd");
+        key.className = "cal-key cal-key-sm";
+        key.textContent = char;
+        return key;
+      }),
+    );
+    typedEl.classList.toggle("is-hint", !typed);
+    listen?.classList.remove("is-pressed");
+    if (typed) {
+      // Restart the little press animation on every key.
+      void listen?.offsetWidth;
+      listen?.classList.add("is-pressed");
+    }
   };
 
   const complete = (step: Step) => {
@@ -63,22 +103,23 @@ export function wirePracticeWeek(root: HTMLElement): void {
   };
 
   const create = (text: string) => {
+    typed = "";
     const parsed = parsePracticeTime(text);
     if (!parsed.ok) {
       say(STATUS[parsed.reason]);
+      showTyped();
       return;
     }
     draft = { day: draft?.day ?? FIRST_DAY, start: parsed.start };
-    input.value = "";
     complete("draft");
     paint();
+    showTyped();
     say(`Draft: ${describeDraft(draft)}`);
   };
 
   const move = (key: Arrow) => {
     if (!draft) {
       say(STATUS.noDraft);
-      input.focus();
       return;
     }
     draft = moveDraft(draft, key);
@@ -90,7 +131,6 @@ export function wirePracticeWeek(root: HTMLElement): void {
   const save = () => {
     if (!draft) {
       say(STATUS.noDraft);
-      input.focus();
       return;
     }
     const saved = draftEl.cloneNode(true) as HTMLElement;
@@ -106,16 +146,21 @@ export function wirePracticeWeek(root: HTMLElement): void {
   };
 
   const clear = () => {
+    if (typed) {
+      typed = "";
+      showTyped();
+      return;
+    }
     if (!draft) return;
     draft = undefined;
     paint();
     say(STATUS.cleared);
   };
 
-  root.addEventListener("keydown", (event) => {
+  const onKey = (event: KeyboardEvent) => {
+    if (!inView || event.defaultPrevented || isEditable(event.target)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.shiftKey && ARROWS.has(event.key)) {
-      // Leave text selection alone while a time is being typed.
-      if (event.target === input && input.value) return;
       event.preventDefault();
       move(event.key as Arrow);
       return;
@@ -124,12 +169,38 @@ export function wirePracticeWeek(root: HTMLElement): void {
       clear();
       return;
     }
-    if (event.key === "Enter" && event.target === input) {
+    if (event.key === "Backspace" && typed) {
       event.preventDefault();
-      if (input.value.trim()) create(input.value);
-      else save();
+      typed = typed.slice(0, -1);
+      showTyped();
+      return;
     }
-  });
+    if (event.key === "Enter") {
+      // A focused button or link already handles its own Enter.
+      if (isControl(event.target)) return;
+      event.preventDefault();
+      if (typed) create(typed);
+      else save();
+      return;
+    }
+    if (TIME_KEY.test(event.key) && typed.length < MAX_TYPED) {
+      typed += event.key.toLowerCase();
+      showTyped();
+    }
+  };
+
+  const doc = root.ownerDocument;
+  doc.addEventListener("keydown", onKey);
+
+  listen?.classList.toggle("is-listening", inView);
+  let observer: IntersectionObserver | undefined;
+  if (typeof IntersectionObserver !== "undefined") {
+    observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) inView = entry.isIntersecting;
+      listen?.classList.toggle("is-listening", inView);
+    });
+    observer.observe(root);
+  }
 
   root.addEventListener("click", (event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>(
@@ -138,8 +209,69 @@ export function wirePracticeWeek(root: HTMLElement): void {
     if (!button) return;
     if (button.value === "save") save();
     else if (button.value === "clear") clear();
+    else if (button.value === HINT) create(HINT);
     else if (ARROWS.has(button.value)) move(button.value as Arrow);
   });
+
+  showTyped();
+  return () => {
+    doc.removeEventListener("keydown", onKey);
+    observer?.disconnect();
+  };
+}
+
+/**
+ * The Look back previews: Life view and a sample Sunday email take turns.
+ * Picking one with its button stops the rotation; so does reduced motion.
+ */
+export function wireReflectSlides(root: HTMLElement): () => void {
+  const slides = [...root.querySelectorAll<HTMLElement>(".cal-slide")];
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>(".cal-slide-tab")];
+  if (slides.length < 2 || tabs.length !== slides.length) return () => {};
+
+  let current = 0;
+  const show = (index: number) => {
+    current = index;
+    slides.forEach((slide, i) => {
+      slide.classList.toggle("is-active", i === index);
+      if (i === index) slide.removeAttribute("aria-hidden");
+      else slide.setAttribute("aria-hidden", "true");
+    });
+    tabs.forEach((tab, i) => {
+      tab.setAttribute("aria-pressed", String(i === index));
+    });
+  };
+
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const stop = () => {
+    if (timer) clearInterval(timer);
+    timer = undefined;
+  };
+  const reduced =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const start = () => {
+    if (reduced || timer) return;
+    timer = setInterval(() => show((current + 1) % slides.length), 6000);
+  };
+
+  let picked = false;
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => {
+      picked = true;
+      stop();
+      show(i);
+    });
+  });
+  root.addEventListener("pointerenter", stop);
+  root.addEventListener("pointerleave", () => {
+    if (!picked) start();
+  });
+  root.addEventListener("focusin", stop);
+
+  show(0);
+  start();
+  return stop;
 }
 
 /**
@@ -205,16 +337,7 @@ export function wireCalendarMotion(root: HTMLElement): void {
 
 const page = document.querySelector<HTMLElement>(".cal-page");
 const play = document.querySelector<HTMLElement>(".cal-play");
+const reflect = document.querySelector<HTMLElement>(".cal-reflect-show");
 if (page) wireCalendarMotion(page);
-if (play) {
-  wirePracticeWeek(play);
-  // "Try the keys here" lands with the cursor in the practice week, ready to
-  // type. Phones skip it so the on-screen keyboard doesn't jump up.
-  const input = play.querySelector<HTMLInputElement>(".cal-play-input");
-  const finePointer = window.matchMedia?.("(pointer: fine)").matches;
-  for (const link of document.querySelectorAll('a[href="#try"]')) {
-    link.addEventListener("click", () => {
-      if (finePointer) input?.focus({ preventScroll: true });
-    });
-  }
-}
+if (play) wirePracticeWeek(play);
+if (reflect) wireReflectSlides(reflect);

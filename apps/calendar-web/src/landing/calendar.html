@@ -19,7 +19,7 @@
         <div class="cal-page">
           <header class="cal-hero">
             <div class="cal-hero-copy">
-              <p class="cal-eyebrow"><kbd class="cal-key cal-key-sm" aria-hidden="true">W</kbd>Compass Calendar</p>
+              <p class="cal-eyebrow">Compass Calendar</p>
               <h1 class="cal-display">The fast calendar</h1>
               <p class="cal-lede">Click a time to add an event. Drag it when plans change. Use shortcuts when you want to go faster.</p>
               <div class="cal-actions">
@@ -68,7 +68,7 @@
             <div class="cal-reveal">
               <p class="cal-kicker">Try it</p>
               <h2 id="cal-try-heading" class="cal-h2">Try adding an event with the keyboard</h2>
-              <p class="cal-section-lede">Practice in the example below. Use the keys or the buttons to move your draft.</p>
+              <p class="cal-section-lede">Just start typing. The practice week below is listening for your keys, so there's nothing to click first.</p>
             </div>
             <div class="cal-play cal-panel cal-reveal">
               <div class="cal-tb">
@@ -94,12 +94,14 @@
                       </div>
                     </div>
                   </div>
-                  <div class="cal-play-cmd">
-                    <label class="cal-prompt" for="cal-play-input"><span aria-hidden="true">›</span><span class="cal-sr">Type a time for a new event</span></label>
-                    <input id="cal-play-input" class="cal-play-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Type a time, like 11a" />
+                  <div class="cal-play-listen" aria-hidden="true">
+                    <span class="cal-listen-dot"></span>
+                    <span class="cal-listen-label">Listening for your keys</span>
+                    <span class="cal-listen-typed"></span>
                   </div>
                   <fieldset class="cal-play-pad">
                     <legend class="cal-sr">Move the draft</legend>
+                    <button type="button" class="cal-key cal-pad-key cal-pad-wide cal-pad-touch" value="11a" aria-label="Draft at 11 AM">11a</button>
                     <button type="button" class="cal-key cal-pad-key" value="ArrowUp" aria-label="15 minutes earlier">↑</button>
                     <button type="button" class="cal-key cal-pad-key" value="ArrowDown" aria-label="15 minutes later">↓</button>
                     <button type="button" class="cal-key cal-pad-key" value="ArrowLeft" aria-label="Previous day">←</button>
@@ -154,10 +156,29 @@
             </ul>
             <p><a class="cal-link" href="/life?utm_source=calendar_product&amp;utm_campaign=life_view">Open Life view →</a></p>
           </div>
-          <figure class="cal-panel cal-reflect-figure cal-reveal">
-            <img src="/for/bujo/annual.png" alt="Hand-drawn grid of dots, one dot per week, with one row of fifty-two weeks circled and labeled one year" width="1600" height="800" loading="lazy" decoding="async" />
-            <figcaption>Life view: a dot for every week, a row for every year.</figcaption>
-          </figure>
+          <div class="cal-panel cal-reflect-show cal-reveal">
+            <div class="cal-slides">
+              <figure class="cal-slide is-active">
+                <img src="/for/bujo/annual.png" alt="Hand-drawn grid of dots, one dot per week, with one row of fifty-two weeks circled and labeled one year" width="1600" height="800" loading="lazy" decoding="async" />
+                <figcaption>Life view: a dot for every week, a row for every year.</figcaption>
+              </figure>
+              <figure class="cal-slide" aria-hidden="true">
+                <div class="cal-email">
+                  <p class="cal-email-meta"><span>From: Compass</span><span>Sunday, 10:30 AM</span></p>
+                  <p class="cal-email-subject">Your weekly review (51)</p>
+                  <p><strong>Your past week, Dec 7-13</strong><br />Tue, Dec 9 at 12:00 pm: Lunch with Sam<br />Sat, Dec 13: Finished the garden plan</p>
+                  <p><strong>This time in your life</strong><br />2025: Cabin weekend with friends<br />2023: Ran my first 10K</p>
+                  <p><strong>Next week, Dec 14-20</strong><br />Fri, Dec 19 at 7:00 pm: Dinner with Maya</p>
+                </div>
+                <figcaption>A sample Sunday reflection email.</figcaption>
+              </figure>
+            </div>
+            <fieldset class="cal-slide-tabs">
+              <legend class="cal-sr">Choose a preview</legend>
+              <button type="button" class="cal-slide-tab" aria-pressed="true">Life view</button>
+              <button type="button" class="cal-slide-tab" aria-pressed="false">Sunday email</button>
+            </fieldset>
+          </div>
         </section>
 
         <section aria-labelledby="cal-keys-heading" class="cal-section cal-split">
@@ -179,16 +200,11 @@
             </dl>
           </section>
 
-          <section aria-labelledby="cal-real-heading" class="cal-section cal-split">
+          <section aria-labelledby="cal-real-heading" class="cal-section">
             <div class="cal-reveal">
               <p class="cal-kicker">Start small</p>
               <h2 id="cal-real-heading" class="cal-h2">From a practice week to your real one</h2>
               <p class="cal-section-lede">Start in a guest calendar, away from your real schedule. If it feels right, sign up and connect your calendars to see their events together in Compass.</p>
-            </div>
-            <div class="cal-panel cal-meet-panel cal-reveal">
-              <h3 class="cal-panel-title">Need a booking link too?</h3>
-              <p>Compass Meet gives you a free link so people can pick a time that works for both of you.</p>
-              <p><a href="/meet">Explore Compass Meet →</a></p>
             </div>
           </section>
 
@@ -198,6 +214,12 @@
             <p>No account or calendar connection needed.</p>
             <a class="cal-cta cal-cta-inverse" href="/week?from=calendar_product&amp;utm_source=calendar_product&amp;utm_campaign=guest">Try Calendar as a guest <span class="cal-cta-arrow" aria-hidden="true">→</span></a>
           </section>
+
+          <aside aria-labelledby="cal-meet-heading" class="cal-panel cal-meet-panel cal-reveal">
+            <h2 id="cal-meet-heading" class="cal-panel-title">Need a booking link too?</h2>
+            <p>Compass Meet gives you a free link so people can pick a time that works for both of you.</p>
+            <p><a href="/meet">Explore Compass Meet →</a></p>
+          </aside>
         </div>
       </main>
       <!-- compass-marketing-footer -->
