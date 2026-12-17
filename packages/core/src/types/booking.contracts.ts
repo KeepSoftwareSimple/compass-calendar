@@ -139,7 +139,7 @@ export type BookingSlug = z.infer<typeof BookingSlugSchema>;
  * reservation overlap scans, and the web picker all derive from this list, so
  * adding a length cannot leave one of them behind.
  */
-export const BOOKING_DURATION_MINUTES = [15, 30, 45, 60, 90] as const;
+export const BOOKING_DURATION_MINUTES = [15, 20, 30, 45, 60, 90, 120] as const;
 
 export const BookingDurationMinutesSchema = z.literal(BOOKING_DURATION_MINUTES);
 export type BookingDurationMinutes = z.infer<
