@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test("homepage → Calendar product → usable guest week", async ({ page }) => {
+  // Keep the whole week visible so a Friday or Saturday save is in view.
+  await page.setViewportSize({ width: 1600, height: 900 });
   await page.goto("/");
   await page
     .getByRole("button", { name: "Open Calendar", exact: true })
@@ -35,9 +37,12 @@ test("homepage → Calendar product → usable guest week", async ({ page }) => 
   const title = "Visitor journey first event";
   await editor.getByRole("textbox", { name: "Title" }).fill(title);
   await editor.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: title, exact: true }),
-  ).toBeVisible();
+  const savedEvent = page.getByRole("button", {
+    name: /^Timed event: Visitor journey first event\s*,/,
+  });
+  await expect(savedEvent).toBeVisible();
+  await page.reload();
+  await expect(savedEvent).toBeVisible();
 
   await page
     .getByRole("button", { name: "Getting started", exact: true })
