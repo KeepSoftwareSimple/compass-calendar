@@ -1,4 +1,6 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
+import classNames from "classnames";
+import { type Ref, useContext, useEffect, useRef, useState } from "react";
 import { BILLING_PLAN } from "@core/constants/billing.constants";
 import { type ProviderKind } from "@core/types/sync/identity.contracts";
 import { SessionContext } from "@web/auth/compass/session/session.context";
@@ -14,6 +16,9 @@ import { useSignInProviders } from "@web/auth/providers/useSignInProviders";
 import { useAppConfigQuery } from "@web/billing/billing.query";
 import { MODAL_DISMISS_MS } from "@web/common/constants/motion.constants";
 import { useDismissTransition } from "@web/common/hooks/useDismissTransition";
+import { AuthChoiceButton } from "@web/components/AuthModal/components/AuthChoiceButton";
+import { MicrosoftButton } from "@web/components/AuthModal/components/MicrosoftButton";
+import { SIGN_IN_BUTTONS } from "@web/components/AuthModal/components/SignInProviderButtons";
 import { useAuthModal } from "@web/components/AuthModal/hooks/useAuthModal";
 import { OverlayPanel } from "@web/components/OverlayPanel/OverlayPanel";
 import { hasPlayDeepLink } from "@web/components/ShortcutShowcase/play-link";
@@ -54,12 +59,14 @@ import {
 
 const PRIMARY_CTA_CLASS =
   "c-button c-button-primary inline-flex h-10 w-full items-center justify-center rounded-full data-busy:pointer-events-none data-busy:opacity-60";
-const SECONDARY_CTA_CLASS =
-  "c-button c-button-secondary inline-flex h-10 w-full items-center justify-center rounded-full data-busy:pointer-events-none data-busy:opacity-60";
 const COMPACT_PILL_CLASS =
-  "c-button-compact c-button-secondary rounded-3xl px-4 py-1.5 text-xs data-busy:pointer-events-none data-busy:opacity-60";
+  "group c-button-compact c-button-secondary rounded-3xl px-4 py-1.5 text-xs data-busy:pointer-events-none data-busy:opacity-60";
 const QUIET_TEXT_CTA_CLASS =
-  "inline-flex items-center justify-center gap-2 bg-transparent px-0 py-1 text-sm text-text-muted underline-offset-4 hover:text-text hover:underline data-busy:pointer-events-none data-busy:opacity-60";
+  "group inline-flex items-center justify-center gap-2 bg-transparent px-0 py-1 text-sm text-text-muted underline-offset-4 hover:text-text hover:underline data-busy:pointer-events-none data-busy:opacity-60";
+
+const BUSY_INERT_CLASS = "data-busy:pointer-events-none data-busy:opacity-60";
+const HOVER_HINT_CLASS =
+  "opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none";
 
 export function WelcomeModal() {
   const { authenticated } = useContext(SessionContext);
@@ -300,6 +307,46 @@ export function WelcomeModal() {
     }
   };
 
+  // On the account-choice screen the shortcut chips wait for hover or
+  // keyboard focus, so the choice reads calmly. The keys work either way.
+  const choiceHintClass = step === 3 ? HOVER_HINT_CLASS : undefined;
+
+  const renderProviderChoice = (
+    kind: ProviderKind,
+    shortcutKey: string,
+    ref?: Ref<HTMLButtonElement>,
+  ) => {
+    const ProviderButton = SIGN_IN_BUTTONS[kind];
+    return (
+      <ProviderButton
+        key={kind}
+        ref={ref}
+        label={CONTINUE_WITH_LABEL[kind]}
+        onClick={() => handOffToProvider(kind)}
+        busy={authActionBusy}
+        className={BUSY_INERT_CLASS}
+        shortcutKey={shortcutKey}
+        shortcutClassName={HOVER_HINT_CLASS}
+      />
+    );
+  };
+
+  const renderEmailChoice = (
+    shortcutKey: string,
+    ref?: Ref<HTMLButtonElement>,
+  ) => (
+    <AuthChoiceButton
+      ref={ref}
+      icon={<EnvelopeSimpleIcon size={18} weight="bold" />}
+      label="Continue with email"
+      onClick={() => handOffToAuth("sign_up")}
+      busy={authActionBusy}
+      className={BUSY_INERT_CLASS}
+      shortcutKey={shortcutKey}
+      shortcutClassName={HOVER_HINT_CLASS}
+    />
+  );
+
   return (
     <OverlayPanel
       align="start"
@@ -343,7 +390,9 @@ export function WelcomeModal() {
                 {...navigationBusyProps}
               >
                 Back
-                <ShortcutHint className="ml-2">Esc</ShortcutHint>
+                <ShortcutHint className={classNames("ml-2", choiceHintClass)}>
+                  Esc
+                </ShortcutHint>
               </button>
             ) : null}
             <button
@@ -353,7 +402,9 @@ export function WelcomeModal() {
               {...authBusyProps}
             >
               Log in
-              <ShortcutHint className="ml-2">i</ShortcutHint>
+              <ShortcutHint className={classNames("ml-2", choiceHintClass)}>
+                i
+              </ShortcutHint>
             </button>
           </div>
         </div>
@@ -432,73 +483,37 @@ export function WelcomeModal() {
             <div className="flex w-full flex-col items-center gap-3">
               {trialPrimaryProvider ? (
                 <>
-                  <button
-                    type="button"
-                    ref={primaryRef}
-                    onClick={() => handOffToProvider(trialPrimaryProvider)}
-                    className={PRIMARY_CTA_CLASS}
-                    {...authBusyProps}
-                  >
-                    {CONTINUE_WITH_LABEL[trialPrimaryProvider]}
-                    <ShortcutHint className="ml-2">Enter</ShortcutHint>
-                  </button>
+                  {renderProviderChoice(
+                    trialPrimaryProvider,
+                    "Enter",
+                    primaryRef,
+                  )}
                   <p className="text-center text-text-muted text-xs">
                     {welcomeTrialCardTermsLine(trialLengthDays)}
                   </p>
                 </>
               ) : (
-                <button
-                  type="button"
-                  ref={primaryRef}
-                  onClick={() => handOffToAuth("sign_up")}
-                  className={PRIMARY_CTA_CLASS}
-                  {...authBusyProps}
-                >
-                  Continue with email
-                  <ShortcutHint className="ml-2">Enter</ShortcutHint>
-                </button>
+                renderEmailChoice("Enter", primaryRef)
               )}
-              {secondarySignInProviders.map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  className={SECONDARY_CTA_CLASS}
-                  onClick={() => handOffToProvider(kind)}
-                  {...authBusyProps}
-                >
-                  {CONTINUE_WITH_LABEL[kind]}
-                  <ShortcutHint className="ml-2">
-                    {SIGN_IN_SHORTCUT_KEY[kind]}
-                  </ShortcutHint>
-                </button>
-              ))}
+              {secondarySignInProviders.map((kind) =>
+                renderProviderChoice(kind, SIGN_IN_SHORTCUT_KEY[kind]),
+              )}
               {showMicrosoftConnectCta ? (
                 <>
-                  <button
-                    type="button"
-                    className={SECONDARY_CTA_CLASS}
+                  <MicrosoftButton
+                    label={CONTINUE_WITH_LABEL.microsoft}
                     onClick={() => handOffToAuth("sign_up")}
-                    {...authBusyProps}
-                  >
-                    {CONTINUE_WITH_LABEL.microsoft}
-                    <ShortcutHint className="ml-2">M</ShortcutHint>
-                  </button>
+                    busy={authActionBusy}
+                    className={BUSY_INERT_CLASS}
+                    shortcutKey="M"
+                    shortcutClassName={HOVER_HINT_CLASS}
+                  />
                   <p className="text-center text-text-muted text-xs">
                     Create an account, then connect Microsoft from Settings.
                   </p>
                 </>
               ) : null}
-              {hasSignInProviders ? (
-                <button
-                  type="button"
-                  onClick={() => handOffToAuth("sign_up")}
-                  className={SECONDARY_CTA_CLASS}
-                  {...authBusyProps}
-                >
-                  Continue with email
-                  <ShortcutHint className="ml-2">U</ShortcutHint>
-                </button>
-              ) : null}
+              {hasSignInProviders ? renderEmailChoice("U") : null}
               <button
                 type="button"
                 onClick={explore}
@@ -506,7 +521,9 @@ export function WelcomeModal() {
                 {...navigationBusyProps}
               >
                 Continue as guest
-                <ShortcutHint className="ml-2">S</ShortcutHint>
+                <ShortcutHint className={classNames("ml-2", HOVER_HINT_CLASS)}>
+                  S
+                </ShortcutHint>
               </button>
             </div>
           </div>
