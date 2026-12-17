@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LIFE_QUOTES } from "@core/life/life-quotes";
 import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
+import { CompassRose } from "@web/landing/marketing/CompassRose";
 import {
   BUJO_LANDING_MASTHEAD,
   CALENDAR_LANDING_MASTHEAD,
@@ -218,12 +219,18 @@ async function copyForPages(
     path.join(outdir, CALENDAR_PRODUCT_HTML),
     withFooter(
       injectMarketingChrome(
-        await Bun.file(path.join(landingDir, CALENDAR_PRODUCT_HTML)).text(),
+        (
+          await Bun.file(path.join(landingDir, CALENDAR_PRODUCT_HTML)).text()
+        ).replaceAll(
+          "<!-- compass-rose -->",
+          renderToStaticMarkup(createElement(CompassRose)),
+        ),
         { masthead: CALENDAR_PRODUCT_MASTHEAD, campaign: "calendar_product" },
       ),
       statusOrigin,
     ),
   );
+  await copyCalendarProductAssets(outdir, landingDir);
 
   const bujoDir = path.join(landingDir, "bujo");
   const bujoOutAssets = path.join(outdir, BUJO_LANDING_ASSET_DIR);
@@ -269,4 +276,26 @@ async function copyForPages(
       Bun.file(path.join(bujoDir, asset)),
     );
   }
+}
+
+/** The /calendar page's stylesheet and its practice-week script. */
+async function copyCalendarProductAssets(outdir: string, landingDir: string) {
+  const assetDir = path.join(landingDir, "calendar-product");
+  const bundle = await Bun.build({
+    entrypoints: [path.join(assetDir, "calendar-product.dom.ts")],
+    target: "browser",
+    minify: true,
+  });
+  const output = bundle.outputs[0];
+  if (!bundle.success || !output) {
+    throw new Error("calendar-product bundle produced no output");
+  }
+  await Bun.write(
+    path.join(outdir, LANDING_ASSET_DIR, "calendar-product.js"),
+    await output.text(),
+  );
+  await Bun.write(
+    path.join(outdir, LANDING_ASSET_DIR, "calendar-product.css"),
+    Bun.file(path.join(assetDir, "calendar-product.css")),
+  );
 }
