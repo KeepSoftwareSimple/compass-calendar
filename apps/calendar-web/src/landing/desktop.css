@@ -954,6 +954,12 @@ button.todo:hover span + span {
 }
 
 /* Plan: what one subscription gets you, below the desktop. */
+.hero-plan {
+  margin-top: 12px;
+}
+.hero-plan a {
+  color: var(--accent);
+}
 .menubar .plan-link {
   text-decoration: underline;
 }
