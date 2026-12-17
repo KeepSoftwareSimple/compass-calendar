@@ -472,7 +472,7 @@ describe("ShortcutShowcase", () => {
     expect(screen.getByText(`Task 1/${RUN_TASKS.length}`)).toBeTruthy();
   });
 
-  it("re-offers an unfinished attempt from the how-to card after reload", () => {
+  it("leaves practice closed on reload, even with a legacy unfinished attempt", () => {
     persistentBrowserStore.set(STORAGE_KEYS.HAS_SEEN_WELCOME, "true");
     // Legacy lesson step ids from before the game shipped count too.
     persistentBrowserStore.set(
@@ -482,13 +482,14 @@ describe("ShortcutShowcase", () => {
 
     render(<ShortcutShowcase />);
 
-    expect(useShortcutShowcaseStore.getState().isActive).toBe(true);
+    expect(useShortcutShowcaseStore.getState().isActive).toBe(false);
+    expect(screen.queryByLabelText("Shortcut practice")).toBeNull();
+    expect(isAppLocked()).toBe(false);
+
+    act(() => shortcutShowcaseActions.replay());
     expect(
       screen.getByRole("button", { name: "Start practicing" }),
     ).toBeTruthy();
-    expect(
-      persistentBrowserStore.get(STORAGE_KEYS.HAS_SEEN_SHORTCUT_SHOWCASE),
-    ).not.toBe("true");
   });
 
   it("places the practice sidebar after the grid, matching the real calendar", () => {
