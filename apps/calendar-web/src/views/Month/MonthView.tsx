@@ -160,8 +160,15 @@ export function MonthView() {
       ).endOf("day"),
     [window, timeZone, dateString],
   );
-  const { occurrences, isPending, isPlaceholderData, isError, refetch } =
-    useMonthEvents(window, timeZone);
+  const draft = useDraftStore(selectGridDraft);
+  const {
+    occurrences,
+    gridOccurrences,
+    isPending,
+    isPlaceholderData,
+    isError,
+    refetch,
+  } = useMonthEvents(window, timeZone, draft);
   const { data: calendars, isPending: calendarsLoading } = useCalendarsQuery();
   const calendarLookup = useCalendarLookup();
   const calendarIds = useEventListCalendarIds();
@@ -171,7 +178,6 @@ export function MonthView() {
   const isTrialing = useIsTrialing();
   const isSidebarOpen = useViewStore(selectIsSidebarOpen);
   const isFormOpen = useDraftStore(selectIsEventFormOpen);
-  const draft = useDraftStore(selectGridDraft);
   const [rangeSession, setRangeSessionState] = useState<RangeSession | null>(
     null,
   );
@@ -1042,7 +1048,7 @@ export function MonthView() {
             <MonthDragPreviewLayer preview={monthDrag.preview} />
             <MonthGrid
               window={window}
-              occurrences={occurrences}
+              occurrences={gridOccurrences}
               calendarLookup={calendarLookup}
               selectedDate={dateString}
               allDayRange={rangeBounds ?? undefined}

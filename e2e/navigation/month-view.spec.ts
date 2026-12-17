@@ -775,6 +775,41 @@ test.describe("Month calendar", () => {
     await expect(more).toBeFocused();
   });
 
+  test("moves an all-day event on the grid while its dates are edited", async ({
+    page,
+  }) => {
+    const title = "Live all-day trip";
+    await page.goto("/month/2027-02-01", { waitUntil: "domcontentloaded" });
+    await seedLocalEvents(page, [
+      {
+        id: "73aee7123000000000000002",
+        content: { kind: "details", title, description: "" },
+        schedule: { kind: "allDay", start: "2027-02-01", end: "2027-02-02" },
+        createdAt: "2027-01-28T00:00:00Z",
+      },
+    ]);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const event = (day: number) =>
+      page
+        .getByRole("gridcell", { name: new RegExp(`February ${day}, 2027`) })
+        .getByRole("button", { name: new RegExp(title) });
+    await event(1).click();
+    const details = page.getByRole("region", { name: "Event details" });
+    await expect(details).toBeVisible();
+
+    const endDate = details.getByTitle("Pick End Date");
+    await endDate.click();
+    await endDate.fill("02.03.27");
+    await endDate.press("Enter");
+
+    await expect(event(1)).toBeVisible();
+    await expect(event(2)).toBeVisible();
+    await expect(event(3)).toBeVisible();
+    expect(
+      (await getSavedEventsByTitle(page, title))[0]?.endDate.slice(0, 10),
+    ).toBe("2027-02-02");
+  });
+
   test("returns focus to the month grid after deleting the open event", async ({
     page,
   }) => {

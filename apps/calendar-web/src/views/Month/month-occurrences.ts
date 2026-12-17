@@ -19,6 +19,21 @@ export interface MonthOccurrence {
   continuesAfter: boolean;
 }
 
+/**
+ * Puts an open edit at its draft dates, so Month moves the event while the
+ * side panel changes it. Saved fields the draft does not carry are kept.
+ */
+export function withEditedEvent(
+  events: readonly GridEvent[],
+  edited: GridEvent,
+): GridEvent[] {
+  const index = events.findIndex(({ _id }) => _id === edited._id);
+  if (index === -1) return [...events, edited];
+  const next = [...events];
+  next[index] = { ...events[index], ...edited };
+  return next;
+}
+
 /** All-day membership uses date keys; timed membership uses local wall times. */
 export function monthOccurrences(
   dates: readonly string[],
