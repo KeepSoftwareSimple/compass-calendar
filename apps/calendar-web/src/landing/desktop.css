@@ -1063,16 +1063,19 @@ button.todo:hover span + span {
 .plan-note {
   color: var(--muted);
 }
-.plan-tier .cta {
-  align-self: flex-start;
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
   margin-top: auto;
+  padding-top: 8px;
 }
 .plan-tier .cta:hover {
   background: var(--accent-hover);
   color: var(--on-accent);
 }
 .plan-secondary {
-  margin-top: 14px;
   color: var(--accent);
 }
 .plan-compare {

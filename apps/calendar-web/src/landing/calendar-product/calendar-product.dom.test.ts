@@ -1,15 +1,24 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { wirePracticeWeek } from "@web/landing/calendar-product/calendar-product.dom";
+import {
+  wirePracticeWeek,
+  wireReflectSlides,
+} from "@web/landing/calendar-product/calendar-product.dom";
 import { afterEach, describe, expect, it } from "bun:test";
 
-async function renderPracticeWeek() {
+let stop: (() => void) | undefined;
+
+async function renderPage() {
   const html = await Bun.file(`${import.meta.dir}/../calendar.html`).text();
   const page = new DOMParser().parseFromString(html, "text/html");
   for (const script of Array.from(page.getElementsByTagName("script")))
     script.remove();
   document.body.innerHTML = page.body.innerHTML;
-  wirePracticeWeek(
+}
+
+async function renderPracticeWeek() {
+  await renderPage();
+  stop = wirePracticeWeek(
     screen.getByRole("region", {
       name: "Try adding an event with the keyboard",
     }),
@@ -18,17 +27,21 @@ async function renderPracticeWeek() {
 
 describe("/calendar practice week", () => {
   afterEach(() => {
+    stop?.();
+    stop = undefined;
     document.body.innerHTML = "";
   });
 
-  it("drafts, nudges, moves and saves an event from the keyboard", async () => {
+  it("has no text box to click before typing", async () => {
+    await renderPracticeWeek();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("drafts, nudges, moves and saves an event from the keyboard without a click", async () => {
     await renderPracticeWeek();
     const user = userEvent.setup();
-    const input = screen.getByRole("textbox", {
-      name: "Type a time for a new event",
-    });
 
-    await user.type(input, "11a{Enter}");
+    await user.keyboard("11a{Enter}");
     expect(screen.getByRole("status")).toHaveTextContent("Draft: Tue 11:00 AM");
 
     await user.keyboard("{Shift>}{ArrowDown}{ArrowRight}{/Shift}");
@@ -40,7 +53,16 @@ describe("/calendar practice week", () => {
     );
   });
 
-  it("lets touch visitors move the draft with buttons", async () => {
+  it("shows it is listening and lets Backspace fix a typo", async () => {
+    await renderPracticeWeek();
+    const user = userEvent.setup();
+    expect(screen.getByText("Listening for your keys")).toBeInTheDocument();
+
+    await user.keyboard("11p{Backspace}a{Enter}");
+    expect(screen.getByRole("status")).toHaveTextContent("Draft: Tue 11:00 AM");
+  });
+
+  it("lets touch visitors draft and move with buttons", async () => {
     await renderPracticeWeek();
     const user = userEvent.setup();
 
@@ -49,25 +71,52 @@ describe("/calendar practice week", () => {
       "Type a time first, like 11a",
     );
 
-    await user.type(
-      screen.getByRole("textbox", { name: "Type a time for a new event" }),
-      "2p{Enter}",
-    );
+    await user.click(screen.getByRole("button", { name: "Draft at 11 AM" }));
     await user.click(screen.getByRole("button", { name: "15 minutes later" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Saved: Tue 2:15 PM");
+    expect(screen.getByRole("status")).toHaveTextContent("Saved: Tue 11:15 AM");
   });
 
   it("says when a time is outside the practice week", async () => {
     await renderPracticeWeek();
     const user = userEvent.setup();
 
-    await user.type(
-      screen.getByRole("textbox", { name: "Type a time for a new event" }),
-      "7a{Enter}",
-    );
+    await user.keyboard("7a{Enter}");
     expect(screen.getByRole("status")).toHaveTextContent(
       "This practice week runs from 9 AM to 5 PM",
     );
+  });
+});
+
+describe("/calendar look back previews", () => {
+  afterEach(() => {
+    stop?.();
+    stop = undefined;
+    document.body.innerHTML = "";
+  });
+
+  it("switches between Life view and the sample email", async () => {
+    await renderPage();
+    const lifeImage = screen.getByRole("img", { name: /grid of dots/ });
+    const life = lifeImage.closest(".cal-slide");
+    const email = screen
+      .getByText("Your weekly review (51)")
+      .closest(".cal-slide");
+    if (!life || !email) throw new Error("missing Look back slides");
+    const show = life.closest<HTMLElement>(".cal-reflect-show");
+    if (!show) throw new Error("missing Look back previews");
+    stop = wireReflectSlides(show);
+    const user = userEvent.setup();
+
+    expect(life).toHaveClass("is-active");
+    expect(email).toHaveAttribute("aria-hidden", "true");
+
+    await user.click(screen.getByRole("button", { name: "Sunday email" }));
+    expect(email).toHaveClass("is-active");
+    expect(email).not.toHaveAttribute("aria-hidden");
+    expect(life).toHaveAttribute("aria-hidden", "true");
+    expect(
+      screen.getByRole("button", { name: "Sunday email" }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 });

@@ -377,8 +377,7 @@
   opacity: 0;
 }
 
-.cal-cmd,
-.cal-play-cmd {
+.cal-cmd {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -583,28 +582,50 @@
   color: var(--on-accent);
 }
 
-.cal-play-cmd {
+.cal-play-listen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
   margin-top: 16px;
-}
-
-.cal-play-cmd:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-.cal-play-input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  outline: none;
-}
-
-.cal-play-input::placeholder {
   color: var(--muted);
-  opacity: 0.8;
+  font-size: 0.9375rem;
+}
+
+.cal-listen-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.cal-play-listen.is-listening .cal-listen-dot {
+  background: var(--health-good);
+}
+
+.cal-listen-typed {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.cal-listen-typed.is-hint {
+  opacity: 0.45;
+}
+
+/* Phones have no keyboard to listen to, so they get an 11a button. */
+.cal-pad-touch {
+  display: none;
+}
+
+@media (hover: none) {
+  .cal-play-listen {
+    display: none;
+  }
+
+  .cal-pad-touch {
+    display: inline-block;
+  }
 }
 
 .cal-play-pad {
@@ -736,6 +757,7 @@
 .cal-meet-panel {
   display: grid;
   gap: 12px;
+  max-width: 34rem;
   padding: 24px;
 }
 
@@ -759,21 +781,96 @@
   color: var(--muted);
 }
 
-.cal-reflect-figure {
-  margin: 0;
+.cal-reflect-show {
   padding: 16px;
 }
 
-.cal-reflect-figure img {
+.cal-slides {
+  display: grid;
+}
+
+.cal-slide {
+  grid-area: 1 / 1;
+  margin: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s ease,
+    visibility 0s linear 0.5s;
+}
+
+.cal-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.5s ease;
+}
+
+.cal-slide img {
   display: block;
   width: 100%;
   height: auto;
 }
 
-.cal-reflect-figure figcaption {
+.cal-slide figcaption {
   margin-top: 10px;
   color: var(--muted);
   font-size: 0.9375rem;
+}
+
+.cal-email {
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  background: var(--on-accent);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.cal-email p {
+  margin: 0 0 10px;
+}
+
+.cal-email p:last-child {
+  margin-bottom: 0;
+}
+
+.cal-email .cal-email-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.cal-email .cal-email-subject {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--accent);
+  font: 1.375rem / 1.1 var(--font);
+}
+
+.cal-slide-tabs {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.cal-slide-tab {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  font: 1rem / 1.2 var(--font);
+  cursor: pointer;
+}
+
+.cal-slide-tab[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* Closing band */

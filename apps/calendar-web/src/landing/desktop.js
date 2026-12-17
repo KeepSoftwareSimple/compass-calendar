@@ -404,9 +404,9 @@ function dragWindow(win, event) {
 // Terminal
 const log = $("#log");
 const SITE = "https://www.compasscalendar.com";
-const PRICING = `Free       $0         Calendar in this browser, plus a Meet booking page.
-Compass    $7.99/mo   Calendar and Meet on one plan. 7-day free trial.
-Self-host  $0         MIT source on GitHub.
+const PRICING = `Free         $0         Calendar in this browser, plus a Meet booking page.
+Compass Pro  $7.99/mo   Calendar and Meet on one plan. 7-day free trial.
+Self-host    $0         MIT source on GitHub.
 
 Scroll down or type plan for what's included.`;
 const ONE = `Compass is a suite of scheduling apps for people who want to master their time.

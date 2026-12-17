@@ -42,7 +42,7 @@ async function readPricingCopy(): Promise<string> {
 function compassPlanLine(pricing: string): string {
   const line = pricing
     .split("\n")
-    .find((candidate) => /Compass\s+\$\d/u.test(candidate));
+    .find((candidate) => /Compass(?: Pro)?\s+\$\d/u.test(candidate));
   if (!line) {
     throw new Error(
       "The landing pricing command no longer quotes a Compass plan price",
