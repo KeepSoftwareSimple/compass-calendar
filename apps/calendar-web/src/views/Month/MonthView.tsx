@@ -26,6 +26,7 @@ import {
   useCalendarLookup,
 } from "@web/calendars/useCalendarLookup";
 import { useDefaultTargetCalendar } from "@web/calendars/useDefaultTargetCalendar";
+import { IS_MONTH_PREVIEW_ENABLED } from "@web/common/constants/env.constants";
 import { ROOT_ROUTES } from "@web/common/constants/routes";
 import { ID_MAIN } from "@web/common/constants/web.constants";
 import { useHorizontalNavigation } from "@web/common/hooks/useHorizontalNavigation";
@@ -85,6 +86,7 @@ import { isFloatingLayerOpen } from "@web/shortcuts/floating-layer";
 import { getShortcutMenuSections } from "@web/shortcuts/shortcuts.registry";
 import { useCalendarUiFocusLeftShortcut } from "@web/shortcuts/ui-focus/useUiFocusShortcuts";
 import {
+  useAppShortcut,
   useAppShortcutUp,
   WRITE_CREATE_SHORTCUT,
 } from "@web/shortcuts/useAppShortcut";
@@ -98,6 +100,7 @@ import { DiscardUnsavedChangesDialog } from "@web/views/Forms/EventForm/DiscardU
 import { MonthAgenda } from "@web/views/Month/MonthAgenda";
 import { MonthAllDayRangeControls } from "@web/views/Month/MonthAllDayRangeControls";
 import { MonthDateHints } from "@web/views/Month/MonthDateHints";
+import { MonthDragPreviewLayer } from "@web/views/Month/MonthDragPreview";
 import { MonthGrid } from "@web/views/Month/MonthGrid";
 import {
   chooseMonthRangeEdge,
@@ -111,6 +114,7 @@ import {
   monthOccurrences,
 } from "@web/views/Month/month-occurrences";
 import { monthQueryRange, monthWindow } from "@web/views/Month/month-window";
+import { useMonthEventDrag } from "@web/views/Month/useMonthEventDrag";
 import { useMonthEventShortcuts } from "@web/views/Month/useMonthEventShortcuts";
 import { useMonthEvents } from "@web/views/Month/useMonthEvents";
 import { useMonthKeys } from "@web/views/Month/useMonthKeys";
@@ -458,7 +462,11 @@ export function MonthView() {
     setAgendaDate(date);
     select(date);
   };
+  const consumeMonthDragClickRef = useRef<(eventId: string) => boolean>(
+    () => false,
+  );
   const openOccurrence = (date: string, item: MonthOccurrence) => {
+    if (consumeMonthDragClickRef.current(item.id)) return;
     if (currentRange.current || useDraftStore.getState().gridDraft) return;
     const event = findEventInCache(queryClient, item.id, source);
     const edit = event ? editGridEventDraft(event) : null;
@@ -543,41 +551,41 @@ export function MonthView() {
     event.isAllDay
       ? event.startDate.slice(0, 10)
       : inEffectiveTimeZone(event.startDate, timeZone).format(DATE_FORMAT);
+  const onMonthMoveApplied = (event: GridEvent) => {
+    if (!monthMounted.current || !event.startDate || !event._id) return;
+    const destination = getEventDate(event);
+    activeMove.current = { event, origin: dateString, destination };
+    setMoveNotice({
+      date: destination,
+      text: `Moved to ${dayjs.utc(destination).format("dddd, MMMM D")}. Undo in the command palette.`,
+    });
+    openDate(destination, event._id);
+  };
+  const onMonthMoveRolledBack = (original: GridEvent, moved: GridEvent) => {
+    const move = activeMove.current;
+    if (!monthMounted.current || move?.event !== moved) return;
+    activeMove.current = null;
+    if (!original.startDate || !original._id) return;
+    const rollbackDate = getEventDate(original);
+    const currentPath = router.history.location.pathname;
+    if (
+      currentPath !== `${ROOT_ROUTES.MONTH}/${move.destination}` &&
+      currentPath !== `${ROOT_ROUTES.MONTH}/${move.origin}`
+    )
+      return;
+    setMoveNotice({
+      date: rollbackDate,
+      text: "Move couldn’t be saved. Event restored.",
+    });
+    openDate(rollbackDate, original._id);
+  };
   useMonthEventShortcuts({
     gridRef,
     agendaRef,
     occurrences,
     selected,
-    onNudgeApplied: (event) => {
-      if (!monthMounted.current || !event.startDate || !event._id) return;
-      const destination = getEventDate(event);
-      activeMove.current = { event, origin: dateString, destination };
-      setMoveNotice({
-        date: destination,
-        text: `Moved to ${dayjs.utc(destination).format("dddd, MMMM D")}. Undo in the command palette.`,
-      });
-      openDate(destination, event._id);
-    },
-    onNudgeRolledBack: (original, moved) => {
-      const move = activeMove.current;
-      if (!monthMounted.current || move?.event !== moved) return;
-      activeMove.current = null;
-      if (!original.startDate || !original._id) return;
-      const rollbackDate = getEventDate(original);
-      const currentPath = router.history.location.pathname;
-      // A fast 409 may precede the optimistic history change. Do not pull
-      // users back after they have moved on to an unrelated view or date.
-      if (
-        currentPath !== `${ROOT_ROUTES.MONTH}/${move.destination}` &&
-        currentPath !== `${ROOT_ROUTES.MONTH}/${move.origin}`
-      )
-        return;
-      setMoveNotice({
-        date: rollbackDate,
-        text: "Move couldn’t be saved. Event restored.",
-      });
-      openDate(rollbackDate, original._id);
-    },
+    onNudgeApplied: onMonthMoveApplied,
+    onNudgeRolledBack: onMonthMoveRolledBack,
   });
   const canCreate = useCallback(
     () => !calendarsLoading && !useDraftStore.getState().gridDraft,
@@ -813,6 +821,43 @@ export function MonthView() {
       onCreateAt: createAt,
     });
 
+  const eventsById = useMemo(() => {
+    const byId = new Map<string, GridEvent>();
+    for (const items of occurrences.values()) {
+      for (const { id, event } of items) {
+        if (!byId.has(id)) byId.set(id, event);
+      }
+    }
+    return byId;
+  }, [occurrences]);
+  const monthDrag = useMonthEventDrag({
+    gridRef,
+    eventsById,
+    enabled:
+      IS_MONTH_PREVIEW_ENABLED &&
+      !rangeSession &&
+      !isFormOpen &&
+      !jump &&
+      !draft,
+    onNudgeApplied: onMonthMoveApplied,
+    onNudgeRolledBack: onMonthMoveRolledBack,
+  });
+  useEffect(() => {
+    consumeMonthDragClickRef.current = monthDrag.consumeClick;
+  }, [monthDrag.consumeClick]);
+
+  useAppShortcut(
+    "Escape",
+    (event) => {
+      monthDrag.cancelActiveDrag();
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    {
+      enabled: IS_MONTH_PREVIEW_ENABLED && monthDrag.isPointerSession,
+    },
+  );
+
   const handleRangeKey = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (
       event.isDefaultPrevented() ||
@@ -994,6 +1039,7 @@ export function MonthView() {
                 {rangeNotice}
               </p>
             )}
+            <MonthDragPreviewLayer preview={monthDrag.preview} />
             <MonthGrid
               window={window}
               occurrences={occurrences}
@@ -1001,6 +1047,8 @@ export function MonthView() {
               selectedDate={dateString}
               allDayRange={rangeBounds ?? undefined}
               today={today}
+              dropTargetDate={monthDrag.dropTargetDate}
+              dragSourceId={monthDrag.dragSourceId}
               onSelectDate={(date) => {
                 resetJump();
                 const session = currentRange.current;
