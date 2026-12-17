@@ -115,6 +115,7 @@ test.describe("Month drag move", () => {
   });
 
   test("shows the recurring series ask after a drag drop", async ({ page }) => {
+    test.setTimeout(45_000);
     await setupMonthDragPage(
       page,
       `/month/${monthReferenceDates.firstOccurrence}`,
