@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it } from "bun:test";
 
 async function renderPracticeWeek() {
   const html = await Bun.file(`${import.meta.dir}/../calendar.html`).text();
-  const body = /<body>([\s\S]*)<\/body>/.exec(html)?.[1] ?? "";
-  document.body.innerHTML = body.replace(/<script[\s\S]*?<\/script>/g, "");
+  const page = new DOMParser().parseFromString(html, "text/html");
+  for (const script of Array.from(page.getElementsByTagName("script")))
+    script.remove();
+  document.body.innerHTML = page.body.innerHTML;
   wirePracticeWeek(
     screen.getByRole("region", { name: "Plan an event without the mouse" }),
   );
