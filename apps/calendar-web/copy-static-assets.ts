@@ -4,6 +4,7 @@ import { LIFE_QUOTES } from "@core/life/life-quotes";
 import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
 import { CompassRose } from "@web/landing/marketing/CompassRose";
 import {
+  ABOUT_MASTHEAD,
   BUJO_LANDING_MASTHEAD,
   CALENDAR_LANDING_MASTHEAD,
   CALENDAR_PRODUCT_MASTHEAD,
@@ -16,6 +17,7 @@ import {
   wrapStatusDotForStatus,
 } from "@web/landing/service-status.markup";
 import {
+  ABOUT_HTML,
   BUJO_LANDING_ASSET_DIR,
   BUJO_LANDING_HTML,
   CALENDAR_PRODUCT_HTML,
@@ -185,6 +187,17 @@ async function copyForPages(
       injectMarketingChrome(
         await Bun.file(path.join(landingDir, "for.html")).text(),
         { masthead: FOR_INDEX_MASTHEAD, campaign: "for" },
+      ),
+      statusOrigin,
+    ),
+  );
+
+  await Bun.write(
+    path.join(outdir, ABOUT_HTML),
+    withStatus(
+      injectMarketingChrome(
+        await Bun.file(path.join(landingDir, ABOUT_HTML)).text(),
+        { masthead: ABOUT_MASTHEAD, campaign: "about" },
       ),
       statusOrigin,
     ),
