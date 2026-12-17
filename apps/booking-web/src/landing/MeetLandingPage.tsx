@@ -3,23 +3,42 @@ import { useBookingDocumentTitle } from "@booking-web/booking/use-booking-docume
 import { MeetHeroScene } from "@booking-web/landing/MeetHeroScene";
 import { MeetLandingExample } from "@booking-web/landing/MeetLandingExample";
 import {
-  MEET_CALENDLY_MONTHLY_SOURCE_URL,
-  MEET_CALENDLY_PRICING_URL,
+  MEET_ABOUT_HREF,
+  MEET_CLOSING_BODY,
+  MEET_CLOSING_HEADING,
+  MEET_COMPARE_HEADING,
+  MEET_COMPARE_LEDE,
   MEET_COMPARISON_ROWS,
+  MEET_CONTACT_EMAIL,
+  MEET_FAQ_HEADING,
+  MEET_FAQS,
+  MEET_FOUNDER_BODY,
+  MEET_FOUNDER_HEADING,
+  MEET_FOUNDER_NAME,
+  MEET_FOUNDER_PHOTO_URL,
+  MEET_FOUNDER_TITLE,
   MEET_FREE_SUMMARY,
-  MEET_LANDING_BENEFITS,
-  MEET_LANDING_BOTTOM_CTA_LABEL,
   MEET_LANDING_CTA_LABEL,
   MEET_LANDING_DOCUMENT_TITLE,
   MEET_LANDING_EYEBROW,
+  MEET_LANDING_FEATURES,
   MEET_LANDING_HEADLINE,
+  MEET_LANDING_PRICING_CTA_LABEL,
+  MEET_LANDING_PROOF,
   MEET_LANDING_STEPS,
   MEET_LANDING_SUPPORTING,
-  MEET_PAID_SUMMARY,
+  MEET_PRICING_HEADING,
+  MEET_PRICING_LEDE,
+  MEET_PRICING_NOTE,
+  MEET_PRICING_PLANS,
+  MEET_SWITCH_HEADING,
+  MEET_SWITCH_LEDE,
+  MEET_SWITCH_NOTE,
 } from "@booking-web/landing/meet-landing.copy";
 import { PixelIcon } from "@booking-web/landing/PixelIcon";
 import { useMeetLandingMotion } from "@booking-web/landing/use-meet-landing-motion";
 import {
+  type BookingSetupCtaSource,
   trackBookingLandingViewed,
   trackBookingSetupCtaClicked,
 } from "@booking-web/telemetry/guest-booking-funnel";
@@ -31,6 +50,8 @@ import { MEET_LANDING_MASTHEAD } from "@web/landing/marketing/marketing-masthead
 
 const revealDelay = (index: number) =>
   ({ "--reveal-delay": `${index * 110}ms` }) as CSSProperties;
+
+const PRICING_ANCHOR = "#pricing";
 
 export function MeetLandingPage() {
   const setupHref = meetingSetupRootHref();
@@ -46,6 +67,23 @@ export function MeetLandingPage() {
     trackBookingLandingViewed();
   }, []);
 
+  const setupCta = (source: BookingSetupCtaSource, inverse = false) => (
+    <a
+      className={
+        inverse
+          ? "meet-cta meet-cta-inverse c-focus-ring"
+          : "meet-cta c-focus-ring"
+      }
+      href={setupHref}
+      onClick={() => trackBookingSetupCtaClicked(source)}
+    >
+      {MEET_LANDING_CTA_LABEL}
+      <span className="meet-cta-arrow" aria-hidden="true">
+        →
+      </span>
+    </a>
+  );
+
   return (
     <MarketingSiteShell masthead={MEET_LANDING_MASTHEAD} campaign="meet">
       <div ref={pageRef} className="meet-page">
@@ -58,18 +96,9 @@ export function MeetLandingPage() {
             <h1 className="meet-display">{MEET_LANDING_HEADLINE}</h1>
             <p className="meet-lede">{MEET_LANDING_SUPPORTING}</p>
             <div className="meet-actions">
-              <a
-                className="meet-cta c-focus-ring"
-                href={setupHref}
-                onClick={() => trackBookingSetupCtaClicked("landing")}
-              >
-                {MEET_LANDING_CTA_LABEL}
-                <span className="meet-cta-arrow" aria-hidden="true">
-                  →
-                </span>
-              </a>
-              <a className="meet-link c-focus-ring" href="#booking-example">
-                Try a sample booking
+              {setupCta("landing")}
+              <a className="meet-link c-focus-ring" href={PRICING_ANCHOR}>
+                {MEET_LANDING_PRICING_CTA_LABEL}
               </a>
             </div>
             <p className="meet-fine">
@@ -80,11 +109,17 @@ export function MeetLandingPage() {
           <MeetHeroScene />
         </header>
 
+        <ul className="meet-proof" aria-label="Highlights">
+          {MEET_LANDING_PROOF.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+
         <section aria-labelledby="meet-how-heading" className="meet-section">
           <div className="meet-reveal">
             <p className="meet-kicker">How it works</p>
             <h2 id="meet-how-heading" className="meet-h2">
-              From a link to a booked meeting
+              From a link to a meeting
             </h2>
           </div>
           <ol className="meet-steps meet-stagger">
@@ -124,18 +159,43 @@ export function MeetLandingPage() {
         </section>
 
         <section
+          aria-labelledby="meet-features-heading"
+          className="meet-section"
+        >
+          <div className="meet-reveal">
+            <p className="meet-kicker">Features</p>
+            <h2 id="meet-features-heading" className="meet-h2">
+              Everything a client meeting needs
+            </h2>
+          </div>
+          <ul className="meet-features meet-stagger">
+            {MEET_LANDING_FEATURES.map((feature, index) => (
+              <li
+                key={feature.title}
+                className="meet-feature"
+                style={revealDelay(index)}
+              >
+                <span className="meet-feature-icon">
+                  <PixelIcon name={feature.icon} scale={2} />
+                </span>
+                <h3 className="meet-feature-title">{feature.title}</h3>
+                <p>{feature.body}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section
+          id="compare"
           aria-labelledby="meet-compare-heading"
           className="meet-section"
         >
           <div className="meet-reveal">
             <p className="meet-kicker">Compare</p>
             <h2 id="meet-compare-heading" className="meet-h2">
-              Compass Meet vs. Calendly
+              {MEET_COMPARE_HEADING}
             </h2>
-            <p className="meet-section-lede">
-              Both free plans give you a booking link. Compass also sends a
-              day-before reminder if you turn it on.
-            </p>
+            <p className="meet-section-lede">{MEET_COMPARE_LEDE}</p>
           </div>
           <div className="meet-panel meet-reveal">
             <table
@@ -146,9 +206,9 @@ export function MeetLandingPage() {
                 <tr>
                   <th scope="col">Feature</th>
                   <th scope="col" className="meet-col-compass">
-                    Compass Meet Free
+                    Compass Meet
                   </th>
-                  <th scope="col">Calendly Free</th>
+                  <th scope="col">Calendly</th>
                 </tr>
               </thead>
               <tbody>
@@ -162,26 +222,53 @@ export function MeetLandingPage() {
               </tbody>
             </table>
           </div>
-          <div className="meet-reveal meet-compare-notes">
-            <p>{MEET_PAID_SUMMARY}</p>
-            <p className="meet-small">
-              See{" "}
-              <a className="c-focus-ring" href="/pricing">
-                Compass pricing
-              </a>
-              ,{" "}
-              <a
-                className="c-focus-ring"
-                href={MEET_CALENDLY_MONTHLY_SOURCE_URL}
+        </section>
+
+        <section
+          id="pricing"
+          aria-labelledby="meet-pricing-heading"
+          className="meet-section"
+        >
+          <div className="meet-reveal">
+            <p className="meet-kicker">Pricing</p>
+            <h2 id="meet-pricing-heading" className="meet-h2">
+              {MEET_PRICING_HEADING}
+            </h2>
+            <p className="meet-section-lede">{MEET_PRICING_LEDE}</p>
+          </div>
+          <ul className="meet-plans meet-stagger">
+            {MEET_PRICING_PLANS.map((plan, index) => (
+              <li
+                key={plan.name}
+                className={
+                  plan.featured ? "meet-plan meet-plan-featured" : "meet-plan"
+                }
+                style={revealDelay(index)}
               >
-                Calendly monthly pricing
-              </a>{" "}
-              and{" "}
-              <a className="c-focus-ring" href={MEET_CALENDLY_PRICING_URL}>
-                Calendly’s plans
-              </a>
-              .
-            </p>
+                <h3 className="meet-plan-name">{plan.name}</h3>
+                <p className="meet-plan-price">
+                  <span className="meet-plan-amount">{plan.price}</span>{" "}
+                  <span className="meet-plan-cadence">{plan.cadence}</span>
+                </p>
+                <p className="meet-plan-summary">{plan.summary}</p>
+                <ul className="meet-benefits">
+                  {plan.features.map((feature) => (
+                    <li key={feature}>
+                      <PixelIcon
+                        name="check"
+                        scale={2}
+                        className="meet-check"
+                      />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          <div className="meet-reveal meet-plan-actions">
+            {setupCta("landing_pricing")}
+            <p className="meet-small">{MEET_PRICING_NOTE}</p>
           </div>
         </section>
 
@@ -192,31 +279,61 @@ export function MeetLandingPage() {
           <div className="meet-reveal">
             <p className="meet-kicker">Switching</p>
             <h2 id="meet-switch-heading" className="meet-h2">
-              Switch one link, not your whole business
+              {MEET_SWITCH_HEADING}
             </h2>
-            <p className="meet-section-lede">
-              Keep your existing Calendly appointments where they are. Set up
-              one Compass link, check it with a teammate, and swap the old link
-              once you’re happy with it. Keep using Calendly for links that take
-              payment or route clients to a team.
-            </p>
-            <p className="meet-small">
-              Try the sample without signing in. To publish a link of your own,
-              verify your account and connect a calendar. Your primary link
-              stays available on Free, even if you stop using the paid Calendar
-              plan.
-            </p>
+            <p className="meet-section-lede">{MEET_SWITCH_LEDE}</p>
+            <p className="meet-small meet-switch-note">{MEET_SWITCH_NOTE}</p>
           </div>
-          <div className="meet-panel meet-benefits-panel meet-reveal">
-            <h3 className="meet-panel-title">What else comes with Meet</h3>
-            <ul className="meet-benefits">
-              {MEET_LANDING_BENEFITS.map((benefit) => (
-                <li key={benefit}>
-                  <PixelIcon name="check" scale={2} className="meet-check" />
-                  {benefit}
-                </li>
-              ))}
-            </ul>
+          <aside
+            aria-labelledby="meet-founder-heading"
+            className="meet-panel meet-founder meet-reveal"
+          >
+            <img
+              src={MEET_FOUNDER_PHOTO_URL}
+              alt={MEET_FOUNDER_NAME}
+              width="96"
+              height="96"
+              loading="lazy"
+              decoding="async"
+            />
+            <div className="meet-founder-text">
+              <h3 id="meet-founder-heading" className="meet-panel-title">
+                {MEET_FOUNDER_HEADING}
+              </h3>
+              <p>{MEET_FOUNDER_BODY}</p>
+              <p className="meet-founder-name">
+                {MEET_FOUNDER_NAME}
+                <span className="meet-small"> · {MEET_FOUNDER_TITLE}</span>
+              </p>
+              <p className="meet-founder-links">
+                <a className="c-focus-ring" href={MEET_ABOUT_HREF}>
+                  About Compass
+                </a>
+                <a
+                  className="c-focus-ring"
+                  href={`mailto:${MEET_CONTACT_EMAIL}`}
+                >
+                  {MEET_CONTACT_EMAIL}
+                </a>
+              </p>
+            </div>
+          </aside>
+        </section>
+
+        <section aria-labelledby="meet-faq-heading" className="meet-section">
+          <div className="meet-reveal">
+            <p className="meet-kicker">FAQ</p>
+            <h2 id="meet-faq-heading" className="meet-h2">
+              {MEET_FAQ_HEADING}
+            </h2>
+          </div>
+          <div className="meet-faq meet-reveal">
+            {MEET_FAQS.map((faq) => (
+              <details key={faq.question} className="meet-faq-item">
+                <summary className="c-focus-ring">{faq.question}</summary>
+                <p>{faq.answer}</p>
+              </details>
+            ))}
           </div>
         </section>
 
@@ -226,22 +343,18 @@ export function MeetLandingPage() {
         >
           <CompassRose className="meet-band-rose" />
           <h2 id="meet-start-heading" className="meet-h2">
-            Start with one meeting you book every week
+            {MEET_CLOSING_HEADING}
           </h2>
-          <p>
-            An intro call or a client check-in is enough. Set up the link, then
-            try it with someone you know before sharing it with clients.
-          </p>
-          <a
-            className="meet-cta meet-cta-inverse c-focus-ring"
-            href={setupHref}
-            onClick={() => trackBookingSetupCtaClicked("landing_bottom")}
-          >
-            {MEET_LANDING_BOTTOM_CTA_LABEL}
-            <span className="meet-cta-arrow" aria-hidden="true">
-              →
-            </span>
-          </a>
+          <p>{MEET_CLOSING_BODY}</p>
+          <div className="meet-actions">
+            {setupCta("landing_bottom", true)}
+            <a
+              className="meet-link meet-link-inverse c-focus-ring"
+              href={PRICING_ANCHOR}
+            >
+              {MEET_LANDING_PRICING_CTA_LABEL}
+            </a>
+          </div>
         </section>
       </div>
     </MarketingSiteShell>

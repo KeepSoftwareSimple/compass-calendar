@@ -9,7 +9,8 @@ export type MarketingMastheadLeaf =
   | "Calendar"
   | "Meet"
   | "For"
-  | "BuJo";
+  | "BuJo"
+  | "About";
 
 export type MarketingMastheadConfig = {
   currentProduct: MarketingProduct;
@@ -42,4 +43,9 @@ export const BUJO_LANDING_MASTHEAD = {
   currentProduct: "calendar",
   leaf: "BuJo",
   pathPrefix: [{ label: "For", href: "/for" }],
+} satisfies MarketingMastheadConfig;
+
+export const ABOUT_MASTHEAD = {
+  currentProduct: "overview",
+  leaf: "About",
 } satisfies MarketingMastheadConfig;

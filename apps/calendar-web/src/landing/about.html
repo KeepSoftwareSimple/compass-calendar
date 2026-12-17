@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Compass makes simple scheduling tools: Compass Calendar, a keyboard calendar, and Compass Meet, a free booking link. Built by Tyler Dane."
+    />
+    <link rel="canonical" href="https://www.compasscalendar.com/about" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="theme-color" content="#f3eee2" />
+    <meta property="og:title" content="About Compass | Compass Calendar" />
+    <meta
+      property="og:description"
+      content="Simple scheduling tools, built by Tyler Dane."
+    />
+    <meta property="og:url" content="https://www.compasscalendar.com/about" />
+    <meta property="og:image" content="https://www.compasscalendar.com/og-image.png" />
+    <title>About Compass | Compass Calendar</title>
+    <link rel="preload" href="/start/vt323-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/start/crt.css" />
+    <style>
+      .about-main {
+        flex: 1;
+        width: min(100% - 2 * var(--gutter), 46rem);
+        margin-inline: auto;
+        padding-block: clamp(32px, 7vw, 72px);
+        font:
+          17px / 1.6 "Rubik",
+          system-ui,
+          sans-serif;
+        color: var(--text);
+      }
+      .about-main h1,
+      .about-main h2 {
+        margin: 0;
+        font: 400 clamp(2.5rem, 7vw, 3.75rem) / 0.95 var(--font);
+        color: var(--accent);
+      }
+      .about-main h2 {
+        margin-bottom: 14px;
+        font-size: clamp(1.875rem, 5vw, 2.5rem);
+      }
+      .about-main p {
+        margin: 0 0 14px;
+      }
+      .about-main a {
+        color: var(--accent);
+        text-underline-offset: 3px;
+      }
+      .about-main .about-lede {
+        margin-top: 18px;
+        color: var(--muted);
+        font-size: 1.125rem;
+      }
+      .about-section {
+        margin-top: clamp(40px, 7vw, 64px);
+      }
+      .about-products {
+        display: grid;
+        gap: 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      @media (min-width: 640px) {
+        .about-products {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      .about-products li {
+        padding: 18px 20px;
+        border: 1px solid var(--accent);
+        background: var(--background);
+        box-shadow: 4px 4px 0 var(--border);
+      }
+      .about-products h3 {
+        margin: 0 0 6px;
+        font: 400 1.75rem / 1 var(--font);
+        color: var(--accent);
+      }
+      .about-products p {
+        color: var(--muted);
+      }
+      .about-founder {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px 24px;
+        align-items: flex-start;
+        padding: 22px;
+        border: 1px solid var(--accent);
+        background: var(--surface);
+        box-shadow: 5px 5px 0 var(--accent);
+      }
+      .about-founder img {
+        width: 128px;
+        height: 128px;
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .about-founder-text {
+        flex: 1 1 18rem;
+      }
+      .about-main .about-founder-name {
+        margin: 0;
+        color: var(--accent);
+        font: 1.75rem / 1 var(--font);
+      }
+      .about-founder-title {
+        color: var(--muted);
+      }
+      .about-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px 24px;
+        margin-top: 22px;
+      }
+      .about-main .about-cta {
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        padding: 0 18px;
+        border: 1px solid var(--accent);
+        background: var(--accent);
+        box-shadow: 4px 4px 0 var(--border);
+        color: var(--on-accent);
+        font: 1.375rem / 1 var(--font);
+        text-decoration: none;
+      }
+      .about-cta:hover {
+        background: var(--accent-hover);
+      }
+      .about-link {
+        font: 1.375rem / 1 var(--font);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="site">
+      <!-- compass-marketing-masthead -->
+
+      <main class="about-main">
+        <h1>About Compass</h1>
+        <p class="about-lede">
+          Compass makes simple scheduling tools for people who run their own day and meet
+          with clients.
+        </p>
+
+        <section class="about-section" aria-labelledby="about-products-heading">
+          <h2 id="about-products-heading">Two products, one plan</h2>
+          <ul class="about-products">
+            <li>
+              <h3><a href="/calendar">Compass Calendar</a></h3>
+              <p>A keyboard calendar that makes scheduling almost fun. Your Google and Microsoft calendars and your tasks in one place.</p>
+            </li>
+            <li>
+              <h3><a href="/meet">Compass Meet</a></h3>
+              <p>A free booking link. Clients pick an open time, and the meeting lands on your calendar with reminders for both of you.</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="about-section" aria-labelledby="about-story-heading">
+          <h2 id="about-story-heading">How it started</h2>
+          <p>
+            Tyler Dane started building Compass in 2021, the same year Tyler started bullet
+            journaling. The goal was a calendar with the same simplicity and room for reflection as
+            a Bullet Journal, and one you could run from the keyboard.
+            <a href="/for/bujo">Read how Compass and a Bullet Journal fit together.</a>
+          </p>
+          <p>
+            Compass Meet came from the same calendar: a booking page that checks your real
+            calendar, puts the meeting on it and reminds everyone, without the setup a bigger
+            scheduling tool asks for.
+          </p>
+          <p>
+            The code is open source under the MIT license. You can
+            <a href="https://github.com/KeepSoftwareSimple/compass-calendar">read it on GitHub</a>
+            or run Compass on your own server.
+          </p>
+        </section>
+
+        <section class="about-section" aria-labelledby="about-founder-heading">
+          <h2 id="about-founder-heading">Who’s behind it</h2>
+          <div class="about-founder">
+            <img
+              src="/for/bujo/tyler-dane.jpg"
+              alt="Tyler Dane"
+              width="128"
+              height="128"
+              decoding="async"
+            />
+            <div class="about-founder-text">
+              <p class="about-founder-name">Tyler Dane</p>
+              <p class="about-founder-title">Founder</p>
+              <p>
+                Tyler designs, builds and supports Compass, and also writes
+                <a href="https://www.keepsoftwaresimple.com">Keep Software Simple</a>, a newsletter
+                for software engineers.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="about-section" aria-labelledby="about-company-heading">
+          <h2 id="about-company-heading">The company</h2>
+          <p>
+            Compass is made by SIMPLE SOFTWARE LLC, a small, independent software company in
+            Montana, USA. Questions, ideas or problems go to
+            <a href="mailto:hello@switchback.tech">hello@switchback.tech</a>.
+          </p>
+          <div class="about-actions">
+            <a class="about-cta" href="/?meetingSetup=1">Get started free →</a>
+            <a class="about-link" href="/calendar">Try Compass Calendar</a>
+          </div>
+        </section>
+      </main>
+
+      <!-- compass-marketing-footer -->
+    </div>
+    <script type="module" src="/start/marketing-product-menu.js"></script>
+  </body>
+</html>

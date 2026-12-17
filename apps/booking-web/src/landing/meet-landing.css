@@ -788,3 +788,209 @@
     transform: translateY(-4px);
   }
 }
+
+/* Trust line, features, pricing, founder and FAQ (Dec 2026) */
+.meet-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: calc(-1 * clamp(36px, 6vw, 80px)) 0 0;
+  padding: 18px 0;
+  border-block: 1px solid var(--border);
+  list-style: none;
+  color: var(--muted);
+  font: 1.25rem / 1.2 var(--font);
+}
+
+.meet-proof li::before {
+  content: "✓ ";
+  color: var(--accent);
+}
+
+.meet-features {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .meet-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .meet-features {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.meet-feature {
+  padding: 22px;
+  border: 1px solid var(--border);
+  background: var(--background);
+}
+
+.meet-feature-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+}
+
+.meet-feature-title {
+  margin: 14px 0 6px;
+  color: var(--accent);
+  font: 400 1.625rem / 1 var(--font);
+}
+
+.meet-feature p,
+.meet-plan-summary {
+  color: var(--muted);
+}
+
+.meet-plans {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 760px) {
+  .meet-plans {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.meet-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px;
+  border: 1px solid var(--accent);
+  background: var(--background);
+  box-shadow: 4px 4px 0 var(--border);
+}
+
+.meet-plan-featured {
+  background: var(--surface);
+  box-shadow: 6px 6px 0 var(--accent);
+}
+
+.meet-plan-name {
+  margin: 0;
+  color: var(--accent);
+  font: 400 1.875rem / 1 var(--font);
+}
+
+.meet-plan-amount {
+  color: var(--accent);
+  font: 400 3rem / 1 var(--font);
+}
+
+.meet-plan-cadence {
+  color: var(--muted);
+}
+
+.meet-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+}
+
+.meet-switch-note {
+  margin-top: 14px;
+}
+
+.meet-founder {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  padding: 24px;
+}
+
+.meet-founder img {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--accent);
+  object-fit: cover;
+}
+
+.meet-founder-text {
+  display: grid;
+  gap: 10px;
+}
+
+.meet-founder-text .meet-panel-title {
+  margin: 0;
+}
+
+.meet-founder-name {
+  font-weight: 500;
+}
+
+.meet-founder-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 15px;
+}
+
+@media (max-width: 540px) {
+  .meet-founder {
+    flex-direction: column;
+  }
+}
+
+.meet-faq {
+  border-top: 1px solid var(--accent);
+}
+
+.meet-faq-item {
+  border-bottom: 1px solid var(--border);
+}
+
+.meet-faq-item summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 2px;
+  color: var(--accent);
+  font: 1.5rem / 1.1 var(--font);
+  cursor: pointer;
+  list-style: none;
+}
+
+.meet-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.meet-faq-item summary::after {
+  content: "+";
+  flex: none;
+}
+
+.meet-faq-item[open] summary::after {
+  content: "−";
+}
+
+.meet-faq-item p {
+  max-width: 46rem;
+  padding: 0 2px 20px;
+  color: var(--muted);
+}
+
+.meet-band .meet-actions {
+  margin-top: 6px;
+}
+
+.meet-band .meet-link-inverse {
+  color: var(--on-accent);
+}

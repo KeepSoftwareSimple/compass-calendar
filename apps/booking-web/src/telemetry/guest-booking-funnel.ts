@@ -11,7 +11,11 @@ type BookingSubmitFailureReason =
   | "validation";
 
 /** Which "Set up your meeting page" link sent the visitor to `/?meetingSetup=1`. */
-export type BookingSetupCtaSource = "landing" | "landing_bottom" | "footer";
+export type BookingSetupCtaSource =
+  | "landing"
+  | "landing_pricing"
+  | "landing_bottom"
+  | "footer";
 
 export function trackBookingLandingViewed(): void {
   track("booking_landing_viewed");
