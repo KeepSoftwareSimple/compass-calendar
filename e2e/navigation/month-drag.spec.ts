@@ -15,6 +15,12 @@ async function setupMonthDragPage(
   path: string,
 ) {
   await prepareMonthReferencePage(page, true);
+  // Demo events are seeded asynchronously on first boot. If that write lands
+  // after the fixture replaces the events, demo events sit beside the fixture
+  // ones, day counts change, and the cell/chip locators below never match.
+  await page.addInitScript(() => {
+    localStorage.setItem("compass.migration.demo-data-seed-v2", "completed");
+  });
   await page.route("**/api/session/refresh", (route) =>
     route.fulfill({ status: 401, json: { message: "unauthorised" } }),
   );
@@ -115,7 +121,6 @@ test.describe("Month drag move", () => {
   });
 
   test("shows the recurring series ask after a drag drop", async ({ page }) => {
-    test.setTimeout(45_000);
     await setupMonthDragPage(
       page,
       `/month/${monthReferenceDates.firstOccurrence}`,
@@ -131,9 +136,7 @@ test.describe("Month drag move", () => {
     });
     await dragChipToCell(chip, target);
     await expect
-      .poll(() => page.getByText("Apply to series?").isVisible(), {
-        timeout: 25_000,
-      })
+      .poll(() => page.getByText("Apply to series?").isVisible())
       .toBe(true);
   });
 

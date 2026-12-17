@@ -1,83 +1,43 @@
-import { afterAll, afterEach, describe, expect, it, mock } from "bun:test";
-import "@testing-library/jest-dom";
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, renderHook } from "@testing-library/react";
+import { act, createElement, type PropsWithChildren } from "react";
 import { type GridEvent } from "@web/common/types/web.event.types";
+import { eventQueryKeys } from "@web/events/queries/event.query.keys";
+import {
+  recurrenceScopeOpportunityActions,
+  useRecurrenceScopeOpportunityStore,
+} from "@web/events/recurrence/recurrence-scope-opportunity.store";
 import { MONTH_INTERACTION_EVENT_ID_ATTRIBUTE } from "@web/grid/interaction/view-event-registry";
 import { MONTH_GRID_DATE_ATTRIBUTE } from "@web/views/Month/month-event-drag.util";
+import { useMonthEventDrag } from "@web/views/Month/useMonthEventDrag";
+import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 
-const actualUpdate = await import("@web/events/mutations/useUpdateEvent");
-const updateEvent = mock(
-  (
-    _payload: unknown,
-    _immediate: unknown,
-    callbacks?: { onOptimisticApplied?: () => void },
-  ) => {
-    callbacks?.onOptimisticApplied?.();
-    return true;
-  },
-);
-let updateMocked = true;
-mock.module("@web/events/mutations/useUpdateEvent", () => ({
-  ...actualUpdate,
-  useUpdateEvent: () =>
-    updateMocked
-      ? updateEvent
-      : // biome-ignore lint/correctness/useHookAtTopLevel: mock.module delegate restored in afterAll
-        actualUpdate.useUpdateEvent(),
-}));
-
-const actualCalendar = await import("@web/calendars/useCalendarLookup");
-const testCalendarLookup = new Map();
-let calendarMocked = true;
-mock.module("@web/calendars/useCalendarLookup", () => ({
-  ...actualCalendar,
-  useCalendarLookup: () =>
-    calendarMocked
-      ? testCalendarLookup
-      : // biome-ignore lint/correctness/useHookAtTopLevel: mock.module delegate restored in afterAll
-        actualCalendar.useCalendarLookup(),
-  isGridEventInteractionReadOnly: (
-    ...args: Parameters<typeof actualCalendar.isGridEventInteractionReadOnly>
-  ) =>
-    calendarMocked
-      ? false
-      : actualCalendar.isGridEventInteractionReadOnly(...args),
-  isGridEventScheduleLocked: (
-    ...args: Parameters<typeof actualCalendar.isGridEventScheduleLocked>
-  ) =>
-    calendarMocked ? false : actualCalendar.isGridEventScheduleLocked(...args),
-}));
-
-const actualRecurrence = await import(
-  "@web/events/recurrence/recurrence-scope-opportunity.store"
-);
-let recurrenceMocked = true;
-mock.module(
-  "@web/events/recurrence/recurrence-scope-opportunity.store",
-  () => ({
-    ...actualRecurrence,
-    recurrenceScopeOpportunityActions: recurrenceMocked
-      ? {
-          ...actualRecurrence.recurrenceScopeOpportunityActions,
-          settle: () => {},
-        }
-      : actualRecurrence.recurrenceScopeOpportunityActions,
-  }),
-);
-
-const { useMonthEventDrag } = await import(
-  "@web/views/Month/useMonthEventDrag"
-);
-
-afterAll(() => {
-  updateMocked = false;
-  calendarMocked = false;
-  recurrenceMocked = false;
-  mock.restore();
+// Real providers and the real update path: no mock.module, so this file can
+// share a bun process with every other web test.
+const EVENT_ID = "64b000000000000000000001";
+const CALENDAR_ID = "64b000000000000000000099";
+const WEEK_KEY = eventQueryKeys.week({
+  source: "local",
+  start: "2026-05-03T00:00:00.000Z",
+  end: "2026-05-10T00:00:00.000Z",
 });
 
-const event: GridEvent = {
-  _id: "drag-me",
+const cachedEvent = {
+  id: EVENT_ID,
+  calendarId: CALENDAR_ID,
+  content: { kind: "details", title: "Movable", description: "" },
+  schedule: {
+    kind: "timed",
+    start: "2026-05-05T09:00:00.000Z",
+    end: "2026-05-05T10:00:00.000Z",
+    timeZone: "UTC",
+  },
+  recurrence: { kind: "single" },
+  updatedAt: null,
+};
+
+const gridEvent = {
+  _id: EVENT_ID,
   endDate: "2026-05-05T10:00:00.000Z",
   isAllDay: false,
   startDate: "2026-05-05T09:00:00.000Z",
@@ -89,14 +49,25 @@ const originalElementFromPoint = document.elementFromPoint.bind(document);
 afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
-  updateEvent.mockClear();
+  useRecurrenceScopeOpportunityStore.setState({ opportunity: null });
   Object.defineProperty(document, "elementFromPoint", {
     configurable: true,
     value: originalElementFromPoint,
   });
 });
 
-function gridWithEvent() {
+function setup({ enabled = true }: { enabled?: boolean } = {}) {
+  let currentEnabled = enabled;
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(WEEK_KEY, {
+    ids: [EVENT_ID],
+    entities: { [EVENT_ID]: cachedEvent },
+  });
+  const wrapper = ({ children }: PropsWithChildren) =>
+    createElement(QueryClientProvider, { client }, children);
+
   const grid = document.createElement("div");
   const cell = document.createElement("td");
   cell.setAttribute(MONTH_GRID_DATE_ATTRIBUTE, "2026-05-05");
@@ -105,160 +76,259 @@ function gridWithEvent() {
   document.body.append(targetCell);
 
   const button = document.createElement("button");
-  button.setAttribute(MONTH_INTERACTION_EVENT_ID_ATTRIBUTE, "drag-me");
+  button.setAttribute(MONTH_INTERACTION_EVENT_ID_ATTRIBUTE, EVENT_ID);
   button.textContent = "Movable";
   cell.append(button);
   grid.append(cell);
   document.body.append(grid);
-  return { grid, button, targetCell };
-}
 
-describe("useMonthEventDrag", () => {
-  it("commits a move through useUpdateEvent with deferred series ask", async () => {
-    const { grid, button, targetCell } = gridWithEvent();
-    const gridRef = { current: grid };
-    const eventsById = new Map([["drag-me", event]]);
-    const onNudgeApplied = mock(() => {});
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    value: () => targetCell,
+  });
 
-    renderHook(() =>
+  const onNudgeApplied = mock(() => {});
+  // Stable like MonthView's useRef: a fresh object each render would re-run
+  // the hook's effect and drop an in-flight drag's window listeners.
+  const gridRef = { current: grid };
+  const hook = renderHook(
+    () =>
       useMonthEventDrag({
         gridRef,
-        eventsById,
-        enabled: true,
+        eventsById: new Map([[EVENT_ID, gridEvent]]),
+        enabled: currentEnabled,
         onNudgeApplied,
         onNudgeRolledBack: () => {},
       }),
-    );
+    { wrapper },
+  );
 
-    Object.defineProperty(document, "elementFromPoint", {
-      configurable: true,
-      value: () => targetCell,
-    });
+  const cachedStart = () =>
+    (
+      client.getQueryData<{
+        entities: Record<string, { schedule: { start: string } }>;
+      }>(WEEK_KEY)?.entities[EVENT_ID]?.schedule.start ?? ""
+    ).slice(0, 10);
 
-    const pointerId = 42;
-    button.dispatchEvent(
-      new PointerEvent("pointerdown", {
+  const setEnabled = (next: boolean) => {
+    currentEnabled = next;
+    hook.rerender();
+  };
+
+  return { button, grid, hook, onNudgeApplied, cachedStart, setEnabled };
+}
+
+const pointer = (
+  target: EventTarget,
+  type: string,
+  x: number,
+  pointerId = 1,
+) => {
+  const fire = () => {
+    target.dispatchEvent(
+      new PointerEvent(type, {
         bubbles: true,
-        clientX: 10,
-        clientY: 10,
+        button: 0,
+        clientX: x,
+        clientY: 0,
         pointerId,
+        pointerType: "mouse",
       }),
     );
-    window.dispatchEvent(
-      new PointerEvent("pointermove", {
-        bubbles: true,
-        clientX: 30,
-        clientY: 10,
-        pointerId,
-      }),
-    );
-    window.dispatchEvent(
-      new PointerEvent("pointerup", {
-        bubbles: true,
-        clientX: 30,
-        clientY: 10,
-        pointerId,
-      }),
-    );
+  };
+  act(fire);
+};
 
-    await waitFor(() => expect(updateEvent).toHaveBeenCalledTimes(1));
-    expect(updateEvent.mock.calls[0]?.[0]).toMatchObject({
-      scopeAsk: "deferred",
-      event: expect.objectContaining({ _id: "drag-me" }),
-    });
-    expect(onNudgeApplied).toHaveBeenCalled();
+const settleAsync = async () => {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  });
+};
+
+/** Counts live window listeners for the pointer events a drag tracks. */
+function trackWindowListeners() {
+  const live = new Set<unknown>();
+  const add = window.addEventListener;
+  const remove = window.removeEventListener;
+  const tracked = new Set(["pointermove", "pointerup", "pointercancel"]);
+  window.addEventListener = function (
+    this: Window,
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ) {
+    if (tracked.has(type)) live.add(listener);
+    return add.call(this, type, listener, options);
+  } as typeof window.addEventListener;
+  window.removeEventListener = function (
+    this: Window,
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | EventListenerOptions,
+  ) {
+    if (tracked.has(type)) live.delete(listener);
+    return remove.call(this, type, listener, options);
+  } as typeof window.removeEventListener;
+  return {
+    count: () => live.size,
+    restore: () => {
+      window.addEventListener = add;
+      window.removeEventListener = remove;
+    },
+  };
+}
+
+describe("useMonthEventDrag", () => {
+  it("commits a move through the real update path and settles the series ask", async () => {
+    const settle = spyOn(recurrenceScopeOpportunityActions, "settle");
+    const { button, hook, onNudgeApplied, cachedStart } = setup();
+
+    pointer(button, "pointerdown", 10, 42);
+    pointer(window, "pointermove", 30, 42);
+    expect(hook.result.current.isDragging).toBe(true);
+    pointer(window, "pointerup", 30, 42);
+    await settleAsync();
+
+    expect(cachedStart()).toBe("2026-05-07");
+    expect(onNudgeApplied).toHaveBeenCalledTimes(1);
+    expect(settle).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.isDragging).toBe(false);
+    settle.mockRestore();
   });
 
-  it("cancels an active drag on Escape without mutating", async () => {
-    const { grid, button } = gridWithEvent();
-    const gridRef = { current: grid };
+  it("cancels an active drag on Escape without mutating and drops its listeners", async () => {
+    const listeners = trackWindowListeners();
+    const { button, hook, cachedStart } = setup();
 
-    const eventsById = new Map([["drag-me", event]]);
-    const { result } = renderHook(() =>
-      useMonthEventDrag({
-        gridRef,
-        eventsById,
-        enabled: true,
-        onNudgeApplied: () => {},
-        onNudgeRolledBack: () => {},
-      }),
-    );
+    pointer(button, "pointerdown", 0, 7);
+    pointer(window, "pointermove", 20, 7);
+    expect(listeners.count()).toBe(3);
+    act(() => hook.result.current.cancelActiveDrag());
+    expect(listeners.count()).toBe(0);
+    pointer(window, "pointerup", 20, 7);
+    await settleAsync();
 
-    const pointerId = 7;
-    button.dispatchEvent(
-      new PointerEvent("pointerdown", {
-        bubbles: true,
-        clientX: 0,
-        clientY: 0,
-        pointerId,
-      }),
-    );
-    window.dispatchEvent(
-      new PointerEvent("pointermove", {
-        bubbles: true,
-        clientX: 20,
-        clientY: 0,
-        pointerId,
-      }),
-    );
-    result.current.cancelActiveDrag();
-    window.dispatchEvent(
-      new PointerEvent("pointerup", {
-        bubbles: true,
-        clientX: 20,
-        clientY: 0,
-        pointerId,
-      }),
-    );
-
-    expect(updateEvent).not.toHaveBeenCalled();
+    expect(cachedStart()).toBe("2026-05-05");
+    expect(hook.result.current.isDragging).toBe(false);
+    listeners.restore();
   });
 
-  it("exposes consumeClick after a drag so clicks do not reopen the event", () => {
-    const { grid, button, targetCell } = gridWithEvent();
-    const gridRef = { current: grid };
-    const { result } = renderHook(() =>
-      useMonthEventDrag({
-        gridRef,
-        eventsById: new Map([["drag-me", event]]),
-        enabled: true,
-        onNudgeApplied: () => {},
-        onNudgeRolledBack: () => {},
-      }),
-    );
+  it("cancels a press that has not passed the threshold, so later movement does not drag", async () => {
+    const listeners = trackWindowListeners();
+    const { button, hook, cachedStart } = setup();
 
-    Object.defineProperty(document, "elementFromPoint", {
-      configurable: true,
-      value: () => targetCell,
-    });
+    pointer(button, "pointerdown", 0, 8);
+    expect(listeners.count()).toBe(3);
+    act(() => hook.result.current.cancelActiveDrag());
+    expect(listeners.count()).toBe(0);
+    pointer(window, "pointermove", 40, 8);
+    pointer(window, "pointerup", 40, 8);
+    await settleAsync();
 
-    const pointerId = 3;
-    button.dispatchEvent(
-      new PointerEvent("pointerdown", {
-        bubbles: true,
-        clientX: 0,
-        clientY: 0,
-        pointerId,
-      }),
-    );
-    window.dispatchEvent(
-      new PointerEvent("pointermove", {
-        bubbles: true,
-        clientX: 20,
-        clientY: 0,
-        pointerId,
-      }),
-    );
-    window.dispatchEvent(
-      new PointerEvent("pointerup", {
-        bubbles: true,
-        clientX: 0,
-        clientY: 0,
-        pointerId,
-      }),
-    );
+    expect(hook.result.current.isDragging).toBe(false);
+    expect(cachedStart()).toBe("2026-05-05");
+    listeners.restore();
+  });
 
-    expect(result.current.consumeClick("drag-me")).toBe(true);
-    expect(result.current.consumeClick("drag-me")).toBe(false);
+  it("drops window listeners when pointercancel ends the gesture", () => {
+    const listeners = trackWindowListeners();
+    const { button, hook } = setup();
+
+    pointer(button, "pointerdown", 0, 9);
+    pointer(window, "pointermove", 30, 9);
+    expect(listeners.count()).toBe(3);
+    pointer(window, "pointercancel", 30, 9);
+
+    expect(listeners.count()).toBe(0);
+    expect(hook.result.current.isDragging).toBe(false);
+    listeners.restore();
+  });
+
+  it("drops window listeners when the hook unmounts mid-drag", () => {
+    const listeners = trackWindowListeners();
+    const { button, hook } = setup();
+
+    pointer(button, "pointerdown", 0, 10);
+    pointer(window, "pointermove", 30, 10);
+    expect(listeners.count()).toBe(3);
+    hook.unmount();
+
+    expect(listeners.count()).toBe(0);
+    listeners.restore();
+  });
+
+  it("does not start a drag when disabled", () => {
+    const listeners = trackWindowListeners();
+    const { button, hook } = setup({ enabled: false });
+
+    pointer(button, "pointerdown", 0, 11);
+    expect(listeners.count()).toBe(0);
+    pointer(window, "pointermove", 30, 11);
+
+    expect(hook.result.current.isDragging).toBe(false);
+    listeners.restore();
+  });
+
+  it("exposes consumeClick after a drag so clicks do not reopen the event", async () => {
+    const { button, hook } = setup();
+
+    pointer(button, "pointerdown", 0, 3);
+    pointer(window, "pointermove", 20, 3);
+    pointer(window, "pointerup", 0, 3);
+    await settleAsync();
+
+    expect(hook.result.current.consumeClick(EVENT_ID)).toBe(true);
+    expect(hook.result.current.consumeClick(EVENT_ID)).toBe(false);
+  });
+
+  it("suppresses the click that follows an Escape cancel before the threshold", () => {
+    const { button, hook } = setup();
+
+    pointer(button, "pointerdown", 0, 12);
+    expect(hook.result.current.isPointerSession).toBe(true);
+    act(() => hook.result.current.cancelActiveDrag());
+    expect(hook.result.current.isPointerSession).toBe(false);
+    pointer(window, "pointerup", 2, 12);
+
+    expect(hook.result.current.consumeClick(EVENT_ID)).toBe(true);
+  });
+
+  it("does not swallow the next click when a cancelled drag never produced a click", async () => {
+    const { button, hook, cachedStart } = setup();
+
+    pointer(button, "pointerdown", 0, 13);
+    pointer(window, "pointermove", 30, 13);
+    act(() => hook.result.current.cancelActiveDrag());
+    // Pointer released outside the chip: no click follows.
+    pointer(window, "pointerup", 30, 13);
+    await settleAsync();
+    expect(cachedStart()).toBe("2026-05-05");
+
+    // A later plain press and click on the same event must still open it.
+    pointer(button, "pointerdown", 0, 14);
+    pointer(window, "pointerup", 0, 14);
+    expect(hook.result.current.consumeClick(EVENT_ID)).toBe(false);
+  });
+
+  it("drops window listeners and clears drag state when disabled mid-drag", () => {
+    const listeners = trackWindowListeners();
+    const { button, hook, setEnabled } = setup();
+
+    pointer(button, "pointerdown", 0, 15);
+    pointer(window, "pointermove", 30, 15);
+    expect(listeners.count()).toBe(3);
+    expect(hook.result.current.isDragging).toBe(true);
+
+    setEnabled(false);
+    expect(listeners.count()).toBe(0);
+    expect(hook.result.current.isDragging).toBe(false);
+    expect(hook.result.current.isPointerSession).toBe(false);
+    expect(hook.result.current.preview).toBeNull();
+    expect(hook.result.current.dropTargetDate).toBeNull();
+
+    setEnabled(true);
+    pointer(window, "pointermove", 60, 15);
+    expect(hook.result.current.isDragging).toBe(false);
+    listeners.restore();
   });
 });

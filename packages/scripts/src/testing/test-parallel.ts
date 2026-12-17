@@ -107,40 +107,6 @@ export function parallelArgsFor(profile: ProfileName): string[] {
   return profile === "web" ? [] : ["--parallel"];
 }
 
-/**
- * Web tests that call `mock.module` and then import the module under test in
- * the same process. Bun does not scope those mocks per file, so running them
- * inside a multi-file shard poisons later suites (for example week shortcuts
- * after month drag). Each path here runs in its own `bun test` subprocess.
- */
-export const WEB_TEST_ISOLATED_TARGETS = [
-  "./apps/calendar-web/src/views/Month/useMonthEventDrag.test.tsx",
-] as const;
-
-function normalizeWebTestTarget(target: string): string {
-  return target.startsWith("./") ? target : `./${target.replace(/^\.\//, "")}`;
-}
-
-const webTestIsolatedTargetSet = new Set<string>(
-  WEB_TEST_ISOLATED_TARGETS.map(normalizeWebTestTarget),
-);
-
-export function peelIsolatedWebTargets(targets: string[]): {
-  shard: string[];
-  isolated: string[];
-} {
-  const isolated: string[] = [];
-  const shard: string[] = [];
-  for (const target of targets) {
-    if (webTestIsolatedTargetSet.has(normalizeWebTestTarget(target))) {
-      isolated.push(target);
-    } else {
-      shard.push(target);
-    }
-  }
-  return { isolated, shard };
-}
-
 export function shardTargets(
   targets: string[],
   shardCount: number,
@@ -311,19 +277,21 @@ async function runCli(): Promise<void> {
       ? backendTestSpawnEnv(FAST_MONGO_URI)
       : { ...process.env, TZ: "Etc/UTC", NODE_ENV: "test" };
 
-  const runTargets = async (
-    runLabel: string,
-    runTargets: string[],
-  ): Promise<number> => {
-    if (runTargets.length === 0) {
-      return 0;
-    }
-    console.log(`Running ${runLabel}...`);
+  // Every shard runs even after one fails, so the output names every failing
+  // file (verify's baseline reruns read it).
+  let exitCode = 0;
+  for (const { index, shard } of selectedShards) {
+    const shardLabel =
+      shards.length > 1
+        ? `${label} shard ${index + 1}/${shards.length} (${shard.length} files)`
+        : label;
+    console.log(`Running ${shardLabel}...`);
+
     const proc = Bun.spawn(
       testArgvFor(profile, {
         preloadPath,
         bunFlags,
-        targets: runTargets,
+        targets: shard,
       }),
       {
         env: spawnEnv,
@@ -331,36 +299,13 @@ async function runCli(): Promise<void> {
         stderr: "inherit",
       },
     );
-    const stopGuard = guardRss(proc, runLabel);
+    const stopGuard = guardRss(proc, shardLabel);
     const code = await proc.exited;
     stopGuard();
     if (code !== 0) {
-      console.log(`\n${runLabel}: failed with exit code ${code}`);
+      console.log(`\n${shardLabel}: failed with exit code ${code}`);
+      if (exitCode === 0) exitCode = code ?? 1;
     }
-    return code ?? 1;
-  };
-
-  // Every shard runs even after one fails, so the output names every failing
-  // file (verify's baseline reruns read it).
-  let exitCode = 0;
-  for (const { index, shard } of selectedShards) {
-    const { shard: shardBody, isolated } =
-      profile === "web"
-        ? peelIsolatedWebTargets(shard)
-        : { shard, isolated: [] as string[] };
-
-    for (const target of isolated) {
-      const isolatedLabel = `${label} isolated ${target}`;
-      const code = await runTargets(isolatedLabel, [target]);
-      if (code !== 0 && exitCode === 0) exitCode = code;
-    }
-
-    const shardLabel =
-      shards.length > 1
-        ? `${label} shard ${index + 1}/${shards.length} (${shardBody.length} files)`
-        : label;
-    const code = await runTargets(shardLabel, shardBody);
-    if (code !== 0 && exitCode === 0) exitCode = code;
   }
 
   console.log(`\n${label}: finished in ${formatDuration(started)}s`);

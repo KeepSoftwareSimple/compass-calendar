@@ -74,6 +74,9 @@ export function useMonthEventDrag({
   const [preview, setPreview] = useState<MonthDragPreview | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [dragSourceId, setDragSourceId] = useState<string | null>(null);
+  // A press on a movable chip is held (before or after the drag threshold).
+  // Escape can cancel it at either stage.
+  const [isPointerSession, setIsPointerSession] = useState(false);
 
   const resetDragUi = useCallback(() => {
     dropTargetRef.current = null;
@@ -85,8 +88,23 @@ export function useMonthEventDrag({
 
   const cancelDrag = useCallback(() => {
     sessionRef.current = null;
+    setIsPointerSession(false);
     resetDragUi();
   }, [resetDragUi]);
+
+  const releaseCapture = useCallback(
+    (pointerId: number) => {
+      const grid = gridRef.current;
+      if (
+        grid &&
+        typeof grid.hasPointerCapture === "function" &&
+        grid.hasPointerCapture(pointerId)
+      ) {
+        grid.releasePointerCapture(pointerId);
+      }
+    },
+    [gridRef],
+  );
 
   const consumeClick = useCallback((eventId: string) => {
     if (suppressClickForId.current !== eventId) return false;
@@ -168,14 +186,10 @@ export function useMonthEventDrag({
       }
 
       sessionRef.current = null;
+      setIsPointerSession(false);
       resetDragUi();
       detachWindowTracking();
-      if (
-        typeof grid.hasPointerCapture === "function" &&
-        grid.hasPointerCapture(event.pointerId)
-      ) {
-        grid.releasePointerCapture(event.pointerId);
-      }
+      releaseCapture(event.pointerId);
     };
 
     const onPointerMove = (event: PointerEvent) => {
@@ -219,14 +233,13 @@ export function useMonthEventDrag({
     const onPointerCancel = (event: PointerEvent) => {
       const session = sessionRef.current;
       if (!session || event.pointerId !== session.pointerId) return;
+      if (session.didMove) {
+        // The browser may still fire a click on release; don't open the event.
+        suppressClickForId.current = session.eventId;
+      }
       cancelDrag();
       detachWindowTracking();
-      if (
-        typeof grid.hasPointerCapture === "function" &&
-        grid.hasPointerCapture(event.pointerId)
-      ) {
-        grid.releasePointerCapture(event.pointerId);
-      }
+      releaseCapture(event.pointerId);
     };
 
     const attachWindowTracking = () => {
@@ -256,6 +269,15 @@ export function useMonthEventDrag({
       const originDate = monthGridDateFromElement(event.target as Element);
       if (!originDate) return;
 
+      // A new press starts a fresh gesture: drop a click suppression left by
+      // a cancelled drag whose release never produced a click.
+      suppressClickForId.current = null;
+
+      // A second press while one is held (another button or pointer) replaces
+      // it; release the old capture first.
+      const previous = sessionRef.current;
+      if (previous) releaseCapture(previous.pointerId);
+
       sessionRef.current = {
         event: eventModel,
         eventId,
@@ -265,6 +287,7 @@ export function useMonthEventDrag({
         startY: event.clientY,
         didMove: false,
       };
+      setIsPointerSession(true);
       attachWindowTracking();
     };
 
@@ -273,14 +296,29 @@ export function useMonthEventDrag({
       grid.removeEventListener("pointerdown", onPointerDown);
       detachWindowTracking();
       detachWindowTrackingRef.current = null;
+      const session = sessionRef.current;
+      if (session) releaseCapture(session.pointerId);
+      sessionRef.current = null;
     };
-  }, [cancelDrag, enabled, gridRef, resetDragUi]);
+  }, [cancelDrag, enabled, gridRef, releaseCapture, resetDragUi]);
+
+  // Unmount or disable mid-press: don't leave stale drag UI behind.
+  useEffect(() => {
+    if (enabled) return;
+    if (!sessionRef.current && !isPointerSession) return;
+    cancelDrag();
+  }, [cancelDrag, enabled, isPointerSession]);
 
   const cancelActiveDrag = useCallback(() => {
-    if (!sessionRef.current?.didMove) return;
+    const session = sessionRef.current;
+    if (!session) return;
+    // Escape cancels the whole press, including before the drag threshold:
+    // the click that may follow the release must not open the event either.
+    suppressClickForId.current = session.eventId;
     cancelDrag();
     detachWindowTrackingRef.current?.();
-  }, [cancelDrag]);
+    releaseCapture(session.pointerId);
+  }, [cancelDrag, releaseCapture]);
 
   return {
     cancelActiveDrag,
@@ -289,5 +327,6 @@ export function useMonthEventDrag({
     dropTargetDate,
     preview,
     isDragging,
+    isPointerSession,
   };
 }

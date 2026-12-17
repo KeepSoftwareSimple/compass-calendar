@@ -854,9 +854,7 @@ export function MonthView() {
       event.stopPropagation();
     },
     {
-      enabled:
-        IS_MONTH_PREVIEW_ENABLED &&
-        (monthDrag.isDragging || monthDrag.dropTargetDate !== null),
+      enabled: IS_MONTH_PREVIEW_ENABLED && monthDrag.isPointerSession,
     },
   );
 
