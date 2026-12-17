@@ -14,6 +14,7 @@ import { NodeEnv } from "@core/constants/core.constants";
 import {
   type AdminGetBookingPageResult,
   type AdminPutBookingPageInput,
+  BOOKING_AFTER_BOOKING_URL_MAX_LENGTH,
   BOOKING_BUFFER_MINUTES,
   BOOKING_GUEST_QUESTION_MAX_LENGTH,
   BOOKING_MAX_DAILY_BOOKING_LIMIT,
@@ -132,6 +133,7 @@ const MORE_OPTIONS_FIELDS = new Set<BookingField>([
   "blocking",
   "notice",
   "horizon",
+  "after-booking",
 ]);
 
 interface BookingSettingsSectionProps {
@@ -1046,6 +1048,33 @@ export function BookingSettingsSection({
               type="text"
               value={form.guestQuestion ?? ""}
             />
+          </div>
+
+          <div>
+            <BookingFieldLabel htmlFor="booking-after-booking-url">
+              After booking, send guests to
+            </BookingFieldLabel>
+            <input
+              {...bookingFieldAttrs("after-booking")}
+              aria-describedby="booking-after-booking-url-hint"
+              aria-invalid={saveError?.field === "after-booking" || undefined}
+              className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full`}
+              id="booking-after-booking-url"
+              maxLength={BOOKING_AFTER_BOOKING_URL_MAX_LENGTH}
+              onChange={(event) =>
+                updateForm({ afterBookingUrl: event.target.value || null })
+              }
+              placeholder="Optional, for example: https://forms.example.com/intake"
+              type="url"
+              value={form.afterBookingUrl ?? ""}
+            />
+            <p
+              className="mt-1 text-sm text-text-muted"
+              id="booking-after-booking-url-hint"
+            >
+              An intake form or payment link. Guests see a Continue button after
+              they book.
+            </p>
           </div>
 
           <p className="text-sm text-text-muted">

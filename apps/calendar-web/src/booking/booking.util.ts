@@ -4,6 +4,7 @@ import {
   type AdminPutBookingPageInput,
   BOOKING_DURATION_MINUTES,
   BOOKING_PLACEHOLDER_CALENDAR_ID,
+  BookingAfterBookingUrlSchema,
   type BookingDurationMinutes,
   BookingSlugSchema,
   isSavedBookingPage,
@@ -234,6 +235,17 @@ export function validateBookingForm({
     resolveBookingMeetingTypes(form).some((type) => type.label.trim() === "")
   ) {
     return { field: "duration", message: "Name each meeting type." };
+  }
+  const afterBookingUrl = BookingAfterBookingUrlSchema.safeParse(
+    form.afterBookingUrl ?? "",
+  );
+  if (!afterBookingUrl.success) {
+    return {
+      field: "after-booking",
+      message:
+        afterBookingUrl.error.issues[0]?.message ??
+        "Use a full link that starts with https://",
+    };
   }
   if (minNoticeInvalid) {
     return {

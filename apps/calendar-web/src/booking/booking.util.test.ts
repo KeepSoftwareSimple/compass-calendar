@@ -101,6 +101,7 @@ const bookingForm = (
     dailyBookingLimit: null,
     guestQuestion: null,
     meetingLocation: null,
+    afterBookingUrl: null,
     guestEmails: false,
     ...overrides,
   };

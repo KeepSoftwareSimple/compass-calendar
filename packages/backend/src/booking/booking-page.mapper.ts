@@ -51,6 +51,7 @@ export const mapBookingPageRecordToWire = (
     dailyBookingLimit: record.dailyBookingLimit ?? null,
     guestQuestion: record.guestQuestion ?? null,
     meetingLocation: record.meetingLocation ?? null,
+    afterBookingUrl: record.afterBookingUrl ?? null,
     guestEmails: record.guestEmails ?? false,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
@@ -87,6 +88,7 @@ export const mapBookingPageRecordToSetupResponse = (
     | "dailyBookingLimit"
     | "guestQuestion"
     | "meetingLocation"
+    | "afterBookingUrl"
     | "guestEmails"
     | "hideInviteAttribution"
   >,

@@ -93,6 +93,32 @@ export type BookingMeetingLocation = z.infer<
   typeof BookingMeetingLocationSchema
 >;
 
+export const BOOKING_AFTER_BOOKING_URL_MAX_LENGTH = 500;
+
+/**
+ * Optional page the confirmation sends guests to next (an intake form, a
+ * payment link). https only, so a saved value can never be a script URL.
+ */
+export const BookingAfterBookingUrlSchema = z
+  .string()
+  .trim()
+  .max(BOOKING_AFTER_BOOKING_URL_MAX_LENGTH, {
+    message: `Use ${BOOKING_AFTER_BOOKING_URL_MAX_LENGTH} characters or fewer`,
+  })
+  .refine(
+    (value) => {
+      if (value === "") return true;
+      const url = URL.parse(value);
+      return url !== null && url.protocol === "https:" && url.hostname !== "";
+    },
+    { message: "Use a full link that starts with https://" },
+  )
+  .transform((value) => (value === "" ? null : value))
+  .nullable();
+export type BookingAfterBookingUrl = z.infer<
+  typeof BookingAfterBookingUrlSchema
+>;
+
 /**
  * A one-time link's secret (`?once=` on the guest URL). It opens the page
  * even while it is off, and the first booking through it uses it up.
@@ -374,6 +400,7 @@ export const BookingPageSchema = z.strictObject({
   dailyBookingLimit: BookingDailyLimitSchema.default(null),
   guestQuestion: BookingGuestQuestionSchema.default(null),
   meetingLocation: BookingMeetingLocationSchema.default(null),
+  afterBookingUrl: BookingAfterBookingUrlSchema.default(null),
   guestEmails: z.boolean().default(false),
   createdAt: DateTimeSchema,
   updatedAt: DateTimeSchema,
@@ -537,6 +564,7 @@ export const PublicGetBookingReservationResponseSchema = z.strictObject({
   /** The page's current question; labels `notes` when present. */
   guestQuestion: BookingGuestQuestionSchema.default(null),
   meetingLocation: BookingMeetingLocationSchema.default(null),
+  afterBookingUrl: BookingAfterBookingUrlSchema.default(null),
   createsGoogleMeet: z.boolean().default(true),
   conference: CalendarConferenceSchema.optional(),
   /**
@@ -679,6 +707,7 @@ const AdminPutBookingPageInputObjectSchema = z.strictObject({
   dailyBookingLimit: BookingDailyLimitSchema.default(null),
   guestQuestion: BookingGuestQuestionSchema.default(null),
   meetingLocation: BookingMeetingLocationSchema.default(null),
+  afterBookingUrl: BookingAfterBookingUrlSchema.default(null),
   /** Email guests a reminder the day before and a thank-you after. */
   guestEmails: z.boolean().default(false),
   hideInviteAttribution: z.boolean().optional(),
@@ -713,6 +742,7 @@ export function pickAdminPutBookingPageInput(source: {
   dailyBookingLimit?: AdminPutBookingPageInput["dailyBookingLimit"];
   guestQuestion?: AdminPutBookingPageInput["guestQuestion"];
   meetingLocation?: AdminPutBookingPageInput["meetingLocation"];
+  afterBookingUrl?: AdminPutBookingPageInput["afterBookingUrl"];
   guestEmails?: AdminPutBookingPageInput["guestEmails"];
   hideInviteAttribution?: boolean;
 }): AdminPutBookingPageInput {
@@ -733,6 +763,7 @@ export function pickAdminPutBookingPageInput(source: {
     dailyBookingLimit: source.dailyBookingLimit ?? null,
     guestQuestion: source.guestQuestion ?? null,
     meetingLocation: source.meetingLocation ?? null,
+    afterBookingUrl: source.afterBookingUrl ?? null,
     guestEmails: source.guestEmails ?? false,
     ...(source.hideInviteAttribution !== undefined
       ? { hideInviteAttribution: source.hideInviteAttribution }
@@ -762,6 +793,7 @@ export function buildDefaultAdminPutInput(
     dailyBookingLimit: null,
     guestQuestion: null,
     meetingLocation: null,
+    afterBookingUrl: null,
     guestEmails: false,
   };
 }
