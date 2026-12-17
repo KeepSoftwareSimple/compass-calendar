@@ -745,6 +745,37 @@
   font: 400 1.625rem / 1 var(--font);
 }
 
+/* Look back */
+.cal-reflect-list {
+  display: grid;
+  gap: 18px;
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-reflect-list p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.cal-reflect-figure {
+  margin: 0;
+  padding: 16px;
+}
+
+.cal-reflect-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cal-reflect-figure figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
 /* Closing band */
 .cal-band {
   position: relative;
