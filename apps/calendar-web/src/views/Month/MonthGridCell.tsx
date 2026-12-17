@@ -3,12 +3,15 @@ import { type MouseEvent, memo, type Ref } from "react";
 import { type Calendar } from "@core/types/calendar.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
 import dayjs from "@core/util/date/dayjs";
+import { isGridEventInteractionReadOnly } from "@web/calendars/useCalendarLookup";
 import { useEventPalette } from "@web/common/styles/theme.util";
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
 import { EMPTY_HIDDEN_EVENT_IDS } from "@web/events/hidden/hidden-event-id";
 import { calendarAccentAccessibleSuffix } from "@web/grid/components/calendar-accent.util";
 import { resolveGridEventCardChrome } from "@web/grid/grid-event-card-chrome";
+import { GRID_EVENT_READ_ONLY_ATTRIBUTE } from "@web/grid/interaction/view-event-registry";
 import { useNowCuePulse } from "@web/grid/now-cue/useNowCuePulse";
+import { MONTH_GRID_DATE_ATTRIBUTE } from "@web/views/Month/month-event-drag.util";
 import {
   monthEventChromeFill,
   monthEventChromeImage,
@@ -23,7 +26,6 @@ type Props = {
   calendarLookup?: ReadonlyMap<CalendarId, Calendar>;
   date: string;
   dayJump?: boolean;
-  eventOrder?: readonly MonthGridOccurrence[];
   inMonth: boolean;
   isInAllDayRange?: boolean;
   isPickingAllDayRange?: boolean;
@@ -43,6 +45,8 @@ type Props = {
   onSelectDate(date: string): void;
   preview?: MonthGridOccurrence;
   selectedRef?: Ref<HTMLTableCellElement>;
+  isDropTarget?: boolean;
+  dragSourceId?: string | null;
 };
 
 const EMPTY_LOOKUP = new Map<CalendarId, Calendar>();
@@ -77,7 +81,6 @@ export const MonthGridCell = memo(function MonthGridCell({
   calendarLookup = EMPTY_LOOKUP,
   date,
   dayJump,
-  eventOrder,
   inMonth,
   isInAllDayRange,
   isPickingAllDayRange,
@@ -93,22 +96,12 @@ export const MonthGridCell = memo(function MonthGridCell({
   onSelectDate,
   preview,
   selectedRef,
+  isDropTarget = false,
+  dragSourceId = null,
 }: Props) {
   // Track the shared event palette so fallback accents follow appearance changes.
   useEventPalette();
   const { pulsing, pulseKey } = useNowCuePulse();
-  const eventNumber = (item: MonthGridOccurrence) =>
-    !dayJump && !isPickingAllDayRange
-      ? (eventOrder?.findIndex(({ id }) => id === item.id) ?? -1) + 1
-      : 0;
-  // Bare digits open these events only while the cell itself has keyboard
-  // focus, so the numbers show only then.
-  const numberFor = (item: MonthGridOccurrence) =>
-    eventNumber(item) > 0 ? (
-      <span className="hidden shrink-0 group-focus-visible:inline-flex">
-        <ShortcutHint>{eventNumber(item)}</ShortcutHint>
-      </span>
-    ) : null;
   const isPast = inMonth && !isToday && date < today;
   const dateLabel = dayjs.utc(date).format("dddd, MMMM D, YYYY");
   const dayNumber = date.endsWith("-01")
@@ -119,28 +112,34 @@ export const MonthGridCell = memo(function MonthGridCell({
     event.stopPropagation();
     onOpenDate(date);
   };
-  const activatable = (item: MonthGridOccurrence) => ({
-    "data-month-interaction-event-id": item.id,
-    onClick: (event: MouseEvent<HTMLButtonElement>) => {
-      event.stopPropagation();
-      onOpenEvent(date, item);
-    },
-    onContextMenu: onEventContextMenu
-      ? (event: MouseEvent<HTMLButtonElement>) =>
-          onEventContextMenu(event, date, item)
-      : undefined,
-  });
+  const activatable = (item: MonthGridOccurrence) => {
+    const readOnly = isGridEventInteractionReadOnly(calendarLookup, item.event);
+    return {
+      "data-month-interaction-event-id": item.id,
+      ...(readOnly ? { [GRID_EVENT_READ_ONLY_ATTRIBUTE]: "true" } : {}),
+      onClick: (event: MouseEvent<HTMLButtonElement>) => {
+        event.stopPropagation();
+        onOpenEvent(date, item);
+      },
+      onContextMenu: onEventContextMenu
+        ? (event: MouseEvent<HTMLButtonElement>) =>
+            onEventContextMenu(event, date, item)
+        : undefined,
+    };
+  };
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the Month shortcut controller handles keyboard selection and activation for the composite grid.
     <td
+      {...{ [MONTH_GRID_DATE_ATTRIBUTE]: date }}
       aria-current={isToday ? "date" : undefined}
       aria-selected={isSelected}
       className={cn(
-        "group relative min-w-0 cursor-default border-border border-r border-b px-1.5 pb-1.5 align-top focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:-outline-offset-2",
+        "relative min-w-0 cursor-default border-border border-r border-b px-1.5 pb-1.5 align-top focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:-outline-offset-2",
         !inMonth && !isInAllDayRange && "bg-surface",
         isInAllDayRange && "border-b-2 border-b-accent bg-accent/15",
         isSelected && "z-1 ring-1 ring-accent ring-inset",
         isSelected && !isInAllDayRange && "bg-accent/5",
+        isDropTarget && "bg-accent/10 ring-2 ring-accent ring-inset",
       )}
       onClick={(event) => {
         event.currentTarget.focus();
@@ -184,14 +183,6 @@ export const MonthGridCell = memo(function MonthGridCell({
         >
           {dayNumber}
         </button>
-        {layout.count > 0 && inMonth && !dayJump && !isPickingAllDayRange && (
-          <span
-            aria-hidden
-            className="rounded-full bg-surface-overlay px-1.5 text-[10px] text-text-muted tabular-nums leading-none"
-          >
-            {layout.count}
-          </span>
-        )}
         {preview && !dayJump && (
           <span className="truncate text-text-muted text-xs" aria-hidden>
             Draft
@@ -221,6 +212,7 @@ export const MonthGridCell = memo(function MonthGridCell({
             <button
               className={cn(
                 "absolute flex h-6 min-w-6 items-center gap-1 overflow-hidden border-border px-1 text-left text-text text-xs hover:brightness-110 focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
+                dragSourceId === item.id && "opacity-40",
                 joinsLeft
                   ? "-left-2 rounded-l-none"
                   : "left-0 rounded-l-sm border-l",
@@ -241,7 +233,6 @@ export const MonthGridCell = memo(function MonthGridCell({
               {...activatable(item)}
             >
               <span className="sr-only">All-day: </span>
-              {!joinsLeft && numberFor(item)}
               {continuesFromPreviousWeek && (
                 <span aria-hidden className="shrink-0">
                   ‹
@@ -272,7 +263,10 @@ export const MonthGridCell = memo(function MonthGridCell({
         const chrome = chromeFor(calendarLookup, item);
         return (
           <button
-            className="c-focus-ring flex h-6 w-full min-w-6 items-center gap-1 overflow-hidden px-0.5 text-left text-text text-xs hover:bg-surface"
+            className={cn(
+              "c-focus-ring flex h-6 w-full min-w-6 items-center gap-1 overflow-hidden px-0.5 text-left text-text text-xs hover:bg-surface",
+              dragSourceId === item.id && "opacity-40",
+            )}
             key={item.id}
             tabIndex={-1}
             type="button"
@@ -286,7 +280,6 @@ export const MonthGridCell = memo(function MonthGridCell({
                 backgroundImage: chrome.fillImage,
               }}
             />
-            {numberFor(item)}
             {time && (
               <span className="hidden shrink-0 text-text-muted tabular-nums sm:inline">
                 {time}{" "}

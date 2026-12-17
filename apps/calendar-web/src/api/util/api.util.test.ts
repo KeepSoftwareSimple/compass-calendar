@@ -16,6 +16,7 @@ import {
 } from "../api.types";
 import {
   createApiError as buildApiError,
+  clearAuthDeepLinkHold,
   getApiErrorCode,
   getApiErrorMessage,
   getErrorStatus,
@@ -23,6 +24,7 @@ import {
   isSessionLevelError,
   parseApiError,
   parseGoogleConnectError,
+  resumeAuthDeepLinkHold,
   shouldShowContextualLoadError,
 } from "./api.util";
 import { describe, expect, it, mock, spyOn } from "bun:test";
@@ -448,9 +450,7 @@ describe("handleErrorResponse", () => {
     signOutSpy.mockRestore();
   });
 
-  it("leaves a non-calendar route through the router, not a document navigation", async () => {
-    // A document navigation would reload the app and drop the login prompt,
-    // so signOut routes in-app straight to the calendar with the modal open.
+  it("opens the login modal in place on /day without a document navigation", async () => {
     window.history.pushState({}, "", "/day/2026-07-31");
     markUserAsAuthenticated("person@example.com");
     mockNavigate.mockClear();
@@ -466,6 +466,36 @@ describe("handleErrorResponse", () => {
 
     expect(signOutSpy).toHaveBeenCalledTimes(1);
     expect(mockNavigate).toHaveBeenCalledTimes(1);
+    const [options] = mockNavigate.mock.calls[0] as unknown as [
+      {
+        to: string;
+        search: (prev: Record<string, unknown>) => Record<string, unknown>;
+      },
+    ];
+    expect(options.to).toBe(".");
+    expect(options.search({ date: "2026-07-31" })).toEqual({
+      date: "2026-07-31",
+      auth: "login",
+    });
+    signOutSpy.mockRestore();
+    window.history.pushState({}, "", "/week");
+  });
+
+  it("leaves a non-calendar route through the router, not a document navigation", async () => {
+    window.history.pushState({}, "", "/shortcuts");
+    markUserAsAuthenticated("person@example.com");
+    mockNavigate.mockClear();
+    const signOutSpy = spyOn(session, "signOut").mockResolvedValue(undefined);
+    const error = createApiError(
+      { status: Status.UNAUTHORIZED },
+      { url: "/event" },
+    );
+
+    await expect(
+      handleErrorResponse(error, { onGoogleRevoked: undefined }),
+    ).rejects.toBe(error);
+
+    expect(signOutSpy).toHaveBeenCalledTimes(1);
     expect(mockNavigate).toHaveBeenCalledWith({
       to: "/week",
       search: { auth: "login" },
@@ -498,6 +528,50 @@ describe("handleErrorResponse", () => {
     window.history.pushState({}, "", "/week");
   });
 
+  it("does not re-hold a dismissed reset link while close navigation is still in flight", async () => {
+    window.history.pushState(
+      {},
+      "",
+      "/day/2026-12-16?auth=reset&token=reset-token",
+    );
+    markUserAsAuthenticated("person@example.com");
+    mockNavigate.mockClear();
+    const signOutSpy = spyOn(session, "signOut").mockResolvedValue(undefined);
+    const error = createApiError(
+      { status: Status.UNAUTHORIZED },
+      { url: "/event" },
+    );
+
+    await expect(
+      handleErrorResponse(error, { onGoogleRevoked: undefined }),
+    ).rejects.toBe(error);
+    expect(signOutSpy).not.toHaveBeenCalled();
+
+    clearAuthDeepLinkHold();
+    mockNavigate.mockClear();
+
+    await expect(
+      handleErrorResponse(error, { onGoogleRevoked: undefined }),
+    ).rejects.toBe(error);
+
+    expect(signOutSpy).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    const [options] = mockNavigate.mock.calls[0] as unknown as [
+      {
+        to: string;
+        search: (prev: Record<string, unknown>) => Record<string, unknown>;
+      },
+    ];
+    expect(options.to).toBe(".");
+    expect(options.search({ auth: "reset", token: "reset-token" })).toEqual({
+      auth: "login",
+      token: "reset-token",
+    });
+    signOutSpy.mockRestore();
+    resumeAuthDeepLinkHold();
+    window.history.pushState({}, "", "/week");
+  });
+
   it("opens the login modal after dismiss when the reset link is no longer active", async () => {
     window.history.pushState({}, "", "/day/2026-12-15");
     markUserAsAuthenticated("person@example.com");
@@ -513,9 +587,17 @@ describe("handleErrorResponse", () => {
     ).rejects.toBe(error);
 
     expect(signOutSpy).toHaveBeenCalledTimes(1);
-    expect(mockNavigate).toHaveBeenCalledWith({
-      to: "/week",
-      search: { auth: "login" },
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    const [options] = mockNavigate.mock.calls[0] as unknown as [
+      {
+        to: string;
+        search: (prev: Record<string, unknown>) => Record<string, unknown>;
+      },
+    ];
+    expect(options.to).toBe(".");
+    expect(options.search({ date: "2026-12-15" })).toEqual({
+      date: "2026-12-15",
+      auth: "login",
     });
     signOutSpy.mockRestore();
     window.history.pushState({}, "", "/week");

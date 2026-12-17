@@ -35,6 +35,8 @@ export interface MonthGridProps {
   dayJump?: boolean;
   preview?: { date: string; occurrence: MonthGridOccurrence };
   onSelectedCell?: Ref<HTMLTableCellElement>;
+  dropTargetDate?: string | null;
+  dragSourceId?: string | null;
 }
 
 const EMPTY_LAYOUT = visibleMonthDay(undefined, 1);
@@ -58,6 +60,8 @@ export function MonthGrid({
   dayJump,
   preview,
   onSelectedCell,
+  dropTargetDate = null,
+  dragSourceId = null,
 }: MonthGridProps) {
   const container = useRef<HTMLDivElement>(null);
   const [capacity, setCapacity] = useState(1);
@@ -159,9 +163,6 @@ export function MonthGrid({
                   key={date}
                   isPickingAllDayRange={Boolean(allDayRange)}
                   layout={layouts[row]?.get(date) ?? EMPTY_LAYOUT}
-                  eventOrder={
-                    date === selectedDate ? occurrences.get(date) : undefined
-                  }
                   onEventContextMenu={onEventContextMenu}
                   onOpenDate={onOpenDate}
                   onOpenEvent={onOpenEvent}
@@ -172,6 +173,8 @@ export function MonthGrid({
                   selectedRef={
                     date === selectedDate ? onSelectedCell : undefined
                   }
+                  dragSourceId={dragSourceId}
+                  isDropTarget={dropTargetDate === date}
                 />
               ))}
             </tr>
