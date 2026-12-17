@@ -276,27 +276,6 @@
   color: var(--accent);
 }
 
-.meet-landing-main {
-  flex: 1;
-  width: min(100% - 2 * var(--gutter), 48rem);
-  margin-inline: auto;
-  padding: 40px var(--gutter) 48px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  font-family: system-ui, sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-.meet-landing-main a.bg-accent {
-  color: var(--on-accent);
-}
-
-.meet-landing-main a.bg-accent:hover {
-  color: var(--on-accent);
-}
-
 .dim {
   color: var(--muted);
 }
