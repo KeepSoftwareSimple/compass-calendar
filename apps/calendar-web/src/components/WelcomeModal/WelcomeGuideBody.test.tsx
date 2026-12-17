@@ -113,7 +113,7 @@ describe("WelcomeGuideBody", () => {
     expect(screen.getByText(/and \? opens the full legend/)).toBeTruthy();
   });
 
-  it("opens footer links with digits 7 through 0, and P for Pricing", () => {
+  it("opens footer links with digits 7 through 0, P for Pricing, and T for Terms", () => {
     renderWelcomeGuide();
 
     const x = captureLinkClick("X (Twitter)");
@@ -128,14 +128,15 @@ describe("WelcomeGuideBody", () => {
     pressWindowKey({ key: "9", code: "Digit9" });
     pressWindowKey({ key: "p", code: "KeyP" });
     pressWindowKey({ key: "0", code: "Digit0" });
+    pressWindowKey({ key: "t", code: "KeyT" });
 
     expect(x).toHaveBeenCalledTimes(1);
     expect(linkedin).toHaveBeenCalledTimes(1);
     expect(github).toHaveBeenCalledTimes(1);
     expect(pricing).toHaveBeenCalledTimes(1);
     expect(privacy).toHaveBeenCalledTimes(1);
-    // Six FAQ rows leave no digit for the last footer link.
-    expect(terms).not.toHaveBeenCalled();
+    // Six FAQ rows leave no digit for Terms, so it takes a letter.
+    expect(terms).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("link", { name: "GitHub" })).toHaveAttribute(
       "href",
       "https://github.com/KeepSoftwareSimple/compass-calendar",
