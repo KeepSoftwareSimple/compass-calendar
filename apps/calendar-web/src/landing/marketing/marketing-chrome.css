@@ -245,7 +245,7 @@
 
 .site-footer-group ul {
   display: grid;
-  gap: 4px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -253,6 +253,9 @@
 
 .site-footer-group a,
 .site-footer-bottom a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
   color: var(--muted);
 }
 
