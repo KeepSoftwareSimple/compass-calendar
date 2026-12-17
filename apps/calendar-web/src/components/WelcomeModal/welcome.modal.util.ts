@@ -43,6 +43,21 @@ export function hasSeenWelcome(): boolean {
   return persistentBrowserStore.get(STORAGE_KEYS.HAS_SEEN_WELCOME) === "true";
 }
 
+/**
+ * Sample-event banner is allowed once the first-visit welcome is gone. Hold it
+ * back while the pitch is still up (including the explore fade) so Lighthouse
+ * and new visitors are not waiting on banner chrome behind the overlay.
+ */
+export function shouldDeferDemoEventsBannerForWelcome(
+  isFirstVisitWelcomeOpen: boolean,
+): boolean {
+  if (isFirstVisitWelcomeOpen) return true;
+  if (hasSeenWelcome()) return false;
+  if (hasPlayDeepLink()) return false;
+  if (isWelcomeOnboardingPathBlockedFromWindow()) return false;
+  return true;
+}
+
 export function markWelcomeSeen(exitCta?: string): void {
   persistentBrowserStore.set(STORAGE_KEYS.HAS_SEEN_WELCOME, "true");
   if (exitCta) {
