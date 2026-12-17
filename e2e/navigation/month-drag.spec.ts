@@ -1,0 +1,240 @@
+import { expect, test } from "@playwright/test";
+import {
+  getSavedEventsByTitle,
+  getViewSwitcherButton,
+} from "../utils/event-test-utils";
+import {
+  monthReferenceDates,
+  monthReferenceTitles,
+  prepareMonthReferencePage,
+  seedMonthReferenceLocalEvents,
+} from "../utils/month-week-reference.fixture";
+
+async function setupMonthDragPage(
+  page: import("@playwright/test").Page,
+  path: string,
+) {
+  await prepareMonthReferencePage(page, true);
+  await page.route("**/api/session/refresh", (route) =>
+    route.fulfill({ status: 401, json: { message: "unauthorised" } }),
+  );
+  await page.goto(path, { waitUntil: "domcontentloaded" });
+  await expect(getViewSwitcherButton(page)).toBeVisible();
+  await seedMonthReferenceLocalEvents(page);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(
+    page.getByRole("grid", { name: "May 2026 calendar" }),
+  ).toBeVisible();
+}
+
+async function dragChipToCell(
+  chip: import("@playwright/test").Locator,
+  targetCell: import("@playwright/test").Locator,
+) {
+  await chip.evaluate(
+    (button, target) => {
+      if (!(target instanceof HTMLElement)) {
+        throw new Error("Expected a month grid cell target.");
+      }
+      const pointerId = 1;
+      const startRect = button.getBoundingClientRect();
+      const endRect = target.getBoundingClientRect();
+      const startX = startRect.left + startRect.width / 2;
+      const startY = startRect.top + startRect.height / 2;
+      const endX = endRect.left + endRect.width / 2;
+      const endY = endRect.top + 24;
+      const down = new PointerEvent("pointerdown", {
+        bubbles: true,
+        clientX: startX,
+        clientY: startY,
+        pointerId,
+        button: 0,
+        pointerType: "mouse",
+      });
+      button.dispatchEvent(down);
+      for (let step = 1; step <= 12; step += 1) {
+        const t = step / 12;
+        window.dispatchEvent(
+          new PointerEvent("pointermove", {
+            bubbles: true,
+            clientX: startX + (endX - startX) * t,
+            clientY: startY + (endY - startY) * t,
+            pointerId,
+            pointerType: "mouse",
+          }),
+        );
+      }
+      window.dispatchEvent(
+        new PointerEvent("pointerup", {
+          bubbles: true,
+          clientX: endX,
+          clientY: endY,
+          pointerId,
+          button: 0,
+          pointerType: "mouse",
+        }),
+      );
+    },
+    await targetCell.elementHandle(),
+  );
+}
+
+test.describe("Month drag move", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+  });
+
+  test("persists a timed event on another day after drag and reload", async ({
+    page,
+  }) => {
+    const title = monthReferenceTitles.packed[0];
+    await setupMonthDragPage(page, `/month/${monthReferenceDates.packed}`);
+    const origin = page.getByRole("gridcell", {
+      name: /May 4, 2026, 3 events/,
+    });
+    const target = page.getByRole("gridcell", {
+      name: /May 6, 2026,/,
+    });
+    const chip = origin.getByRole("button", { name: new RegExp(title, "i") });
+    await dragChipToCell(chip, target);
+    await expect
+      .poll(async () =>
+        (await getSavedEventsByTitle(page, title)).some((row) =>
+          row.startDate.startsWith("2026-05-06"),
+        ),
+      )
+      .toBe(true);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(
+      target.getByRole("button", { name: new RegExp(title, "i") }),
+    ).toBeVisible();
+    const saved = await getSavedEventsByTitle(page, title);
+    expect(saved.some((row) => row.startDate.startsWith("2026-05-06"))).toBe(
+      true,
+    );
+  });
+
+  test("shows the recurring series ask after a drag drop", async ({ page }) => {
+    await setupMonthDragPage(
+      page,
+      `/month/${monthReferenceDates.firstOccurrence}`,
+    );
+    const origin = page.getByRole("gridcell", {
+      name: /May 3, 2026, 1 event/,
+    });
+    const target = page.getByRole("gridcell", {
+      name: /May 4, 2026,/,
+    });
+    const chip = origin.getByRole("button", {
+      name: new RegExp(monthReferenceTitles.series, "i"),
+    });
+    await dragChipToCell(chip, target);
+    await expect
+      .poll(() => page.getByText("Apply to series?").isVisible())
+      .toBe(true);
+  });
+
+  test("Escape cancels an in-flight drag without moving the event", async ({
+    page,
+  }) => {
+    const title = monthReferenceTitles.packed[1];
+    await setupMonthDragPage(page, `/month/${monthReferenceDates.packed}`);
+    const origin = page.getByRole("gridcell", {
+      name: /May 4, 2026, 3 events/,
+    });
+    const target = page.getByRole("gridcell", {
+      name: /May 6, 2026,/,
+    });
+    const chip = origin.getByRole("button", { name: new RegExp(title, "i") });
+    await chip.evaluate(
+      (button, target) => {
+        if (!(target instanceof HTMLElement)) throw new Error("no target");
+        const pointerId = 3;
+        const s = button.getBoundingClientRect();
+        const e = target.getBoundingClientRect();
+        const startX = s.left + s.width / 2;
+        const startY = s.top + s.height / 2;
+        const endX = e.left + e.width / 2;
+        const endY = e.top + 24;
+        button.dispatchEvent(
+          new PointerEvent("pointerdown", {
+            bubbles: true,
+            clientX: startX,
+            clientY: startY,
+            pointerId,
+            button: 0,
+            pointerType: "mouse",
+          }),
+        );
+        for (let step = 1; step <= 8; step += 1) {
+          const t = step / 8;
+          window.dispatchEvent(
+            new PointerEvent("pointermove", {
+              bubbles: true,
+              clientX: startX + (endX - startX) * t,
+              clientY: startY + (endY - startY) * t,
+              pointerId,
+              pointerType: "mouse",
+            }),
+          );
+        }
+        (
+          window as Window & { __monthDragCancelPointerId?: number }
+        ).__monthDragCancelPointerId = pointerId;
+        (
+          window as Window & { __monthDragCancelUp?: { x: number; y: number } }
+        ).__monthDragCancelUp = { x: endX, y: endY };
+      },
+      await target.elementHandle(),
+    );
+    await expect(target).toHaveClass(/ring-accent/);
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => {
+      const pointerId = (
+        window as Window & { __monthDragCancelPointerId?: number }
+      ).__monthDragCancelPointerId;
+      const up = (
+        window as Window & { __monthDragCancelUp?: { x: number; y: number } }
+      ).__monthDragCancelUp;
+      if (pointerId === undefined || !up) return;
+      window.dispatchEvent(
+        new PointerEvent("pointerup", {
+          bubbles: true,
+          clientX: up.x,
+          clientY: up.y,
+          pointerId,
+          button: 0,
+          pointerType: "mouse",
+        }),
+      );
+    });
+    await expect(
+      origin.getByRole("button", { name: new RegExp(title, "i") }),
+    ).toBeVisible();
+    await expect(
+      target.getByRole("button", { name: new RegExp(title, "i") }),
+    ).toHaveCount(0);
+  });
+
+  test("treats a small pointer movement as a click that opens the editor", async ({
+    page,
+  }) => {
+    const title = monthReferenceTitles.packed[2];
+    await setupMonthDragPage(page, `/month/${monthReferenceDates.packed}`);
+    const origin = page.getByRole("gridcell", {
+      name: /May 4, 2026, 3 events/,
+    });
+    const chip = origin.getByRole("button", { name: new RegExp(title, "i") });
+    const chipBox = await chip.boundingBox();
+    if (!chipBox) throw new Error("missing chip layout");
+    await page.mouse.move(chipBox.x + 6, chipBox.y + 6);
+    await page.mouse.down();
+    await page.mouse.move(chipBox.x + 9, chipBox.y + 8);
+    await page.mouse.up();
+    const details = page.getByRole("region", { name: "Event details" });
+    await expect(details).toBeVisible();
+    await expect(details.getByLabel(/title/i)).toHaveValue(
+      new RegExp(title, "i"),
+    );
+  });
+});
