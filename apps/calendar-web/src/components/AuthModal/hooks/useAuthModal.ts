@@ -12,7 +12,10 @@ import {
   BillingPlanIntervalSchema,
   BillingPromotionCodeSchema,
 } from "@core/types/billing.types";
-import { clearAuthDeepLinkHold } from "@web/api/util/api.util";
+import {
+  clearAuthDeepLinkHold,
+  resumeAuthDeepLinkHold,
+} from "@web/api/util/api.util";
 import { useSession } from "@web/auth/compass/session/useSession";
 import {
   type SearchFlag,
@@ -138,6 +141,9 @@ export function useAuthModalState(): AuthModalContextValue {
 
   const setAuthView = useCallback(
     (nextView: AuthView | null) => {
+      if (nextView !== null) {
+        resumeAuthDeepLinkHold();
+      }
       // Only opening from a closed state pushes an entry; view switches and
       // closing replace it, so the modal occupies at most one history entry.
       const replace = !(nextView !== null && view === null);
