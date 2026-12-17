@@ -116,20 +116,6 @@
   color: var(--on-accent);
   outline: none;
 }
-.status-dot {
-  display: block;
-  width: 8px;
-  height: 8px;
-  background: var(--health-good);
-  cursor: help;
-}
-.status-dot[data-state="degraded"],
-.status-dot[data-state="maintenance"] {
-  background: var(--health-warning);
-}
-.status-dot[data-state="downtime"] {
-  background: var(--health-down);
-}
 .menubar a,
 .clock {
   color: var(--accent);
@@ -965,4 +951,185 @@ button.todo:hover span + span {
   .wcol:nth-child(n + 4) {
     display: none;
   }
+}
+
+/* Plan: what one subscription gets you, below the desktop. */
+.hero-plan {
+  margin-top: 12px;
+}
+.hero-plan a {
+  color: var(--accent);
+}
+.menubar .plan-link {
+  text-decoration: underline;
+}
+.plan {
+  border-top: 1px solid var(--accent);
+  background: var(--background);
+  color: var(--text);
+  font:
+    17px / 1.55 Rubik,
+    system-ui,
+    sans-serif;
+}
+.plan-inner {
+  width: min(100% - 2 * var(--gutter), 1040px);
+  margin-inline: auto;
+  padding-block: clamp(48px, 8vw, 96px);
+}
+.plan h2,
+.plan h3,
+.plan-eyebrow,
+.plan-price {
+  font-family: var(--font);
+  font-weight: 400;
+  color: var(--accent);
+}
+.plan h2 {
+  max-width: 22ch;
+  margin: 0 0 16px;
+  font-size: clamp(36px, 5vw, 54px);
+  line-height: 1;
+}
+.plan h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.plan h3 svg {
+  display: block;
+}
+.plan p {
+  margin: 0;
+}
+.plan ul {
+  margin: 14px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.plan li {
+  position: relative;
+  padding-inline-start: 22px;
+  margin-block: 6px;
+}
+.plan li::before {
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--health-good);
+  content: "✓";
+}
+.plan .plan-eyebrow {
+  margin-bottom: 8px;
+  font-size: 24px;
+  color: var(--muted);
+}
+.plan-lede {
+  max-width: 60ch;
+  font-size: 19px;
+  color: var(--muted);
+}
+.plan-apps,
+.plan-tiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+  margin-top: 36px;
+}
+.plan-app,
+.plan-tier {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  box-shadow: 4px 4px 0 var(--border);
+}
+.plan-app > a {
+  margin-top: auto;
+  color: var(--accent);
+}
+.plan-tiers {
+  margin-top: 48px;
+}
+.plan-tier.featured {
+  background: var(--surface-panel);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+.plan-price {
+  font-size: 56px;
+  line-height: 1;
+}
+.plan-per {
+  font-size: 24px;
+  color: var(--muted);
+}
+.plan-note {
+  color: var(--muted);
+}
+.plan-tier .cta {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.plan-tier .cta:hover {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+}
+.plan-secondary {
+  margin-top: 14px;
+  color: var(--accent);
+}
+.plan-compare {
+  width: 100%;
+  max-width: 640px;
+  margin-top: 48px;
+  border-collapse: collapse;
+}
+.plan-compare caption {
+  margin-bottom: 8px;
+  color: var(--accent);
+  font: 26px / 1.1 var(--font);
+  text-align: start;
+}
+.plan-compare :is(th, td) {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+}
+.plan-compare thead th {
+  color: var(--muted);
+  font-weight: 400;
+}
+.plan-compare tbody tr:first-child {
+  font-weight: 500;
+}
+.plan .plan-source {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.plan .plan-faq-title {
+  margin-top: 64px;
+}
+.plan-faq {
+  max-width: 720px;
+  border-top: 1px solid var(--border);
+}
+.plan-faq details {
+  border-bottom: 1px solid var(--border);
+}
+.plan .plan-faq summary {
+  padding: 14px 0;
+  font-weight: 500;
+  cursor: pointer;
+}
+.plan-faq details p {
+  padding-bottom: 16px;
+  color: var(--muted);
+}
+.plan :is(a, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }

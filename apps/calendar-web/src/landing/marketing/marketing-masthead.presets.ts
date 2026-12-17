@@ -1,14 +1,13 @@
 /** Which Compass product the visitor is on (for the masthead menu). */
 export type MarketingProduct = "overview" | "calendar" | "meet";
 
-export const MARKETING_PRODUCTS_OVERVIEW_HREF = "/products";
+export const MARKETING_PRODUCTS_OVERVIEW_HREF = "/";
 
 /** Last segment of the masthead folder path, after Compass /. */
 export type MarketingMastheadLeaf =
   | "Landing page"
   | "Calendar"
   | "Meet"
-  | "Products"
   | "For"
   | "BuJo";
 
@@ -32,11 +31,6 @@ export const CALENDAR_PRODUCT_MASTHEAD = {
 export const MEET_LANDING_MASTHEAD = {
   currentProduct: "meet",
   leaf: "Meet",
-} satisfies MarketingMastheadConfig;
-
-export const PRODUCTS_MASTHEAD = {
-  currentProduct: "overview",
-  leaf: "Products",
 } satisfies MarketingMastheadConfig;
 
 export const FOR_INDEX_MASTHEAD = {

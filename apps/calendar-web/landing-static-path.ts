@@ -6,14 +6,12 @@ export const FOR_INDEX_HTML = "for.html";
 export const BUJO_LANDING_HTML = "for/bujo.html";
 export const BUJO_LANDING_ASSET_DIR = "for/bujo";
 export const CALENDAR_PRODUCT_HTML = "calendar.html";
-export const PRODUCTS_HTML = "products.html";
 
 // Static marketing pages keyed by path.
 const marketingPages: Record<string, string> = {
   "/for": FOR_INDEX_HTML,
   "/for/bujo": BUJO_LANDING_HTML,
   "/calendar": CALENDAR_PRODUCT_HTML,
-  "/products": PRODUCTS_HTML,
 };
 
 // These query links previously opened a tool or modal through the root SPA
@@ -39,8 +37,22 @@ export function isHomepageRequest(url: URL): boolean {
   );
 }
 
+// Retired pages and where their visitors now land.
+const retiredPages: Record<string, string> = {
+  // The products overview now lives on the homepage, under one plan.
+  "/products": "/#plan",
+};
+
 export function redirectLegacyLanding(url: URL): Response | undefined {
-  if (url.pathname.replace(/\/+$/, "") !== LANDING_PATH) return undefined;
+  const pathname = url.pathname.replace(/\/+$/, "");
+  const retired = retiredPages[pathname];
+  if (retired) {
+    return new Response(null, {
+      status: 301,
+      headers: { Location: retired },
+    });
+  }
+  if (pathname !== LANDING_PATH) return undefined;
   return new Response(null, {
     status: 302,
     headers: { Location: `/${url.search}`, "Cache-Control": "no-cache" },

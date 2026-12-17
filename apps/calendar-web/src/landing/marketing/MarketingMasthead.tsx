@@ -8,11 +8,14 @@ export function MarketingMasthead({
   loginHref,
   loginKeyShortcuts = "Alt+L",
   loginId,
+  statusDot = false,
 }: {
   config: MarketingMastheadConfig;
   loginHref: string;
   loginKeyShortcuts?: string;
   loginId?: string;
+  /** Static pages wrap this dot in the live service status at build time. */
+  statusDot?: boolean;
 }) {
   const { currentProduct, leaf, pathPrefix } = config;
   const clockRef = useRef<HTMLSpanElement>(null);
@@ -49,6 +52,9 @@ export function MarketingMasthead({
           </span>
         </nav>
         <div className="masthead-end">
+          {statusDot ? (
+            <span className="status-dot" aria-hidden="true" />
+          ) : null}
           <a
             className="desktop-auth-link"
             data-calendar-link

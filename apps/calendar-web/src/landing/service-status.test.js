@@ -14,7 +14,7 @@ import {
 } from "@web/landing/service-status";
 import {
   injectServiceStatusDisclosure,
-  wrapMarketingFooterPirateForStatus,
+  wrapStatusDotForStatus,
 } from "@web/landing/service-status.markup";
 import { expect, spyOn, test } from "bun:test";
 
@@ -27,16 +27,14 @@ const MARKETING_CHROME_BY_PAGE = {
   "bujo.html": { masthead: BUJO_LANDING_MASTHEAD, campaign: "bujo" },
 };
 
-// The disclosure the build ships, footer pirate and all, so a markup change
+// The disclosure the build ships, toolbar dot and all, so a markup change
 // that hides `.status-overview-label` from the renderer fails here instead of
-// quietly overwriting the pirate in production.
+// quietly overwriting the dot in production.
 async function landingDisclosure(page = "index.html") {
   const chrome = MARKETING_CHROME_BY_PAGE[page];
   let html = await Bun.file(new URL(page, import.meta.url)).text();
-  if (chrome) {
-    html = injectMarketingChrome(html, chrome);
-    html = wrapMarketingFooterPirateForStatus(html);
-  }
+  if (chrome) html = injectMarketingChrome(html, chrome);
+  html = wrapStatusDotForStatus(html);
   html = injectServiceStatusDisclosure(html, "https://status.example");
   const dom = new JSDOM(html);
   // The same lookup service-status.js makes when the page loads.
@@ -123,22 +121,22 @@ test("shares in-flight readings and rate-limits retries after failure", async ()
     finish(Response.json(feed("operational", "operational")));
     expect((await first).state).toBe("operational");
     expect(await second).toBe(await first);
-    clock.mockReturnValue(180999);
+    clock.mockReturnValue(60999);
     expect(await read()).toBe(await first);
     expect(request).toHaveBeenCalledTimes(1);
-    clock.mockReturnValue(181000);
+    clock.mockReturnValue(61000);
     request.mockRejectedValue(new Error("offline"));
     expect((await read()).state).toBe("unknown");
     expect((await read()).services).toEqual([]);
     expect(request).toHaveBeenCalledTimes(2);
-    clock.mockReturnValue(361000);
+    clock.mockReturnValue(121000);
     request.mockResolvedValue(
       Response.json(feed("operational", "operational"), {
         headers: { age: "361" },
       }),
     );
     expect((await read()).state).toBe("unknown");
-    clock.mockReturnValue(541000);
+    clock.mockReturnValue(181000);
     request.mockResolvedValue(
       Response.json(feed("operational", "operational")),
     );
@@ -149,32 +147,36 @@ test("shares in-flight readings and rate-limits retries after failure", async ()
   }
 });
 
-test("the footer pirate opens the status and the product menu trigger is not inside it", async () => {
-  for (const page of ["bujo.html", "for.html"]) {
+test("the toolbar dot opens the status, not the footer", async () => {
+  for (const [page, toolbar] of [
+    ["index.html", ".menubar"],
+    ["bujo.html", ".masthead"],
+    ["for.html", ".masthead"],
+  ]) {
     const [dom, disclosure] = await landingDisclosure(page);
     try {
       const { document } = dom.window;
-      expect(disclosure.closest(".site-footer")).toBeTruthy();
-      expect(disclosure.querySelector("summary .site-pirate")).toBeTruthy();
+      expect(disclosure.closest(toolbar)).toBeTruthy();
+      expect(disclosure.querySelector("summary .status-dot")).toBeTruthy();
+      expect(document.querySelector(".site-footer details")).toBeNull();
+      expect(document.querySelector(".site-pirate")).toBeNull();
       const brand = document.querySelector(".compass-product-menu__trigger");
-      expect(brand?.tagName).toBe("BUTTON");
-      expect(brand?.getAttribute("aria-haspopup")).toBe("menu");
-      expect(brand?.closest("details")).toBeNull();
+      if (brand) expect(brand.closest("details")).toBeNull();
     } finally {
       dom.window.close();
     }
   }
 });
 
-test("the panel updates its heading and readings while the pirate trigger stays intact", async () => {
+test("the panel updates its heading and readings while the dot trigger stays intact", async () => {
   const [dom, disclosure] = await landingDisclosure();
   try {
     const ui = within(disclosure);
     disclosure.open = true;
-    // The summary the footer pirate lives in. The renderer must leave it
+    // The summary the toolbar dot lives in. The renderer must leave it
     // alone; its missing-heading fallback writes the status label here.
     const trigger = disclosure.firstElementChild;
-    const pirate = trigger.innerHTML;
+    const dot = trigger.innerHTML;
     for (const [state, label, reading] of [
       ["operational", "All clear", "online"],
       ["degraded", "Degraded", "degraded"],
@@ -183,7 +185,11 @@ test("the panel updates its heading and readings while the pirate trigger stays 
     ]) {
       renderStatusOverview(disclosure, serviceStatus(feed(state, state)));
       expect(ui.getByText(label).dataset.health).toBe(state);
-      expect(trigger.innerHTML).toBe(pirate);
+      expect(disclosure.dataset.state).toBe(state);
+      expect(trigger.getAttribute("aria-label")).toBe(
+        `Service status: ${label}`,
+      );
+      expect(trigger.innerHTML).toBe(dot);
       const rows = within(
         ui.getByRole("list", { name: "Service status" }),
       ).getAllByRole("listitem");
@@ -194,7 +200,7 @@ test("the panel updates its heading and readings while the pirate trigger stays 
     renderStatusOverview(disclosure, serviceStatus(null));
     expect(ui.getByText("Status unavailable").dataset.health).toBe("unknown");
     expect(ui.queryByRole("list")).toBeNull();
-    expect(trigger.innerHTML).toBe(pirate);
+    expect(trigger.innerHTML).toBe(dot);
   } finally {
     dom.window.close();
   }

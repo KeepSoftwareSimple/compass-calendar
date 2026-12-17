@@ -8,14 +8,12 @@ import {
   CALENDAR_LANDING_MASTHEAD,
   CALENDAR_PRODUCT_MASTHEAD,
   FOR_INDEX_MASTHEAD,
-  PRODUCTS_MASTHEAD,
 } from "@web/landing/marketing/marketing-masthead.presets";
-import { productsPlanNoteHtml } from "@web/landing/marketing/products.copy";
 import { injectMarketingChrome } from "@web/landing/marketing/render-marketing-chrome";
 import { resolveLandingCrtCss } from "@web/landing/resolve-landing-crt-css";
 import {
   injectServiceStatusDisclosure,
-  wrapMarketingFooterPirateForStatus,
+  wrapStatusDotForStatus,
 } from "@web/landing/service-status.markup";
 import {
   BUJO_LANDING_ASSET_DIR,
@@ -24,7 +22,6 @@ import {
   FOR_INDEX_HTML,
   LANDING_ASSET_DIR,
   LANDING_HTML,
-  PRODUCTS_HTML,
 } from "./landing-static-path";
 import path from "node:path";
 
@@ -94,7 +91,7 @@ export async function copyStaticAssets(
     await Bun.file(path.join(landingDir, "index.html")).text(),
     { masthead: CALENDAR_LANDING_MASTHEAD, campaign: "homepage" },
   );
-  landingHtml = withFooter(landingHtml, statusOrigin).replace(
+  landingHtml = withStatus(landingHtml, statusOrigin).replace(
     "<!-- landing-pirate -->",
     renderToStaticMarkup(createElement(PixelPirate)),
   );
@@ -164,19 +161,11 @@ function statusPageOrigin(): string | undefined {
 }
 
 /**
- * Every landing footer has the small pixel pirate. When a status page is set,
- * the pirate also opens the service status, so the COMPASS brand can stay a
- * plain link home.
+ * Every landing toolbar has a small status dot. When a status page is set, the
+ * dot shows the live service status on hover and turns yellow during an outage.
  */
-function withFooter(html: string, statusOrigin: string | undefined): string {
-  let page = html;
-  if (page.includes("<!-- footer-pirate -->")) {
-    page = page.replace(
-      "<!-- footer-pirate -->",
-      renderToStaticMarkup(createElement(PixelPirate, { decorative: true })),
-    );
-  }
-  page = wrapMarketingFooterPirateForStatus(page);
+function withStatus(html: string, statusOrigin: string | undefined): string {
+  const page = wrapStatusDotForStatus(html);
   if (!statusOrigin) return page;
   return injectServiceStatusDisclosure(page, statusOrigin).replace(
     "</body>",
@@ -192,7 +181,7 @@ async function copyForPages(
 ) {
   await Bun.write(
     path.join(outdir, FOR_INDEX_HTML),
-    withFooter(
+    withStatus(
       injectMarketingChrome(
         await Bun.file(path.join(landingDir, "for.html")).text(),
         { masthead: FOR_INDEX_MASTHEAD, campaign: "for" },
@@ -202,22 +191,8 @@ async function copyForPages(
   );
 
   await Bun.write(
-    path.join(outdir, PRODUCTS_HTML),
-    withFooter(
-      injectMarketingChrome(
-        (await Bun.file(path.join(landingDir, "products.html")).text()).replace(
-          "<!-- products-plan-note -->",
-          `<p class="products-plan-note">${productsPlanNoteHtml()}</p>`,
-        ),
-        { masthead: PRODUCTS_MASTHEAD, campaign: "products" },
-      ),
-      statusOrigin,
-    ),
-  );
-
-  await Bun.write(
     path.join(outdir, CALENDAR_PRODUCT_HTML),
-    withFooter(
+    withStatus(
       injectMarketingChrome(
         (
           await Bun.file(path.join(landingDir, CALENDAR_PRODUCT_HTML)).text()
@@ -234,7 +209,7 @@ async function copyForPages(
 
   const bujoDir = path.join(landingDir, "bujo");
   const bujoOutAssets = path.join(outdir, BUJO_LANDING_ASSET_DIR);
-  let bujoHtml = withFooter(
+  let bujoHtml = withStatus(
     injectMarketingChrome(
       await Bun.file(path.join(landingDir, "bujo.html")).text(),
       { masthead: BUJO_LANDING_MASTHEAD, campaign: "bujo" },

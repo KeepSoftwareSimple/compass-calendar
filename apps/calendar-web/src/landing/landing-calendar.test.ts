@@ -1,4 +1,4 @@
-import { forPageHtml } from "../../landing-static-path";
+import { forPageHtml, redirectLegacyLanding } from "../../landing-static-path";
 import { describe, expect, it } from "bun:test";
 
 describe("Compass Calendar product landing", () => {
@@ -25,5 +25,17 @@ describe("Compass Calendar product landing", () => {
       2,
     );
     expect(calendar).not.toContain("auth=signup");
+  });
+});
+
+describe("retired products page", () => {
+  it("sends /products to the plan on the homepage", () => {
+    for (const path of ["/products", "/products/"]) {
+      const url = new URL(path, "https://www.compasscalendar.com");
+      expect(forPageHtml(url)).toBeUndefined();
+      const response = redirectLegacyLanding(url);
+      expect(response?.status).toBe(301);
+      expect(response?.headers.get("Location")).toBe("/#plan");
+    }
   });
 });

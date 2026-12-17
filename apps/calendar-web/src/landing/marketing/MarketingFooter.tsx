@@ -1,13 +1,8 @@
-import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
-
 export function MarketingFooter() {
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
         <nav aria-label="More about Compass">
-          <span className="site-pirate">
-            <PixelPirate decorative />
-          </span>
           <a href="/pricing" target="_blank" rel="noopener noreferrer">
             Pricing
           </a>

@@ -16,6 +16,7 @@ export function renderMarketingMastheadHtml(
       config={config}
       loginHref={marketingLoginHref(campaign)}
       loginId={campaign === "homepage" ? "login-link" : undefined}
+      statusDot
     />,
   );
 }

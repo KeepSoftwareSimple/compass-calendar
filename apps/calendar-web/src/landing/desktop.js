@@ -337,23 +337,6 @@ function tickTicker() {
   $("#ticker").textContent = items[Math.floor(tick++ / 5) % items.length];
 }
 
-const STATUS_WORDS = {
-  operational: "Healthy",
-  degraded: "Degraded",
-  downtime: "Down",
-  maintenance: "Maintenance",
-};
-async function refreshStatusDot() {
-  const { state } = await readLandingStatus();
-  const dot = $("#status-dot");
-  const word = STATUS_WORDS[state];
-  dot.hidden = !word;
-  if (!word) return;
-  dot.dataset.state = state;
-  dot.title = word;
-  dot.setAttribute("aria-label", `Status: ${word}`);
-}
-
 // Windows
 let openName = "terminal";
 const wins = Object.fromEntries(
@@ -421,9 +404,11 @@ function dragWindow(win, event) {
 // Terminal
 const log = $("#log");
 const SITE = "https://www.compasscalendar.com";
-const PRICING = `Guest      $0         This browser only.
-Compass    $7.99/mo   Google and Microsoft sync. 7-day free trial.
-Self-host  $0         MIT source on GitHub.`;
+const PRICING = `Free       $0         Calendar in this browser, plus one Meet booking link.
+Compass    $7.99/mo   Calendar and Meet on one plan. 7-day free trial.
+Self-host  $0         MIT source on GitHub.
+
+Scroll down or type plan for what's included.`;
 const ONE = `Compass is a suite of scheduling apps for people who want to master their time.
 
 Calendar  A keyboard calendar. Type a time to draft an event, then move it with the arrow keys.
@@ -435,6 +420,10 @@ const PHONE_COPY = [
   ],
   ["Type 4 to see it.", "Tap Setup meetings to see it."],
   ["Type gift.", "Tap the Gift icon."],
+  [
+    "Scroll down or type plan for what's included.",
+    "Scroll down for what's included.",
+  ],
 ];
 const link = (text, href) => ({ text, href });
 const opt = (key, text) => ({ key, text });
@@ -505,7 +494,7 @@ const OPENS = {
 };
 const LS_A = ".   ..   .secrets   Calendar.app   Meet.app   readme.txt";
 const REPLIES = {
-  help: "Commands: about, pricing, gift, open calendar, open meet, ls, whoami, date, status, clear",
+  help: "Commands: about, pricing, plan, gift, open calendar, open meet, ls, whoami, date, status, clear",
   1: ONE,
   "what is this?": ONE,
   ls: "Calendar.app   Meet.app   readme.txt",
@@ -625,6 +614,9 @@ function run(raw) {
     printExtras(extras);
   } else if (c === "3" || c === "pricing") {
     print(pricingText());
+  } else if (c === "plan") {
+    print("Scrolling to the plan...");
+    $("#plan").scrollIntoView({ behavior: "smooth" });
   } else if (c === "date") {
     print(new Date().toString().replace(/ GMT.*/, ""));
   } else if (c === "status") {
@@ -861,8 +853,6 @@ function start() {
   readPublicStats(API_BASE).then((stats) => {
     live = stats;
   });
-  void refreshStatusDot();
-  setInterval(refreshStatusDot, 180_000);
 }
 
 console.log(`
