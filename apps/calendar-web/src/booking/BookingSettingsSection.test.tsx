@@ -661,6 +661,55 @@ describe("BookingSettingsSection", () => {
     });
   });
 
+  it("copies a website button for a live page", async () => {
+    const user = userEvent.setup({ delay: null });
+    const writeText = mock(() => Promise.resolve());
+    setClipboard({ writeText });
+    userMetadataActions.set(healthyGoogleMetadata);
+    const livePage = { ...savedOffPage(), enabled: true };
+    server.use(http.get(bookingPageUrl, () => HttpResponse.json(livePage)));
+
+    const { wrapper, queryClient } = createStoreWrapper();
+    queryClient.setQueryData(calendarQueryKeys.all, [writableCalendar]);
+    render(
+      <HotkeysProvider>
+        <BookingSettingsSection />
+      </HotkeysProvider>,
+      { wrapper },
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Copy website button" }),
+    );
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringContaining(`href="${livePage.bookingUrl}"`),
+      );
+    });
+  });
+
+  it("does not offer a website button while the page is off", async () => {
+    userMetadataActions.set(healthyGoogleMetadata);
+    server.use(
+      http.get(bookingPageUrl, () => HttpResponse.json(savedOffPage())),
+    );
+
+    const { wrapper, queryClient } = createStoreWrapper();
+    queryClient.setQueryData(calendarQueryKeys.all, [writableCalendar]);
+    render(
+      <HotkeysProvider>
+        <BookingSettingsSection />
+      </HotkeysProvider>,
+      { wrapper },
+    );
+
+    expect(await screen.findByLabelText("Meeting link")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Copy website button" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("renders a live page with the Meeting link field and no Live at line", async () => {
     userMetadataActions.set(healthyGoogleMetadata);
 
