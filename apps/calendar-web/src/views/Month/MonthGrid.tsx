@@ -159,9 +159,6 @@ export function MonthGrid({
                   key={date}
                   isPickingAllDayRange={Boolean(allDayRange)}
                   layout={layouts[row]?.get(date) ?? EMPTY_LAYOUT}
-                  eventOrder={
-                    date === selectedDate ? occurrences.get(date) : undefined
-                  }
                   onEventContextMenu={onEventContextMenu}
                   onOpenDate={onOpenDate}
                   onOpenEvent={onOpenEvent}
