@@ -133,7 +133,7 @@ export function ContextMenuItemsView({
             icon: <MapTrifold aria-hidden="true" size={20} />,
             keys: APP_SHORTCUT_BINDINGS.editOpenLocation.keycaps,
             shortcutId: "edit-open-location",
-          },
+          } satisfies ContextMenuAction,
         ]
       : []),
     {
@@ -166,7 +166,7 @@ export function ContextMenuItemsView({
             icon: <Trash aria-hidden="true" size={20} />,
             keys: ["Delete"],
             shortcutId: "edit-delete",
-          },
+          } satisfies ContextMenuAction,
         ]),
   ];
 
