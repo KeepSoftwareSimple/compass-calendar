@@ -83,7 +83,7 @@ describe("backfill-meeting-types (db)", () => {
   });
 
   it("skips a page with an unsupported duration", async () => {
-    const odd = await insertPage({ durationMinutes: 20 });
+    const odd = await insertPage({ durationMinutes: 25 });
 
     const report = await backfillMeetingTypes(mongoService.bookingPage, {
       dryRun: false,
