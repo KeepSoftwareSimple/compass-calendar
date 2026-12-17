@@ -1,16 +1,11 @@
-import { afterEach, describe, expect, it, mock } from "bun:test";
+import { afterAll, afterEach, describe, expect, it, mock } from "bun:test";
 import "@testing-library/jest-dom";
-import { renderHook, waitFor } from "@testing-library/react";
+import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { MONTH_INTERACTION_EVENT_ID_ATTRIBUTE } from "@web/grid/interaction/view-event-registry";
 import { MONTH_GRID_DATE_ATTRIBUTE } from "@web/views/Month/month-event-drag.util";
 
-mock.module("@web/common/constants/env.constants", () => ({
-  ENV_WEB: { NODE_ENV: "test", PORT: "9080" },
-  IS_DEV: true,
-  IS_MONTH_PREVIEW_ENABLED: true,
-}));
-
+const actualUpdate = await import("@web/events/mutations/useUpdateEvent");
 const updateEvent = mock(
   (
     _payload: unknown,
@@ -21,27 +16,65 @@ const updateEvent = mock(
     return true;
   },
 );
+let updateMocked = true;
 mock.module("@web/events/mutations/useUpdateEvent", () => ({
-  useUpdateEvent: () => updateEvent,
+  ...actualUpdate,
+  useUpdateEvent: () =>
+    updateMocked
+      ? updateEvent
+      : // biome-ignore lint/correctness/useHookAtTopLevel: mock.module delegate restored in afterAll
+        actualUpdate.useUpdateEvent(),
 }));
 
-const calendarLookup = new Map();
+const actualCalendar = await import("@web/calendars/useCalendarLookup");
+const testCalendarLookup = new Map();
+let calendarMocked = true;
 mock.module("@web/calendars/useCalendarLookup", () => ({
-  useCalendarLookup: () => calendarLookup,
-  isGridEventInteractionReadOnly: () => false,
-  isGridEventScheduleLocked: () => false,
+  ...actualCalendar,
+  useCalendarLookup: () =>
+    calendarMocked
+      ? testCalendarLookup
+      : // biome-ignore lint/correctness/useHookAtTopLevel: mock.module delegate restored in afterAll
+        actualCalendar.useCalendarLookup(),
+  isGridEventInteractionReadOnly: (
+    ...args: Parameters<typeof actualCalendar.isGridEventInteractionReadOnly>
+  ) =>
+    calendarMocked
+      ? false
+      : actualCalendar.isGridEventInteractionReadOnly(...args),
+  isGridEventScheduleLocked: (
+    ...args: Parameters<typeof actualCalendar.isGridEventScheduleLocked>
+  ) =>
+    calendarMocked ? false : actualCalendar.isGridEventScheduleLocked(...args),
 }));
 
+const actualRecurrence = await import(
+  "@web/events/recurrence/recurrence-scope-opportunity.store"
+);
+let recurrenceMocked = true;
 mock.module(
   "@web/events/recurrence/recurrence-scope-opportunity.store",
   () => ({
-    recurrenceScopeOpportunityActions: { settle: () => {} },
+    ...actualRecurrence,
+    recurrenceScopeOpportunityActions: recurrenceMocked
+      ? {
+          ...actualRecurrence.recurrenceScopeOpportunityActions,
+          settle: () => {},
+        }
+      : actualRecurrence.recurrenceScopeOpportunityActions,
   }),
 );
 
 const { useMonthEventDrag } = await import(
   "@web/views/Month/useMonthEventDrag"
 );
+
+afterAll(() => {
+  updateMocked = false;
+  calendarMocked = false;
+  recurrenceMocked = false;
+  mock.restore();
+});
 
 const event: GridEvent = {
   _id: "drag-me",
@@ -50,6 +83,18 @@ const event: GridEvent = {
   startDate: "2026-05-05T09:00:00.000Z",
   title: "Movable",
 } as GridEvent;
+
+const originalElementFromPoint = document.elementFromPoint.bind(document);
+
+afterEach(() => {
+  cleanup();
+  document.body.innerHTML = "";
+  updateEvent.mockClear();
+  Object.defineProperty(document, "elementFromPoint", {
+    configurable: true,
+    value: originalElementFromPoint,
+  });
+});
 
 function gridWithEvent() {
   const grid = document.createElement("div");
@@ -67,11 +112,6 @@ function gridWithEvent() {
   document.body.append(grid);
   return { grid, button, targetCell };
 }
-
-afterEach(() => {
-  document.body.innerHTML = "";
-  updateEvent.mockClear();
-});
 
 describe("useMonthEventDrag", () => {
   it("commits a move through useUpdateEvent with deferred series ask", async () => {
@@ -175,7 +215,7 @@ describe("useMonthEventDrag", () => {
   });
 
   it("exposes consumeClick after a drag so clicks do not reopen the event", () => {
-    const { grid, button } = gridWithEvent();
+    const { grid, button, targetCell } = gridWithEvent();
     const gridRef = { current: grid };
     const { result } = renderHook(() =>
       useMonthEventDrag({
@@ -186,6 +226,11 @@ describe("useMonthEventDrag", () => {
         onNudgeRolledBack: () => {},
       }),
     );
+
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: () => targetCell,
+    });
 
     const pointerId = 3;
     button.dispatchEvent(

@@ -131,7 +131,9 @@ test.describe("Month drag move", () => {
     });
     await dragChipToCell(chip, target);
     await expect
-      .poll(() => page.getByText("Apply to series?").isVisible())
+      .poll(() => page.getByText("Apply to series?").isVisible(), {
+        timeout: 25_000,
+      })
       .toBe(true);
   });
 

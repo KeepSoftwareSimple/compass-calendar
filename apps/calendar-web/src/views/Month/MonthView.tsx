@@ -833,7 +833,12 @@ export function MonthView() {
   const monthDrag = useMonthEventDrag({
     gridRef,
     eventsById,
-    enabled: !rangeSession && !isFormOpen && !jump && !draft,
+    enabled:
+      IS_MONTH_PREVIEW_ENABLED &&
+      !rangeSession &&
+      !isFormOpen &&
+      !jump &&
+      !draft,
     onNudgeApplied: onMonthMoveApplied,
     onNudgeRolledBack: onMonthMoveRolledBack,
   });

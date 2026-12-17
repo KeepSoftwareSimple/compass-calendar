@@ -10,7 +10,6 @@ import {
   isGridEventScheduleLocked,
   useCalendarLookup,
 } from "@web/calendars/useCalendarLookup";
-import { IS_MONTH_PREVIEW_ENABLED } from "@web/common/constants/env.constants";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { refocusEventElement } from "@web/common/utils/event/event.util";
 import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
@@ -69,6 +68,7 @@ export function useMonthEventDrag({
   updateEventRef.current = updateEvent;
   const sessionRef = useRef<ActiveDrag | null>(null);
   const dropTargetRef = useRef<string | null>(null);
+  const detachWindowTrackingRef = useRef<(() => void) | null>(null);
   const suppressClickForId = useRef<string | null>(null);
   const [dropTargetDate, setDropTargetDate] = useState<string | null>(null);
   const [preview, setPreview] = useState<MonthDragPreview | null>(null);
@@ -95,7 +95,7 @@ export function useMonthEventDrag({
   }, []);
 
   useEffect(() => {
-    if (!IS_MONTH_PREVIEW_ENABLED || !enabled) return;
+    if (!enabled) return;
     const grid = gridRef.current;
     if (!grid) return;
 
@@ -236,6 +236,7 @@ export function useMonthEventDrag({
       window.addEventListener("pointercancel", onPointerCancel);
       trackingOnWindow = true;
     };
+    detachWindowTrackingRef.current = detachWindowTracking;
 
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
@@ -271,12 +272,14 @@ export function useMonthEventDrag({
     return () => {
       grid.removeEventListener("pointerdown", onPointerDown);
       detachWindowTracking();
+      detachWindowTrackingRef.current = null;
     };
   }, [cancelDrag, enabled, gridRef, resetDragUi]);
 
   const cancelActiveDrag = useCallback(() => {
     if (!sessionRef.current?.didMove) return;
     cancelDrag();
+    detachWindowTrackingRef.current?.();
   }, [cancelDrag]);
 
   return {

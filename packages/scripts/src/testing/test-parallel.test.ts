@@ -1,5 +1,6 @@
 import {
   parallelArgsFor,
+  peelIsolatedWebTargets,
   selectWebShards,
   shardTargets,
   testArgvFor,
@@ -38,6 +39,19 @@ describe("testArgvFor", () => {
         targets: ["./packages/core/src"],
       }),
     ).toContain("--parallel");
+  });
+});
+
+describe("peelIsolatedWebTargets", () => {
+  it("pulls mock.module-isolated web tests out of a shard", () => {
+    const month =
+      "./apps/calendar-web/src/views/Month/useMonthEventDrag.test.tsx";
+    expect(
+      peelIsolatedWebTargets(["./a.test.ts", month, "./b.test.ts"]),
+    ).toEqual({
+      isolated: [month],
+      shard: ["./a.test.ts", "./b.test.ts"],
+    });
   });
 });
 
