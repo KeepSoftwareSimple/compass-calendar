@@ -26,7 +26,10 @@ const EMPTY_CHECKOUT_REQUEST_SCHEMA = z.strictObject({}).default({});
 const sendBillingError = (res: Response, e: unknown) => {
   if (e instanceof BillingHttpError) {
     logBillingHttpError(logger, e);
-    res.status(e.status).json({ error: e.clientMessage });
+    res.status(e.status).json({
+      error: e.clientMessage,
+      ...(e.code ? { code: e.code } : {}),
+    });
     return;
   }
   const message = e instanceof Error ? e.message : "Unexpected error";

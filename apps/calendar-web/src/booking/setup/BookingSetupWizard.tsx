@@ -6,6 +6,7 @@ import {
 import { type Calendar } from "@core/types/calendar.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
 import { type SyncConnectionSummary } from "@core/types/user.types";
+import { EmailConfirmationRequiredNotice } from "@web/auth/EmailConfirmationRequiredNotice";
 import { bookingSlugParseMessage } from "@web/booking/booking.util";
 import { BookingSetupAddressStep } from "@web/booking/setup/BookingSetupAddressStep";
 import { BookingSetupDestinationStep } from "@web/booking/setup/BookingSetupDestinationStep";
@@ -41,6 +42,8 @@ interface BookingSetupWizardProps {
     weeklyAvailability: AdminPutBookingPageInput["weeklyAvailability"],
   ) => void;
   setupError: string | null;
+  /** Show the resend-confirmation notice instead of the plain error text. */
+  setupEmailConfirmationRequired?: boolean;
   setupStep: SetupStepId;
   syncConnections: SyncConnectionSummary[];
   forceAddressInvalid?: boolean;
@@ -97,6 +100,7 @@ export function BookingSetupWizard({
   onDurationChange,
   onHoursChange,
   setupError,
+  setupEmailConfirmationRequired = false,
   setupStep,
   syncConnections,
   forceAddressInvalid = false,
@@ -240,9 +244,13 @@ export function BookingSetupWizard({
       </div>
 
       {setupError && setupStep !== "address" ? (
-        <p className="font-medium text-sm text-text" role="alert">
-          {setupError}
-        </p>
+        setupEmailConfirmationRequired ? (
+          <EmailConfirmationRequiredNotice message={setupError} />
+        ) : (
+          <p className="font-medium text-sm text-text" role="alert">
+            {setupError}
+          </p>
+        )
       ) : null}
 
       <OverlayPanelActions>

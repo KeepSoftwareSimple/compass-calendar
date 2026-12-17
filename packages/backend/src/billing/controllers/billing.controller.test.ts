@@ -138,4 +138,36 @@ describe("BillingController", () => {
       error: "Couldn't start billing. Please try again in a moment.",
     });
   });
+
+  it("includes an error code when BillingHttpError has one", async () => {
+    const { BillingHttpError } = await import(
+      "@backend/billing/billing.errors"
+    );
+    const { EMAIL_CONFIRMATION_REQUIRED_CODE } = await import(
+      "@core/types/email-lifecycle.contracts"
+    );
+    spyOn(billingService, "startTrial").mockRejectedValue(
+      new BillingHttpError(
+        403,
+        "Confirm your email before starting a free trial. Then return here and try again.",
+        undefined,
+        EMAIL_CONFIRMATION_REQUIRED_CODE,
+      ),
+    );
+
+    const { res, json } = jsonRes();
+    await billingController.startTrial(
+      sessionReq("507f1f77bcf86cd799439011"),
+      res,
+    );
+
+    expect(json).toHaveBeenCalledWith({
+      error:
+        "Confirm your email before starting a free trial. Then return here and try again.",
+      code: EMAIL_CONFIRMATION_REQUIRED_CODE,
+    });
+    expect((res.status as ReturnType<typeof mock>).mock.calls.at(-1)?.[0]).toBe(
+      403,
+    );
+  });
 });

@@ -217,7 +217,7 @@ class BookingPageService {
     if (input.enabled) {
       if (access === "blocked") {
         throw bookingError(
-          "BILLING_REQUIRED",
+          "EMAIL_CONFIRMATION_REQUIRED",
           "Verify your email to publish your meeting link",
         );
       }
