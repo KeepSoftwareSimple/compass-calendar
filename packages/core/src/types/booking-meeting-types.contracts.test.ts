@@ -54,7 +54,7 @@ describe("BookingMeetingTypesSchema", () => {
         .success,
     ).toBe(false);
     expect(
-      BookingMeetingTypesSchema.safeParse([{ ...intro, durationMinutes: 20 }])
+      BookingMeetingTypesSchema.safeParse([{ ...intro, durationMinutes: 25 }])
         .success,
     ).toBe(false);
   });

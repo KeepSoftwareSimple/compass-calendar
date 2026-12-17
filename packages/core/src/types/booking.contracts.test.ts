@@ -140,11 +140,11 @@ describe("BookingPageSchema", () => {
     ).toBe(true);
   });
 
-  it("rejects duration 20", () => {
+  it("rejects duration 25", () => {
     expect(
       BookingPageSchema.safeParse({
         ...fullAdminPage(),
-        durationMinutes: 20,
+        durationMinutes: 25,
       }).success,
     ).toBe(false);
   });
@@ -572,7 +572,7 @@ describe("HTTP booking contracts", () => {
     expect(
       CreateBookingReservationInputSchema.safeParse({
         ...valid,
-        durationMinutes: 20,
+        durationMinutes: 25,
       }).success,
     ).toBe(false);
   });

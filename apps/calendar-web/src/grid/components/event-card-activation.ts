@@ -1,6 +1,11 @@
-import { type KeyboardEvent } from "react";
+import { type KeyboardEvent, type MouseEvent } from "react";
 import { type GridEvent } from "@web/common/types/web.event.types";
+import { DirtyParser } from "@web/common/utils/parse/dirty.parser";
+import { getGridDraftId } from "@web/events/grid-event-draft.adapter";
+import { useDraftStore } from "@web/events/stores/draft.store";
 import { dispatchGridEventContextMenuFromElement } from "@web/shortcuts/context-menu/dispatch-grid-event-context-menu";
+import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
+import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
 import { recordHandledShortcutInvocation } from "@web/shortcuts/tips/shortcut-telemetry";
 
 /**
@@ -41,4 +46,40 @@ export const gridEventCardActivationKeyDown =
 
     onEventKeyDown(event);
     recordHandledShortcutInvocation("edit-open");
+  };
+
+/** Open the same event as Enter without replacing an unsaved draft. */
+export const gridEventCardActivationClick =
+  (event: GridEvent, open?: (event: GridEvent) => void) =>
+  (click: MouseEvent<HTMLDivElement>) => {
+    if (
+      !open ||
+      click.defaultPrevented ||
+      click.button !== 0 ||
+      click.altKey ||
+      click.ctrlKey ||
+      click.metaKey ||
+      click.shiftKey
+    )
+      return;
+    if (
+      click.target instanceof Element &&
+      click.target.closest("a, button, input, [contenteditable=true]")
+    )
+      return;
+    const { gridDraft, status } = useDraftStore.getState();
+    if (
+      gridDraft &&
+      getGridDraftId(gridDraft) !== event._id &&
+      (gridDraft.kind === "create" || DirtyParser.isGridDraftDirty(gridDraft))
+    )
+      return;
+    click.stopPropagation();
+    open(event);
+    if (isRealMouseClick(click) && !status?.isFormOpen) {
+      pulseClickTaughtShortcut("edit-open", {
+        message: "On a focused event, press {0} to open it.",
+        keys: [["Enter"]],
+      });
+    }
   };

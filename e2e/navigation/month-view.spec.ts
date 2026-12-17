@@ -23,6 +23,51 @@ test.describe("Month calendar", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
+  test("creates and adjusts an all-day event using only clicks", async ({
+    page,
+  }) => {
+    await page.goto("/month/2027-02-02", { waitUntil: "domcontentloaded" });
+    const day = (date: string) =>
+      page.getByRole("gridcell", { name: new RegExp(date) });
+    await day("February 2, 2027")
+      .getByRole("button", { name: /open agenda/i })
+      .click();
+    const agenda = page.getByRole("region", { name: "Day agenda" });
+    await agenda.getByRole("button", { name: "New all-day event" }).click();
+    const newRange = page.getByRole("region", { name: "New all-day event" });
+    await expect(newRange).toBeVisible();
+    await day("February 4, 2027").click();
+    await expect(newRange).toContainText("Feb 2, 2027 to Feb 4, 2027");
+    await newRange.getByRole("button", { name: "Details" }).click();
+    const details = page.getByRole("region", { name: "Event details" });
+    const title = "Month pointer range";
+    await details.getByRole("textbox", { name: "Title" }).fill(title);
+    await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(details).toBeHidden();
+
+    await day("February 4, 2027")
+      .getByRole("button", { name: /open agenda/i })
+      .click();
+    await expect(
+      agenda.getByRole("button", { name: new RegExp(title) }),
+    ).toBeFocused();
+    await agenda.getByRole("button", { name: "Adjust dates" }).click();
+    const editRange = page.getByRole("region", {
+      name: "Adjust all-day dates",
+    });
+    await expect(editRange).toBeVisible();
+    await editRange.getByRole("button", { name: "Start", exact: true }).click();
+    await day("February 3, 2027").click({ position: { x: 5, y: 50 } });
+    await expect(editRange).toContainText("Feb 3, 2027 to Feb 4, 2027");
+    await editRange.getByRole("button", { name: "Details" }).click();
+    await details.getByRole("button", { name: "Save", exact: true }).click();
+    await expect
+      .poll(async () =>
+        (await getSavedEventsByTitle(page, title))[0]?.startDate.slice(0, 10),
+      )
+      .toBe("2027-02-03");
+  });
+
   test("opens a bare Month URL at today and keeps the dated URL on refresh", async ({
     page,
   }) => {
@@ -773,6 +818,41 @@ test.describe("Month calendar", () => {
     await expect(agenda).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(more).toBeFocused();
+  });
+
+  test("moves an all-day event on the grid while its dates are edited", async ({
+    page,
+  }) => {
+    const title = "Live all-day trip";
+    await page.goto("/month/2027-02-01", { waitUntil: "domcontentloaded" });
+    await seedLocalEvents(page, [
+      {
+        id: "73aee7123000000000000002",
+        content: { kind: "details", title, description: "" },
+        schedule: { kind: "allDay", start: "2027-02-01", end: "2027-02-02" },
+        createdAt: "2027-01-28T00:00:00Z",
+      },
+    ]);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    const event = (day: number) =>
+      page
+        .getByRole("gridcell", { name: new RegExp(`February ${day}, 2027`) })
+        .getByRole("button", { name: new RegExp(title) });
+    await event(1).click();
+    const details = page.getByRole("region", { name: "Event details" });
+    await expect(details).toBeVisible();
+
+    const endDate = details.getByTitle("Pick End Date");
+    await endDate.click();
+    await endDate.fill("02.03.27");
+    await endDate.press("Enter");
+
+    await expect(event(1)).toBeVisible();
+    await expect(event(2)).toBeVisible();
+    await expect(event(3)).toBeVisible();
+    expect(
+      (await getSavedEventsByTitle(page, title))[0]?.endDate.slice(0, 10),
+    ).toBe("2027-02-02");
   });
 
   test("returns focus to the month grid after deleting the open event", async ({

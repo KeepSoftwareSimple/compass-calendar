@@ -1,183 +1,89 @@
-import { ID_GRID_MAIN } from "@web/common/constants/web.constants";
-import { requestPointerEventJump } from "@web/shortcuts/keyboard-only/pointer-grid-bridge";
-import { eventJumpActions } from "@web/shortcuts/shift-hint/event-jump.store";
 import { allDayClickIntentContext } from "@web/views/Week/pointer-intent/allday-click-context";
-import { gridPointerTargetFromEvent } from "@web/views/Week/pointer-intent/grid-pointer-target";
 import {
-  identityForHoverTarget,
-  interactiveTargetUnderPointer,
-} from "@web/views/Week/pointer-intent/hover-hunt.util";
-import {
-  type IntentMessageContext,
-  type PointerIntent,
-} from "@web/views/Week/pointer-intent/pointer-intent";
+  type EmptyGridPointerTarget,
+  gridPointerTargetFromEvent,
+} from "@web/views/Week/pointer-intent/grid-pointer-target";
 import { pointerIntentActions } from "@web/views/Week/pointer-intent/pointer-intent.actions";
 
-const CARD_DRAG_THRESHOLD_PX = 8;
-const HOVER_HUNT_SAMPLE_MS = 100;
-const HOVER_HUNT_WINDOW_MS = 4000;
-const HOVER_HUNT_MIN_TARGETS = 3;
-const WHEEL_GESTURE_IDLE_MS = 180;
-const WHEEL_GESTURE_WINDOW_MS = 10_000;
-const GRID_SCROLL_MIN_GESTURES = 3;
+const CLICK_DRAG_THRESHOLD_PX = 8;
 
-type PendingCardPress = {
-  eventId: string;
-  startX: number;
-  startY: number;
-  dragHintShown: boolean;
-};
-
-/** Capture-phase grid tracker. WeekView mounts it after the calendar shell paints. */
-export function attachPointerIntentTracker(): () => void {
-  let pendingCard: PendingCardPress | null = null;
-  let wheelGestureStarts: number[] = [];
-  let lastWheelAt = 0;
-
-  let hoverHuntWindowStart = 0;
-  let hoverHuntLastSampleAt = 0;
-  const hoverHuntTargets = new Set<string>();
-
-  const resetHoverHunt = () => {
-    hoverHuntWindowStart = 0;
-    hoverHuntLastSampleAt = 0;
-    hoverHuntTargets.clear();
-  };
-
-  const notify = (intent: PointerIntent, ctx?: IntentMessageContext) => {
-    pointerIntentActions.notify(intent, ctx);
-  };
-
-  const onHoverHuntCancel = () => {
-    resetHoverHunt();
-  };
-
-  const onHoverHuntPointerMove = (event: PointerEvent) => {
-    if (event.pointerType === "touch") return;
-    const now = Date.now();
-    if (now - hoverHuntLastSampleAt < HOVER_HUNT_SAMPLE_MS) return;
-    hoverHuntLastSampleAt = now;
-
-    const target = interactiveTargetUnderPointer(event.clientX, event.clientY);
-    if (!target) return;
-
-    if (hoverHuntWindowStart === 0) {
-      hoverHuntWindowStart = now;
-    } else if (now - hoverHuntWindowStart > HOVER_HUNT_WINDOW_MS) {
-      resetHoverHunt();
-      hoverHuntWindowStart = now;
-      hoverHuntLastSampleAt = now;
-    }
-
-    hoverHuntTargets.add(identityForHoverTarget(target));
-    if (hoverHuntTargets.size < HOVER_HUNT_MIN_TARGETS) return;
-
-    resetHoverHunt();
-    notify("hover-hunt");
-  };
-
+/** Day and Week share the same click targeting; action ownership stays in each view. */
+export function attachPointerIntentTracker(
+  createAt: (target: EmptyGridPointerTarget) => boolean,
+): () => void {
+  let press: { x: number; y: number; moved: boolean } | null = null;
   const onPointerDown = (event: PointerEvent) => {
-    onHoverHuntCancel();
-    if (event.button !== 0) return;
-    const target = gridPointerTargetFromEvent(event);
-    if (!target) return;
+    press =
+      event.button === 0 && event.isPrimary !== false
+        ? { x: event.clientX, y: event.clientY, moved: false }
+        : null;
+  };
 
-    if (target.kind === "card") {
-      pendingCard = {
-        eventId: target.eventId,
-        startX: event.clientX,
-        startY: event.clientY,
-        dragHintShown: false,
-      };
-      return;
+  const onPointerMove = (event: PointerEvent) => {
+    if (
+      press &&
+      Math.hypot(event.clientX - press.x, event.clientY - press.y) >=
+        CLICK_DRAG_THRESHOLD_PX
+    ) {
+      press.moved = true;
     }
+  };
 
-    pendingCard = null;
+  const onPointerCancel = () => {
+    press = null;
+  };
+
+  const onClick = (event: MouseEvent) => {
+    const down = press;
+    press = null;
+    if (
+      !down ||
+      down.moved ||
+      event.defaultPrevented ||
+      event.detail <= 0 ||
+      event.button !== 0 ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      Math.hypot(event.clientX - down.x, event.clientY - down.y) >=
+        CLICK_DRAG_THRESHOLD_PX
+    )
+      return;
+
+    const target = gridPointerTargetFromEvent(event);
+    if (!target || target.kind === "card" || !createAt(target)) return;
+
+    if (
+      typeof PointerEvent !== "undefined" &&
+      event instanceof PointerEvent &&
+      event.pointerType === "touch"
+    )
+      return;
+
     if (target.kind === "timed-slot") {
-      // Intentional product behavior: empty timed-grid clicks teach keyboard
-      // create (Tyler). Do not remove or suppress this hint in analytics cleanup.
-      eventJumpActions.setPointerDraftIntent({
-        date: target.intent.date,
-        start: target.intent.start,
-        timeKey: target.intent.timeKey,
-      });
-      notify("slot-click", {
+      pointerIntentActions.notify("slot-click", {
         timeKey: target.intent.timeKey ?? "",
         timeLabel: target.intent.timeLabel ?? "",
       });
-      return;
-    }
-
-    if (target.kind === "allday-slot") {
-      // Intentional product behavior: empty all-day clicks teach Shift+C (Tyler).
-      // Week view names the Shift+day keys for the clicked column, so the
-      // hint teaches the whole mouse-free path (pick the day, then Shift+C).
-      eventJumpActions.setPointerDraftIntent({ date: target.date });
-      notify(
+    } else {
+      pointerIntentActions.notify(
         "allday-click",
         allDayClickIntentContext(target.date, window.location.pathname),
       );
     }
   };
 
-  const onPointerMove = (event: PointerEvent) => {
-    if (!pendingCard || pendingCard.dragHintShown) return;
-    const dx = event.clientX - pendingCard.startX;
-    const dy = event.clientY - pendingCard.startY;
-    if (Math.hypot(dx, dy) < CARD_DRAG_THRESHOLD_PX) return;
-    pendingCard.dragHintShown = true;
-    notify("card-drag");
-  };
-
-  const onPointerUp = () => {
-    if (!pendingCard) return;
-    const { eventId, dragHintShown } = pendingCard;
-    pendingCard = null;
-    if (dragHintShown) return;
-    requestPointerEventJump(eventId);
-    notify("card-click");
-  };
-
-  const onWheel = (event: WheelEvent) => {
-    const grid = document.getElementById(ID_GRID_MAIN);
-    if (!grid?.contains(event.target as Node)) return;
-    if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-
-    const now = Date.now();
-    if (
-      wheelGestureStarts.length === 0 ||
-      now - lastWheelAt > WHEEL_GESTURE_IDLE_MS
-    ) {
-      wheelGestureStarts.push(now);
-    }
-    lastWheelAt = now;
-    wheelGestureStarts = wheelGestureStarts.filter(
-      (startedAt) => now - startedAt < WHEEL_GESTURE_WINDOW_MS,
-    );
-    if (wheelGestureStarts.length < GRID_SCROLL_MIN_GESTURES) return;
-    wheelGestureStarts = [];
-    notify("grid-scroll");
-  };
-
   document.addEventListener("pointerdown", onPointerDown, true);
   document.addEventListener("pointermove", onPointerMove, true);
-  document.addEventListener("pointermove", onHoverHuntPointerMove, true);
-  document.addEventListener("pointerup", onPointerUp, true);
-  document.addEventListener("pointercancel", onPointerUp, true);
-  document.addEventListener("keydown", onHoverHuntCancel, true);
-  document.addEventListener("wheel", onWheel, { capture: true, passive: true });
+  document.addEventListener("click", onClick);
+  document.addEventListener("pointercancel", onPointerCancel, true);
 
   return () => {
-    pendingCard = null;
-    wheelGestureStarts = [];
-    lastWheelAt = 0;
-    resetHoverHunt();
+    press = null;
     document.removeEventListener("pointerdown", onPointerDown, true);
     document.removeEventListener("pointermove", onPointerMove, true);
-    document.removeEventListener("pointermove", onHoverHuntPointerMove, true);
-    document.removeEventListener("pointerup", onPointerUp, true);
-    document.removeEventListener("pointercancel", onPointerUp, true);
-    document.removeEventListener("keydown", onHoverHuntCancel, true);
-    document.removeEventListener("wheel", onWheel, true);
+    document.removeEventListener("click", onClick);
+    document.removeEventListener("pointercancel", onPointerCancel, true);
   };
 }

@@ -56,7 +56,7 @@ describe("booking meeting types util", () => {
       () => "type-two",
     );
     expect(second?.patch.meetingTypes).toHaveLength(3);
-    expect(second?.patch.meetingTypes?.[2]?.durationMinutes).toBe(45);
+    expect(second?.patch.meetingTypes?.[2]?.durationMinutes).toBe(20);
     expect(
       addMeetingType(second?.patch as typeof legacy, () => "type-x"),
     ).toBeNull();

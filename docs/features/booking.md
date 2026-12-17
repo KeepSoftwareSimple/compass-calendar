@@ -310,7 +310,7 @@ One booking-page record per user.
 
 | Input                   | v1 rule                                                                                                                                                                                                                                                                                                                                                                                                         |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Duration                | `15` / `30` / `45` / `60` / `90` minutes. Default `30`. Custom minutes later.                                                                                                                                                                                                                                                                                                                                   |
+| Duration                | `15` / `20` / `30` / `45` / `60` / `90` / `120` minutes. Default `30`.                                                                                                                                                                                                                                                                                                                                          |
 | Destination calendar    | Writable calendar (`canWriteEvents`) on a healthy connection. Receives the created event.                                                                                                                                                                                                                                                                                                                       |
 | Blocking calendars      | Calendars whose busy intervals occupy slots. Any calendar the host can read availability for, including `freeBusyReader`. Default: every imported calendar on the destination account.                                                                                                                                                                                                                          |
 | General availability    | Weekly intervals in the **host booking timezone**. Empty weekday = unavailable. Default Mon-Fri 09:00-17:00 as one block per weekday on the per-day list. Turning on requires at least one window (`AVAILABILITY_REQUIRED`). Default timezone: the timezone currently in the host's calendar view when they first enable booking, not UTC. An unconfigured admin GET uses the host's primary calendar timezone. |
@@ -474,10 +474,18 @@ Only a hash of each token is stored, on the page record
 the booking's own links as usual. Two guests booking through the same link
 in the same second can both succeed; a link is meant for one person.
 
+## Website button
+
+**Copy website button** in Settings > Meeting (shown while the page is
+live, on every plan) copies a small HTML snippet: a "Book a time" link
+styled with inline CSS that opens the meeting page in a new tab. Hosts
+paste it into a site builder's HTML or embed block. It is a plain link, not
+an iframe, so the meeting page keeps `X-Frame-Options: SAMEORIGIN`.
+
 ## Meeting types
 
 A page offers one to three meeting types (`meetingTypes`: `id`, `label`,
-`durationMinutes` of 15, 30, 45, 60 or 90). `durationMinutes` stays on the page
+`durationMinutes` of 15, 20, 30, 45, 60, 90 or 120). `durationMinutes` stays on the page
 and always mirrors type #1. Pages saved before meeting types derive one
 `default` type named `<n> min meeting` at read time; a PUT without
 `meetingTypes` (older clients) keeps the stored types and moves type #1 to
@@ -730,8 +738,8 @@ Authenticated (host session + writable billing, same as event writes):
 
 ## Not supported
 
-- More than three meeting types, or durations other than 15, 30, 45, 60
-  and 90 minutes
+- More than three meeting types, or durations other than 15, 20, 30, 45,
+  60, 90 and 120 minutes
 - Date overrides, a custom welcome message, and extra guests (removed on
   purpose in Booking v1.8 to keep the page simple)
 - More than one intake question, required answers, or answer types other

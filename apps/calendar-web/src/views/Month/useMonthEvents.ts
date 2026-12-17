@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { queryClient } from "@web/api/query-client";
+import { type GridEventDraft } from "@web/events/event-draft.types";
+import { gridEventDraftToGridEvent } from "@web/events/grid-event-draft.adapter";
 import { useHiddenEventIds } from "@web/events/hidden/hidden-events.query";
 import { deriveOverlappingEventQueryData } from "@web/events/queries/event.query.cache";
 import {
@@ -16,7 +18,10 @@ import {
 import { useEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
 import { getEventRepositorySource } from "@web/events/repositories/event.repository.util";
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
-import { monthOccurrences } from "@web/views/Month/month-occurrences";
+import {
+  monthOccurrences,
+  withEditedEvent,
+} from "@web/views/Month/month-occurrences";
 import { monthQueryRange, monthWindow } from "@web/views/Month/month-window";
 
 type MonthWindow = ReturnType<typeof monthWindow>;
@@ -38,7 +43,11 @@ export function prefetchMonthEvents(
   );
 }
 
-export function useMonthEvents(window: MonthWindow, timeZone: string) {
+export function useMonthEvents(
+  window: MonthWindow,
+  timeZone: string,
+  draft?: GridEventDraft | null,
+) {
   const client = useQueryClient();
   const source = useEventRepositorySource();
   const calendarIds = useEventListCalendarIds();
@@ -56,15 +65,27 @@ export function useMonthEvents(window: MonthWindow, timeZone: string) {
   });
   const model = useCalendarEventViewModel(query.data, "civil");
   const hiddenIds = useHiddenEventIds();
-  const occurrences = useMemo(
-    () =>
-      monthOccurrences(
-        window.weeks.flat(),
-        [...model.allDayEvents, ...model.timedEvents],
-        timeZone,
-        hiddenIds,
-      ),
-    [window, timeZone, model.allDayEvents, model.timedEvents, hiddenIds],
+  const events = useMemo(
+    () => [...model.allDayEvents, ...model.timedEvents],
+    [model.allDayEvents, model.timedEvents],
   );
-  return { ...query, occurrences, awaitingSignIn };
+  const occurrences = useMemo(
+    () => monthOccurrences(window.weeks.flat(), events, timeZone, hiddenIds),
+    [window, timeZone, events, hiddenIds],
+  );
+  // The grid draws an open edit where the draft puts it. Keyboard and agenda
+  // logic keep the saved occurrences until the edit is saved.
+  const gridOccurrences = useMemo(
+    () =>
+      draft?.kind === "edit"
+        ? monthOccurrences(
+            window.weeks.flat(),
+            withEditedEvent(events, gridEventDraftToGridEvent(draft)),
+            timeZone,
+            hiddenIds,
+          )
+        : occurrences,
+    [draft, window, timeZone, events, hiddenIds, occurrences],
+  );
+  return { ...query, occurrences, gridOccurrences, awaitingSignIn };
 }

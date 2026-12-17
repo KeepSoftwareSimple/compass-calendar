@@ -25,7 +25,6 @@ import { type GridEvent } from "@web/common/types/web.event.types";
 import { getGridCardTimesLabel } from "@web/common/utils/datetime/web.date.util";
 import { gridEventDefaultPosition } from "@web/common/utils/event/event.util";
 import { createObjectIdString } from "@web/common/utils/id/object-id.util";
-import { CONTEXT_MENU_KEYBOARD_ONLY_TOAST_ID } from "@web/common/utils/toast/context-menu-keyboard-only.toast";
 import { registerToastPort } from "@web/common/utils/toast/toast.port";
 import { editGridEventDraft } from "@web/events/grid-event-draft.adapter";
 import { eventQueryKeys } from "@web/events/queries/event.query.keys";
@@ -33,6 +32,7 @@ import {
   selectIsEventFormOpen,
   useDraftStore,
 } from "@web/events/stores/draft.store";
+import { usePointerHintStore } from "@web/shortcuts/keyboard-only/pointer-hint.store";
 import { beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 
 const mockClose = mock();
@@ -158,7 +158,7 @@ describe("ContextMenuItems", () => {
     expect(edit.className).not.toContain("c-focus-ring");
   });
 
-  it("shows the keyboard shortcut for each read-only menu item", () => {
+  it("shows the keyboard shortcut beside each menu action", () => {
     const event = createMockGridEvent({
       title: "Test Event",
     });
@@ -177,7 +177,7 @@ describe("ContextMenuItems", () => {
     expect(within(deleteButton).getByTestId("delete-icon")).toBeInTheDocument();
   });
 
-  it("points a swatch click at E, C instead of changing the color", async () => {
+  it("changes color on click and teaches its matching menu digit", async () => {
     const user = userEvent.setup();
     const event = createMockGridEvent({
       title: "Test Event",
@@ -203,13 +203,10 @@ describe("ContextMenuItems", () => {
     );
 
     await user.click(screen.getByRole("menuitemradio", { name: "Coral" }));
-    expect(setColor).not.toHaveBeenCalled();
-    expect(toastMocks.toast).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        toastId: CONTEXT_MENU_KEYBOARD_ONLY_TOAST_ID,
-      }),
-    );
+    expect(setColor).toHaveBeenCalledWith("coral");
+    expect(
+      usePointerHintStore.getState().latestAttempt?.shortcutKey,
+    ).toBeDefined();
     expect(mockClose).toHaveBeenCalled();
   });
 
@@ -493,7 +490,7 @@ describe("ContextMenuItems", () => {
     expect(mockClose).toHaveBeenCalled();
   });
 
-  it("points Edit at its shortcut instead of opening the form", async () => {
+  it("opens the form on click and teaches Enter", async () => {
     const user = userEvent.setup();
     const event = createMockGridEvent({
       title: "Test Event",
@@ -507,72 +504,45 @@ describe("ContextMenuItems", () => {
     const editButton = screen.getByRole("menuitem", { name: "Edit" });
     await user.click(editButton);
 
-    expect(selectIsEventFormOpen(useDraftStore.getState())).toBe(false);
-    expect(toastMocks.toast).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        toastId: CONTEXT_MENU_KEYBOARD_ONLY_TOAST_ID,
-      }),
-    );
-    expect(mockClose).toHaveBeenCalled();
-  });
-
-  it("points Delete at its shortcut instead of deleting the event", async () => {
-    const user = userEvent.setup();
-    const event = createMockGridEvent({
-      title: "Pending Event",
-    });
-
-    const { queryClient } = renderWithTheme(
-      <ContextMenuItems event={event} close={mockClose} />,
-      {
-        pendingEventIds: [EVENT_ID],
-        event,
-      },
-    );
-
-    const deleteButton = screen.getByRole("menuitem", { name: "Delete" });
-    expect(deleteButton).not.toBeDisabled();
-    await user.click(deleteButton);
-
-    expect(toastMocks.toast).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        toastId: CONTEXT_MENU_KEYBOARD_ONLY_TOAST_ID,
-      }),
-    );
+    expect(selectIsEventFormOpen(useDraftStore.getState())).toBe(true);
     expect(
-      queryClient
-        .getMutationCache()
-        .getAll()
-        .some((mutation) => mutation.options.mutationKey?.[2] === "delete"),
-    ).toBe(false);
+      usePointerHintStore.getState().latestAttempt?.shortcutKey,
+    ).toBeDefined();
     expect(mockClose).toHaveBeenCalled();
   });
 
-  it("points Duplicate at its shortcut instead of duplicating the event", async () => {
-    const user = userEvent.setup();
-    const event = createMockGridEvent({
-      title: "Pending Event",
+  for (const [label, action, key] of [
+    ["Delete", "delete", ["Delete"]],
+    ["Duplicate", "duplicate", ["Mod", "D"]],
+  ] as const) {
+    it(`runs ${label} on click and teaches the matching shortcut`, async () => {
+      const { ContextMenuItemsView } =
+        require("./ContextMenuItems") as typeof import("./ContextMenuItems");
+      const user = userEvent.setup();
+      const event = createMockGridEvent({ title: "Test Event" });
+      const actions = {
+        delete: mock(),
+        duplicate: mock(),
+        edit: mock(),
+        setColor: mock(),
+        toggleHidden: mock(),
+      };
+      renderWithTheme(
+        <ContextMenuItemsView
+          event={event}
+          close={mockClose}
+          actions={actions}
+        />,
+        { event },
+      );
+      await user.click(screen.getByRole("menuitem", { name: label }));
+      expect(actions[action]).toHaveBeenCalledTimes(1);
+      expect(usePointerHintStore.getState().latestAttempt?.shortcutKey).toEqual(
+        [...key],
+      );
+      expect(mockClose).toHaveBeenCalledTimes(1);
     });
-
-    renderWithTheme(<ContextMenuItems event={event} close={mockClose} />, {
-      pendingEventIds: [EVENT_ID],
-      event,
-    });
-
-    const duplicateButton = screen.getByRole("menuitem", { name: "Duplicate" });
-    await user.click(duplicateButton);
-
-    expect(toastMocks.toast).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        toastId: CONTEXT_MENU_KEYBOARD_ONLY_TOAST_ID,
-      }),
-    );
-    expect(useDraftStore.getState().gridDraft?.kind).not.toBe("create");
-    expect(mockClose).toHaveBeenCalled();
-  });
+  }
 
   it("does not apply a wait cursor to actions while pending", () => {
     const event = createMockGridEvent({
@@ -751,19 +721,16 @@ describe("ContextMenuItems hide event", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("points Hide at x on a pointer click and keeps the event visible", async () => {
+  it("hides the event on click and teaches its shortcut", async () => {
     const user = userEvent.setup();
     const event = createMockGridEvent({ title: "Test Event" });
     renderView(event);
 
     await user.click(screen.getByRole("menuitem", { name: "Hide" }));
-    expect(mockToggleHidden).not.toHaveBeenCalled();
-    expect(hideToastMocks.toast).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        toastId: CONTEXT_MENU_KEYBOARD_ONLY_TOAST_ID,
-      }),
-    );
+    expect(mockToggleHidden).toHaveBeenCalledTimes(1);
+    expect(
+      usePointerHintStore.getState().latestAttempt?.shortcutKey,
+    ).toBeDefined();
     expect(mockClose).toHaveBeenCalledTimes(1);
   });
 

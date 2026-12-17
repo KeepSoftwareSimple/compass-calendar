@@ -93,7 +93,9 @@ describe("GridContextMenuWrapper pointer hint", () => {
     const card = screen.getByText("Menu event");
     openContextMenu(card, 48, 48);
     expect(selectPointerHintPulse(usePointerHintStore.getState())).toBe(1);
-    expect(selectPointerHintAttempt(usePointerHintStore.getState())).toEqual({
+    expect(
+      selectPointerHintAttempt(usePointerHintStore.getState()),
+    ).toMatchObject({
       shortcutKey: ["Space"],
       source: "pointer",
     });

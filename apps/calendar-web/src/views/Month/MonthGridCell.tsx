@@ -11,6 +11,8 @@ import { calendarAccentAccessibleSuffix } from "@web/grid/components/calendar-ac
 import { resolveGridEventCardChrome } from "@web/grid/grid-event-card-chrome";
 import { GRID_EVENT_READ_ONLY_ATTRIBUTE } from "@web/grid/interaction/view-event-registry";
 import { useNowCuePulse } from "@web/grid/now-cue/useNowCuePulse";
+import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
+import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
 import { MONTH_GRID_DATE_ATTRIBUTE } from "@web/views/Month/month-event-drag.util";
 import {
   monthEventChromeFill,
@@ -111,6 +113,12 @@ export const MonthGridCell = memo(function MonthGridCell({
     if (isPickingAllDayRange) return;
     event.stopPropagation();
     onOpenDate(date);
+    if (isRealMouseClick(event)) {
+      pulseClickTaughtShortcut("edit-open", {
+        message: "On a focused date, press {0} to open its agenda.",
+        keys: [["Enter"]],
+      });
+    }
   };
   const activatable = (item: MonthGridOccurrence) => {
     const readOnly = isGridEventInteractionReadOnly(calendarLookup, item.event);
@@ -118,13 +126,21 @@ export const MonthGridCell = memo(function MonthGridCell({
       "data-month-interaction-event-id": item.id,
       ...(readOnly ? { [GRID_EVENT_READ_ONLY_ATTRIBUTE]: "true" } : {}),
       onClick: (event: MouseEvent<HTMLButtonElement>) => {
+        if (isPickingAllDayRange) return;
         event.stopPropagation();
         onOpenEvent(date, item);
+        if (isRealMouseClick(event)) {
+          pulseClickTaughtShortcut("edit-open", {
+            message: "On a focused event, press {0} to open it.",
+            keys: [["Enter"]],
+          });
+        }
       },
-      onContextMenu: onEventContextMenu
-        ? (event: MouseEvent<HTMLButtonElement>) =>
-            onEventContextMenu(event, date, item)
-        : undefined,
+      onContextMenu:
+        !isPickingAllDayRange && onEventContextMenu
+          ? (event: MouseEvent<HTMLButtonElement>) =>
+              onEventContextMenu(event, date, item)
+          : undefined,
     };
   };
   return (

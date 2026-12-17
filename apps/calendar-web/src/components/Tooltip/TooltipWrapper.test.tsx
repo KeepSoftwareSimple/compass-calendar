@@ -197,6 +197,7 @@ describe("TooltipWrapper", () => {
     expect(usePointerHintStore.getState().latestAttempt).toEqual({
       source: "pointer",
       shortcutKey: ["j"],
+      tone: "soft",
     });
     expect(track).toHaveBeenCalledWith(
       "pointer_hint_shown",

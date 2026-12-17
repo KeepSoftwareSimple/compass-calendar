@@ -1,6 +1,4 @@
-import { YEAR_MONTH_DAY_FORMAT } from "@core/constants/date.constants";
-import { civilDayLengthMinutes } from "@core/util/date/civil-day";
-import dayjs from "@core/util/date/dayjs";
+import { atCivilTime, civilDayLengthMinutes } from "@core/util/date/civil-day";
 import {
   DATA_TIMED_GRID_ROW,
   ID_ALLDAY_COLUMNS,
@@ -52,29 +50,20 @@ const gridKindFromElement = (
   if (target.hasAttribute(DATA_TIMED_GRID_ROW)) return "timed";
 };
 
-export const gridDateFromColumns = (
+const gridColumnFromPosition = (
   kind: TimedGridPointerIntent["kind"],
   clientX: number,
-): string | undefined => {
+): HTMLElement | undefined => {
   const columnsRoot = document.getElementById(
     kind === "all-day" ? ID_ALLDAY_COLUMNS : ID_GRID_COLUMNS_TIMED,
   );
   const columns = [
     ...(columnsRoot?.querySelectorAll<HTMLElement>("[data-grid-date]") ?? []),
   ];
-  const underPointer = columns.find((column) => {
+  return columns.find((column) => {
     const rect = column.getBoundingClientRect();
     return clientX >= rect.left && clientX <= rect.right;
-  })?.dataset.gridDate;
-  if (underPointer) return underPointer;
-
-  const todayKey = dayjs()
-    .tz(getEffectiveTimeZone())
-    .format(YEAR_MONTH_DAY_FORMAT);
-  return (
-    columns.find((column) => column.dataset.gridDate === todayKey)?.dataset
-      .gridDate ?? columns[0]?.dataset.gridDate
-  );
+  });
 };
 
 export const timedIntentAt = (
@@ -87,28 +76,41 @@ export const timedIntentAt = (
   const relative = grid.scrollTop + clientY - rect.top;
   const timeZone = getEffectiveTimeZone();
   const civilMinutes = civilDayLengthMinutes(date, timeZone);
-  const rawMinute = (relative / grid.scrollHeight) * civilMinutes;
+  const slotHeight =
+    grid
+      .querySelector<HTMLElement>(`[${DATA_TIMED_GRID_ROW}]`)
+      ?.getBoundingClientRect().height ?? 0;
+  if (slotHeight <= 0 || relative < 0) return null;
+  const rawMinute = (relative / slotHeight) * 60;
+  if (rawMinute >= Math.min(1440, civilMinutes)) return null;
   const minute = Math.min(
-    civilMinutes - GRID_TIME_STEP,
+    Math.min(1440, civilMinutes) - GRID_TIME_STEP,
     Math.max(0, Math.round(rawMinute / GRID_TIME_STEP) * GRID_TIME_STEP),
   );
-  const hour = Math.floor(minute / 60);
-  const minutes = minute % 60;
-  const hh = String(hour).padStart(2, "0");
-  const mm = String(minutes).padStart(2, "0");
+  const instant = atCivilTime(
+    date,
+    timeZone,
+    Math.floor(minute / 60),
+    minute % 60,
+  );
+  const hour = instant.hour();
+  const minutes = instant.minute();
   const timeKey = quickTimeSequence(hour, minutes);
   const timeLabel = new Intl.DateTimeFormat(undefined, {
     hour: "numeric",
     minute: "2-digit",
   }).format(new Date(2000, 0, 1, hour, minutes));
-  const start = dayjs.tz(`${date}T${hh}:${mm}`, timeZone).format();
+  const start = instant.format();
   return { date, kind: "timed", start, timeKey, timeLabel };
 };
 
 export type GridPointerTarget =
   | { kind: "card"; eventId: string }
-  | { kind: "timed-slot"; intent: TimedGridPointerIntent }
-  | { kind: "allday-slot"; date: string };
+  | EmptyGridPointerTarget;
+
+export type EmptyGridPointerTarget =
+  | { kind: "timed-slot"; intent: TimedGridPointerIntent; columnKey?: string }
+  | { kind: "allday-slot"; date: string; columnKey?: string };
 
 export const eventIdFromPointerTarget = (
   target: EventTarget | null,
@@ -122,31 +124,33 @@ export const eventIdFromPointerTarget = (
 };
 
 export const gridPointerTargetFromEvent = (
-  event: PointerEvent,
+  event: MouseEvent,
 ): GridPointerTarget | null => {
   const eventId = eventIdFromPointerTarget(event.target);
   if (eventId) return { kind: "card", eventId };
   // All-day row chrome (collapse toggle, "+N more") is not an empty slot.
   if (
     event.target instanceof Element &&
-    event.target.closest("[data-allday-row-control]")
+    event.target.closest(
+      "[data-allday-row-control], button, a, input, [role=button]",
+    )
   ) {
     return null;
   }
 
   const path = event.composedPath();
-  let date: string | undefined;
   let kind: TimedGridPointerIntent["kind"] | undefined;
   for (const target of path) {
     if (!(target instanceof HTMLElement)) continue;
-    date ??= target.dataset.gridDate;
     kind ??= gridKindFromElement(target);
-    if (date && kind) break;
+    if (kind) break;
   }
   if (!kind) return null;
-  date ??= gridDateFromColumns(kind, event.clientX);
+  const column = gridColumnFromPosition(kind, event.clientX);
+  const date = column?.dataset.gridDate;
   if (!date) return null;
-  if (kind === "all-day") return { kind: "allday-slot", date };
+  const columnKey = column.dataset.gridColumnKey;
+  if (kind === "all-day") return { kind: "allday-slot", date, columnKey };
   const intent = timedIntentAt(date, event.clientY);
-  return intent ? { kind: "timed-slot", intent } : null;
+  return intent ? { kind: "timed-slot", intent, columnKey } : null;
 };

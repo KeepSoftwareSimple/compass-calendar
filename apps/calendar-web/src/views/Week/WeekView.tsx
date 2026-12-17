@@ -44,7 +44,6 @@ import { useDiscardDraftOnWeekChange } from "@web/views/Week/hooks/useDiscardDra
 import { useSidebarCalendarDate } from "@web/views/Week/hooks/useSidebarCalendarDate";
 import { useToday } from "@web/views/Week/hooks/useToday";
 import { useWeek } from "@web/views/Week/hooks/useWeek";
-import { useAttachPointerIntentTracker } from "@web/views/Week/pointer-intent/useAttachPointerIntentTracker";
 
 export const WeekView = () => {
   const isSidebarOpen = useViewStore(selectIsSidebarOpen);
@@ -53,7 +52,6 @@ export const WeekView = () => {
   // untouched and the panel collapses again when the form closes.
   const isEventDetailsOpen = useDraftStore(selectIsEventFormOpen);
   useSidebarShortcuts();
-  useAttachPointerIntentTracker();
   const { today } = useToday();
 
   const { trackRef, visibleDayCount } = useVisibleDayCount();
