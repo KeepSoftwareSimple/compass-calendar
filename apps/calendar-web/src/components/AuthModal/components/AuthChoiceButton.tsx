@@ -44,7 +44,6 @@ export const AuthChoiceButton = ({
       disabled={disabled}
       aria-busy={busy || undefined}
       data-busy={busy ? "" : undefined}
-      aria-label={label}
       className={classNames(
         "group inline-flex h-10 w-full items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-[#1f1f1f] bg-[#fff] px-3 font-medium text-[#1f1f1f] text-sm transition-[background-color,box-shadow,transform] duration-200",
         disabled
