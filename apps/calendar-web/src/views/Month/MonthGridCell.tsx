@@ -130,19 +130,21 @@ export const MonthGridCell = memo(function MonthGridCell({
   const activatable = (item: MonthGridOccurrence) => ({
     "data-month-interaction-event-id": item.id,
     onClick: (event: MouseEvent<HTMLButtonElement>) => {
+      if (isPickingAllDayRange) return;
       event.stopPropagation();
       onOpenEvent(date, item);
-      if (!isPickingAllDayRange && isRealMouseClick(event)) {
+      if (isRealMouseClick(event)) {
         pulseClickTaughtShortcut("edit-open", {
           message: "On a focused event, press {0} to open it.",
           keys: [["Enter"]],
         });
       }
     },
-    onContextMenu: onEventContextMenu
-      ? (event: MouseEvent<HTMLButtonElement>) =>
-          onEventContextMenu(event, date, item)
-      : undefined,
+    onContextMenu:
+      !isPickingAllDayRange && onEventContextMenu
+        ? (event: MouseEvent<HTMLButtonElement>) =>
+            onEventContextMenu(event, date, item)
+        : undefined,
   });
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the Month shortcut controller handles keyboard selection and activation for the composite grid.
