@@ -11,6 +11,159 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-17
+
+No code finding, and one escalation. The window the 2026-12-16 second-sweep
+entry did not cover is 33 merges: #5569, #5570, #5572, #5573, #5574, #5575,
+#5576, #5577, #5578, #5571, #5582, #5579, #5580, #5583, #5588, #5585, #5587,
+#5589, #5586, #5581, #5584, #5597, #5590, #5591, #5598, #5600, #5601, #5603,
+#5605, #5604, #5607, #5599 and #5609. #5568 is that sweep's own output and is
+excluded. Gate step 1 was clean on all three detectors: `bun knip` reports no
+unused files or exports (the same three standing config hints), `bun lint`
+passes every rule, and `bun type-check` passes. Deepened to 505 commits with
+`git fetch --deepen=400` before trusting the churn guard, per the 2026-11-28
+note.
+
+**Escalated, not shipped: #5573 made the default trial card-less, and the one
+email that warns a trial is ending is gated off for exactly those accounts.**
+This is the expired-condition class, and the window created it, but every way
+to close it is a product decision, so it is written down here rather than
+fixed.
+
+`startTrial` (`billing.service.ts`, new in #5573) stamps
+`subscriptionStatus: "trialing"` and `trialEndsAt = now + TRIAL_LENGTH_DAYS`
+while requiring and leaving `billing.stripeSubscriptionId` null. That is the
+point of the change, and `deriveBillingStatus` labels the result
+`isCardlessTrial: true`. The welcome sequence's warning step predates it
+(`welcome-sequence.ts`, unchanged since before the deepened history):
+
+```ts
+{
+  key: "trial-ending",
+  delayDays: 5,
+  skipIf: (user) =>
+    user.billing?.subscriptionStatus === "active" ||
+    !user.billing?.stripeSubscriptionId,
+},
+```
+
+`skipIf` runs at send time (`email-dispatch.service.ts:704`) against the row's
+current billing, so a card-less trial always takes the second clause and the
+step is always skipped. Its copy says "Your card on file will be charged when
+the trial ends", which is why the gate was right before #5573 and is
+wrong-premised after: there is no card on file, and the trial does not
+convert, it expires.
+
+What follows is not a crash, which is why it reads as fine: at `trialEndsAt`,
+`resolveSubscriptionStatus` resolves a card-less `trialing` row to `expired`,
+and `WRITE_ACCESS_BY_STATUS.expired` is `false`, so the workspace goes
+read-only. The other billing email cannot cover the gap either:
+`enqueueBillingConfirmation` is called only from `billing.webhook.service.ts`,
+and an account with no Stripe subscription produces no webhook. So the new
+default trial sends no email at its start and none before it ends. The signal
+the user does get is in-app: `TrialBadge` and `PlanSection` read
+`isCardlessTrial`, so anyone who opens Compass during the trial sees it.
+
+Left to a person because every remedy is a product call, not a refactor:
+whether a card-less trial should be emailed before it lapses at all, what that
+email should say now that nothing is charged, and when it should arrive.
+That last one is its own decision: `delayDays` is measured from `signedUpAt`
+at enrollment (`buildWelcomeEnrollmentRows`), while a trial now starts
+whenever the user clicks Start trial, so the step's own comment ("Trial is
+BILLING_PLAN.TRIAL_LENGTH_DAYS (7): heads-up two days before it converts")
+only describes a user who starts the trial at signup. Deriving the literal
+`5` from `TRIAL_LENGTH_DAYS` would have been this sweep's easy PR and was
+refused: it would pin a relationship that the code does not have, on a step
+that currently never sends for the path it is about.
+
+**Examined and left alone.**
+
+- **The `ownsEmail` projection, repeated at three call sites.**
+  `billing.service.ts`, `booking-readiness.ts` and
+  `welcome-sequence.enrollment.ts` each hand-list
+  `{ emailConfirmedAt, google.googleId | google, identities }` before calling
+  `ownsEmail`, so each is a literal copy of the field set that helper reads,
+  and a projection that omitted one would make `ownsEmail` answer false with
+  no test failing. Chased as the drift class and refused: the forward path for
+  new providers is `identities[]` (see the one-release note in `map.user.ts`),
+  which all three projections already include, so the plausible next
+  requirement does not split them. Exporting a shared projection constant to
+  guard a divergence the schema is converging away from is a fix larger than
+  the problem. Revisit if `ownsEmail` ever grows a second top-level field
+  outside `identities`, which is what would make these copies diverge for
+  real.
+
+- **`verifiedSignupCountFilter` as the trial-start gate** (`billing.service.ts`
+  spreads it into the `startTrial` `updateOne` filter). The 2026-12-16 second
+  entry deliberately kept this filter separate from `ownsEmail` because one
+  feeds a marketing number and the other decides whether Compass may email a
+  person, and #5573 then made the marketing-number filter load-bearing for who
+  may start a trial. Looked like that decision being quietly undone. It is
+  not: the function is documented in `verified-signup.util.ts` as "the query
+  form of `ownsEmail`, which cannot run inside Mongo", which is exactly what
+  the gate needs, and `email-confirmation.db.test.ts` still runs both over one
+  fixture matrix. What is left is that the name says `CountFilter` while one
+  of its two uses is access control. Renaming for consistency, and
+  inadmissible.
+
+- **#5579's free-tier meeting-type slice.** `meetingTypesForMeetAccess` slices
+  the host's meeting types by `resolveMeetAccess`, and a slice enforced on
+  display but not on write would let a guest book a type the free tier does
+  not offer. Checked all four public guest paths rather than assuming:
+  `getPage` (759), `getSlots` (854), `createReservation` (1056) and the
+  reschedule path (1791) all resolve access and go through
+  `meetingTypesForMeetAccess`; no public path still calls the unsliced
+  `resolveBookingMeetingTypes`. Correct as merged.
+
+- **#5598's confirmation-resend contract.** `send_failed` appears in the PR
+  description and in `email-confirmation.ts` but not in
+  `EmailConfirmationResendStatusSchema`, which reads like a contract that
+  lost a case. It is the opposite: the controller maps `send_failed`,
+  `user_not_found` and `delivery_unavailable` to 502/404/403 bodies, and only
+  the two statuses the schema names are ever parsed into the success
+  response, by the same schema on both ends (`email.api.ts`). An internal
+  result union deliberately wider than the wire contract.
+
+- **The legacy confirm-your-email regex**
+  (`email-confirmation-required.util.ts`). `LEGACY_EMAIL_CONFIRMATION_HINT`
+  matches the message text because trial start used to refuse with no code.
+  This is the expired-hack class by shape, but its condition has not expired:
+  it covers servers running the pre-#5598 build during a deploy. Not yet.
+
+- **`BOOKING_ATTRIBUTION_URL` and the marketing origin generally.** #5589 added
+  `"https://www.compasscalendar.com/meet"` to the backend while
+  `meet-landing.copy.ts` holds the same URL. Folding just these two leaves
+  `/products`, `/pricing`, `/privacy`, `/terms` and a dozen other literals of
+  the same origin spread across both apps and three packages, none of which
+  this window created. Either the whole origin gets an owner or none of it
+  does, and the first is a cross-package change far larger than a sweep.
+
+- **#5576's Winston logger cache.** `loggersByNamespace` memoizes by namespace
+  so deploy logs stay readable. `level: process.env["LOG_LEVEL"]` is now read
+  once per namespace rather than once per call, which changes nothing in
+  practice: callers take `Logger()` at module load, so the level was already
+  fixed at startup.
+
+- **#5584 and #5607 on `useAuthModal.ts`.** Two password-reset deep-link fixes
+  on one file in one window reads like churn. #5607 adds
+  `resumeAuthDeepLinkHold` on open to pair with the `clearAuthDeepLinkHold`
+  on close that #5584 added; it completes that change rather than reworking
+  it. Not a sweep lead, by the #5204/#5205 precedent.
+
+- **Month view (#5580, #5581, #5600, #5605, #5599) and the marketing surface
+  (#5570, #5572, #5578, #5579, #5585, #5590, #5591, #5601, #5603).** Fourteen
+  of the window's 33 merges, both under active product iteration behind a
+  rollout flag or on a page being redesigned. The churn guard applies, and
+  visual iteration on a product surface is not structural debt.
+
+- **Sweep mechanics.** The bar held: 33 merges, no code PR, and the one real
+  finding escalated rather than being shipped as a smaller fix that would have
+  looked like a result. Worth telling the next sweep that the two easy PRs
+  this window offered, the `delayDays` literal and the shared projection
+  constant, were both refusable for the same reason: each would have pinned a
+  relationship the code does not actually hold, and shipping either would have
+  made the `trial-ending` gate look attended to while leaving it shut.
+
 ## 2026-12-16 (second sweep)
 
 One finding, one PR: #5565's `verifiedSignupCountFilter` tests field presence
