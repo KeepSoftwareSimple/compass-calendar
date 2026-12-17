@@ -22,7 +22,7 @@ interface Props {
   nextLabel?: string;
   /** Quiet keyboard hints shown beside the title, inside the header row. */
   hints?: ReactNode;
-  view?: "day" | "week" | "life";
+  view?: "day" | "week" | "month" | "life";
 }
 
 /**
@@ -90,7 +90,7 @@ export const CalendarHeader: FC<Props> = ({
       </div>
 
       {hints}
-      {view !== "life" && (
+      {(view === "day" || view === "week") && (
         <button
           type="button"
           onClick={welcomeGuideActions.open}
