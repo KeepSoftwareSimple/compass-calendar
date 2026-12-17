@@ -947,7 +947,15 @@ export function MonthView() {
             prevLabel="Previous month"
             nextLabel="Next month"
             hints={
-              !rangeSession && !isFormOpen && !isAgendaOpen && !jump ? (
+              rangeSession ? (
+                <MonthAllDayRangeControls
+                  range={rangeSession.range}
+                  editing={Boolean(rangeSession.edit)}
+                  checking={checkingRange}
+                  onConfirm={() => void confirmRange()}
+                  onCancel={() => cancelRange()}
+                />
+              ) : !isFormOpen && !isAgendaOpen && !jump ? (
                 <MonthDateHints
                   canCreate={canShowWriteHints}
                   onCreateAllDay={createAllDay}
@@ -985,15 +993,6 @@ export function MonthView() {
               <p className="px-2 py-1 text-sm text-text-muted" role="status">
                 {rangeNotice}
               </p>
-            )}
-            {rangeSession && (
-              <MonthAllDayRangeControls
-                range={rangeSession.range}
-                editing={Boolean(rangeSession.edit)}
-                checking={checkingRange}
-                onConfirm={() => void confirmRange()}
-                onCancel={() => cancelRange()}
-              />
             )}
             <MonthGrid
               window={window}
