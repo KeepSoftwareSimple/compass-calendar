@@ -110,7 +110,9 @@ export const pointerIntentActions = {
       source: "pointer",
       shortcutKey,
       ...(message ? { message, keys } : {}),
-      ...(intent === "allday-click" ? { tone: "soft" as const } : {}),
+      ...(intent === "slot-click" || intent === "allday-click"
+        ? { tone: "soft" as const }
+        : {}),
     });
     if (intent === "hover-hunt" && !isEventFormOpen()) {
       revealPageJumpChipsBriefly();

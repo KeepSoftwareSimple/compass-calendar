@@ -40,7 +40,7 @@ it("only teaches date creation when permitted", () => {
 it("shows event numbers immediately and keeps focus while typing", async () => {
   const user = userEvent.setup();
   const { rerender } = render(
-    <MonthAgenda {...agendaProps} canNudge canAdjustDates />,
+    <MonthAgenda {...agendaProps} canNudge onAdjustDates={() => true} />,
   );
   expect(screen.getByText("Open details")).toBeInTheDocument();
   expect(screen.getByText("Move event by a day")).toBeInTheDocument();
@@ -80,7 +80,6 @@ it("shows actionable empty-day shortcuts only when editing is allowed", async ()
   expect(screen.queryByText(/type a time/)).not.toBeInTheDocument();
 
   rerender(<MonthAgenda {...empty} canCreate />);
-  expect(screen.getByText("Or type a time, like 1130.")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "New event" }));
   await user.click(screen.getByRole("button", { name: "New all-day event" }));
   expect(calls).toEqual(["timed", "allDay"]);

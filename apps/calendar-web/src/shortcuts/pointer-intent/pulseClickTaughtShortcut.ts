@@ -53,6 +53,7 @@ export function pulseClickTaughtShortcut(
     shortcutKey: resolvedShortcutKey,
     message,
     keys,
+    tone: "soft",
   });
   markClickTaughtHintShown(shortcutId);
   track("pointer_hint_shown", {

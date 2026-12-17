@@ -1054,15 +1054,17 @@ async function setupBirthdayExperiencePage(page: Page) {
   return card;
 }
 
-test("x hides a focused recurring read-only all-day event from the grid", async ({
+test("clicking a recurring read-only all-day event opens its details", async ({
   page,
 }) => {
   const card = await setupBirthdayExperiencePage(page);
 
   await card.click();
-  await expect(card).toBeFocused();
-  await pressBareLetterOnFocusedCard(page, "x");
-  await expectAllDayEventHidden(page, BIRTHDAY_TITLE);
+  const form = page.getByRole("form");
+  const title = form.getByPlaceholder("Title");
+  await expect(title).toHaveValue(BIRTHDAY_TITLE);
+  await expect(title).toBeDisabled();
+  await expect(form.getByRole("button", { name: "Save" })).toHaveCount(0);
 });
 
 test("x hides a recurring all-day event after keyboard focus", async ({

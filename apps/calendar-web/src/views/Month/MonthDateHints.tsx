@@ -1,4 +1,6 @@
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
+import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
+import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
 
 /**
  * One quiet line in the Month header, beside the title, so the hints never
@@ -31,7 +33,11 @@ export function MonthDateHints({
           </span>
           <button
             className="c-focus-ring inline-flex min-h-6 items-center gap-1 rounded px-1 hover:text-text"
-            onClick={onCreateAllDay}
+            onClick={(click) => {
+              onCreateAllDay?.();
+              if (onCreateAllDay && isRealMouseClick(click))
+                pulseClickTaughtShortcut("create-allday");
+            }}
             type="button"
           >
             <span className="hidden lg:inline">

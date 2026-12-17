@@ -9,12 +9,14 @@ export function MonthAllDayRangeControls({
   range,
   editing,
   checking = false,
+  onChooseEdge,
   onConfirm,
   onCancel,
 }: {
   range: MonthAllDayRange;
   editing: boolean;
   checking?: boolean;
+  onChooseEdge(edge: "start" | "end"): void;
   onConfirm(): void;
   onCancel(): void;
 }) {
@@ -39,7 +41,7 @@ export function MonthAllDayRangeControls({
     <section
       aria-label={editing ? "Adjust all-day dates" : "New all-day event"}
       aria-busy={checking || undefined}
-      className="flex min-w-0 shrink items-center gap-4 overflow-hidden whitespace-nowrap text-text-muted text-xs"
+      className="flex min-w-0 shrink items-center gap-1 overflow-hidden whitespace-nowrap text-text-muted text-xs sm:gap-2 xl:gap-4"
     >
       <p className="truncate text-text" role="status">
         {start === last ? label(start) : `${label(start)} to ${label(last)}`}
@@ -50,14 +52,24 @@ export function MonthAllDayRangeControls({
         <span className="sr-only">Arrow keys: </span>
         Adjust dates
       </span>
-      <span className="hidden items-center gap-1 xl:inline-flex">
-        {hint("Home")}
-        <span className="sr-only">Home: </span>
-        Start
-        {hint("End")}
-        <span className="sr-only">End: </span>
-        End
-      </span>
+      <button
+        className="c-focus-ring inline-flex min-h-6 shrink-0 items-center gap-1 rounded px-1 text-text-muted hover:text-text"
+        type="button"
+        disabled={checking}
+        aria-keyshortcuts="Home"
+        onClick={() => onChooseEdge("start")}
+      >
+        Start <span className="hidden xl:inline">{hint("Home")}</span>
+      </button>
+      <button
+        className="c-focus-ring inline-flex min-h-6 shrink-0 items-center gap-1 rounded px-1 text-text-muted hover:text-text"
+        type="button"
+        disabled={checking}
+        aria-keyshortcuts="End"
+        onClick={() => onChooseEdge("end")}
+      >
+        End <span className="hidden xl:inline">{hint("End")}</span>
+      </button>
       <button
         className="c-focus-ring inline-flex min-h-6 items-center gap-1 rounded px-1 hover:text-text"
         type="button"

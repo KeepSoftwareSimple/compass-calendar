@@ -23,7 +23,10 @@ import {
   GRID_EVENT_SIDEBAR_EDITING_BOX_SHADOW,
   joinGridEventBoxShadow,
 } from "@web/grid/components/calendar-accent.util";
-import { gridEventCardActivationKeyDown } from "@web/grid/components/event-card-activation";
+import {
+  gridEventCardActivationClick,
+  gridEventCardActivationKeyDown,
+} from "@web/grid/components/event-card-activation";
 import {
   gridEventCardClassName,
   gridEventCardLabelSuffix,
@@ -263,6 +266,7 @@ const TimedEventCardBase = (
       style={eventStyle}
       onBlur={onBlur}
       onFocus={onFocus}
+      onClick={gridEventCardActivationClick(event, onEventKeyDown)}
       onKeyDown={gridEventCardActivationKeyDown(event, onEventKeyDown)}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}

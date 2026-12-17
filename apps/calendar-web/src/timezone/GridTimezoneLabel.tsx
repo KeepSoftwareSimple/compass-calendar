@@ -1,5 +1,7 @@
-import { useEffect } from "react";
+import { type MouseEvent, useEffect } from "react";
 import { useMinuteTick } from "@web/common/hooks/useMinuteTick";
+import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
+import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
 import {
   getPinnedTimeZone,
   refreshEffectiveTimeZoneFromBrowser,
@@ -15,7 +17,7 @@ const BROWSER_ZONE_POLL_MS = 60_000;
 
 /**
  * Week/Day grid-corner control showing the effective timezone abbreviation.
- * A blocked click teaches `z`; Enter/Space still opens the second-timezone picker.
+ * Both pointer and keyboard can open the second-timezone picker.
  */
 export const GridTimezoneLabel = ({
   abbreviationAt,
@@ -43,7 +45,10 @@ export const GridTimezoneLabel = ({
   }, []);
 
   const clock = abbreviationAt ?? now.toDate();
-  const openTimeTravel = () => timezoneDialogActions.open("time-travel");
+  const openTimeTravel = (click: MouseEvent<HTMLButtonElement>) => {
+    timezoneDialogActions.open("time-travel");
+    if (isRealMouseClick(click)) pulseClickTaughtShortcut("other-time-travel");
+  };
   const isTraveling = timeTravelZone !== null;
 
   return (

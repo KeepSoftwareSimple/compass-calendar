@@ -2,11 +2,14 @@ import { type FC, useMemo } from "react";
 import { type Dayjs } from "@core/util/date/dayjs";
 import { shouldShowContextualLoadError } from "@web/api/util/api.util";
 import { useConnectGoogle } from "@web/auth/providers/useConnectProvider";
+import { useCalendarsQuery } from "@web/calendars/calendar.query";
+import { useDefaultTargetCalendar } from "@web/calendars/useDefaultTargetCalendar";
 import { useHiddenEventIds } from "@web/events/hidden/hidden-events.query";
 import { useWeekEventViewModel } from "@web/events/queries/useWeekEventsQuery";
 import { selectGridDraft, useDraftStore } from "@web/events/stores/draft.store";
 import { EventGrid, isEventGridLoading } from "@web/grid/components/EventGrid";
 import { eventGridFirstImportFlags } from "@web/grid/event-grid-import-overlay";
+import { useGridPointerDraft } from "@web/grid/hooks/useGridPointerDraft";
 import { positionAllDayDraftEvent } from "@web/grid/layout/all-day-draft.position";
 import { withAllDayColumnTints } from "@web/grid/utils/allDayColumnTint.util";
 import { isAllDayEventOnDay } from "@web/grid/utils/allDayEventOnDay.util";
@@ -73,6 +76,12 @@ export const Grid: FC<Props> = ({
     queryReady: isSuccess,
   });
 
+  const calendars = useCalendarsQuery();
+  const defaultCalendar = useDefaultTargetCalendar(calendars.data ?? []);
+  const createAtGridSlot = useGridPointerDraft(
+    defaultCalendar?.id ?? null,
+    calendars.isPending,
+  );
   const gridDraft = useDraftStore(selectGridDraft);
   const hiddenEventIds = useHiddenEventIds();
   // Include the live all-day draft so create/edit chips tint columns before save.
@@ -128,6 +137,7 @@ export const Grid: FC<Props> = ({
       isImportFailed={isImportFailed}
       isImportingEmpty={isImportingEmpty}
       isLoadingEvents={isLoadingEvents}
+      onCreateAtGridSlot={createAtGridSlot}
       onRetryEvents={() => void refetch()}
       onRetryImport={() => refresh()}
       timedEventsLayer={

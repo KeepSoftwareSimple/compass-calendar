@@ -62,6 +62,7 @@ export const GridDayColumnHeaders: FC<GridDayColumnHeadersProps> = ({
                 data-focused-column={isFocusedColumn ? "true" : undefined}
                 data-jump-day={isJumpDay ? "true" : undefined}
                 data-grid-date={dayKey}
+                data-grid-column-key={key}
                 data-past={
                   pastBefore ? date.isBefore(pastBefore, "day") : undefined
                 }

@@ -368,6 +368,7 @@ export function LifeView({ today }: LifeViewProps) {
         inert={sidebarCoversGrid}
       >
         <CalendarHeader
+          view="life"
           label="Life"
           navigationDisabled={!settings.canEdit}
           nextLabel="Next life variation"

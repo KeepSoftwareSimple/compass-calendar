@@ -3,6 +3,8 @@ import { type Ref } from "react";
 import dayjs from "@core/util/date/dayjs";
 import { ArrowButton } from "@web/components/Button/ArrowButton";
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
+import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
+import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
 import { type MonthOccurrence } from "@web/views/Month/month-occurrences";
 
 export function MonthAgenda({
@@ -13,7 +15,7 @@ export function MonthAgenda({
   moveNotice,
   canCreate = false,
   canNudge = false,
-  canAdjustDates = false,
+  onAdjustDates,
   onClose,
   onNextDay,
   onPreviousDay,
@@ -30,7 +32,7 @@ export function MonthAgenda({
   moveNotice?: string;
   canCreate?: boolean;
   canNudge?: boolean;
-  canAdjustDates?: boolean;
+  onAdjustDates?: () => boolean;
   onClose?: () => void;
   onNextDay?: () => void;
   onPreviousDay?: () => void;
@@ -73,33 +75,36 @@ export function MonthAgenda({
           {moveNotice}
         </p>
       )}
+      {canCreate && (
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <button
+            className="c-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded border border-border px-2 text-sm text-text hover:bg-text/10"
+            data-month-agenda-primary-action=""
+            onClick={(click) => {
+              onCreateTimed?.();
+              if (isRealMouseClick(click))
+                pulseClickTaughtShortcut("create-timed");
+            }}
+            type="button"
+          >
+            New event <ShortcutHint>C</ShortcutHint>
+          </button>
+          <button
+            className="c-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded border border-border px-2 text-sm text-text hover:bg-text/10"
+            onClick={(click) => {
+              onCreateAllDay?.();
+              if (isRealMouseClick(click))
+                pulseClickTaughtShortcut("create-allday");
+            }}
+            type="button"
+          >
+            New all-day event <ShortcutHint>⇧ C</ShortcutHint>
+          </button>
+        </div>
+      )}
       {occurrences.length === 0 ? (
         <div className="space-y-2">
           <p className="text-sm text-text-muted">No events.</p>
-          {canCreate && (
-            <div className="flex flex-wrap gap-2">
-              <button
-                className="c-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded border border-border px-2 text-sm text-text hover:bg-text/10"
-                data-month-agenda-primary-action=""
-                onClick={onCreateTimed}
-                type="button"
-              >
-                New event <ShortcutHint>C</ShortcutHint>
-              </button>
-              <button
-                className="c-focus-ring inline-flex min-h-8 items-center gap-1.5 rounded border border-border px-2 text-sm text-text hover:bg-text/10"
-                onClick={onCreateAllDay}
-                type="button"
-              >
-                New all-day event <ShortcutHint>⇧ C</ShortcutHint>
-              </button>
-            </div>
-          )}
-          {canCreate && (
-            <p className="text-text-muted text-xs">
-              Or type a time, like 1130.
-            </p>
-          )}
         </div>
       ) : (
         <ol className="min-h-0 flex-1 space-y-1 overflow-y-auto p-1">
@@ -161,14 +166,18 @@ export function MonthAgenda({
             <span className="sr-only">Enter: </span>
             Open details
           </span>
-          {canAdjustDates && !showLabels && (
-            <span className="inline-flex items-center gap-1">
+          {onAdjustDates && !showLabels && (
+            <button
+              className="c-focus-ring inline-flex items-center gap-1 rounded px-1 hover:text-text"
+              type="button"
+              aria-keyshortcuts="Shift+Enter"
+              onClick={() => onAdjustDates()}
+            >
+              Adjust dates
               <ShortcutHint className="font-medium" variant="plain">
                 ⇧Enter
               </ShortcutHint>
-              <span className="sr-only">Shift+Enter: </span>
-              Adjust dates
-            </span>
+            </button>
           )}
           {canNudge && !showLabels && (
             <span className="inline-flex items-center gap-1">

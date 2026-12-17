@@ -13,6 +13,10 @@ import {
 } from "@core/util/date/civil-day";
 import dayjs from "@core/util/date/dayjs";
 import { CompassEventRRule } from "@core/util/event/compass.event.rrule";
+import {
+  DATA_TIMED_GRID_ROW,
+  ID_GRID_MAIN,
+} from "@web/common/constants/web.constants";
 import { getHourLabels } from "@web/common/utils/datetime/web.date.util";
 import {
   getCurrentPercentOfDay,
@@ -169,23 +173,20 @@ describe("grid click intent on DST days", () => {
   it("maps y position with fall-back civil length", () => {
     act(() => setPinnedTimeZone(denver));
 
-    const civilMinutes = civilDayLengthMinutes(fallBackDenver, denver);
-    const yForNineAm = (540 / civilMinutes) * 1500;
-    const grid = {
-      scrollHeight: 1500,
-      scrollTop: 0,
-      getBoundingClientRect: () => ({ top: 0 }),
-    } as unknown as HTMLElement;
-
-    const previousGetElementById = document.getElementById.bind(document);
-    document.getElementById = (id: string) =>
-      id === "mainGrid" ? grid : previousGetElementById(id);
+    const grid = document.createElement("div");
+    grid.id = ID_GRID_MAIN;
+    grid.getBoundingClientRect = () => new DOMRect(0, 0, 320, 1500);
+    const row = document.createElement("div");
+    row.setAttribute(DATA_TIMED_GRID_ROW, "true");
+    row.getBoundingClientRect = () => new DOMRect(0, 0, 320, 60);
+    grid.append(row);
+    document.body.append(grid);
 
     try {
-      const intent = timedIntentAt(fallBackDenver, yForNineAm);
+      const intent = timedIntentAt(fallBackDenver, 9 * 60);
       expect(intent?.start).toContain("T09:00:00");
     } finally {
-      document.getElementById = previousGetElementById;
+      grid.remove();
     }
   });
 });

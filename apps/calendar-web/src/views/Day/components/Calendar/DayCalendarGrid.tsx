@@ -39,6 +39,7 @@ import { eventGridFirstImportFlags } from "@web/grid/event-grid-import-overlay";
 import { EVENT_WIDTH_MINIMUM } from "@web/grid/grid.constants";
 import { useGridMarginLeft } from "@web/grid/grid-margin";
 import { useGridMeasurements } from "@web/grid/hooks/useGridMeasurements";
+import { useGridPointerDraft } from "@web/grid/hooks/useGridPointerDraft";
 import { withAllDayColumnTints } from "@web/grid/utils/allDayColumnTint.util";
 import {
   allDayHiddenCountsByColumn,
@@ -139,6 +140,21 @@ export function DayCalendarGrid() {
         }).map((calendar) => calendar.id),
       ),
     [connectedAccounts.length, displayedCalendars],
+  );
+  const resolvePointerCalendar = useCallback(
+    (key: string | undefined) => {
+      if (displayedCalendars.length === 0) return defaultTargetCalendarId;
+      const parsed = CalendarIdSchema.safeParse(key);
+      return parsed.success && writableCalendarIds.has(parsed.data)
+        ? parsed.data
+        : false;
+    },
+    [defaultTargetCalendarId, displayedCalendars.length, writableCalendarIds],
+  );
+  const createAtGridSlot = useGridPointerDraft(
+    defaultTargetCalendarId,
+    isCalendarsPending,
+    resolvePointerCalendar,
   );
   const pageJumpTargets = useMemo(
     () => buildDayPageJumpTargets(displayedCalendars, connectedAccounts),
@@ -302,7 +318,7 @@ export function DayCalendarGrid() {
   );
 
   const createAllDayDraftFromShortcut = useCallback(() => {
-    // A blocked click on the all-day row aimed at a specific day; honor it
+    // A parked selection can point at a specific day; honor it
     // over the day in view, then spend the intent.
     const pointerDateKey = useEventJumpStore.getState().pointerDraftDateKey;
     const start = pointerDateKey
@@ -500,6 +516,7 @@ export function DayCalendarGrid() {
             isImportFailed={isImportFailed}
             isImportingEmpty={isImportingEmpty}
             isLoadingEvents={isLoadingEvents}
+            onCreateAtGridSlot={createAtGridSlot}
             onRetryEvents={() => void refetch()}
             onRetryImport={() => refresh()}
             timedEventsLayer={timedEventsLayer}
