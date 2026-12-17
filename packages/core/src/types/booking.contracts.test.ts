@@ -9,6 +9,7 @@ import {
   BOOKING_MAX_MIN_NOTICE_HOURS,
   BOOKING_MEETING_LOCATION_MAX_LENGTH,
   BOOKING_PLACEHOLDER_CALENDAR_ID,
+  BookingAfterBookingUrlSchema,
   BookingGuestRsvpClaimResponseSchema,
   BookingNewMeetingsClaimResponseSchema,
   BookingPageSchema,
@@ -269,9 +270,31 @@ describe("PublicBookingPageSchema", () => {
       dailyBookingLimit: null,
       guestQuestion: null,
       meetingLocation: null,
+      afterBookingUrl: null,
       guestEmails: false,
     });
     expect(pickAdminPutBookingPageInput(page)).not.toHaveProperty("id");
+  });
+});
+
+describe("BookingAfterBookingUrlSchema", () => {
+  it("keeps an https link and turns a blank into null", () => {
+    expect(
+      BookingAfterBookingUrlSchema.parse(" https://forms.example.com/intake "),
+    ).toBe("https://forms.example.com/intake");
+    expect(BookingAfterBookingUrlSchema.parse("")).toBeNull();
+    expect(BookingAfterBookingUrlSchema.parse(null)).toBeNull();
+  });
+
+  it("rejects links that are not https", () => {
+    for (const value of [
+      "forms.example.com/intake",
+      "http://forms.example.com/intake",
+      "javascript:alert(1)",
+      "mailto:ada@example.com",
+    ]) {
+      expect(BookingAfterBookingUrlSchema.safeParse(value).success).toBe(false);
+    }
   });
 });
 
@@ -394,6 +417,7 @@ describe("buildDefaultAdminPutInput", () => {
       dailyBookingLimit: null,
       guestQuestion: null,
       meetingLocation: null,
+      afterBookingUrl: null,
       guestEmails: false,
     });
     expect(AdminPutBookingPageInputSchema.safeParse(input).success).toBe(true);

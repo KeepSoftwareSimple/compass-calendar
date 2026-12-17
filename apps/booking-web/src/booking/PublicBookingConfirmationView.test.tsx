@@ -291,4 +291,43 @@ describe("PublicBookingConfirmationView", () => {
       screen.queryByRole("button", { name: "Edit details" }),
     ).not.toBeInTheDocument();
   });
+  it("links to the host's next step in a new tab without a referrer", () => {
+    render(
+      <PublicBookingConfirmationView
+        afterBookingUrl="https://forms.example.com/intake"
+        durationMinutes={30}
+        hostDisplayName="Tyler Dane"
+        guestName="Ada Lovelace"
+        notes={null}
+        slotStart={slotStart}
+        timeZone={timeZone}
+      />,
+    );
+
+    expect(
+      screen.getByText("Tyler Dane has one more step for you."),
+    ).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "Continue" });
+    expect(link).toHaveAttribute("href", "https://forms.example.com/intake");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText("Opens forms.example.com")).toBeInTheDocument();
+  });
+
+  it("shows no next step when the host set none", () => {
+    render(
+      <PublicBookingConfirmationView
+        durationMinutes={30}
+        hostDisplayName="Tyler Dane"
+        guestName="Ada Lovelace"
+        notes={null}
+        slotStart={slotStart}
+        timeZone={timeZone}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("link", { name: "Continue" }),
+    ).not.toBeInTheDocument();
+  });
 });

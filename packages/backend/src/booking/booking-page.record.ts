@@ -2,6 +2,7 @@ import { z } from "zod/v4";
 import {
   BOOKING_MAX_HORIZON_DAYS,
   BOOKING_MAX_MIN_NOTICE_HOURS,
+  BookingAfterBookingUrlSchema,
   BookingBufferMinutesSchema,
   BookingDailyLimitSchema,
   BookingDurationMinutesSchema,
@@ -56,6 +57,7 @@ export const BookingPageRecordSchema = z.object({
   dailyBookingLimit: BookingDailyLimitSchema.optional(),
   guestQuestion: BookingGuestQuestionSchema.optional(),
   meetingLocation: BookingMeetingLocationSchema.optional(),
+  afterBookingUrl: BookingAfterBookingUrlSchema.optional(),
   guestEmails: z.boolean().optional(),
   hideInviteAttribution: z.boolean().optional(),
   // Newest last, capped by the repository. Only hashes are stored.

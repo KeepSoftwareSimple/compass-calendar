@@ -3,6 +3,7 @@ import {
   PUBLIC_BOOKING_TEXT_LINK_CLASS,
   PublicBookingLayout,
 } from "@booking-web/booking/PublicBookingLayout";
+import { PublicBookingNextStep } from "@booking-web/booking/PublicBookingNextStep";
 import { PublicBookingSlotSummary } from "@booking-web/booking/PublicBookingSlotSummary";
 import { PUBLIC_BOOKING_HEADING_CLASS } from "@booking-web/booking/PublicBookingStatusMessage";
 import { useBookingHeadingFocus } from "@booking-web/booking/use-booking-heading-focus";
@@ -19,6 +20,7 @@ interface PublicBookingConfirmationViewProps {
   notes: string | null;
   guestQuestion?: string | null;
   meetingLocation?: string | null;
+  afterBookingUrl?: string | null;
   meetLink?: string | null;
   durationMinutes: number;
   slotStart: string;
@@ -36,6 +38,7 @@ export function PublicBookingConfirmationView({
   notes,
   guestQuestion,
   meetingLocation,
+  afterBookingUrl,
   meetLink,
   durationMinutes,
   slotStart,
@@ -95,6 +98,12 @@ export function PublicBookingConfirmationView({
             </div>
           ) : null}
         </dl>
+        {afterBookingUrl ? (
+          <PublicBookingNextStep
+            hostDisplayName={hostDisplayName}
+            url={afterBookingUrl}
+          />
+        ) : null}
         <p className="text-sm text-text">
           {
             BOOKING_CONFERENCE_INVITE_COPY[

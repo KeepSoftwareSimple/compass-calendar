@@ -185,6 +185,7 @@ export function PublicBookingConfirmedPage() {
       notes={reservation.notes}
       guestQuestion={reservation.guestQuestion}
       meetingLocation={reservation.meetingLocation}
+      afterBookingUrl={reservation.afterBookingUrl}
       meetLink={reservation.meetLink}
       durationMinutes={reservation.durationMinutes}
       slotStart={reservation.slotStart}

@@ -522,6 +522,7 @@ const presentReservation = async (
     notes: reservation.notes,
     guestQuestion: page.guestQuestion ?? null,
     meetingLocation: page.meetingLocation ?? null,
+    afterBookingUrl: page.afterBookingUrl ?? null,
     createsGoogleMeet: createsGoogleMeetFromConference(conference),
     conference,
     meetLink:

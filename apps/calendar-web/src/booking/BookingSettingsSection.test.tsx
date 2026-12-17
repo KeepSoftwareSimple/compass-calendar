@@ -527,6 +527,10 @@ describe("BookingSettingsSection", () => {
       screen.getByLabelText("Question for guests"),
       "What should we cover?",
     );
+    await user.type(
+      screen.getByLabelText("After booking, send guests to"),
+      "https://forms.example.com/intake",
+    );
     await user.click(
       screen.getByRole("checkbox", { name: /Send guests a thank-you email/ }),
     );
@@ -543,9 +547,11 @@ describe("BookingSettingsSection", () => {
       dailyBookingLimit: 4,
       guestQuestion: "What should we cover?",
       meetingLocation: "12 Main St",
+      afterBookingUrl: "https://forms.example.com/intake",
       guestEmails: true,
     });
     expect(Object.keys(savedBodies[1] ?? {}).sort()).toEqual([
+      "afterBookingUrl",
       "blockingCalendarIds",
       "dailyBookingLimit",
       "destinationCalendarId",
@@ -561,6 +567,44 @@ describe("BookingSettingsSection", () => {
       "timeZone",
       "weeklyAvailability",
     ]);
+  });
+
+  it("blocks a save when the after-booking link is not an https URL", async () => {
+    const user = userEvent.setup({ delay: null });
+    const savedBodies: unknown[] = [];
+    userMetadataActions.set(healthyGoogleMetadata);
+    server.use(
+      http.get(bookingPageUrl, () => HttpResponse.json(savedOffPage())),
+      http.put(bookingPageUrl, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        savedBodies.push(body);
+        return HttpResponse.json(putSavedPage(body));
+      }),
+    );
+
+    const { wrapper, queryClient } = createStoreWrapper();
+    queryClient.setQueryData(calendarQueryKeys.all, [writableCalendar]);
+    render(
+      <HotkeysProvider>
+        <BookingSettingsSection />
+      </HotkeysProvider>,
+      { wrapper },
+    );
+
+    await screen.findByRole("switch", { name: "Meeting page" });
+    await user.click(await screen.findByText(BOOKING_MORE_OPTIONS_LABEL));
+    await user.type(
+      screen.getByLabelText("After booking, send guests to"),
+      "forms.example.com/intake",
+    );
+    await user.click(
+      screen.getByRole("button", { name: BOOKING_SAVE_CHANGES_LABEL }),
+    );
+
+    expect(
+      await screen.findByText("Use a full link that starts with https://"),
+    ).toBeInTheDocument();
+    expect(savedBodies).toHaveLength(0);
   });
 
   it("shows destination, blocking calendars, notice, horizon, buffer, and daily limit in More options", async () => {
