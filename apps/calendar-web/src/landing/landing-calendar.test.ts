@@ -26,6 +26,33 @@ describe("Compass Calendar product landing", () => {
     );
     expect(calendar).not.toContain("auth=signup");
   });
+
+  it("distinguishes the website from the calendar app without an app-wide free price", async () => {
+    const home = await Bun.file(`${import.meta.dir}/index.html`).text();
+    const calendar = await Bun.file(`${import.meta.dir}/calendar.html`).text();
+    const readJsonLd = (html: string) =>
+      JSON.parse(
+        html.match(
+          /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+        )?.[1] ?? "null",
+      );
+    const website = readJsonLd(home);
+    const app = readJsonLd(calendar);
+    expect(website["@graph"][0]).toMatchObject({
+      "@type": "WebSite",
+      url: "https://www.compasscalendar.com/",
+    });
+    expect(app).toMatchObject({
+      "@type": "WebApplication",
+      name: "Compass Calendar",
+      url: "https://www.compasscalendar.com/calendar",
+    });
+    expect(app.offers).toBeUndefined();
+    expect(calendar).toContain("Connect Google Calendar, Outlook, or iCloud");
+    expect(calendar).toContain(
+      'property="og:url" content="https://www.compasscalendar.com/calendar"',
+    );
+  });
 });
 
 describe("retired products page", () => {
