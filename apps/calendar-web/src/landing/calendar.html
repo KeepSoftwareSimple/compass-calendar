@@ -10,33 +10,176 @@
     <title>Compass Calendar | Plan your week from the keyboard</title>
     <link rel="preload" href="/start/vt323-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/start/crt.css" />
+    <link rel="stylesheet" href="/start/calendar-product.css" />
   </head>
   <body>
     <div class="site">
       <!-- compass-marketing-masthead -->
-      <main class="products-main calendar-product">
-        <header>
-          <p>Compass Calendar</p>
-          <h1>Plan your week from the keyboard</h1>
-          <p>Type a time to draft an event. Move it with the arrow keys. Stay in your week instead of clicking through menus.</p>
-          <p><a class="calendar-product-cta" href="/week?from=calendar_product&amp;utm_source=calendar_product&amp;utm_campaign=guest">Try Calendar as a guest →</a></p>
-          <p>No account or calendar connection needed. Best with a keyboard.</p>
-        </header>
+      <main class="cal-main">
+        <div class="cal-page">
+          <header class="cal-hero">
+            <div class="cal-hero-copy">
+              <p class="cal-eyebrow"><kbd class="cal-key cal-key-sm" aria-hidden="true">W</kbd>Compass Calendar</p>
+              <h1 class="cal-display">Plan your week from the keyboard</h1>
+              <p class="cal-lede">Type a time to draft an event. Move it with the arrow keys. Stay in your week instead of clicking through menus.</p>
+              <div class="cal-actions">
+                <a class="cal-cta" href="/week?from=calendar_product&amp;utm_source=calendar_product&amp;utm_campaign=guest">Try Calendar as a guest <span class="cal-cta-arrow" aria-hidden="true">→</span></a>
+                <a class="cal-link" href="#try">Try the keys here</a>
+              </div>
+              <p class="cal-fine"><span class="cal-tick" aria-hidden="true">✓</span>No account or calendar connection needed. Best with a keyboard.</p>
+            </div>
 
-        <h2>Try this in your first minute</h2>
-        <ol class="products-tiles">
-          <li class="products-tile"><h3>Draft at 11 AM</h3><p>Type <kbd>11a</kbd> and press <kbd>Enter</kbd>.</p></li>
-          <li class="products-tile"><h3>Make it 11:15</h3><p>Press <kbd>Shift</kbd> + <kbd>↓</kbd> to nudge the draft by 15 minutes.</p></li>
-          <li class="products-tile"><h3>Move it to tomorrow</h3><p>Press <kbd>Shift</kbd> + <kbd>→</kbd> to move the draft one day forward.</p></li>
-        </ol>
+            <div class="cal-scene" aria-hidden="true">
+              <div class="cal-layer cal-layer-rose" style="--depth: -0.6"><!-- compass-rose --></div>
+              <div class="cal-layer cal-layer-window" style="--depth: 0.25">
+                <div class="cal-win">
+                  <div class="cal-tb">
+                    <span class="cal-tb-box"></span><span class="cal-stripes"></span><span class="cal-tbt">compass / week</span><span class="cal-stripes"></span>
+                  </div>
+                  <div class="cal-scene-body">
+                    <div class="cal-mini">
+                      <div class="cal-mini-days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span></div>
+                      <div class="cal-mini-body">
+                        <div class="cal-mini-hours"><span>9</span><span>10</span><span>11</span><span>12</span><span>1</span></div>
+                        <div class="cal-mini-cols">
+                          <span class="cal-mini-event" style="--day: 0; --start: 0; --len: 2">Standup</span>
+                          <span class="cal-mini-event" style="--day: 2; --start: 0; --len: 4">Design review</span>
+                          <span class="cal-mini-event" style="--day: 3; --start: 12; --len: 4">Lunch with Sam</span>
+                          <span class="cal-mini-event" style="--day: 0; --start: 10; --len: 6">Deep work</span>
+                          <span class="cal-mini-draft"><span class="cal-t1">11:00</span><span class="cal-t2">11:15</span></span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="cal-cmd"><span class="cal-prompt">›</span><span class="cal-typed">11a</span><span class="cal-caret"></span></div>
+                    <div class="cal-toast"><span class="cal-tick">✓</span>Saved: Wed 11:15 AM</div>
+                  </div>
+                </div>
+              </div>
+              <div class="cal-layer cal-layer-sync" style="--depth: 0.7">
+                <span class="cal-chip"><span class="cal-sync">⇄</span>Synced with Google Calendar</span>
+              </div>
+              <div class="cal-layer cal-layer-keys" style="--depth: 1">
+                <span class="cal-keys"><kbd class="cal-key k-shift">Shift</kbd><kbd class="cal-key k-down">↓</kbd><kbd class="cal-key k-right">→</kbd></span>
+              </div>
+            </div>
+          </header>
 
-        <h2>From a practice week to your real one</h2>
-        <p>Start in a guest calendar, away from your real schedule. If it feels right, sign up and connect your calendars to see their events together in Compass.</p>
-        <p>Need a link so others can book time with you? <a href="/meet">Explore Compass Meet →</a></p>
-        <p><a class="calendar-product-cta" href="/week?from=calendar_product&amp;utm_source=calendar_product&amp;utm_campaign=guest">Try Calendar as a guest →</a></p>
+          <section id="try" aria-labelledby="cal-try-heading" class="cal-section">
+            <div class="cal-reveal">
+              <p class="cal-kicker">Try it</p>
+              <h2 id="cal-try-heading" class="cal-h2">Plan an event without the mouse</h2>
+              <p class="cal-section-lede">This is a practice week, right on this page. Nothing you do here is saved.</p>
+            </div>
+            <div class="cal-play cal-panel cal-reveal">
+              <div class="cal-tb">
+                <span class="cal-tb-box"></span><span class="cal-stripes"></span><span class="cal-tbt">practice / week</span><span class="cal-stripes"></span>
+              </div>
+              <div class="cal-play-body">
+                <ol class="cal-play-steps">
+                  <li class="cal-play-step-draft"><span class="cal-play-box" aria-hidden="true"></span><span>Type <kbd class="cal-key cal-key-sm">11a</kbd> and press <kbd class="cal-key cal-key-sm">Enter</kbd></span></li>
+                  <li class="cal-play-step-nudge"><span class="cal-play-box" aria-hidden="true"></span><span>Press <kbd class="cal-key cal-key-sm">Shift</kbd> + <kbd class="cal-key cal-key-sm">↓</kbd> to make it 11:15</span></li>
+                  <li class="cal-play-step-move"><span class="cal-play-box" aria-hidden="true"></span><span>Press <kbd class="cal-key cal-key-sm">Shift</kbd> + <kbd class="cal-key cal-key-sm">→</kbd> to move it to the next day</span></li>
+                  <li class="cal-play-step-save"><span class="cal-play-box" aria-hidden="true"></span><span>Press <kbd class="cal-key cal-key-sm">Enter</kbd> to save it</span></li>
+                </ol>
+                <div class="cal-play-main">
+                  <div class="cal-play-week" aria-hidden="true">
+                    <div class="cal-play-days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span></div>
+                    <div class="cal-play-grid">
+                      <div class="cal-play-hours"><span>9</span><span>10</span><span>11</span><span>12</span><span>1</span><span>2</span><span>3</span><span>4</span></div>
+                      <div class="cal-play-events">
+                        <span class="cal-play-event" style="--day: 0; --start: 0; --len: 2">Standup</span>
+                        <span class="cal-play-event" style="--day: 2; --start: 20; --len: 6">Deep work</span>
+                        <span class="cal-play-event" style="--day: 3; --start: 12; --len: 4">Lunch with Sam</span>
+                        <span class="cal-play-event" style="--day: 4; --start: 4; --len: 4">Team sync</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="cal-play-cmd">
+                    <label class="cal-prompt" for="cal-play-input"><span aria-hidden="true">›</span><span class="cal-sr">Type a time for a new event</span></label>
+                    <input id="cal-play-input" class="cal-play-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Type a time, like 11a" />
+                  </div>
+                  <fieldset class="cal-play-pad">
+                    <legend class="cal-sr">Move the draft</legend>
+                    <button type="button" class="cal-key cal-pad-key" value="ArrowUp" aria-label="15 minutes earlier">↑</button>
+                    <button type="button" class="cal-key cal-pad-key" value="ArrowDown" aria-label="15 minutes later">↓</button>
+                    <button type="button" class="cal-key cal-pad-key" value="ArrowLeft" aria-label="Previous day">←</button>
+                    <button type="button" class="cal-key cal-pad-key" value="ArrowRight" aria-label="Next day">→</button>
+                    <button type="button" class="cal-key cal-pad-key cal-pad-wide" value="save">Save</button>
+                    <button type="button" class="cal-key cal-pad-key cal-pad-wide" value="clear">Clear</button>
+                  </fieldset>
+                  <p class="cal-play-status" role="status"></p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="cal-why-heading" class="cal-section">
+            <div class="cal-reveal">
+              <p class="cal-kicker">Why Compass</p>
+              <h2 id="cal-why-heading" class="cal-h2">A calendar that keeps up with your keyboard</h2>
+            </div>
+            <ol class="cal-cards cal-stagger">
+              <li class="cal-card" style="--reveal-delay: 0ms">
+                <span class="cal-card-art" aria-hidden="true"><kbd class="cal-key">1</kbd><kbd class="cal-key">1</kbd><kbd class="cal-key">a</kbd></span>
+                <h3 class="cal-card-title">Type a time, get a draft</h3>
+                <p>Type 11a or 1130 in your week and a draft appears at that time. Press Enter to save it.</p>
+              </li>
+              <li class="cal-card" style="--reveal-delay: 110ms">
+                <span class="cal-card-art" aria-hidden="true"><kbd class="cal-key">D</kbd><kbd class="cal-key">W</kbd><kbd class="cal-key">M</kbd></span>
+                <h3 class="cal-card-title">One key for every view</h3>
+                <p>Press D, W or M for day, week or month. J and K step back and forward, and T brings you to today.</p>
+              </li>
+              <li class="cal-card" style="--reveal-delay: 220ms">
+                <span class="cal-card-art" aria-hidden="true"><span class="cal-key">Compass</span><span class="cal-sync">⇄</span><span class="cal-key">Google</span></span>
+                <h3 class="cal-card-title">Works with Google Calendar</h3>
+                <p>Connect Google Calendar to see every event in one week. Changes you make in Compass show up in Google, and the other way around.</p>
+              </li>
+            </ol>
+          </section>
+
+          <section aria-labelledby="cal-keys-heading" class="cal-section cal-split">
+            <div class="cal-reveal">
+              <p class="cal-kicker">Cheat sheet</p>
+              <h2 id="cal-keys-heading" class="cal-h2">The keys you’ll use most</h2>
+              <p class="cal-section-lede">Press <kbd class="cal-key cal-key-sm">?</kbd> in Compass for the full list. Your shortcut level goes up as you learn new ones.</p>
+            </div>
+            <dl class="cal-panel cal-keylist cal-reveal">
+              <div><dt><kbd class="cal-key cal-key-sm">11a</kbd> <kbd class="cal-key cal-key-sm">Enter</kbd></dt><dd>Draft and save an event at 11 AM</dd></div>
+              <div><dt><kbd class="cal-key cal-key-sm">Shift</kbd> + arrows</dt><dd>Move a draft by 15 minutes or a day</dd></div>
+              <div><dt><kbd class="cal-key cal-key-sm">C</kbd></dt><dd>Create an event</dd></div>
+              <div><dt><kbd class="cal-key cal-key-sm">Esc</kbd></dt><dd>Discard a draft</dd></div>
+              <div><dt><kbd class="cal-key cal-key-sm">D</kbd> <kbd class="cal-key cal-key-sm">W</kbd> <kbd class="cal-key cal-key-sm">M</kbd></dt><dd>Day, week or month view</dd></div>
+              <div><dt><kbd class="cal-key cal-key-sm">J</kbd> <kbd class="cal-key cal-key-sm">K</kbd></dt><dd>Previous or next</dd></div>
+              <div><dt><kbd class="cal-key cal-key-sm">T</kbd></dt><dd>Go to today</dd></div>
+              <div><dt><kbd class="cal-key cal-key-sm">G</kbd></dt><dd>Go to a date</dd></div>
+              <div><dt><kbd class="cal-key cal-key-sm">⌘</kbd> <kbd class="cal-key cal-key-sm">K</kbd></dt><dd>Find an event by title (Ctrl + K on Windows)</dd></div>
+            </dl>
+          </section>
+
+          <section aria-labelledby="cal-real-heading" class="cal-section cal-split">
+            <div class="cal-reveal">
+              <p class="cal-kicker">Start small</p>
+              <h2 id="cal-real-heading" class="cal-h2">From a practice week to your real one</h2>
+              <p class="cal-section-lede">Start in a guest calendar, away from your real schedule. If it feels right, sign up and connect your calendars to see their events together in Compass.</p>
+            </div>
+            <div class="cal-panel cal-meet-panel cal-reveal">
+              <h3 class="cal-panel-title">Need a booking link too?</h3>
+              <p>Compass Meet gives you a free link so people can pick a time that works for both of you.</p>
+              <p><a href="/meet">Explore Compass Meet →</a></p>
+            </div>
+          </section>
+
+          <section aria-labelledby="cal-start-heading" class="cal-band cal-reveal">
+            <span class="cal-band-rose" aria-hidden="true"><!-- compass-rose --></span>
+            <h2 id="cal-start-heading" class="cal-h2">Try it on a practice week</h2>
+            <p>No account or calendar connection needed. Best with a keyboard.</p>
+            <a class="cal-cta cal-cta-inverse" href="/week?from=calendar_product&amp;utm_source=calendar_product&amp;utm_campaign=guest">Try Calendar as a guest <span class="cal-cta-arrow" aria-hidden="true">→</span></a>
+          </section>
+        </div>
       </main>
       <!-- compass-marketing-footer -->
     </div>
     <script type="module" src="/start/marketing-product-menu.js"></script>
+    <script type="module" src="/start/calendar-product.js"></script>
   </body>
 </html>

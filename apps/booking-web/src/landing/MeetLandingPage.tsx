@@ -1,6 +1,5 @@
 import "@booking-web/landing/meet-landing.css";
 import { useBookingDocumentTitle } from "@booking-web/booking/use-booking-document-title";
-import { CompassRose } from "@booking-web/landing/CompassRose";
 import { MeetHeroScene } from "@booking-web/landing/MeetHeroScene";
 import { MeetLandingExample } from "@booking-web/landing/MeetLandingExample";
 import {
@@ -26,6 +25,7 @@ import {
 } from "@booking-web/telemetry/guest-booking-funnel";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { meetingSetupRootHref } from "@web/booking/meeting-setup.search";
+import { CompassRose } from "@web/landing/marketing/CompassRose";
 import { MarketingSiteShell } from "@web/landing/marketing/MarketingSiteShell";
 import { MEET_LANDING_MASTHEAD } from "@web/landing/marketing/marketing-masthead.presets";
 

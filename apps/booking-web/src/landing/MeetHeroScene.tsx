@@ -1,4 +1,3 @@
-import { CompassRose } from "@booking-web/landing/CompassRose";
 import {
   MEET_SCENE_BOOKED,
   MEET_SCENE_DAYS,
@@ -10,6 +9,7 @@ import {
 } from "@booking-web/landing/meet-landing.copy";
 import { PixelIcon } from "@booking-web/landing/PixelIcon";
 import { type CSSProperties } from "react";
+import { CompassRose } from "@web/landing/marketing/CompassRose";
 
 const depth = (value: number) => ({ "--depth": value }) as CSSProperties;
 
