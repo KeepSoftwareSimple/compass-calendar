@@ -628,7 +628,7 @@ describe("PublicBookingService", () => {
     );
   });
 
-  it("keeps only the primary link bookable after a verified host downgrades", async () => {
+  it("keeps every meeting type bookable after a verified host downgrades", async () => {
     const { slug } = await enableBookingPage("Verified host", {
       meetingTypes: [
         { id: "intro", label: "Intro call", durationMinutes: 30 },
@@ -641,7 +641,7 @@ describe("PublicBookingService", () => {
 
     expect(
       (await service.getPublicPage(slug)).meetingTypes?.map(({ id }) => id),
-    ).toEqual(["intro"]);
+    ).toEqual(["intro", "followup"]);
     const range = {
       start: `${BOOKING_MONDAY}T00:00:00.000Z`,
       end: `${BOOKING_TUESDAY}T00:00:00.000Z`,
@@ -649,7 +649,7 @@ describe("PublicBookingService", () => {
     };
     await expect(
       service.getSlots(slug, { ...range, meetingTypeId: "followup" }),
-    ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
+    ).resolves.toMatchObject({ bookable: true });
     await expect(
       service.getSlots(slug, { ...range, meetingTypeId: "intro" }),
     ).resolves.toMatchObject({ bookable: true });
