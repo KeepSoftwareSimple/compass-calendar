@@ -133,9 +133,9 @@ export const MEET_SWITCH_LEDE =
 export const MEET_SWITCH_NOTE =
   "Compass Meet can send guests to your payment link or intake form after they book, but it doesn’t route clients to a team yet. If you need that, keep Calendly for those links.";
 
-export const MEET_FOUNDER_HEADING = "Made by a calendar fiend";
+export const MEET_FOUNDER_HEADING = "Made by a calendar fanatic";
 export const MEET_FOUNDER_BODY =
-  "During middle school I planned every minute of my day on notebook paper—Ben Franklin style. When I learned to code, I started building apps that helped me manage time and while keeping my sanity. The Compass suite has come a long way since, but I'm still the guy obsessing over the details and replying to your emails.";
+  "During middle school I planned every minute of my day in my notebook—Ben Franklin style. When I learned to code, I started building apps that helped me manage time while keeping my sanity. The Compass suite has come a long way since, but I'm still the guy obsessing over the details and replying to your emails.";
 export const MEET_FOUNDER_NAME = "Tyler Dane";
 export const MEET_FOUNDER_TITLE = "Founder, Compass Calendar";
 export const MEET_FOUNDER_PHOTO_URL = "/for/bujo/tyler-dane.jpg";
