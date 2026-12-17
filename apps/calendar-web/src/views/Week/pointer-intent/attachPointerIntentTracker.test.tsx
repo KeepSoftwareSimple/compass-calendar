@@ -47,23 +47,26 @@ function mountGridDom() {
   document.body.innerHTML = `
     <div id="${ID_GRID_MAIN}" role="region" aria-label="Timed events">
       <div id="${ID_GRID_COLUMNS_TIMED}">
-        <div data-grid-date="2026-09-29" data-grid-column-key="fixture"></div>
+        <div role="region" aria-label="Fixture grid column" data-grid-date="2026-09-29" data-grid-column-key="fixture"></div>
       </div>
-      <div ${DATA_TIMED_GRID_ROW}="true"></div>
+      <div role="region" aria-label="Fixture timed row" ${DATA_TIMED_GRID_ROW}="true"></div>
       <button ${WEEK_INTERACTION_EVENT_ID_ATTRIBUTE}="evt-card">Existing event</button>
     </div>
     <div id="${ID_GRID_ALLDAY_ROW}" role="region" aria-label="All-day events">
       <div id="${ID_ALLDAY_COLUMNS}">
-        <div data-grid-date="2026-09-29" data-grid-column-key="fixture"></div>
+        <div role="region" aria-label="Fixture grid column" data-grid-date="2026-09-29" data-grid-column-key="fixture"></div>
       </div>
       <button data-allday-row-control>Toggle all-day row</button>
     </div>
   `;
-  for (const element of document.querySelectorAll("[data-grid-date]")) {
+  for (const element of screen.getAllByRole("region", {
+    name: "Fixture grid column",
+  })) {
     element.getBoundingClientRect = () => new DOMRect(24, 0, 200, 60);
   }
-  document.querySelector(`[${DATA_TIMED_GRID_ROW}]`)!.getBoundingClientRect =
-    () => new DOMRect(24, 0, 200, 60);
+  screen.getByRole("region", {
+    name: "Fixture timed row",
+  }).getBoundingClientRect = () => new DOMRect(24, 0, 200, 60);
 }
 
 describe("attachPointerIntentTracker", () => {
