@@ -25,7 +25,7 @@ describe("CompassProductMenu", () => {
     );
     expect(screen.getByRole("menuitem", { name: "Compass" })).toHaveAttribute(
       "href",
-      "/products",
+      "/",
     );
   });
 

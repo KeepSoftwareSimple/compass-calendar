@@ -51,11 +51,6 @@ test.describe("Compass product menu", () => {
         pattern: /Compass\s+\/\s+Meet/,
       },
       {
-        slug: "products",
-        goto: async (page: Page) => page.goto("/products"),
-        pattern: /Compass\s+\/\s+Products/,
-      },
-      {
         slug: "bujo",
         goto: async (page: Page) => page.goto("/for/bujo"),
         pattern: /Compass\s+\/\s+For\s+\/\s+BuJo/,
@@ -81,7 +76,6 @@ test.describe("Compass product menu", () => {
         slug: "meet",
         goto: async (page: Page) => page.goto(publicBookingAppUrl("/meet")),
       },
-      { slug: "products", goto: async (page: Page) => page.goto("/products") },
       { slug: "for", goto: async (page: Page) => page.goto("/for") },
       { slug: "bujo", goto: async (page: Page) => page.goto("/for/bujo") },
     ] as const;
@@ -162,11 +156,6 @@ test.describe("Compass product menu", () => {
         goto: async (p: Page) => p.goto(publicBookingAppUrl("/meet")),
       },
       {
-        slug: "products",
-        viewport: { width: 1440, height: 900 } as const,
-        goto: async (p: Page) => p.goto("/products"),
-      },
-      {
         slug: "for",
         viewport: { width: 1440, height: 900 } as const,
         goto: async (p: Page) => p.goto("/for"),
@@ -180,11 +169,6 @@ test.describe("Compass product menu", () => {
         slug: "meet-mobile",
         viewport: { width: 390, height: 844 } as const,
         goto: async (p: Page) => p.goto(publicBookingAppUrl("/meet")),
-      },
-      {
-        slug: "products-mobile",
-        viewport: { width: 390, height: 844 } as const,
-        goto: async (p: Page) => p.goto("/products"),
       },
       {
         slug: "for-mobile",
@@ -207,20 +191,18 @@ test.describe("Compass product menu", () => {
     }
   });
 
-  test("products overview lists both tiles", async ({ page }) => {
+  test("the retired products page lands on the homepage plan", async ({
+    page,
+  }) => {
     await page.goto("/products");
+    await expect(page).toHaveURL(/\/#plan$/);
+    const plan = page.getByRole("region", {
+      name: /One plan|less than Calendly/i,
+    });
     await expect(
-      page.getByRole("heading", { level: 1, name: "Compass products" }),
+      plan.getByText("Compass Calendar", { exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "See Compass Calendar" }),
-    ).toHaveAttribute("href", "/calendar");
-    await expect(
-      page.getByRole("link", { name: "See meeting pages" }),
-    ).toHaveAttribute("href", "/meet");
-    await expect(
-      page.getByText(/one free booking link with no card or trial/i),
-    ).toBeVisible();
-    await expect(page.getByText(/\$7\.99\/mo/i)).toBeVisible();
+    await expect(plan.getByText("Compass Meet", { exact: true })).toBeVisible();
+    await expect(plan.getByText("$7.99/mo")).toBeVisible();
   });
 });

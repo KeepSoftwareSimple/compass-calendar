@@ -1,4 +1,5 @@
-const refreshInterval = 180_000;
+// Often enough that the toolbar dot turns yellow and back without a reload.
+const refreshInterval = 60_000;
 const unavailable = { state: "unknown", services: [] };
 const serviceLabels = new Map([
   ["operational", "online"],
@@ -143,6 +144,9 @@ export function renderStatusOverview(disclosure, result) {
   if (heading) {
     heading.textContent = label;
     heading.dataset.health = result.state;
+    disclosure
+      .querySelector("summary")
+      ?.setAttribute("aria-label", `Service status: ${label}`);
   } else {
     // A cached landing page may still use its footer summary for the reading.
     const summary = disclosure.querySelector("summary");

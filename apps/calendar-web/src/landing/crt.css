@@ -23,6 +23,7 @@
   --health-good: #326241;
   --health-warning: #82570f;
   --health-down: #99382f;
+  --status-yellow: #e0a91b;
   --text: #403a2f;
   --muted: #5e5847;
   --accent: #2b2a27;
@@ -189,6 +190,38 @@ button {
 }
 .status-history:is(:hover, :focus-visible) .status-history-tip {
   opacity: 1;
+}
+
+/* The toolbar status dot: gray until read, green when healthy, yellow during an outage. */
+.status-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  background: var(--muted);
+}
+.service-status[data-state="operational"] .status-dot {
+  background: var(--health-good);
+}
+.service-status:is(
+    [data-state="degraded"],
+    [data-state="downtime"],
+    [data-state="maintenance"]
+  )
+  .status-dot {
+  background: var(--status-yellow);
+}
+:is(.menubar, .masthead) .service-status summary {
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  cursor: help;
+}
+:is(.menubar, .masthead) .service-status summary:hover {
+  text-decoration: none;
+}
+:is(.menubar, .masthead) .status-panel {
+  inset-inline-start: auto;
+  inset-inline-end: -8px;
 }
 
 .open-calendar {

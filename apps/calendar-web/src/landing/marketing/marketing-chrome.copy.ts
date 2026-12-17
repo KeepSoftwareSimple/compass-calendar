@@ -2,7 +2,6 @@ export type MarketingChromeCampaign =
   | "homepage"
   | "meet"
   | "calendar_product"
-  | "products"
   | "for"
   | "bujo";
 

@@ -4,8 +4,8 @@
  * `renderStatusOverview` in `service-status.js` finds this structure by class
  * and tag (`details.service-status`, `.status-overview-label`, the `ul`), and
  * when the heading is missing it falls back to writing the status label into
- * `summary`. On the real page that summary holds the footer pixel pirate, so a
- * renamed class replaces the pirate with "All clear".
+ * `summary`. On the real page that summary holds the toolbar status dot, so a
+ * renamed class replaces the dot with "All clear".
  *
  * Production used to be the only place this markup existed: the build injected
  * it as a string literal and the renderer's test built its own shorter
@@ -17,7 +17,7 @@
 export const SERVICE_STATUS_START_MARKER = "<!-- status-start -->";
 export const SERVICE_STATUS_END_MARKER = "<!-- status-end -->";
 
-/** Opens the disclosure in front of the footer pirate the markers wrap. */
+/** Opens the disclosure in front of the toolbar status dot the markers wrap. */
 const disclosureOpen = '<details class="service-status"><summary>';
 
 /** Closes the trigger, then the panel `renderStatusOverview` fills. */
@@ -38,7 +38,7 @@ const disclosurePanel = (statusOrigin: string): string =>
       </details>`;
 
 /**
- * Wraps the landing page's footer pirate in the status disclosure. Function
+ * Wraps the page's toolbar status dot in the status disclosure. Function
  * replacers keep `$` sequences in the markup from being read as backreferences.
  */
 export function injectServiceStatusDisclosure(
@@ -50,18 +50,13 @@ export function injectServiceStatusDisclosure(
     .replace(SERVICE_STATUS_END_MARKER, () => disclosurePanel(statusOrigin));
 }
 
-/** Marketing footers render the pirate via React; wrap it for status injection. */
-export function wrapMarketingFooterPirateForStatus(html: string): string {
+/** Marks the first toolbar status dot so the build can wrap it in the disclosure. */
+export function wrapStatusDotForStatus(html: string): string {
   if (html.includes(SERVICE_STATUS_START_MARKER)) {
     return html;
   }
-  return html
-    .replace(
-      /(<nav aria-label="More about Compass">\s*)(<span class="site-pirate">)/u,
-      `$1${SERVICE_STATUS_START_MARKER}$2`,
-    )
-    .replace(
-      /(<span class="site-pirate">[\s\S]*?<\/span>)(\s*<a )/u,
-      `$1${SERVICE_STATUS_END_MARKER}$2`,
-    );
+  return html.replace(
+    /<span class="status-dot"[^>]*><\/span>/u,
+    (dot) => `${SERVICE_STATUS_START_MARKER}${dot}${SERVICE_STATUS_END_MARKER}`,
+  );
 }
