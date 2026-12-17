@@ -1,5 +1,5 @@
 import {
-  MEET_LANDING_BENEFITS,
+  MEET_FAQS,
   MEET_LANDING_CTA_LABEL,
   MEET_LANDING_DOCUMENT_TITLE,
   MEET_LANDING_HEADLINE,
@@ -42,19 +42,30 @@ describe("MeetLandingPage", () => {
     ).toBeInTheDocument();
     expect(document.title).toBe(`${MEET_LANDING_DOCUMENT_TITLE} - Compass`);
     expect(screen.getAllByRole("main")).toHaveLength(1);
-    for (const benefit of MEET_LANDING_BENEFITS) {
-      expect(screen.getByText(benefit)).toBeInTheDocument();
+    for (const faq of MEET_FAQS) {
+      expect(screen.getByText(faq.question)).toBeInTheDocument();
     }
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
     expect(
       document.querySelector(".site[data-document-scroll]"),
     ).not.toBeNull();
     expect(document.querySelector(".meet-landing-shell")).toBeNull();
-    expect(screen.getByRole("link", { name: "Pricing" })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("link", { name: "See pricing" })[0],
+    ).toHaveAttribute("href", "#pricing");
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "The Calendly alternative",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/For BuJo/)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Set up your own meeting page" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/No card or trial clock/i)).toBeInTheDocument();
+    expect(
+      screen.getByText("One link, unlimited bookings. No card or trial."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("table")).toHaveAccessibleName(
       "Compass Meet Free and Calendly Free comparison",
     );
@@ -93,10 +104,10 @@ describe("MeetLandingPage", () => {
       name: MEET_LANDING_HEADLINE,
     });
 
-    const cta = screen.getByRole("link", { name: MEET_LANDING_CTA_LABEL });
-    expect(cta).toHaveAttribute("href", "/?meetingSetup=1");
-    expect(
-      screen.getByRole("link", { name: "Set up my free booking link" }),
-    ).toHaveAttribute("href", "/?meetingSetup=1");
+    const ctas = screen.getAllByRole("link", { name: MEET_LANDING_CTA_LABEL });
+    expect(ctas.length).toBeGreaterThan(1);
+    for (const cta of ctas) {
+      expect(cta).toHaveAttribute("href", "/?meetingSetup=1");
+    }
   });
 });

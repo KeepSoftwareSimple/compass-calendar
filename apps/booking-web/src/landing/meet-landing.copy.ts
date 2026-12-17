@@ -14,20 +14,52 @@ export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass
 export const MEET_LANDING_HEADLINE = "Let people book time with you";
 
 export const MEET_LANDING_SUPPORTING =
-  "One free booking link for your business. Share it with clients, let them pick a time, and get the meeting on your calendar.";
+  "One free booking link for your business. Share it with clients, let them pick a time, and get it on the calendar.";
 
-/** What a host gets. Only list features that ship (docs/features/booking.md). */
-export const MEET_LANDING_BENEFITS = [
-  "Guests book in their own time zone, no account needed",
-  "Only free times show, checked against your calendar",
-  "Choose a meeting length from 15 to 90 minutes",
-  "Buffers between meetings and a daily meeting limit",
-  "A video link, or a place or phone number you set",
-  "Guests can cancel or reschedule, and you get an email",
-  "Automatic reminders for you and your guests, with links to reschedule or cancel",
+/** Feature cards. Only list features that ship (docs/features/booking.md). */
+export const MEET_LANDING_FEATURES = [
+  {
+    icon: "envelope",
+    title: "Reminders, both ways",
+    body: "You and your guest get an email reminder before every meeting, with links to reschedule or cancel. Included free.",
+  },
+  {
+    icon: "calendar",
+    title: "No double bookings",
+    body: "Only free times show, checked against every calendar you choose. A time someone just took can’t be booked twice.",
+  },
+  {
+    icon: "cursor",
+    title: "Easy for your clients",
+    body: "Guests pick a time in their own time zone. They don’t need an account, and they can reschedule or cancel on their own.",
+  },
+  {
+    icon: "meet",
+    title: "The call is ready",
+    body: "A Google Meet or Microsoft Teams link is added to every booking. Or set a place or phone number instead.",
+  },
+  {
+    icon: "check",
+    title: "Room to breathe",
+    body: "Add buffers between meetings, a daily meeting limit and minimum notice, so your day doesn’t fill up.",
+  },
+  {
+    icon: "calendar",
+    title: "Works with your calendar",
+    body: "Connect Google or Microsoft. Bookings land on the calendar you already use, with an invite for your guest.",
+  },
 ] as const;
 
-export const MEET_LANDING_CTA_LABEL = "Create a free booking link";
+/** Short trust line under the hero. */
+export const MEET_LANDING_PROOF = [
+  "Google and Microsoft calendars",
+  "Google Meet and Teams links",
+  "Reminders for you and your guests",
+  "Open source",
+] as const;
+
+export const MEET_LANDING_CTA_LABEL = "Get started free";
+export const MEET_LANDING_PRICING_CTA_LABEL = "See pricing";
 
 const monthlyPrice = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -35,9 +67,12 @@ const monthlyPrice = new Intl.NumberFormat("en-US", {
 }).format(BILLING_PLAN.DISPLAY_PRICE.amount / 100);
 
 export const MEET_FREE_SUMMARY =
-  "One link, unlimited bookings. No card or trial clock.";
-export const MEET_LANDING_BOTTOM_CTA_LABEL = "Set up my free booking link";
-export const MEET_PAID_SUMMARY = `Need separate links for intro calls and client check-ins? The paid Compass Calendar plan includes up to three meeting types and lets you remove Compass branding from invites for ${monthlyPrice}/month. Calendly Standard is $12 per seat per month, billed monthly.`;
+  "One link, unlimited bookings. No card or trial.";
+
+export const MEET_COMPARE_HEADING = "The Calendly alternative";
+export const MEET_COMPARE_LEDE =
+  "Compass Meet is a Calendly alternative for small businesses, coaches, consultants and anyone else who meets with clients often. You get the booking link, the reminders and the calendar checks, without Calendly’s complexity or its monthly bill.";
+
 export const MEET_COMPARISON_ROWS = [
   ["Price", "$0", "$0"],
   ["Active meeting types", "1 one-on-one type", "1 event type"],
@@ -45,12 +80,119 @@ export const MEET_COMPARISON_ROWS = [
   ["Availability and conflict checks", "Yes", "Yes"],
   ["Guests can reschedule or cancel", "Yes", "Yes"],
   ["Automatic email reminders", "Included for host and guest", "Not included"],
+  [
+    "Paid plan",
+    `${monthlyPrice}/month, includes a full calendar app`,
+    "$12 per seat per month",
+  ],
 ] as const;
 
-export const MEET_CALENDLY_MONTHLY_SOURCE_URL =
-  "https://community.calendly.com/how-do-i-40/how-does-calendly-work-84";
+export const MEET_PRICING_HEADING =
+  "One link free. Everything for one small price.";
+export const MEET_PRICING_LEDE =
+  "Start free and stay free for as long as one booking link is enough. When you want more, one subscription covers Meet and the full Compass Calendar.";
 
-export const MEET_CALENDLY_PRICING_URL = "https://calendly.com/pricing";
+export const MEET_PRICING_PLANS = [
+  {
+    name: "Meet Free",
+    price: "$0",
+    cadence: "forever",
+    summary: "Everything you need to take bookings.",
+    features: [
+      "1 meeting type",
+      "Unlimited bookings",
+      "Email reminders for you and your guests",
+      "Google Meet or Teams links",
+      "Buffers, notice and a daily limit",
+    ],
+    featured: false,
+  },
+  {
+    name: "Compass",
+    price: monthlyPrice,
+    cadence: "per month",
+    summary: `Meet plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial.`,
+    features: [
+      "Everything in Meet Free",
+      "Up to 3 meeting types",
+      "Remove Compass branding from invites",
+      "Compass Calendar, the keyboard calendar",
+      "Tasks and your Google or Microsoft calendars in one place",
+    ],
+    featured: true,
+  },
+] as const;
+
+export const MEET_PRICING_NOTE =
+  "For comparison, Calendly Standard is $12 per seat per month, billed monthly.";
+
+export const MEET_SWITCH_HEADING = "Switch one link, not your whole business";
+export const MEET_SWITCH_LEDE =
+  "Keep your existing Calendly bookings where they are. Set up your Compass link, book a test meeting with yourself, then swap the old link wherever you share it.";
+export const MEET_SWITCH_NOTE =
+  "Compass Meet doesn’t take payments or route clients to a team yet. If you need those, keep Calendly for those links.";
+
+export const MEET_FOUNDER_HEADING = "Made by a person you can reach";
+export const MEET_FOUNDER_BODY =
+  "Compass is an independent product built by Tyler Dane. There’s no sales team and no per-seat upsell. Questions go straight to the person who writes the code.";
+export const MEET_CONTACT_EMAIL = "hello@switchback.tech";
+export const MEET_FOUNDER_NAME = "Tyler Dane";
+export const MEET_FOUNDER_TITLE = "Founder, Compass Calendar";
+export const MEET_FOUNDER_PHOTO_URL = "/for/bujo/tyler-dane.jpg";
+export const MEET_ABOUT_HREF = "/about";
+
+export const MEET_FAQ_HEADING = "Questions, answered";
+
+export const MEET_FAQS = [
+  {
+    question: "Is Compass Meet really free?",
+    answer:
+      "Yes. One meeting type with unlimited bookings and reminders is free for as long as you use it. You don’t need a card, and there’s no trial that runs out.",
+  },
+  {
+    question: "What does the paid plan add?",
+    answer: `Up to three meeting types, like an intro call and a client check-in, and the option to remove Compass branding from invites. It also includes Compass Calendar, our keyboard calendar. It’s ${monthlyPrice} a month with a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial.`,
+  },
+  {
+    question: "Which calendars and video tools does it work with?",
+    answer:
+      "Google Calendar and Microsoft calendars (Microsoft 365 and outlook.com). Compass adds a Google Meet or Microsoft Teams link to each booking, or you can set a place or phone number instead. Zoom isn’t supported yet.",
+  },
+  {
+    question: "Will it double-book me?",
+    answer:
+      "No. Compass checks the calendars you choose before showing a time, and checks again when your guest confirms. If someone else just took that time, the booking is refused and your guest picks another.",
+  },
+  {
+    question: "Do my clients need an account?",
+    answer:
+      "No. They pick a time, enter their name and email, and get a calendar invite. Every invite and reminder has links to reschedule or cancel.",
+  },
+  {
+    question: "How do I move over from Calendly?",
+    answer:
+      "Connect your calendar, set your hours and share your new link. You can keep Calendly running until you’re ready, since existing bookings stay on your calendar either way.",
+  },
+  {
+    question: "What happens if I stop paying?",
+    answer:
+      "Your first booking link keeps working on the free plan, and every meeting already booked stays on your calendar.",
+  },
+  {
+    question: "What if Compass goes away?",
+    answer:
+      "Your meetings live on your own Google or Microsoft calendar, not only in Compass. The code is open source under the MIT license, so anyone can run it on their own server.",
+  },
+  {
+    question: "Can it take payments or book a team?",
+    answer:
+      "Not yet. Compass Meet is built for one person booking their own clients. If you need paid bookings or round-robin, Calendly or SavvyCal will serve you better today.",
+  },
+] as const;
+
+export const MEET_CLOSING_HEADING = "Share your free booking link";
+export const MEET_CLOSING_BODY =
+  "One link, unlimited bookings, reminders included. Set it up now and book your first client this week.";
 
 export const MEET_LANDING_META_DESCRIPTION =
   "Create a free scheduling link with unlimited bookings and automatic reminders. No credit card. A simple Calendly alternative from Compass Calendar.";
