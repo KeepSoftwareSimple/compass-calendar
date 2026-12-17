@@ -57,12 +57,25 @@
       .about-section {
         margin-top: clamp(40px, 7vw, 64px);
       }
-      .about-footnote {
-        margin-top: clamp(40px, 7vw, 64px);
-        padding-top: 16px;
-        border-top: 1px solid var(--border);
+      .about-main .about-footnote {
+        margin-top: 24px;
         color: var(--muted);
-        font-size: 0.875rem;
+        font-size: 0.8125rem;
+        opacity: 0.85;
+      }
+      .about-main .about-footnote a {
+        color: inherit;
+      }
+      .about-main .about-footnote a:target {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+      }
+      .about-main .about-footnote-ref {
+        margin-left: 1px;
+        color: var(--muted);
+        font-size: 0.75em;
+        text-decoration: none;
+        vertical-align: super;
       }
       .about-products {
         display: grid;
@@ -152,8 +165,7 @@
       <main class="about-main">
         <h1>About Compass</h1>
         <p class="about-lede">
-          I make simple scheduling tools for people who run their own day and meet with
-          clients.
+          Simple scheduling tools for people who get things done.
         </p>
 
         <section class="about-section" aria-labelledby="about-products-heading">
@@ -173,7 +185,12 @@
         <section class="about-section" aria-labelledby="about-story-heading">
           <h2 id="about-story-heading">How it started</h2>
           <p>
-            I started building Compass in 2021, the same year I started bullet journaling. The
+            I started building Compass in 2021, the same year I started bullet journaling<a
+              class="about-footnote-ref"
+              href="#about-bujo-note"
+              aria-label="Footnote: Compass and a Bullet Journal"
+              >*</a
+            >. The
             goal was a calendar with the same simplicity and room for reflection as a Bullet
             Journal, and one I could run from the keyboard.
           </p>
@@ -188,10 +205,15 @@
             <a href="https://github.com/KeepSoftwareSimple/compass-calendar">read it on GitHub</a>
             or run Compass on your own server.
           </p>
+          <p class="about-footnote">
+            <span aria-hidden="true">* </span
+            ><a id="about-bujo-note" href="/for/bujo"
+              >Read how Compass and a Bullet Journal fit together.</a
+            >
+          </p>
         </section>
 
-        <section class="about-section" aria-labelledby="about-founder-heading">
-          <h2 id="about-founder-heading">Made by a calendar fiend</h2>
+        <section class="about-section" aria-label="Tyler Dane, founder">
           <div class="about-founder">
             <img
               src="/for/bujo/tyler-dane.jpg"
@@ -204,7 +226,7 @@
               <p class="about-founder-name">Tyler Dane</p>
               <p class="about-founder-title">Founder</p>
               <p>
-                During middle school I planned every minute of my day on notebook paper—Ben Franklin style. When I learned to code, I started building apps that helped me manage time and while keeping my sanity. The Compass suite has come a long way since, but I'm still the guy obsessing over the details and replying to your emails.
+                During middle school I planned every minute of my day in my notebook—Ben Franklin style. When I learned to code, I started building apps that helped me manage time while keeping my sanity. The Compass suite has come a long way since, but I'm still the guy obsessing over the details and replying to your emails.
               </p>
               <p>
                 I also write
@@ -226,10 +248,6 @@
             <a class="about-link" href="/calendar">Try Compass Calendar</a>
           </div>
         </section>
-
-        <p class="about-footnote">
-          <a href="/for/bujo">Read how Compass and a Bullet Journal fit together.</a>
-        </p>
       </main>
 
       <!-- compass-marketing-footer -->
