@@ -991,6 +991,22 @@ export function MonthView() {
             emphasizeDayLabel={dateString === today}
             prevLabel="Previous month"
             nextLabel="Next month"
+            hints={
+              rangeSession ? (
+                <MonthAllDayRangeControls
+                  range={rangeSession.range}
+                  editing={Boolean(rangeSession.edit)}
+                  checking={checkingRange}
+                  onConfirm={() => void confirmRange()}
+                  onCancel={() => cancelRange()}
+                />
+              ) : !isFormOpen && !isAgendaOpen && !jump ? (
+                <MonthDateHints
+                  canCreate={canShowWriteHints}
+                  onCreateAllDay={createAllDay}
+                />
+              ) : undefined
+            }
           />
           <CalendarConnectionBannerGate />
           <NotificationPermissionBannerGate />
@@ -1022,21 +1038,6 @@ export function MonthView() {
               <p className="px-2 py-1 text-sm text-text-muted" role="status">
                 {rangeNotice}
               </p>
-            )}
-            {!rangeSession && !isFormOpen && !isAgendaOpen && !jump && (
-              <MonthDateHints
-                canCreate={canShowWriteHints}
-                onCreateAllDay={createAllDay}
-              />
-            )}
-            {rangeSession && (
-              <MonthAllDayRangeControls
-                range={rangeSession.range}
-                editing={Boolean(rangeSession.edit)}
-                checking={checkingRange}
-                onConfirm={() => void confirmRange()}
-                onCancel={() => cancelRange()}
-              />
             )}
             <MonthDragPreviewLayer preview={monthDrag.preview} />
             <MonthGrid

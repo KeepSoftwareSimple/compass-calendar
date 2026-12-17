@@ -523,7 +523,7 @@ describe("WelcomeModal", () => {
     expect(question).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("shows shortcut keycaps on auth and explore actions without hover", async () => {
+  it("keeps account-choice shortcut keycaps hidden until hover or focus", async () => {
     const user = userEvent.setup();
     setSignInAvailability({ google: "available" });
     renderWelcomeModal();
@@ -537,7 +537,22 @@ describe("WelcomeModal", () => {
       ["Continue as guest", "S"],
     ] as const) {
       const hint = within(screen.getByRole("button", { name })).getByText(key);
-      expect(hint.className).not.toMatch(/opacity-0/);
+      expect(hint).toHaveClass(
+        "opacity-0",
+        "group-hover:opacity-100",
+        "group-focus-visible:opacity-100",
+      );
+    }
+    for (const [name, key] of [
+      ["Pricing", "P"],
+      ["Privacy", "0"],
+      ["Terms", "T"],
+    ] as const) {
+      const hint = within(screen.getByRole("link", { name })).getByText(key);
+      expect(hint.parentElement).toHaveClass(
+        "opacity-0",
+        "group-hover:opacity-100",
+      );
     }
     resetProviderAvailabilityForTests();
   });
@@ -754,8 +769,7 @@ describe("WelcomeModal", () => {
       const trialPrimary = screen.getByRole("button", {
         name: "Continue with Google",
       });
-      expect(trialPrimary).toHaveClass("w-full", "h-10", "c-button-primary");
-      expect(trialPrimary).not.toHaveClass("c-button-elevated");
+      expect(trialPrimary).toHaveFocus();
       expect(
         screen.getByText("7-day free trial. No card required."),
       ).toBeTruthy();
@@ -776,15 +790,8 @@ describe("WelcomeModal", () => {
       expect(
         screen.getAllByRole("button", { name: "Continue with Google" }),
       ).toHaveLength(1);
-      expect(
-        screen.getByRole("button", { name: "Continue with email" }),
-      ).toHaveClass("w-full", "h-10", "c-button-secondary");
-      expect(
-        screen.getByRole("button", { name: "Continue with email" }),
-      ).not.toHaveClass("c-button-primary");
-      expect(
-        screen.getByRole("button", { name: "Continue with email" }),
-      ).not.toHaveClass("c-button-elevated");
+      // Email wears the same icon pill as the provider buttons.
+      expect(emailSignUp.className).toBe(trialPrimary.className);
     });
 
     it("starts Google auth from the trial primary without queueing the practice", async () => {
@@ -871,7 +878,7 @@ describe("WelcomeModal", () => {
         name: "Continue with email",
       });
       expect(emailButtons).toHaveLength(1);
-      expect(emailButtons[0]).toHaveClass("c-button-primary");
+      expect(emailButtons[0]).toHaveFocus();
     });
 
     it("starts Google auth from Enter on step 3", async () => {

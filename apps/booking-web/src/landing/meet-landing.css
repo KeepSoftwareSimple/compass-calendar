@@ -1,0 +1,790 @@
+/**
+ * /meet landing: the homepage's retro desk, as a product page.
+ * Every animation sits behind prefers-reduced-motion: no-preference, and the
+ * still page shows each illustration in its finished state.
+ */
+.meet-landing-main {
+  flex: 1;
+  width: 100%;
+  overflow-x: clip;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.meet-page {
+  --meet-scroll: 0;
+  --meet-px: 0;
+  --meet-py: 0;
+  --meet-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  width: min(100% - 2 * var(--gutter), 72rem);
+  margin-inline: auto;
+  padding: clamp(32px, 6vw, 72px) 0 clamp(56px, 8vw, 96px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(72px, 10vw, 128px);
+}
+
+:where(.meet-page) p {
+  margin: 0;
+}
+
+:where(.meet-page) a:not(.meet-cta) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Hero */
+.meet-hero {
+  display: grid;
+  gap: clamp(40px, 6vw, 64px);
+  align-items: center;
+}
+
+@media (min-width: 920px) {
+  .meet-hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+}
+
+.meet-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.meet-display {
+  margin: 20px 0 0;
+  color: var(--accent);
+  font: 400 clamp(3.25rem, 8vw, 5.5rem) / 0.9 var(--font);
+  text-wrap: balance;
+}
+
+.meet-lede {
+  max-width: 34rem;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+.meet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 26px;
+  margin-top: 30px;
+}
+
+.meet-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  box-shadow: 4px 4px 0 var(--border);
+  color: var(--on-accent);
+  font: 1.5rem / 1 var(--font);
+  text-decoration: none;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+.meet-cta:hover {
+  background: var(--accent-hover);
+  color: var(--on-accent);
+  box-shadow: 6px 6px 0 var(--border);
+  transform: translate(-2px, -2px);
+}
+
+.meet-cta:active {
+  box-shadow: none;
+  transform: translate(4px, 4px);
+}
+
+.meet-cta-arrow {
+  transition: transform 0.2s var(--meet-ease);
+}
+
+.meet-cta:hover .meet-cta-arrow {
+  transform: translateX(4px);
+}
+
+.meet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 1.375rem / 1 var(--font);
+}
+
+.meet-fine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Hero illustration */
+.meet-scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 400px;
+  isolation: isolate;
+}
+
+.meet-layer {
+  --depth: 0;
+  position: absolute;
+  transform: translate3d(
+    calc(var(--meet-px) * var(--depth) * 16px),
+    calc(
+      var(--meet-py) *
+      var(--depth) *
+      16px +
+      var(--meet-scroll) *
+      var(--depth) *
+      -0.18px
+    ),
+    0
+  );
+  transition: transform 0.3s ease-out;
+}
+
+.meet-layer-window {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 410px);
+}
+
+.meet-layer-rose {
+  z-index: -1;
+  inset: -40px -60px auto auto;
+  width: min(90%, 360px);
+  color: var(--muted);
+  opacity: 0.2;
+}
+
+.meet-layer-zone {
+  z-index: 2;
+  top: 0;
+  left: 0;
+}
+
+.meet-layer-invite {
+  z-index: 2;
+  right: 0;
+  bottom: 6px;
+}
+
+.meet-win {
+  border: 1px solid var(--accent);
+  background: var(--background);
+  box-shadow: 6px 6px 0 var(--accent);
+}
+
+.meet-tb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--accent);
+  background: var(--surface);
+}
+
+.meet-tb-box {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--accent);
+  background: var(--background);
+}
+
+.meet-stripes {
+  flex: 1;
+  min-width: 12px;
+  height: 13px;
+  background: repeating-linear-gradient(
+    var(--accent) 0 1px,
+    transparent 1px 2px
+  );
+  opacity: 0.6;
+}
+
+.meet-tbt {
+  margin: 0;
+  color: var(--accent);
+  font: 400 1.25rem / 1 var(--font);
+  white-space: nowrap;
+}
+
+.meet-tb-note {
+  color: var(--muted);
+  font: 1.125rem / 1 var(--font);
+  white-space: nowrap;
+}
+
+.meet-scene-body {
+  position: relative;
+  padding: 18px 18px 20px;
+  overflow: hidden;
+}
+
+.meet-scene-host {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.meet-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 1.375rem / 1 var(--font);
+}
+
+.meet-scene-name,
+.meet-scene-meta {
+  display: block;
+}
+
+.meet-scene-name {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.meet-scene-meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.meet-days {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.meet-day {
+  display: grid;
+  gap: 6px;
+}
+
+.meet-day-label {
+  color: var(--muted);
+  font: 1.125rem / 1 var(--font);
+  text-align: center;
+}
+
+.meet-slot {
+  position: relative;
+  display: block;
+  height: 32px;
+  border: 1px solid var(--border);
+  background: var(--on-accent);
+  color: var(--accent);
+  font: 1.125rem / 30px var(--font);
+  text-align: center;
+}
+
+.meet-slot.is-busy {
+  border-style: dashed;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--surface-panel) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+.meet-slot.is-target {
+  z-index: 1;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.meet-cursor {
+  position: absolute;
+  top: 55%;
+  left: 58%;
+  z-index: 2;
+}
+
+.meet-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  box-shadow: 3px 3px 0 var(--accent);
+  color: var(--accent);
+  font: 1.25rem / 1 var(--font);
+}
+
+.meet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--accent);
+  background: var(--on-accent);
+  box-shadow: 3px 3px 0 var(--accent);
+  color: var(--accent);
+  font: 1.125rem / 1 var(--font);
+  white-space: nowrap;
+}
+
+/* How it works */
+.meet-section {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.meet-kicker {
+  color: var(--muted);
+  font: 1.25rem / 1 var(--font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.meet-h2 {
+  margin: 10px 0 0;
+  color: var(--accent);
+  font: 400 clamp(2.25rem, 5vw, 3.375rem) / 0.95 var(--font);
+  text-wrap: balance;
+}
+
+.meet-section-lede {
+  max-width: 40rem;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+.meet-small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.meet-steps {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 760px) {
+  .meet-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+  }
+
+  .meet-steps::before {
+    content: "";
+    position: absolute;
+    top: 54px;
+    right: 14%;
+    left: 14%;
+    border-top: 2px dashed var(--border);
+    transform-origin: left;
+  }
+}
+
+.meet-step {
+  position: relative;
+  padding: 22px;
+  border: 1px solid var(--accent);
+  background: var(--background);
+  box-shadow: 4px 4px 0 var(--accent);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.meet-step:hover {
+  box-shadow: 7px 7px 0 var(--accent);
+  transform: translate(-3px, -3px);
+}
+
+.meet-step-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+}
+
+.meet-step-num {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  color: var(--muted);
+  font: 1.5rem / 1 var(--font);
+}
+
+.meet-step-title {
+  margin: 18px 0 6px;
+  color: var(--accent);
+  font: 400 1.875rem / 1 var(--font);
+}
+
+.meet-step p {
+  color: var(--muted);
+}
+
+/* Example, comparison and switching panels */
+.meet-panel {
+  border: 1px solid var(--accent);
+  background: var(--background);
+  box-shadow: 5px 5px 0 var(--accent);
+}
+
+.meet-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 15px;
+  text-align: left;
+}
+
+.meet-table th,
+.meet-table td {
+  padding: 12px 16px;
+  vertical-align: top;
+}
+
+.meet-table thead th {
+  border-bottom: 1px solid var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+  font: 400 1.375rem / 1 var(--font);
+}
+
+.meet-table thead th.meet-col-compass {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.meet-table tbody tr + tr {
+  border-top: 1px solid var(--border);
+}
+
+.meet-table tbody th {
+  font-weight: 500;
+}
+
+.meet-table tbody td.meet-col-compass {
+  background: var(--surface);
+  font-weight: 500;
+}
+
+.meet-compare-notes {
+  display: grid;
+  gap: 10px;
+  max-width: 44rem;
+}
+
+.meet-switch {
+  display: grid;
+  gap: 32px;
+  align-items: start;
+}
+
+@media (min-width: 920px) {
+  .meet-switch {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 56px;
+  }
+
+  .meet-switch .meet-small {
+    margin-top: 14px;
+  }
+}
+
+.meet-benefits-panel {
+  padding: 24px;
+}
+
+.meet-panel-title {
+  margin: 0 0 14px;
+  color: var(--accent);
+  font: 400 1.625rem / 1 var(--font);
+}
+
+.meet-benefits {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meet-benefits li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.meet-check {
+  flex: none;
+  transform: translateY(1px);
+}
+
+/* Closing band */
+.meet-band {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  overflow: hidden;
+  padding: clamp(28px, 6vw, 64px);
+  background: var(--accent);
+  box-shadow: 6px 6px 0 var(--border);
+  color: var(--on-accent);
+}
+
+.meet-band .meet-h2 {
+  max-width: 18ch;
+  margin: 0;
+  color: var(--on-accent);
+}
+
+.meet-band p {
+  max-width: 34rem;
+  color: var(--surface-panel);
+}
+
+.meet-band-rose {
+  position: absolute;
+  right: -90px;
+  bottom: -130px;
+  width: 400px;
+  color: var(--on-accent);
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.meet-cta-inverse {
+  border-color: var(--on-accent);
+  background: var(--on-accent);
+  box-shadow: 4px 4px 0 var(--muted);
+  color: var(--accent);
+}
+
+.meet-cta-inverse:hover {
+  background: var(--surface);
+  box-shadow: 6px 6px 0 var(--muted);
+  color: var(--accent);
+}
+
+@media (max-width: 540px) {
+  .meet-scene {
+    min-height: 0;
+    padding: 40px 0 34px;
+  }
+
+  .meet-scene-body {
+    padding: 14px;
+  }
+
+  .meet-days {
+    gap: 6px;
+  }
+
+  .meet-layer-rose {
+    inset: -10px -70px auto auto;
+  }
+
+  .meet-table {
+    font-size: 13px;
+  }
+
+  .meet-table th,
+  .meet-table td {
+    padding: 8px;
+  }
+
+  .meet-table thead th {
+    font-size: 1.125rem;
+  }
+
+  .meet-tb-note {
+    display: none;
+  }
+}
+
+/* Motion: only for visitors who have not asked for less. */
+@media (prefers-reduced-motion: no-preference) {
+  .meet-cursor {
+    animation: meet-cursor 7s var(--meet-ease) infinite;
+  }
+
+  .meet-slot.is-target {
+    animation: meet-slot 7s linear infinite;
+  }
+
+  .meet-toast {
+    animation: meet-toast 7s var(--meet-ease) infinite;
+  }
+
+  .meet-chip-invite {
+    transform-origin: right center;
+    animation: meet-pop 7s var(--meet-ease) infinite;
+  }
+
+  .meet-step:hover .meet-step-glyph {
+    animation: meet-hop 0.5s steps(3) 1;
+  }
+
+  .meet-chip-zone {
+    animation: meet-bob 5s ease-in-out infinite alternate;
+  }
+
+  .meet-rose,
+  .meet-band-rose {
+    animation: meet-spin 180s linear infinite;
+  }
+
+  .meet-motion .meet-reveal,
+  .meet-motion .meet-stagger > * {
+    transition:
+      opacity 0.8s var(--meet-ease),
+      transform 0.8s var(--meet-ease),
+      box-shadow 0.2s ease;
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .meet-motion .meet-stagger.is-shown > :hover {
+    transition-delay: 0ms;
+    transition-duration: 0.2s;
+  }
+
+  .meet-motion .meet-reveal:not(.is-shown),
+  .meet-motion .meet-stagger:not(.is-shown) > * {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+
+  .meet-motion .meet-steps::before {
+    transform: scaleX(0);
+    transition: transform 1.2s 0.35s var(--meet-ease);
+  }
+
+  .meet-motion .meet-steps.is-shown::before {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes meet-cursor {
+  0%,
+  10% {
+    transform: translate(140px, 120px);
+  }
+  38% {
+    transform: translate(0, 0);
+  }
+  42% {
+    transform: translate(0, 0) scale(0.8);
+  }
+  46%,
+  86% {
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    transform: translate(140px, 120px);
+  }
+}
+
+@keyframes meet-slot {
+  0%,
+  41.9% {
+    border-color: var(--border);
+    background: var(--on-accent);
+    color: var(--accent);
+  }
+  42%,
+  92% {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  92.1%,
+  100% {
+    border-color: var(--border);
+    background: var(--on-accent);
+    color: var(--accent);
+  }
+}
+
+@keyframes meet-toast {
+  0%,
+  44% {
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(10px);
+  }
+  52%,
+  90% {
+    clip-path: inset(-8px -8px -8px -8px);
+    transform: none;
+  }
+  97%,
+  100% {
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(10px);
+  }
+}
+
+@keyframes meet-pop {
+  0%,
+  54% {
+    transform: scale(0);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  64%,
+  90% {
+    transform: scale(1);
+  }
+  96%,
+  100% {
+    transform: scale(0);
+  }
+}
+
+@keyframes meet-bob {
+  to {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes meet-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes meet-hop {
+  50% {
+    transform: translateY(-4px);
+  }
+}

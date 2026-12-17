@@ -3,6 +3,8 @@ import { type FC, type RefObject, useEffect, useRef } from "react";
 import { BILLING_PLAN } from "@core/constants/billing.constants";
 import { BillingApi } from "@web/api/billing.api";
 import { getApiErrorMessage } from "@web/api/util/api.util";
+import { EmailConfirmationRequiredNotice } from "@web/auth/EmailConfirmationRequiredNotice";
+import { isEmailConfirmationRequiredError } from "@web/auth/email-confirmation-required.util";
 import {
   trackTrialStepCompleted,
   trackTrialStepViewed,
@@ -126,10 +128,19 @@ export const TrialStartAsk: FC<TrialStartAskProps> = ({
         days. Then subscribe to keep making changes.
       </p>
       {trial.isError ? (
-        <p className="text-sm text-text" role="alert">
-          {getApiErrorMessage(trial.error) ||
-            "Could not start your trial. Try again."}
-        </p>
+        isEmailConfirmationRequiredError(trial.error) ? (
+          <EmailConfirmationRequiredNotice
+            message={
+              getApiErrorMessage(trial.error) ??
+              "Confirm your email before starting a free trial."
+            }
+          />
+        ) : (
+          <p className="text-sm text-text" role="alert">
+            {getApiErrorMessage(trial.error) ||
+              "Could not start your trial. Try again."}
+          </p>
+        )
       ) : null}
       <div className="mt-2 flex w-full flex-col gap-2">
         <button

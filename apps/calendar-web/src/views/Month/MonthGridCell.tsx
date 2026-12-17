@@ -26,7 +26,6 @@ type Props = {
   calendarLookup?: ReadonlyMap<CalendarId, Calendar>;
   date: string;
   dayJump?: boolean;
-  eventOrder?: readonly MonthGridOccurrence[];
   inMonth: boolean;
   isInAllDayRange?: boolean;
   isPickingAllDayRange?: boolean;
@@ -82,7 +81,6 @@ export const MonthGridCell = memo(function MonthGridCell({
   calendarLookup = EMPTY_LOOKUP,
   date,
   dayJump,
-  eventOrder,
   inMonth,
   isInAllDayRange,
   isPickingAllDayRange,
@@ -104,14 +102,6 @@ export const MonthGridCell = memo(function MonthGridCell({
   // Track the shared event palette so fallback accents follow appearance changes.
   useEventPalette();
   const { pulsing, pulseKey } = useNowCuePulse();
-  const eventNumber = (item: MonthGridOccurrence) =>
-    !dayJump && !isPickingAllDayRange
-      ? (eventOrder?.findIndex(({ id }) => id === item.id) ?? -1) + 1
-      : 0;
-  const numberFor = (item: MonthGridOccurrence) =>
-    eventNumber(item) > 0 ? (
-      <ShortcutHint className="shrink-0">{eventNumber(item)}</ShortcutHint>
-    ) : null;
   const isPast = inMonth && !isToday && date < today;
   const dateLabel = dayjs.utc(date).format("dddd, MMMM D, YYYY");
   const dayNumber = date.endsWith("-01")
@@ -193,14 +183,6 @@ export const MonthGridCell = memo(function MonthGridCell({
         >
           {dayNumber}
         </button>
-        {layout.count > 0 && inMonth && !dayJump && !isPickingAllDayRange && (
-          <span
-            aria-hidden
-            className="rounded-full bg-surface-overlay px-1.5 text-[10px] text-text-muted tabular-nums leading-none"
-          >
-            {layout.count}
-          </span>
-        )}
         {preview && !dayJump && (
           <span className="truncate text-text-muted text-xs" aria-hidden>
             Draft
@@ -251,8 +233,6 @@ export const MonthGridCell = memo(function MonthGridCell({
               {...activatable(item)}
             >
               <span className="sr-only">All-day: </span>
-              {numberFor(item)}
-              {eventNumber(item) > 0 && " "}
               {continuesFromPreviousWeek && (
                 <span aria-hidden className="shrink-0">
                   ‹
@@ -308,8 +288,6 @@ export const MonthGridCell = memo(function MonthGridCell({
             {!time && (
               <span className="sr-only">Continues from yesterday:</span>
             )}
-            {numberFor(item)}
-            {eventNumber(item) > 0 && " "}
             <span className="min-w-0 truncate">{title}</span>
             {chrome.labelSuffix && (
               <span className="sr-only">{chrome.labelSuffix}</span>

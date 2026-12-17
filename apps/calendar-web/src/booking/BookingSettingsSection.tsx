@@ -25,6 +25,7 @@ import {
 } from "@core/types/booking.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
 import { useSession } from "@web/auth/compass/session/useSession";
+import { EmailConfirmationRequiredNotice } from "@web/auth/EmailConfirmationRequiredNotice";
 import {
   bookingSetupSaveFailureReason,
   trackBookingSetupSaveFailed,
@@ -245,6 +246,7 @@ export function BookingSettingsSection({
   const [saveError, setSaveError] = useState<{
     message: string;
     field?: BookingField;
+    emailConfirmationRequired?: boolean;
   } | null>(null);
   const [minNoticeText, setMinNoticeText] = useState(() =>
     String(form.minNoticeHours),
@@ -815,6 +817,10 @@ export function BookingSettingsSection({
           updateForm({ weeklyAvailability })
         }
         setupError={addressSetupError ?? wizardSetupError}
+        setupEmailConfirmationRequired={
+          setupStep !== "address" &&
+          saveError?.emailConfirmationRequired === true
+        }
         setupStep={setupStep}
         syncConnections={connections}
         guestGoLive={guestPreview}
@@ -845,6 +851,10 @@ export function BookingSettingsSection({
           statusChecking={statusQuery.isFetching}
           onRetryStatus={() => void statusQuery.refetch()}
         />
+
+        {saveError?.emailConfirmationRequired ? (
+          <EmailConfirmationRequiredNotice message={saveError.message} />
+        ) : null}
 
         {access.kind === "server" &&
         access.isCardlessTrial &&
@@ -1076,7 +1086,11 @@ export function BookingSettingsSection({
         </BookingMoreOptions>
 
         <BookingSaveBar
-          error={saveError?.message ?? null}
+          error={
+            saveError?.emailConfirmationRequired
+              ? null
+              : (saveError?.message ?? null)
+          }
           isPending={saveMutation.isPending}
           onSubmit={() => submit(savedPage?.enabled ?? false)}
         />

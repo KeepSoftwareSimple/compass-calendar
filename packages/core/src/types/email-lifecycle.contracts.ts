@@ -35,3 +35,21 @@ export const EmailSendHeartbeatSchema = z.strictObject({
   computedAt: DateTimeSchema,
 });
 export type EmailSendHeartbeat = z.infer<typeof EmailSendHeartbeatSchema>;
+
+export const EMAIL_CONFIRMATION_REQUIRED_CODE =
+  "EMAIL_CONFIRMATION_REQUIRED" as const;
+
+export const EmailConfirmationResendStatusSchema = z.enum([
+  "sent",
+  "already_confirmed",
+]);
+export type EmailConfirmationResendStatus = z.infer<
+  typeof EmailConfirmationResendStatusSchema
+>;
+
+export const EmailConfirmationResendResponseSchema = z.strictObject({
+  status: EmailConfirmationResendStatusSchema,
+});
+export type EmailConfirmationResendResponse = z.infer<
+  typeof EmailConfirmationResendResponseSchema
+>;

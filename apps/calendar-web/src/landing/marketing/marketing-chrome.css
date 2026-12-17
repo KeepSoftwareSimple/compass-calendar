@@ -276,110 +276,46 @@
   color: var(--accent);
 }
 
-.meet-landing-main {
-  flex: 1;
-  width: min(100% - 2 * var(--gutter), 48rem);
-  margin-inline: auto;
-  padding: 40px var(--gutter) 48px;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  font-family: system-ui, sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-.meet-landing-main a.bg-accent {
-  color: var(--on-accent);
-}
-
-.meet-landing-main a.bg-accent:hover {
-  color: var(--on-accent);
-}
-
-.mobile-brand,
-.mobile-home {
-  display: none;
-}
-
 .dim {
   color: var(--muted);
 }
 
-@media (max-width: 540px) and (max-height: 700px), (max-width: 540px) {
+/* Phones match the homepage menubar: the Compass wordmark and a boxed Log in. */
+@media (max-width: 540px) {
   .desktop-brand,
-  .desktop-auth-link,
-  .masthead-clock {
+  .masthead .brand-mark,
+  .masthead-clock,
+  .masthead .desktop-key {
     display: none;
-  }
-
-  .mobile-brand {
-    display: inline;
   }
 
   .masthead-inner {
     font-size: 1rem;
     min-height: 52px;
+    padding: 0 10px;
     align-items: center;
+  }
+
+  .masthead-inner .desktop-auth-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--accent);
+    background: var(--on-accent);
+    box-shadow: 2px 2px 0 var(--accent);
+    font: 1.375rem / 1 var(--font);
+    text-decoration: none;
+  }
+
+  .masthead-inner .desktop-auth-link:active {
+    box-shadow: none;
+    transform: translate(2px, 2px);
   }
 
   .masthead-brand,
   .masthead-path {
     color: var(--accent);
     font: 1.375rem / 1 var(--font);
-  }
-}
-
-.calendar-product {
-  max-width: 52rem;
-}
-
-.calendar-product header {
-  margin-block-end: 2.5rem;
-  padding: clamp(18px, 5vw, 36px);
-  border: 1px solid var(--border);
-  background: var(--surface-panel);
-}
-
-.calendar-product header > p:first-child {
-  margin-top: 0;
-  color: var(--muted);
-}
-
-.calendar-product h1 {
-  font-size: clamp(1.65em, 6vw, 2.6em);
-  line-height: 1;
-}
-
-.calendar-product .products-tile h3 {
-  margin: 0;
-  color: var(--accent);
-  font: inherit;
-}
-
-.calendar-product kbd {
-  padding-inline: 4px;
-  border: 1px solid var(--border);
-  white-space: nowrap;
-}
-
-.calendar-product-cta {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  background: var(--accent);
-  color: var(--on-accent);
-  text-decoration: none;
-}
-
-.calendar-product-cta:hover {
-  background: var(--accent-hover);
-  color: var(--on-accent);
-}
-
-@media (min-width: 800px) {
-  .calendar-product .products-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

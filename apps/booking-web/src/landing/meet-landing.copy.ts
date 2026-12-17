@@ -54,3 +54,40 @@ export const MEET_CALENDLY_PRICING_URL = "https://calendly.com/pricing";
 
 export const MEET_LANDING_META_DESCRIPTION =
   "Create a free scheduling link with unlimited bookings and automatic reminders. No credit card. A simple Calendly alternative from Compass Calendar.";
+
+export const MEET_LANDING_EYEBROW = "Compass Meet · Part of Compass Calendar";
+
+export const MEET_LANDING_STEPS = [
+  {
+    icon: "calendar",
+    title: "Set your hours",
+    body: "Connect a calendar and choose when people can book.",
+  },
+  {
+    icon: "envelope",
+    title: "Share your link",
+    body: "Guests see open times in their own time zone and don’t need an account.",
+  },
+  {
+    icon: "meet",
+    title: "Meet",
+    body: "Bookings land on your calendar. Guests can move or cancel from their invite.",
+  },
+] as const;
+
+/** Words inside the decorative hero illustration. */
+export const MEET_SCENE_TITLE = "meet / alex-chen";
+export const MEET_SCENE_HOST = "Alex Chen";
+export const MEET_SCENE_MEETING = "Intro call · 30 min";
+export const MEET_SCENE_DAYS = [
+  { day: "Mon", slots: ["9:00", null, "2:00"] },
+  { day: "Tue", slots: [null, "11:30", "3:30"] },
+  { day: "Wed", slots: ["10:30", "1:00", null] },
+  { day: "Thu", slots: ["9:30", null, "4:00"] },
+] as const;
+export const MEET_SCENE_BOOKED = {
+  time: "10:30",
+  label: "Booked: Wed, 10:30 AM",
+} as const;
+export const MEET_SCENE_TIME_ZONE = "Shown in your guest’s time zone";
+export const MEET_SCENE_INVITE = "Invite sent to you both";

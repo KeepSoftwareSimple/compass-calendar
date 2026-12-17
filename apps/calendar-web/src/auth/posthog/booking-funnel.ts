@@ -21,6 +21,7 @@ export type BookingSetupSaveFailureReason =
   | "availability_required"
   | "timezone_required"
   | "billing_required"
+  | "email_confirmation_required"
   | "invalid_input"
   | "transport";
 
@@ -74,6 +75,8 @@ export function bookingSetupSaveFailureReason(
       return "timezone_required";
     case "BILLING_REQUIRED":
       return "billing_required";
+    case "EMAIL_CONFIRMATION_REQUIRED":
+      return "email_confirmation_required";
     case "INVALID_INPUT":
       return "invalid_input";
     default:

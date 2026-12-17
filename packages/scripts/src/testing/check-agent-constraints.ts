@@ -221,6 +221,11 @@ export const KEYDOWN_LISTENER_ALLOWLIST: ConstraintAllow[] = [
     reason:
       "marketing product switcher closes on Escape outside the app shortcut engine",
   },
+  {
+    glob: "apps/calendar-web/src/landing/calendar-product/calendar-product.dom.ts",
+    reason:
+      "the static /calendar page's practice week runs without React or the app shortcut engine",
+  },
 ];
 
 const REEXPORT_FROM =

@@ -220,12 +220,8 @@ button {
       sans-serif;
   }
   body::after,
-  .desktop-brand,
-  .desktop-auth-link {
+  .desktop-brand {
     display: none;
-  }
-  .mobile-brand {
-    display: inline;
   }
   .masthead,
   .site-footer {

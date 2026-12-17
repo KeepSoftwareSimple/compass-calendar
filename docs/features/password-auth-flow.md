@@ -170,8 +170,17 @@ Files:
 - `EmailVerification`
 - `Session`
 
-`EmailVerification` is currently initialized on the web client, but there is no
-first-class `?auth=verify` modal flow in the auth UI.
+`EmailVerification` is initialized on the web client, but Compass does not use
+the SuperTokens EmailVerification recipe. Address confirmation is Compass-owned:
+a plain email with a link to `POST /api/email/confirm`, sent once at password
+sign-up and on demand afterward.
+
+There is no `?auth=verify` modal. After sign-up or sign-in, users who still
+need to confirm see inline prompts where confirmation blocks an action (for
+example Settings → Meeting, or starting a free trial), with a **Send
+confirmation email** button that calls `POST /api/email/confirmation/resend`
+(session required, rate limited). Clicking the email link confirms the address
+and starts the welcome sequence.
 
 At runtime it:
 

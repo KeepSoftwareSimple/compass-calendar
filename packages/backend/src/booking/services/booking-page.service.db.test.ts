@@ -573,7 +573,7 @@ describe("BookingPageService", () => {
           blockingCalendarIds: [calendar.id],
         }),
       ),
-    ).rejects.toMatchObject({ code: "BILLING_REQUIRED" });
+    ).rejects.toMatchObject({ code: "EMAIL_CONFIRMATION_REQUIRED" });
   });
 
   it("rejects enable when destination calendar is not writable", async () => {

@@ -42,7 +42,9 @@ export interface MonthGridProps {
 const EMPTY_LAYOUT = visibleMonthDay(undefined, 1);
 const HEADER_HEIGHT = 32;
 const ROW_MIN_HEIGHT = 72;
-const CELL_FIXED_HEIGHT = 33;
+// Date row (h-7), bottom padding (pb-1.5) and bottom border. Undercounting
+// lets rows outgrow the viewport, which shows a scrollbar and shifts layout.
+const CELL_FIXED_HEIGHT = 35;
 
 export function MonthGrid({
   allDayRange,
@@ -161,9 +163,6 @@ export function MonthGrid({
                   key={date}
                   isPickingAllDayRange={Boolean(allDayRange)}
                   layout={layouts[row]?.get(date) ?? EMPTY_LAYOUT}
-                  eventOrder={
-                    date === selectedDate ? occurrences.get(date) : undefined
-                  }
                   onEventContextMenu={onEventContextMenu}
                   onOpenDate={onOpenDate}
                   onOpenEvent={onOpenEvent}
