@@ -474,6 +474,14 @@ Only a hash of each token is stored, on the page record
 the booking's own links as usual. Two guests booking through the same link
 in the same second can both succeed; a link is meant for one person.
 
+## Website button
+
+**Copy website button** in Settings > Meeting (shown while the page is
+live, on every plan) copies a small HTML snippet: a "Book a time" link
+styled with inline CSS that opens the meeting page in a new tab. Hosts
+paste it into a site builder's HTML or embed block. It is a plain link, not
+an iframe, so the meeting page keeps `X-Frame-Options: SAMEORIGIN`.
+
 ## Meeting types
 
 A page offers one to three meeting types (`meetingTypes`: `id`, `label`,

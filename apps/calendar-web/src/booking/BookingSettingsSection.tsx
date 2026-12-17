@@ -55,6 +55,7 @@ import { BookingSaveBar } from "@web/booking/BookingSaveBar";
 import { BookingSelectField } from "@web/booking/BookingSelectField";
 import { BookingStatusHeader } from "@web/booking/BookingStatusHeader";
 import { BookingTimezoneField } from "@web/booking/BookingTimezoneField";
+import { BookingWebsiteButtonCopy } from "@web/booking/BookingWebsiteButtonCopy";
 import { BookingWeeklyHoursEditor } from "@web/booking/BookingWeeklyHoursEditor";
 import {
   bookingSaveErrorInline,
@@ -878,7 +879,15 @@ export function BookingSettingsSection({
             slug={form.slug ?? ""}
           />
         ) : null}
-        {savedSlug != null && !isFreeMeet ? <BookingOneTimeLinkButton /> : null}
+        {savedSlug != null &&
+        ((isLive && savedPage?.bookingUrl) || !isFreeMeet) ? (
+          <div className="flex flex-wrap gap-2">
+            {isLive && savedPage?.bookingUrl ? (
+              <BookingWebsiteButtonCopy bookingUrl={savedPage.bookingUrl} />
+            ) : null}
+            {isFreeMeet ? null : <BookingOneTimeLinkButton />}
+          </div>
+        ) : null}
 
         {isFreeMeet ? (
           <p className="text-sm text-text-muted">
