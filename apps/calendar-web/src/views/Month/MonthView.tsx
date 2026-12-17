@@ -946,6 +946,14 @@ export function MonthView() {
             emphasizeDayLabel={dateString === today}
             prevLabel="Previous month"
             nextLabel="Next month"
+            hints={
+              !rangeSession && !isFormOpen && !isAgendaOpen && !jump ? (
+                <MonthDateHints
+                  canCreate={canShowWriteHints}
+                  onCreateAllDay={createAllDay}
+                />
+              ) : undefined
+            }
           />
           <CalendarConnectionBannerGate />
           <NotificationPermissionBannerGate />
@@ -977,12 +985,6 @@ export function MonthView() {
               <p className="px-2 py-1 text-sm text-text-muted" role="status">
                 {rangeNotice}
               </p>
-            )}
-            {!rangeSession && !isFormOpen && !isAgendaOpen && !jump && (
-              <MonthDateHints
-                canCreate={canShowWriteHints}
-                onCreateAllDay={createAllDay}
-              />
             )}
             {rangeSession && (
               <MonthAllDayRangeControls

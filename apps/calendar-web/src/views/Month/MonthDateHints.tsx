@@ -1,5 +1,9 @@
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
 
+/**
+ * One quiet line in the Month header, beside the title, so the hints never
+ * take a row of their own. Keyboard-only hints stay off small screens.
+ */
 export function MonthDateHints({
   canCreate,
   onCreateAllDay,
@@ -8,26 +12,33 @@ export function MonthDateHints({
   onCreateAllDay?: () => void;
 }) {
   return (
-    <div className="flex min-h-8 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-2 py-1 text-text-muted text-xs">
-      <span className="inline-flex items-center gap-1.5">
-        <ShortcutHint>Enter</ShortcutHint>
-        <ShortcutHint>Space</ShortcutHint>
-        <span className="sr-only">Enter or Space: </span>
+    <div className="flex min-w-0 shrink items-center gap-4 overflow-hidden whitespace-nowrap text-text-muted text-xs">
+      <span className="hidden items-center gap-1 lg:inline-flex">
+        <ShortcutHint className="font-medium" variant="plain">
+          Enter
+        </ShortcutHint>
+        <span className="sr-only">Enter: </span>
         Open day
       </span>
       {canCreate && (
         <>
-          <span className="inline-flex items-center gap-1.5">
-            <ShortcutHint>1130</ShortcutHint>
-            <span className="sr-only">For example, 1130. </span>
+          <span className="hidden items-center gap-1 xl:inline-flex">
+            <ShortcutHint className="font-medium" variant="plain">
+              1130
+            </ShortcutHint>
+            <span className="sr-only">For example, 1130: </span>
             Type a time
           </span>
           <button
-            className="c-focus-ring inline-flex min-h-6 items-center gap-1.5 rounded border border-border px-1.5 hover:text-text"
+            className="c-focus-ring inline-flex min-h-6 items-center gap-1 rounded px-1 hover:text-text"
             onClick={onCreateAllDay}
             type="button"
           >
-            <ShortcutHint>⇧ C</ShortcutHint>
+            <span className="hidden lg:inline">
+              <ShortcutHint className="font-medium" variant="plain">
+                ⇧C
+              </ShortcutHint>
+            </span>
             <span className="sr-only">Shift+C: </span>
             Create all-day
           </button>

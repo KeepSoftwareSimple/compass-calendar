@@ -1,4 +1,4 @@
-import { type FC } from "react";
+import { type FC, type ReactNode } from "react";
 import { ArrowButton } from "@web/components/Button/ArrowButton";
 import { SelectView } from "@web/components/SelectView/SelectView";
 import { SidebarToggleButton } from "@web/components/Sidebar/SidebarToggleButton";
@@ -18,6 +18,8 @@ interface Props {
   prevLabel?: string;
   /** Accessible + tooltip label for the next arrow, e.g. "Next week". */
   nextLabel?: string;
+  /** Quiet keyboard hints shown beside the title, inside the header row. */
+  hints?: ReactNode;
 }
 
 /**
@@ -38,6 +40,7 @@ export const CalendarHeader: FC<Props> = ({
   nextLabel = "Next",
   showNavigation = true,
   navigationDisabled = false,
+  hints,
 }) => {
   return (
     <header className="flex h-12 w-full shrink-0 items-center gap-3 text-text-muted">
@@ -80,6 +83,7 @@ export const CalendarHeader: FC<Props> = ({
         />
       </div>
 
+      {hints}
       <div className="z-2 flex shrink-0 items-center pr-5">
         <SidebarToggleButton />
       </div>

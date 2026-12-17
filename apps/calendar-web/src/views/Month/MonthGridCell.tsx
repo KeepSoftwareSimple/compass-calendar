@@ -101,9 +101,13 @@ export const MonthGridCell = memo(function MonthGridCell({
     !dayJump && !isPickingAllDayRange
       ? (eventOrder?.findIndex(({ id }) => id === item.id) ?? -1) + 1
       : 0;
+  // Bare digits open these events only while the cell itself has keyboard
+  // focus, so the numbers show only then.
   const numberFor = (item: MonthGridOccurrence) =>
     eventNumber(item) > 0 ? (
-      <ShortcutHint className="shrink-0">{eventNumber(item)}</ShortcutHint>
+      <span className="hidden shrink-0 group-focus-visible:inline-flex">
+        <ShortcutHint>{eventNumber(item)}</ShortcutHint>
+      </span>
     ) : null;
   const isPast = inMonth && !isToday && date < today;
   const dateLabel = dayjs.utc(date).format("dddd, MMMM D, YYYY");
@@ -132,7 +136,7 @@ export const MonthGridCell = memo(function MonthGridCell({
       aria-current={isToday ? "date" : undefined}
       aria-selected={isSelected}
       className={cn(
-        "relative min-w-0 cursor-default border-border border-r border-b px-1.5 pb-1.5 align-top focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:-outline-offset-2",
+        "group relative min-w-0 cursor-default border-border border-r border-b px-1.5 pb-1.5 align-top focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:-outline-offset-2",
         !inMonth && !isInAllDayRange && "bg-surface",
         isInAllDayRange && "border-b-2 border-b-accent bg-accent/15",
         isSelected && "z-1 ring-1 ring-accent ring-inset",
@@ -237,8 +241,7 @@ export const MonthGridCell = memo(function MonthGridCell({
               {...activatable(item)}
             >
               <span className="sr-only">All-day: </span>
-              {numberFor(item)}
-              {eventNumber(item) > 0 && " "}
+              {!joinsLeft && numberFor(item)}
               {continuesFromPreviousWeek && (
                 <span aria-hidden className="shrink-0">
                   ‹
@@ -283,6 +286,7 @@ export const MonthGridCell = memo(function MonthGridCell({
                 backgroundImage: chrome.fillImage,
               }}
             />
+            {numberFor(item)}
             {time && (
               <span className="hidden shrink-0 text-text-muted tabular-nums sm:inline">
                 {time}{" "}
@@ -291,8 +295,6 @@ export const MonthGridCell = memo(function MonthGridCell({
             {!time && (
               <span className="sr-only">Continues from yesterday:</span>
             )}
-            {numberFor(item)}
-            {eventNumber(item) > 0 && " "}
             <span className="min-w-0 truncate">{title}</span>
             {chrome.labelSuffix && (
               <span className="sr-only">{chrome.labelSuffix}</span>

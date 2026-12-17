@@ -1,3 +1,4 @@
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { type Ref } from "react";
 import dayjs from "@core/util/date/dayjs";
 import { ArrowButton } from "@web/components/Button/ArrowButton";
@@ -46,7 +47,7 @@ export function MonthAgenda({
       ref={agendaRef}
       tabIndex={-1}
     >
-      <div className="flex shrink-0 items-center gap-1 pr-[4.5rem]">
+      <div className="flex shrink-0 items-center gap-1 pr-7">
         {onPreviousDay && (
           <ArrowButton
             direction="left"
@@ -67,30 +68,6 @@ export function MonthAgenda({
           />
         )}
       </div>
-      {occurrences.length > 0 && (
-        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-text-muted text-xs">
-          <span>Type an event number to focus it.</span>
-          <span className="inline-flex items-center gap-1.5">
-            <ShortcutHint>Enter</ShortcutHint>
-            <span className="sr-only">Enter: </span>
-            Open details
-          </span>
-          {focusedId && canAdjustDates && !showLabels && (
-            <span className="inline-flex items-center gap-1.5">
-              <ShortcutHint>⇧ Enter</ShortcutHint>
-              <span className="sr-only">Shift+Enter: </span>
-              Adjust dates
-            </span>
-          )}
-          {focusedId && canNudge && !showLabels && (
-            <span className="inline-flex items-center gap-1.5">
-              <ShortcutHint>⇧ ←/→</ShortcutHint>
-              <span className="sr-only">Shift+Left or Right: </span>
-              Move event by a day
-            </span>
-          )}
-        </div>
-      )}
       {moveNotice && (
         <p className="shrink-0 text-text-muted text-xs" role="status">
           {moveNotice}
@@ -175,14 +152,44 @@ export function MonthAgenda({
           ))}
         </ol>
       )}
+      {focusedId && occurrences.length > 0 && (
+        <p className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-1 text-text-muted text-xs">
+          <span className="inline-flex items-center gap-1">
+            <ShortcutHint className="font-medium" variant="plain">
+              Enter
+            </ShortcutHint>
+            <span className="sr-only">Enter: </span>
+            Open details
+          </span>
+          {canAdjustDates && !showLabels && (
+            <span className="inline-flex items-center gap-1">
+              <ShortcutHint className="font-medium" variant="plain">
+                ⇧Enter
+              </ShortcutHint>
+              <span className="sr-only">Shift+Enter: </span>
+              Adjust dates
+            </span>
+          )}
+          {canNudge && !showLabels && (
+            <span className="inline-flex items-center gap-1">
+              <ShortcutHint className="font-medium" variant="plain">
+                ⇧←/→
+              </ShortcutHint>
+              <span className="sr-only">Shift+Left or Right: </span>
+              Move event by a day
+            </span>
+          )}
+        </p>
+      )}
       {onClose && (
         <button
           aria-label="Close day agenda"
-          className="c-focus-ring absolute top-0 right-0.5 min-h-6 shrink-0 rounded border border-border px-1.5 text-text-muted text-xs hover:text-text"
+          className="c-focus-ring absolute top-0 right-0.5 flex size-6 items-center justify-center rounded text-text-muted hover:text-text"
           onClick={onClose}
+          title="Close (Esc)"
           type="button"
         >
-          Close
+          <XIcon aria-hidden="true" size={16} />
         </button>
       )}
     </section>
