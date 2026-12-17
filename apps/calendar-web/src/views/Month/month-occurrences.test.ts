@@ -2,7 +2,10 @@ import { Origin } from "@core/constants/core.constants";
 import dayjs from "@core/util/date/dayjs";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { gridEventDefaultPosition } from "@web/common/utils/event/event.util";
-import { monthOccurrences } from "@web/views/Month/month-occurrences";
+import {
+  monthOccurrences,
+  withEditedEvent,
+} from "@web/views/Month/month-occurrences";
 import { describe, expect, test } from "bun:test";
 
 function event(
@@ -192,5 +195,51 @@ describe("Month event projection", () => {
       ]);
       expect(projected.has(dates[2])).toBe(false);
     }
+  });
+});
+
+describe("Month edit preview", () => {
+  const dates = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"];
+  const zone = "America/Chicago";
+  const datesOf = (
+    projected: ReturnType<typeof monthOccurrences>,
+    id: string,
+  ) =>
+    [...projected]
+      .filter(([, items]) => items.some((item) => item.id === id))
+      .map(([date]) => date);
+
+  test("moves an all-day event to the dates being edited", () => {
+    const saved = {
+      ...event("mpls", "2026-12-15", "2026-12-16", true),
+      gEventId: "google-mpls",
+    };
+    const edited = event("mpls", "2026-12-16", "2026-12-18", true);
+
+    const projected = monthOccurrences(
+      dates,
+      withEditedEvent([saved], edited),
+      zone,
+      new Set(),
+    );
+
+    expect(datesOf(projected, "mpls")).toEqual(["2026-12-16", "2026-12-17"]);
+    expect(projected.get("2026-12-16")?.[0]?.event).toMatchObject({
+      gEventId: "google-mpls",
+      startDate: "2026-12-16",
+    });
+  });
+
+  test("shows an edited event that was outside the loaded events", () => {
+    const edited = event("trip", "2026-12-14", "2026-12-15", true);
+
+    const projected = monthOccurrences(
+      dates,
+      withEditedEvent([], edited),
+      zone,
+      new Set(),
+    );
+
+    expect(datesOf(projected, "trip")).toEqual(["2026-12-14"]);
   });
 });
