@@ -53,8 +53,7 @@ export function meetingTypesForMeetAccess(
   page: Pick<BookingPageRecord, "durationMinutes" | "meetingTypes">,
   access: "full" | "free" | "blocked",
 ) {
-  const types = resolveBookingMeetingTypes(page);
-  return access === "full" ? types : types.slice(0, access === "free" ? 1 : 0);
+  return access === "blocked" ? [] : resolveBookingMeetingTypes(page);
 }
 
 export type BookabilityProbe = {
