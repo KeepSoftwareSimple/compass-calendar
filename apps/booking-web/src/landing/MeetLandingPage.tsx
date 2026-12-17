@@ -9,7 +9,6 @@ import {
   MEET_COMPARE_HEADING,
   MEET_COMPARE_LEDE,
   MEET_COMPARISON_ROWS,
-  MEET_CONTACT_EMAIL,
   MEET_FAQ_HEADING,
   MEET_FAQS,
   MEET_FOUNDER_BODY,
@@ -308,12 +307,6 @@ export function MeetLandingPage() {
               <p className="meet-founder-links">
                 <a className="c-focus-ring" href={MEET_ABOUT_HREF}>
                   About Compass
-                </a>
-                <a
-                  className="c-focus-ring"
-                  href={`mailto:${MEET_CONTACT_EMAIL}`}
-                >
-                  {MEET_CONTACT_EMAIL}
                 </a>
               </p>
             </div>

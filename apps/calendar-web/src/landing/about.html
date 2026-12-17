@@ -57,6 +57,13 @@
       .about-section {
         margin-top: clamp(40px, 7vw, 64px);
       }
+      .about-footnote {
+        margin-top: clamp(40px, 7vw, 64px);
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
       .about-products {
         display: grid;
         gap: 16px;
@@ -145,8 +152,8 @@
       <main class="about-main">
         <h1>About Compass</h1>
         <p class="about-lede">
-          Compass makes simple scheduling tools for people who run their own day and meet
-          with clients.
+          I make simple scheduling tools for people who run their own day and meet with
+          clients.
         </p>
 
         <section class="about-section" aria-labelledby="about-products-heading">
@@ -166,15 +173,15 @@
         <section class="about-section" aria-labelledby="about-story-heading">
           <h2 id="about-story-heading">How it started</h2>
           <p>
-            Tyler Dane started building Compass in 2021, the same year Tyler started bullet
-            journaling. The goal was a calendar with the same simplicity and room for reflection as
-            a Bullet Journal, and one you could run from the keyboard.
-            <a href="/for/bujo">Read how Compass and a Bullet Journal fit together.</a>
+            I started building Compass in 2021, the same year I started bullet journaling. The
+            goal was a calendar with the same simplicity and room for reflection as a Bullet
+            Journal, and one I could run from the keyboard.
           </p>
           <p>
-            Compass Meet came from the same calendar: a booking page that checks your real
-            calendar, puts the meeting on it and reminds everyone, without the setup a bigger
-            scheduling tool asks for.
+            Compass Meet came out of my frustration with keeping a separate calendar and booking
+            calendar, and paying a high subscription for Calendly. So I built booking into the
+            calendar: one page that checks your real calendar, puts the meeting on it and reminds
+            everyone.
           </p>
           <p>
             The code is open source under the MIT license. You can
@@ -184,7 +191,7 @@
         </section>
 
         <section class="about-section" aria-labelledby="about-founder-heading">
-          <h2 id="about-founder-heading">Who’s behind it</h2>
+          <h2 id="about-founder-heading">Made by a calendar fiend</h2>
           <div class="about-founder">
             <img
               src="/for/bujo/tyler-dane.jpg"
@@ -197,9 +204,12 @@
               <p class="about-founder-name">Tyler Dane</p>
               <p class="about-founder-title">Founder</p>
               <p>
-                Tyler designs, builds and supports Compass, and also writes
-                <a href="https://www.keepsoftwaresimple.com">Keep Software Simple</a>, a newsletter
-                for software engineers.
+                During middle school I planned every minute of my day on notebook paper—Ben Franklin style. When I learned to code, I started building apps that helped me manage time and while keeping my sanity. The Compass suite has come a long way since, but I'm still the guy obsessing over the details and replying to your emails.
+              </p>
+              <p>
+                I also write
+                <a href="https://www.keepsoftwaresimple.com/?utm_source=compasscalendar&amp;utm_medium=referral&amp;utm_campaign=about">Keep Software Simple</a>,
+                a newsletter for software engineers.
               </p>
             </div>
           </div>
@@ -208,15 +218,18 @@
         <section class="about-section" aria-labelledby="about-company-heading">
           <h2 id="about-company-heading">The company</h2>
           <p>
-            Compass is made by SIMPLE SOFTWARE LLC, a small, independent software company in
-            Montana, USA. Questions, ideas or problems go to
-            <a href="mailto:hello@switchback.tech">hello@switchback.tech</a>.
+            Compass is made by SIMPLE SOFTWARE LLC, an independent software company in Montana,
+            USA.
           </p>
           <div class="about-actions">
             <a class="about-cta" href="/?meetingSetup=1">Get started free →</a>
             <a class="about-link" href="/calendar">Try Compass Calendar</a>
           </div>
         </section>
+
+        <p class="about-footnote">
+          <a href="/for/bujo">Read how Compass and a Bullet Journal fit together.</a>
+        </p>
       </main>
 
       <!-- compass-marketing-footer -->

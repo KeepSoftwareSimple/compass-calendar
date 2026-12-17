@@ -33,7 +33,6 @@ export const MARKETING_FOOTER_GROUPS: {
     title: "Company",
     links: [
       { label: "About", href: "/about" },
-      { label: "Contact", href: "mailto:hello@switchback.tech" },
       {
         label: "Source code",
         href: "https://github.com/KeepSoftwareSimple/compass-calendar",
