@@ -6,6 +6,7 @@ import {
   MEET_SCENE_MEETING,
   MEET_SCENE_TIME_ZONE,
   MEET_SCENE_TITLE,
+  MEET_SCENE_WAITING,
 } from "@booking-web/landing/meet-landing.copy";
 import { PixelIcon } from "@booking-web/landing/PixelIcon";
 import { type CSSProperties } from "react";
@@ -71,9 +72,15 @@ export function MeetHeroScene() {
                 </div>
               ))}
             </div>
-            <div className="meet-toast">
-              <PixelIcon name="check" scale={2} />
-              {MEET_SCENE_BOOKED.label}
+            <div className="meet-scene-status">
+              <span className="meet-scene-waiting">
+                <span className="meet-pulse" />
+                {MEET_SCENE_WAITING}
+              </span>
+              <div className="meet-toast">
+                <PixelIcon name="check" scale={2} />
+                {MEET_SCENE_BOOKED.label}
+              </div>
             </div>
           </div>
         </div>
