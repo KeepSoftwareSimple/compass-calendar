@@ -37,9 +37,7 @@ describe("PublicBookingLayout", () => {
     );
 
     const footer = screen.getByRole("contentinfo");
-    expect(footer).toHaveTextContent(
-      "Compass Calendar, the keyboard calendar.",
-    );
+    expect(footer).not.toHaveTextContent("the keyboard calendar");
     expect(
       within(footer).getByRole("link", {
         name: "Set up your own meeting page",
