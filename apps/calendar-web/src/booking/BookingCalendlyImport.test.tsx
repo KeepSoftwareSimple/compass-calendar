@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { type AdminPutBookingPageInput } from "@core/types/booking.contracts";
 import { BookingApi } from "@web/api/booking.api";
+import * as posthogTrack from "@web/auth/posthog/track";
 import { BookingCalendlyImport } from "@web/booking/BookingCalendlyImport";
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 
@@ -32,6 +33,7 @@ describe("BookingCalendlyImport", () => {
 
   it("imports with the token, fills the form, and clears the token", async () => {
     const user = userEvent.setup();
+    const track = spyOn(posthogTrack, "track").mockImplementation(() => {});
     const importCalendly = spyOn(
       BookingApi,
       "importCalendly",
@@ -71,10 +73,15 @@ describe("BookingCalendlyImport", () => {
       screen.queryByLabelText("Calendly personal access token"),
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText("Form").textContent).toContain("Intro call");
+    expect(track).toHaveBeenCalledWith("calendly_import_completed", {
+      meeting_types: 1,
+      has_hours: true,
+    });
   });
 
   it("shows the server's message when Calendly rejects the token", async () => {
     const user = userEvent.setup();
+    const track = spyOn(posthogTrack, "track").mockImplementation(() => {});
     spyOn(BookingApi, "importCalendly").mockRejectedValue(new Error("nope"));
     render(<Harness />);
 
@@ -93,6 +100,9 @@ describe("BookingCalendlyImport", () => {
     expect(screen.getByLabelText("Calendly personal access token")).toHaveValue(
       "bad",
     );
+    expect(track).toHaveBeenCalledWith("calendly_import_failed", {
+      status: 0,
+    });
   });
 
   it("asks for a token before calling Calendly", async () => {
