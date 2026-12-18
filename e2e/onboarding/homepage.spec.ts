@@ -166,7 +166,7 @@ test("the Calendar product page carries the fast-calendar pitch into guest entry
 }) => {
   await page.goto("/");
   await expect(
-    page.getByText("The fast calendar. Click, drag, or use shortcuts."),
+    page.getByText("The fast calendar.", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Open Calendar", exact: true })

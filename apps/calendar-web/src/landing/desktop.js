@@ -411,13 +411,9 @@ Self-host    $0         MIT source on GitHub.
 Scroll down or type plan for what's included.`;
 const ONE = `Compass is a suite of scheduling apps for people who want to master their time.
 
-Calendar  The fast calendar. Click a time to add an event or type it to start a draft.
+Calendar  The fast calendar.
 Meet      Share a link and let people book time with you. Type 4 to see it.`;
 const PHONE_COPY = [
-  [
-    "The fast calendar. Click a time to add an event or type it to start a draft.",
-    "The fast calendar. Click, drag, or use shortcuts.",
-  ],
   ["Type 4 to see it.", "Tap Setup meetings to see it."],
   ["Type gift.", "Tap the Gift icon."],
   [
