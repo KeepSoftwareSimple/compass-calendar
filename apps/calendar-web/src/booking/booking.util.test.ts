@@ -98,6 +98,7 @@ const bookingForm = (
     minNoticeHours: 4,
     maxHorizonDays: 60,
     meetingBufferMinutes: 0,
+    timeOff: [],
     dailyBookingLimit: null,
     guestQuestion: null,
     meetingLocation: null,

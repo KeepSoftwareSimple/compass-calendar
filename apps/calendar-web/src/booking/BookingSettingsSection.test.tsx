@@ -564,6 +564,7 @@ describe("BookingSettingsSection", () => {
       "meetingLocation",
       "minNoticeHours",
       "slug",
+      "timeOff",
       "timeZone",
       "weeklyAvailability",
     ]);

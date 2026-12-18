@@ -1,5 +1,6 @@
 import {
   type BookingDurationMinutes,
+  type BookingTimeOff,
   localTimeToMinutes,
   type WeeklyAvailability,
 } from "@core/types/booking.contracts";
@@ -27,6 +28,8 @@ export interface ComputeBookingSlotsInput {
   bufferMinutes?: number;
   /** Most bookings per host-local day; omitted or null means no limit. */
   dailyBookingLimit?: number | null;
+  /** Host-local date ranges, inclusive, with no bookable time at all. */
+  timeOff?: BookingTimeOff;
   /**
    * Confirmed bookings, counted per host-local day against
    * `dailyBookingLimit`. Pass every booking on the days the window touches.
@@ -155,8 +158,8 @@ const countBookingsByLocalDate = (
 };
 
 /**
- * Pure slot engine: weekly hours, busy/reservation overlap plus buffer,
- * daily booking limit, min notice, and horizon. Returns UTC instants valid
+ * Pure slot engine: weekly hours, time off, busy/reservation overlap plus
+ * buffer, daily booking limit, min notice, and horizon. Returns UTC instants valid
  * as slot starts.
  */
 export const computeBookingSlots = (
@@ -170,6 +173,7 @@ export const computeBookingSlots = (
     maxHorizonDays,
     bufferMinutes = 0,
     dailyBookingLimit = null,
+    timeOff = [],
     bookings = [],
     busyIntervals,
     now,
@@ -207,9 +211,13 @@ export const computeBookingSlots = (
     const dayIsFull =
       dailyBookingLimit !== null &&
       (bookingsByLocalDate.get(localDate) ?? 0) >= dailyBookingLimit;
-    const dayAvailability = dayIsFull
-      ? []
-      : availabilityForWeekday(weeklyAvailability, weekday);
+    const dayIsOff = timeOff.some(
+      (range) => localDate >= range.start && localDate <= range.end,
+    );
+    const dayAvailability =
+      dayIsFull || dayIsOff
+        ? []
+        : availabilityForWeekday(weeklyAvailability, weekday);
 
     for (const interval of dayAvailability) {
       const intervalStartMinutes = localTimeToMinutes(interval.start);

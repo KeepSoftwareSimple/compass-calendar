@@ -701,6 +701,7 @@ const slotEngineInputForPage = (
   maxHorizonDays: page.maxHorizonDays,
   bufferMinutes: page.meetingBufferMinutes ?? 0,
   dailyBookingLimit: page.dailyBookingLimit ?? null,
+  timeOff: page.timeOff ?? [],
   bookings: confirmedReservations,
   busyIntervals: availability.intervals
     .filter((interval) => occupiesBookingSlot(interval))
