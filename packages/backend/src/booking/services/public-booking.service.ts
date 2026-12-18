@@ -1772,6 +1772,12 @@ export class PublicBookingService {
     page: BookingPageRecord,
     operation: CreateBookingOperationRecord,
   ) {
+    // A paid hold only enters the normal create/recovery flow after the
+    // Connect event has durably recorded a verified PaymentIntent.
+    if (operation.payment && !operation.payment.paymentIntentId) {
+      throw slotNoLongerAvailable();
+    }
+
     if (operationIsSpent(operation)) {
       await this.compensateCreateOperation(operation);
       throw slotNoLongerAvailable();
