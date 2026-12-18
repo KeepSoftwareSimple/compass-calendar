@@ -6,6 +6,7 @@ export const ROOT_ROUTES = {
   PROVIDER_AUTH_CALLBACK: "/auth/$provider/callback",
   APPLE_AUTH_CALLBACK: "/auth/apple/callback",
   LIFE: "/life",
+  MEETINGS: "/meetings",
   ROOT: "/",
   SHORTCUTS: "/shortcuts",
   WEEK: "/week",

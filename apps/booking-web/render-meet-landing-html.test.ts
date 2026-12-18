@@ -42,6 +42,20 @@ describe("renderMeetLandingHtml", () => {
     }
   });
 
+  it("sends signed-in hosts to the Meet app before the landing paints", async () => {
+    const baseIndexHtml = await Bun.file(
+      path.resolve(import.meta.dir, "src/index.html"),
+    ).text();
+    const html = renderMeetLandingHtml(baseIndexHtml);
+    const head = html.slice(0, html.indexOf("</head>"));
+
+    expect(head).toContain('localStorage.getItem("compass.auth")');
+    expect(head).toContain('new URL("/meetings", window.location.origin)');
+    expect(head).toContain("window.location.replace(app.href)");
+    // Only the bare /meet shell redirects; host pages share the base shell.
+    expect(baseIndexHtml).not.toContain("/meetings");
+  });
+
   it("replaces generic shell SEO tags instead of stripping the landing ones", async () => {
     const baseIndexHtml = await Bun.file(
       path.resolve(import.meta.dir, "src/index.html"),

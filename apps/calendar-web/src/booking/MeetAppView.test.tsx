@@ -8,16 +8,23 @@ import { TimeZoneSchema } from "@core/types/domain-primitives";
 import { createStoreWrapper } from "@web/__tests__/render-with-store";
 import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
 import { createTestRouter } from "@web/__tests__/utils/providers/createTestRouter";
+import {
+  resetAuthSessionStoreForTests,
+  setSessionResolved,
+} from "@web/auth/compass/session/auth-session.store";
 import { SessionContext } from "@web/auth/compass/session/session.context";
 import {
   clearGuestMeetingSetupDraft,
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup.util";
 import {
+  MEET_APP_CALENDAR_LINK_LABEL,
+  MEET_APP_CALENDAR_NUDGE,
+  MEET_APP_SIGNED_OUT,
+  MeetAppView,
   MOBILE_MEET_CALENDAR_NUDGE,
   MOBILE_MEET_GUEST_INTRO,
-  MobileMeetView,
-} from "@web/booking/MobileMeetView";
+} from "@web/booking/MeetAppView";
 import { AuthModalProvider } from "@web/components/AuthModal/AuthModalProvider";
 import {
   selectGuestMeetingSetupActive,
@@ -41,14 +48,25 @@ mockModuleForFile("@web/routers", actualRouters, {
   },
 });
 
-async function renderGuestView() {
+const IPHONE_UA =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+const originalUserAgent = navigator.userAgent;
+const setUserAgent = (value: string) => {
+  Object.defineProperty(window.navigator, "userAgent", {
+    value,
+    configurable: true,
+    writable: true,
+  });
+};
+
+async function renderGuestView(authenticated = false) {
   testRouter = createTestRouter(
     <HotkeysProvider>
       <SessionContext.Provider
-        value={{ authenticated: false, setAuthenticated: () => {} }}
+        value={{ authenticated, setAuthenticated: () => {} }}
       >
         <AuthModalProvider>
-          <MobileMeetView />
+          <MeetAppView />
         </AuthModalProvider>
       </SessionContext.Provider>
     </HotkeysProvider>,
@@ -60,8 +78,9 @@ async function renderGuestView() {
   });
 }
 
-describe("MobileMeetView", () => {
+describe("MeetAppView on a phone", () => {
   beforeEach(() => {
+    setUserAgent(IPHONE_UA);
     writeGuestMeetingSetupDraft({
       ...buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
       slug: "guest-host",
@@ -70,6 +89,7 @@ describe("MobileMeetView", () => {
   });
 
   afterEach(() => {
+    setUserAgent(originalUserAgent);
     settingsActions.closeSettings();
     clearGuestMeetingSetupDraft();
   });
@@ -120,5 +140,44 @@ describe("MobileMeetView", () => {
         auth: "login",
       });
     });
+  });
+});
+
+describe("MeetAppView on a computer", () => {
+  afterEach(() => {
+    resetAuthSessionStoreForTests();
+  });
+
+  it("gives a signed-in host a way over to Compass Calendar", async () => {
+    await renderGuestView(true);
+
+    expect(
+      screen.getByRole("heading", { name: "Your meeting page" }),
+    ).toBeInTheDocument();
+    const calendarLinks = screen.getAllByRole("link", {
+      name: MEET_APP_CALENDAR_LINK_LABEL,
+    });
+    expect(calendarLinks).toHaveLength(2);
+    for (const link of calendarLinks) {
+      expect(link).toHaveAttribute("href", "/week");
+    }
+    expect(
+      screen.getByText(MEET_APP_CALENDAR_NUDGE, { exact: false }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(MOBILE_MEET_CALENDAR_NUDGE),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks a signed-out visitor to log in", async () => {
+    setSessionResolved(true);
+    await renderGuestView();
+
+    expect(screen.getByText(MEET_APP_SIGNED_OUT)).toBeInTheDocument();
+    // Only the footer line links to the calendar; the header link is for hosts.
+    expect(
+      screen.getAllByRole("link", { name: MEET_APP_CALENDAR_LINK_LABEL }),
+    ).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Log in" })).toBeInTheDocument();
   });
 });
