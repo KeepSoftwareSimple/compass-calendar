@@ -1,5 +1,6 @@
 import { escapeHtml } from "@core/util/escape-html.util";
 import { meetingSetupRootHref } from "@web/booking/meeting-setup.search";
+import { ROOT_ROUTES } from "@web/common/constants/routes";
 import {
   MEET_COMPARE_HEADING,
   MEET_COMPARE_LEDE,
@@ -22,6 +23,35 @@ const MEET_LANDING_OG_IMAGE_URL =
 
 const MEET_LANDING_OG_TITLE =
   "Compass Meet | A free booking link for your calendar";
+
+/**
+ * Signed-in hosts skip the landing page and open the Meet app, the same way
+ * the homepage opens the calendar for them (calendar-web
+ * src/landing/index.html). Runs before the page can paint. The app checks the
+ * session and asks them to log in if it has expired.
+ */
+const SIGNED_IN_REDIRECT_SCRIPT = `<script>
+      (() => {
+        let auth;
+        try {
+          auth = JSON.parse(localStorage.getItem("compass.auth"));
+        } catch {
+          return;
+        }
+        const hasAuthenticated =
+          typeof auth?.hasAuthenticated === "boolean"
+            ? auth.hasAuthenticated
+            : auth?.isGoogleAuthenticated === true;
+        if (!hasAuthenticated) return;
+
+        const app = new URL("${ROOT_ROUTES.MEETINGS}", window.location.origin);
+        for (const [key, value] of new URLSearchParams(window.location.search)) {
+          if (key.startsWith("utm_")) app.searchParams.set(key, value);
+        }
+        window.location.replace(app.href);
+        document.documentElement.hidden = true;
+      })();
+    </script>`;
 
 /** Base shell tags the landing page replaces with its own SEO values. */
 const SUPERSEDED_BASE_META_TAGS = [
@@ -62,6 +92,7 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
   );
 
   const headExtras = `
+    ${SIGNED_IN_REDIRECT_SCRIPT}
     <title>${MEET_LANDING_HTML_TITLE}</title>
     <meta name="description" content="${escapeHtml(MEET_LANDING_META_DESCRIPTION)}" />
     <link rel="canonical" href="${MEET_LANDING_CANONICAL_URL}" />

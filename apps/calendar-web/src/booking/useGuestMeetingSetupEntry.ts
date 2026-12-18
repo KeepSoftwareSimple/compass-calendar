@@ -12,7 +12,7 @@ import { settingsActions } from "@web/settings/settings.store";
  * Opens Meeting settings when a guest follows the public-page footer CTA
  * (`/?meetingSetup=1`). Anonymous users preview the setup wizard locally;
  * saves are gated behind sign-up inside BookingSettingsSection. On a phone
- * the same wizard renders inline in MobileMeetView.
+ * the same wizard renders inline in MeetAppView.
  */
 export function useGuestMeetingSetupEntry() {
   const search = useSearch({ strict: false }) as AuthSearch;

@@ -1,7 +1,7 @@
 import { useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useSession } from "@web/auth/compass/session/useSession";
-import { MobileMeetView } from "@web/booking/MobileMeetView";
+import { MeetAppView } from "@web/booking/MeetAppView";
 import { isMeetingSetupRequested } from "@web/booking/meeting-setup.search";
 import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
 import { isMobileOS } from "@web/common/utils/device/device.util";
@@ -35,7 +35,7 @@ export const RootView = () => {
       (authenticated ||
         guestMeetingSetupActive ||
         isMeetingSetupRequested(search));
-    return showMeet ? <MobileMeetView /> : <MobileGate />;
+    return showMeet ? <MeetAppView /> : <MobileGate />;
   }
 
   return (

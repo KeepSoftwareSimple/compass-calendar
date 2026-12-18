@@ -140,14 +140,25 @@ signed-in host. While guest setup is active (including the sign-up
 hand-off) the first-visit welcome modal stays out of the way: that visitor
 came for a meeting page, not the keyboard pitch.
 
-On a phone the calendar is not available, so Meet runs on its own page:
-`MobileMeetView` shows Meeting settings full screen in place of the
-mobile gate for anyone signed in and for a visitor who followed a
-`/?meetingSetup=1` link. The same wizard, sign-up hand-off and live
-settings run there; Settings does not open its modal for Meeting on a
-phone. A short footer line points to the full calendar on a computer.
+Compass Meet also runs as its own app at `/meetings`: `MeetAppView`
+shows Meeting settings full screen, with no calendar around it. A
+signed-in visitor to `/meet` goes straight there, the same way the
+homepage sends signed-in visitors to `/week` (an inline script in the
+`/meet` landing HTML reads the `compass.auth` hint). The `/meet` landing's
+Log in link also opens `/meetings`. On a computer the header has a
+Calendar link and the footer a line that opens Compass Calendar, so a
+Meet user never has to set the calendar up to use Meet. Signed-out
+visitors at `/meetings` see a Log in prompt; the landing page stays the
+page for everyone else.
 
-Host administration lives in Settings as Meeting. The internal name
+On a phone the calendar is not available, so `MeetAppView` also shows in
+place of the mobile gate for anyone signed in and for a visitor who
+followed a `/?meetingSetup=1` link. The same wizard, sign-up hand-off and
+live settings run there; Settings does not open its modal for Meeting on a
+phone or on `/meetings`. A short footer line points to the full calendar
+on a computer.
+
+Host administration also lives in Settings as Meeting. The internal name
 remains Booking page (`SettingsPage` includes `"booking"` in
 `apps/calendar-web/src/settings/settings.store.ts`). There is no dedicated
 `/booking` host app in v1.

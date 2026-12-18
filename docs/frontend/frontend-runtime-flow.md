@@ -46,7 +46,7 @@ Important behavior:
 
 `apps/calendar-web/src/views/Root.tsx`:
 
-- on mobile-OS devices (`isMobileOS` user-agent check; narrow desktop windows get the responsive layout instead) shows `MobileMeetView` (Meeting settings full screen) to signed-in users and Meet setup visitors, and `MobileGate` to everyone else
+- on mobile-OS devices (`isMobileOS` user-agent check; narrow desktop windows get the responsive layout instead) shows `MeetAppView` (Meeting settings full screen, also the `/meetings` route) to signed-in users and Meet setup visitors, and `MobileGate` to everyone else
 - wraps authenticated layout with `UserProvider`
 - wires SSE listeners through `SSEProvider`
 
