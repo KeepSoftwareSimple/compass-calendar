@@ -136,3 +136,113 @@ for (const path of ["/week", "/day"]) {
     ]);
   });
 }
+
+for (const { name, width, direction, cancel } of [
+  { name: "next week", width: 1440, direction: 1, cancel: false },
+  { name: "previous window", width: 900, direction: -1, cancel: false },
+  { name: "cancel after paging", width: 1440, direction: 1, cancel: true },
+]) {
+  test(`Week: ${name} while dragging an event`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 940 });
+    await prepare(page, "/week");
+    const grid = page.getByRole("region", { name: "Timed events grid" });
+    await grid.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    const initial = await timedPoint(page, 0, 180);
+    const title = `Paging pointer test: ${name}`;
+    await drag(page, initial, await timedPoint(page, 0, 255));
+    await fillTitleAndSaveEventForm(page, title);
+    const card = page.getByRole("button", { name: `Timed event: ${title}` });
+    const cardBox = await card.boundingBox();
+    const gridBox = await grid.boundingBox();
+    if (!cardBox || !gridBox) throw new Error("Missing pointer test geometry");
+
+    const x = cardBox.x + cardBox.width / 2;
+    const y = cardBox.y + cardBox.height / 2;
+    const previousURL = page.url();
+    const firstColumnLeft = await grid.evaluate(
+      (el) =>
+        el.querySelector("[data-grid-date]")!.getBoundingClientRect().left,
+    );
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(
+      direction > 0 ? gridBox.x + gridBox.width - 5 : firstColumnLeft + 5,
+      y,
+      { steps: 8 },
+    );
+    await expect.poll(() => page.url()).not.toBe(previousURL);
+    const target = await timedPoint(page, 1, 180);
+    expect(target.date).not.toBe(initial.date);
+    expect(
+      direction * (Date.parse(target.date!) - Date.parse(initial.date!)),
+    ).toBeGreaterThan(0);
+    await page.mouse.move(target.x, y, { steps: 6 });
+    if (cancel) await page.keyboard.press("Escape");
+    await page.mouse.up();
+
+    const saved = () => getSavedEventsByTitle(page, title);
+    const expectedDate = cancel ? initial.date : target.date;
+    await expect
+      .poll(async () =>
+        (await saved()).map(({ startDate, endDate }) => [
+          startDate.slice(0, 16),
+          endDate.slice(0, 16),
+        ]),
+      )
+      .toEqual([[`${expectedDate}T03:00`, `${expectedDate}T04:15`]]);
+    if (!cancel) {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(card).toBeVisible();
+    }
+  });
+}
+
+test("Week: an all-day range keeps its duration across a page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await prepare(page, "/week");
+  const columns = page.locator("#allDayColumns").getByRole("columnheader");
+  const point = async (index: number) => {
+    const column = columns.nth(index);
+    const box = await column.boundingBox();
+    if (!box) throw new Error("Missing all-day column");
+    return {
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+      right: box.x + box.width,
+      date: (await column.getAttribute("data-grid-date"))!,
+    };
+  };
+  await drag(page, await point(0), await point(1));
+  const title = "Cross-week all-day range";
+  await fillTitleAndSaveEventForm(page, title);
+  const card = page.getByRole("button", { name: `All-day event: ${title}` });
+  const box = await card.boundingBox();
+  if (!box) throw new Error("Missing saved all-day event");
+
+  const last = await point((await columns.count()) - 1);
+  const before = await point(0);
+  const y = box.y + box.height / 2;
+  // Grab within the first day of the two-day event.
+  await page.mouse.move(before.x, y);
+  await page.mouse.down();
+  await page.mouse.move(last.right - 5, y, { steps: 8 });
+  await expect.poll(async () => (await point(0)).date).not.toBe(before.date);
+  const [start, exclusiveEnd] = await Promise.all([point(1), point(3)]);
+  await page.mouse.move(start.x, start.y, { steps: 8 });
+  await page.mouse.up();
+
+  await expect
+    .poll(async () =>
+      (await getSavedEventsByTitle(page, title)).map(
+        ({ startDate, endDate }) => [
+          startDate.slice(0, 10),
+          endDate.slice(0, 10),
+        ],
+      ),
+    )
+    .toEqual([[start.date, exclusiveEnd.date]]);
+});

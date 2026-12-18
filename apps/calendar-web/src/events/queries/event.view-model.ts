@@ -47,7 +47,7 @@ type EventToGridEventOptions = EventAnnotations & {
  * Avoids the Event → CompassEvent → GridEvent bridge and joins calendar
  * metadata (calendarId / isBusy / color / isDemo) inline.
  */
-const eventToGridEvent = (
+export const eventToGridEvent = (
   event: Event,
   {
     demoEventIds,
