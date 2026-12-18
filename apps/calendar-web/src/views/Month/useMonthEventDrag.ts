@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { isWriteLockedAtIntent } from "@web/billing/billing-write-lock";
 import {
   isGridEventInteractionReadOnly,
   isGridEventScheduleLocked,
@@ -14,16 +15,28 @@ import { type GridEvent } from "@web/common/types/web.event.types";
 import { refocusEventElement } from "@web/common/utils/event/event.util";
 import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
 import { recurrenceScopeOpportunityActions } from "@web/events/recurrence/recurrence-scope-opportunity.store";
+import { GRID_POINTER_GRIP } from "@web/grid/interaction/grid-pointer-geometry";
+import {
+  type PointerResizeEdge,
+  pointerEventSchedule,
+  shiftPointerDate,
+} from "@web/grid/interaction/pointer-schedule";
 import {
   GRID_EVENT_READ_ONLY_ATTRIBUTE,
   MONTH_INTERACTION_EVENT_ID_ATTRIBUTE,
 } from "@web/grid/interaction/view-event-registry";
+import { isAppLocked } from "@web/shortcuts/app-lock";
+import { isFloatingLayerOpen } from "@web/shortcuts/floating-layer";
+import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import {
   MONTH_EVENT_DRAG_THRESHOLD_PX,
   monthDragDayDelta,
   monthDragMovedEvent,
   monthGridDateFromElement,
 } from "@web/views/Month/month-event-drag.util";
+
+const blocked = () =>
+  isWriteLockedAtIntent() || isAppLocked() || isFloatingLayerOpen();
 
 export type MonthDragPreview = {
   label: string;
@@ -32,8 +45,9 @@ export type MonthDragPreview = {
 };
 
 type ActiveDrag = {
-  event: GridEvent;
-  eventId: string;
+  event?: GridEvent;
+  eventId: string | null;
+  edge?: PointerResizeEdge;
   originDate: string;
   pointerId: number;
   startX: number;
@@ -45,12 +59,14 @@ export function useMonthEventDrag({
   gridRef,
   eventsById,
   enabled,
+  onCreateRange,
   onNudgeApplied,
   onNudgeRolledBack,
 }: {
   gridRef: RefObject<HTMLElement | null>;
   eventsById: ReadonlyMap<string, GridEvent>;
   enabled: boolean;
+  onCreateRange?: (start: string, exclusiveEnd: string) => void;
   onNudgeApplied: (event: GridEvent) => void;
   onNudgeRolledBack: (original: GridEvent, moved: GridEvent) => void;
 }) {
@@ -67,7 +83,12 @@ export function useMonthEventDrag({
   const updateEventRef = useRef(updateEvent);
   updateEventRef.current = updateEvent;
   const sessionRef = useRef<ActiveDrag | null>(null);
-  const dropTargetRef = useRef<string | null>(null);
+  const createRangeRef = useRef(onCreateRange);
+  createRangeRef.current = onCreateRange;
+  const [dragDateRange, setDragDateRange] = useState<{
+    start: string;
+    last: string;
+  }>();
   const detachWindowTrackingRef = useRef<(() => void) | null>(null);
   const suppressClickForId = useRef<string | null>(null);
   const [dropTargetDate, setDropTargetDate] = useState<string | null>(null);
@@ -79,7 +100,7 @@ export function useMonthEventDrag({
   const [isPointerSession, setIsPointerSession] = useState(false);
 
   const resetDragUi = useCallback(() => {
-    dropTargetRef.current = null;
+    setDragDateRange(undefined);
     setDropTargetDate(null);
     setPreview(null);
     setIsDragging(false);
@@ -141,13 +162,54 @@ export function useMonthEventDrag({
       trackingOnWindow = false;
     };
 
-    const commitDrop = (session: ActiveDrag, targetDate: string) => {
-      const days = monthDragDayDelta(session.originDate, targetDate);
-      const moved = monthDragMovedEvent(session.event, days);
-      if (!moved) return;
+    let suppressBlankClick = false;
+    const hitDate = (event: PointerEvent) => {
+      const hit = document.elementFromPoint(event.clientX, event.clientY);
+      return hit && grid.contains(hit) ? monthGridDateFromElement(hit) : null;
+    };
+    const slot = (date: string) => ({
+      date,
+      key: date,
+      minute: 0,
+      row: "all-day" as const,
+    });
 
-      const original = session.event;
-      suppressClickForId.current = session.eventId;
+    const commitDrop = (session: ActiveDrag, targetDate: string) => {
+      if (blocked()) return;
+      if (!session.eventId || !session.event) {
+        const start =
+          targetDate < session.originDate ? targetDate : session.originDate;
+        const last =
+          targetDate > session.originDate ? targetDate : session.originDate;
+        createRangeRef.current?.(start, shiftPointerDate(last, 1));
+        return;
+      }
+      const id = session.eventId;
+      const original = eventsByIdRef.current.get(id);
+      if (
+        !original ||
+        original.startDate !== session.event.startDate ||
+        original.endDate !== session.event.endDate ||
+        original.calendarId !== session.event.calendarId ||
+        isGridEventScheduleLocked(calendarLookupRef.current, original)
+      )
+        return;
+      const days = monthDragDayDelta(session.originDate, targetDate);
+      const moved = session.edge
+        ? pointerEventSchedule({
+            event: original,
+            from: slot(session.originDate),
+            to: slot(targetDate),
+            edge: session.edge,
+            zone: getEffectiveTimeZone(),
+          })
+        : monthDragMovedEvent(original, days);
+      if (
+        !moved ||
+        (moved.startDate === original.startDate &&
+          moved.endDate === original.endDate)
+      )
+        return;
       let started = true;
       started = updateEventRef.current(
         { event: moved, scopeAsk: "deferred" },
@@ -156,7 +218,7 @@ export function useMonthEventDrag({
           onOptimisticApplied: () => {
             queueMicrotask(() => {
               if (started) onNudgeAppliedRef.current(moved);
-              refocusEventElement(session.eventId);
+              refocusEventElement(id);
             });
           },
           onOptimisticRollback: () =>
@@ -173,16 +235,12 @@ export function useMonthEventDrag({
       const session = sessionRef.current;
       if (!session || event.pointerId !== session.pointerId) return;
 
-      const targetDate =
-        dropTargetRef.current ??
-        monthGridDateFromElement(
-          document.elementFromPoint(event.clientX, event.clientY),
-        ) ??
-        session.originDate;
-
+      const targetDate = hitDate(event);
       if (session.didMove) {
         event.preventDefault();
-        commitDrop(session, targetDate);
+        suppressClickForId.current = session.eventId;
+        suppressBlankClick = !session.eventId;
+        if (targetDate) commitDrop(session, targetDate);
       }
 
       sessionRef.current = null;
@@ -213,17 +271,37 @@ export function useMonthEventDrag({
       }
 
       event.preventDefault();
-      const targetDate =
-        monthGridDateFromElement(
-          document.elementFromPoint(event.clientX, event.clientY),
-        ) ?? session.originDate;
-      dropTargetRef.current = targetDate;
+      const targetDate = hitDate(event);
       setDropTargetDate(targetDate);
-      setPreview({
-        label: session.event.title || "Untitled event",
-        x: event.clientX,
-        y: event.clientY,
-      });
+      if (!targetDate) {
+        setDragDateRange(undefined);
+        setPreview(null);
+      } else if (!session.event || session.edge) {
+        const schedule = session.event
+          ? pointerEventSchedule({
+              event: session.event,
+              from: slot(session.originDate),
+              to: slot(targetDate),
+              edge: session.edge,
+              zone: getEffectiveTimeZone(),
+            })
+          : null;
+        const start =
+          schedule?.startDate ??
+          (targetDate < session.originDate ? targetDate : session.originDate);
+        const end = schedule?.endDate
+          ? shiftPointerDate(schedule.endDate, -1)
+          : targetDate > session.originDate
+            ? targetDate
+            : session.originDate;
+        setDragDateRange({ start, last: end });
+      } else {
+        setPreview({
+          label: session.event.title || "Untitled event",
+          x: event.clientX,
+          y: event.clientY,
+        });
+      }
     };
 
     const onPointerUp = (event: PointerEvent) => {
@@ -242,6 +320,22 @@ export function useMonthEventDrag({
       releaseCapture(event.pointerId);
     };
 
+    const onBlur = () => {
+      const session = sessionRef.current;
+      if (session) {
+        suppressClickForId.current = session.eventId;
+        suppressBlankClick = !session.eventId;
+        cancelDrag();
+        detachWindowTracking();
+        releaseCapture(session.pointerId);
+      }
+    };
+    const trapBlankClick = (event: MouseEvent) => {
+      if (!suppressBlankClick || !event.detail) return;
+      suppressBlankClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
     const attachWindowTracking = () => {
       if (trackingOnWindow) return;
       window.addEventListener("pointermove", onPointerMove);
@@ -252,22 +346,49 @@ export function useMonthEventDrag({
     detachWindowTrackingRef.current = detachWindowTracking;
 
     const onPointerDown = (event: PointerEvent) => {
-      if (event.button !== 0) return;
+      if (
+        event.button !== 0 ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      )
+        return;
+      suppressBlankClick = false;
+      if (blocked()) return;
       if (event.pointerType === "touch") return;
       if (!grid.contains(event.target as Node)) return;
 
+      if (!(event.target instanceof Element)) return;
       const eventId = resolveEventId(event.target);
-      if (!eventId) return;
-
-      const eventModel = eventsByIdRef.current.get(eventId);
-      if (!eventModel?._id) return;
-      if (isGridEventInteractionReadOnly(calendarLookupRef.current, eventModel))
+      const eventModel = eventId
+        ? eventsByIdRef.current.get(eventId)
+        : undefined;
+      if (eventId) {
+        if (
+          !eventModel?._id ||
+          isGridEventInteractionReadOnly(
+            calendarLookupRef.current,
+            eventModel,
+          ) ||
+          isGridEventScheduleLocked(calendarLookupRef.current, eventModel)
+        )
+          return;
+      } else if (
+        !createRangeRef.current ||
+        event.target.closest("button, a, input, [role=button]")
+      ) {
         return;
-      if (isGridEventScheduleLocked(calendarLookupRef.current, eventModel))
-        return;
-
-      const originDate = monthGridDateFromElement(event.target as Element);
+      }
+      const originDate = monthGridDateFromElement(event.target);
       if (!originDate) return;
+      const grip = event.target
+        .closest(`[${GRID_POINTER_GRIP}]`)
+        ?.getAttribute(GRID_POINTER_GRIP);
+      const edge =
+        eventModel?.isAllDay && (grip === "start" || grip === "end")
+          ? grip
+          : undefined;
 
       // A new press starts a fresh gesture: drop a click suppression left by
       // a cancelled drag whose release never produced a click.
@@ -281,6 +402,7 @@ export function useMonthEventDrag({
       sessionRef.current = {
         event: eventModel,
         eventId,
+        edge,
         originDate,
         pointerId: event.pointerId,
         startX: event.clientX,
@@ -292,8 +414,12 @@ export function useMonthEventDrag({
     };
 
     grid.addEventListener("pointerdown", onPointerDown);
+    grid.addEventListener("click", trapBlankClick, true);
+    window.addEventListener("blur", onBlur);
     return () => {
       grid.removeEventListener("pointerdown", onPointerDown);
+      grid.removeEventListener("click", trapBlankClick, true);
+      window.removeEventListener("blur", onBlur);
       detachWindowTracking();
       detachWindowTrackingRef.current = null;
       const session = sessionRef.current;
@@ -324,6 +450,7 @@ export function useMonthEventDrag({
     cancelActiveDrag,
     consumeClick,
     dragSourceId,
+    dragDateRange,
     dropTargetDate,
     preview,
     isDragging,

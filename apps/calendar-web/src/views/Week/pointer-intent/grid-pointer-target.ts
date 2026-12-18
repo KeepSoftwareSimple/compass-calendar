@@ -8,7 +8,10 @@ import {
   ID_GRID_EVENTS_TIMED,
   ID_GRID_MAIN,
 } from "@web/common/constants/web.constants";
-import { GRID_TIME_STEP } from "@web/grid/grid.constants";
+import {
+  GRID_TIME_STEP,
+  TIMED_TRACK_ORIGIN_MINUTES,
+} from "@web/grid/grid.constants";
 import {
   DAY_INTERACTION_EVENT_ID_ATTRIBUTE,
   WEEK_INTERACTION_EVENT_ID_ATTRIBUTE,
@@ -81,7 +84,7 @@ export const timedIntentAt = (
       .querySelector<HTMLElement>(`[${DATA_TIMED_GRID_ROW}]`)
       ?.getBoundingClientRect().height ?? 0;
   if (slotHeight <= 0 || relative < 0) return null;
-  const rawMinute = (relative / slotHeight) * 60;
+  const rawMinute = (relative / slotHeight) * 60 + TIMED_TRACK_ORIGIN_MINUTES;
   if (rawMinute >= Math.min(1440, civilMinutes)) return null;
   const minute = Math.min(
     Math.min(1440, civilMinutes) - GRID_TIME_STEP,

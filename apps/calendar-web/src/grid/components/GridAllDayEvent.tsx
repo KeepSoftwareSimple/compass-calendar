@@ -10,6 +10,7 @@ import {
   HIDDEN_EVENT_STRIP_GAP,
   HIDDEN_EVENT_STRIP_WIDTH,
 } from "@web/grid/grid.constants";
+import { shiftPointerDate } from "@web/grid/interaction/pointer-schedule";
 import { getAllDayEventPosition } from "@web/grid/layout/event.position";
 import {
   type GridMeasurements,
@@ -79,6 +80,13 @@ const GridAllDayEventBase = (
     ),
   };
 
+  // A clipped continuation is movable, but has no real date edge to resize.
+  // Day's columns are calendars, not different dates.
+  const lastDate = event.endDate
+    ? shiftPointerDate(event.endDate.slice(0, 10), -1)
+    : undefined;
+  const weekEdges = columnIndex === undefined && event.isAllDay;
+
   return (
     <AllDayEventCard
       calendarIdentity={calendarIdentity}
@@ -93,6 +101,13 @@ const GridAllDayEventBase = (
       onEventKeyDown={onEventKeyDown}
       onFocus={() => setIsFocused(true)}
       position={positionWithStack}
+      showStartGrip={
+        weekEdges &&
+        visibleDates.some(({ key }) => key === event.startDate?.slice(0, 10))
+      }
+      showEndGrip={
+        weekEdges && visibleDates.some(({ key }) => key === lastDate)
+      }
       ref={ref}
     />
   );

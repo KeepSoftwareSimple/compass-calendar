@@ -1,0 +1,138 @@
+import { expect, type Page, test } from "@playwright/test";
+import {
+  fillTitleAndSaveEventForm,
+  getSavedEventsByTitle,
+  prepareTimedCalendarPage,
+} from "../utils/event-test-utils";
+
+async function prepare(page: Page, path: string) {
+  await page.addInitScript(() => {
+    localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
+    localStorage.setItem(
+      "compass.onboarding.has-seen-shortcut-showcase",
+      "true",
+    );
+    localStorage.setItem("compass.onboarding.first-event-done", "dismissed");
+    localStorage.setItem("compass.migration.demo-data-seed-v2", "completed");
+  });
+  await prepareTimedCalendarPage(page);
+  if (path !== "/week") await page.goto(path);
+}
+
+async function timedPoint(page: Page, column: number, minute: number) {
+  const grid = page.getByRole("region", { name: "Timed events grid" });
+  await expect(grid).toBeVisible();
+  return grid.evaluate(
+    (root, { column, minute }) => {
+      const cols = root.querySelectorAll(
+        "#timedColumns [data-grid-date], #gridColumnsTimed [data-grid-date]",
+      );
+      const cell =
+        cols[column] ?? root.querySelectorAll("[data-grid-date]")[column];
+      const hour = root.querySelector("[data-calendar-timed-grid-row]");
+      if (!cell || !hour) throw new Error("Missing timed grid geometry");
+      const box = root.getBoundingClientRect();
+      const col = cell.getBoundingClientRect();
+      return {
+        x: col.left + col.width / 2,
+        y:
+          box.top +
+          ((minute - 60) * hour.getBoundingClientRect().height) / 60 -
+          root.scrollTop,
+        date: cell.getAttribute("data-grid-date"),
+      };
+    },
+    { column, minute },
+  );
+}
+
+async function drag(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await page.mouse.up();
+}
+
+for (const path of ["/week", "/day"]) {
+  test(`${path}: drag to create, move, and resize a timed event`, async ({
+    page,
+  }) => {
+    await prepare(page, path);
+    const grid = page.getByRole("region", { name: "Timed events grid" });
+    await grid.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    const down = await timedPoint(page, 0, 180);
+    const up = await timedPoint(page, 0, 255);
+    const title = `Pointer test ${path}`;
+    await drag(page, down, up);
+    const form = page.getByRole("form");
+    await expect(form.getByRole("textbox", { name: "Title" })).toBeVisible();
+    await fillTitleAndSaveEventForm(page, title);
+    const saved = () => getSavedEventsByTitle(page, title);
+    const clock = (rows: Awaited<ReturnType<typeof saved>>) =>
+      rows.map(({ startDate, endDate }) => [
+        startDate.slice(0, 16),
+        endDate.slice(0, 16),
+      ]);
+    await expect
+      .poll(async () => clock(await saved()))
+      .toEqual([[`${down.date}T03:00`, `${down.date}T04:15`]]);
+    const card = page.getByRole("button", { name: `Timed event: ${title}` });
+    const cardBox = await card.boundingBox();
+    if (!cardBox) throw new Error("Missing saved event");
+    const slotStart = await timedPoint(page, 0, 180);
+    const destination = await timedPoint(page, path === "/week" ? 1 : 0, 240);
+    const moveStart = {
+      x: cardBox.x + cardBox.width / 2,
+      y: cardBox.y + cardBox.height / 2,
+    };
+    const moveTo = {
+      ...destination,
+      y: moveStart.y + destination.y - slotStart.y,
+    };
+    await drag(page, moveStart, moveTo);
+    await expect
+      .poll(async () => clock(await saved()))
+      .toEqual([[`${moveTo.date}T04:00`, `${moveTo.date}T05:15`]]);
+    await expect(form.getByRole("textbox", { name: "Title" })).toBeHidden();
+
+    const grip = card.locator('[data-grid-pointer-grip="end"]');
+    const handle = await grip.boundingBox();
+    if (!handle) throw new Error("Missing resize grip");
+    const startResize = {
+      x: handle.x + handle.width / 2,
+      y: handle.y + handle.height / 2,
+    };
+    const halfHour =
+      (await timedPoint(page, 0, 330)).y - (await timedPoint(page, 0, 300)).y;
+    await drag(page, startResize, {
+      x: startResize.x,
+      y: startResize.y + halfHour,
+    });
+    await expect
+      .poll(async () => clock(await saved()))
+      .toEqual([[`${moveTo.date}T04:00`, `${moveTo.date}T05:45`]]);
+    // A valid hover is not a drop: release beyond the grid, then reload.
+    const finalBox = await card.boundingBox();
+    if (!finalBox) throw new Error("Missing resized event");
+    await page.mouse.move(
+      finalBox.x + finalBox.width / 2,
+      finalBox.y + finalBox.height / 2,
+    );
+    await page.mouse.down();
+    const validHover = await timedPoint(page, 0, 300);
+    await page.mouse.move(validHover.x, validHover.y, { steps: 8 });
+    await page.mouse.move(validHover.x, 20, { steps: 8 });
+    await page.mouse.up();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(card).toBeVisible();
+    expect(clock(await saved())).toEqual([
+      [`${moveTo.date}T04:00`, `${moveTo.date}T05:45`],
+    ]);
+  });
+}

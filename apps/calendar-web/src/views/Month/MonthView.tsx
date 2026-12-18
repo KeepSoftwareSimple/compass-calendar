@@ -899,6 +899,26 @@ export function MonthView() {
     gridRef,
     eventsById,
     enabled: !rangeSession && !isFormOpen && !dayJump && !draft,
+    onCreateRange: (start, end) => {
+      if (
+        !canCreate() ||
+        currentRange.current ||
+        isAppLocked() ||
+        isFloatingLayerOpen() ||
+        isWriteLockedAtIntent() ||
+        useDraftStore.getState().gridDraft
+      )
+        return;
+      openDate(start);
+      draftActions.startGridDraft({
+        activity: "gridClick",
+        draft: createGridEventDraft(
+          allDayGridSchedule(start, end),
+          EventIdSchema.parse(createObjectIdString()),
+          defaultCalendar?.id,
+        ),
+      });
+    },
     onNudgeApplied: onMonthMoveApplied,
     onNudgeRolledBack: onMonthMoveRolledBack,
   });
@@ -1091,7 +1111,7 @@ export function MonthView() {
               occurrences={gridOccurrences}
               calendarLookup={calendarLookup}
               selectedDate={dateString}
-              allDayRange={rangeBounds ?? undefined}
+              allDayRange={rangeBounds ?? monthDrag.dragDateRange}
               today={today}
               dropTargetDate={monthDrag.dropTargetDate}
               dragSourceId={monthDrag.dragSourceId}

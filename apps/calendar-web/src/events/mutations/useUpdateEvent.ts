@@ -15,6 +15,7 @@ import {
 } from "@web/common/types/web.event.types";
 import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
 import {
+  allDayGridSchedule,
   editGridEventDraft,
   parseGridEventDraft,
   timedGridSchedule,
@@ -109,6 +110,8 @@ export function useUpdateEvent(dependencies: EventMutationDependencies = {}) {
         return finishWithoutMutation();
       }
 
+      if (!event.startDate || !event.endDate) return finishWithoutMutation();
+
       const patchedDraft = {
         ...sourceDraft,
         values: {
@@ -116,11 +119,7 @@ export function useUpdateEvent(dependencies: EventMutationDependencies = {}) {
           title: event.title ?? sourceDraft.values.title,
           description: event.description ?? sourceDraft.values.description,
           schedule: event.isAllDay
-            ? {
-                kind: "allDay" as const,
-                start: dayjs(event.startDate).toDate(),
-                end: dayjs(event.endDate).toDate(),
-              }
+            ? allDayGridSchedule(event.startDate, event.endDate)
             : timedGridSchedule(
                 dayjs(event.startDate).toDate(),
                 dayjs(event.endDate).toDate(),
