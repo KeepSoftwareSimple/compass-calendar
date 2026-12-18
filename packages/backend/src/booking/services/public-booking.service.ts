@@ -1598,7 +1598,12 @@ export class PublicBookingService {
   }
 
   async recoverDueOperations(): Promise<void> {
-    await reconcileMeetPayments();
+    try {
+      await reconcileMeetPayments();
+    } catch {
+      // Stripe reconciliation cannot stop the ordinary booking recovery loop.
+      logger.warn("Could not scan Meet payments for reconciliation");
+    }
     const leaseUntil = new Date(Date.now() + BOOKING_OPERATION_CLAIM_LEASE_MS);
     const due = await bookingOperationRepository.claimDue(
       BOOKING_OPERATION_RETRY_BATCH_SIZE,
@@ -2018,7 +2023,16 @@ export class PublicBookingService {
     } catch (error) {
       if (isSlotUnavailable(error)) {
         if (operation.payment?.paymentIntentId) {
-          await this.compensateCreateOperation(operation);
+          const current = await bookingOperationRepository.findById(
+            operation._id,
+          );
+          if (
+            current?.kind === "create" &&
+            current.status !== "confirmed" &&
+            !operationIsSpent(current)
+          ) {
+            await this.compensateCreateOperation(current);
+          }
         }
         return;
       }
@@ -2055,7 +2069,7 @@ export class PublicBookingService {
       throw slotNoLongerAvailable();
     }
 
-    if (operationIsSpent(operation)) {
+    if (!operation.payment && operationIsSpent(operation)) {
       await this.compensateCreateOperation(operation);
       throw slotNoLongerAvailable();
     }
@@ -2070,12 +2084,14 @@ export class PublicBookingService {
       return this.toCreateResponse(operation);
     }
 
-    if (operation.payment && !page.enabled) {
+    if (operation.payment && operationIsSpent(operation)) {
+      if (operation.status === "compensating") {
+        await this.compensateCreateOperation(operation);
+      }
       throw slotNoLongerAvailable();
     }
 
-    if (operation.payment && operation.status === "compensating") {
-      await this.compensateCreateOperation(operation);
+    if (operation.payment && !page.enabled) {
       throw slotNoLongerAvailable();
     }
 
