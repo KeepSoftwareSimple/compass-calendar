@@ -49,6 +49,7 @@ export const mapBookingPageRecordToWire = (
     maxHorizonDays: record.maxHorizonDays,
     meetingBufferMinutes: record.meetingBufferMinutes ?? 0,
     dailyBookingLimit: record.dailyBookingLimit ?? null,
+    timeOff: record.timeOff ?? [],
     guestQuestion: record.guestQuestion ?? null,
     meetingLocation: record.meetingLocation ?? null,
     afterBookingUrl: record.afterBookingUrl ?? null,
@@ -86,6 +87,7 @@ export const mapBookingPageRecordToSetupResponse = (
     | "maxHorizonDays"
     | "meetingBufferMinutes"
     | "dailyBookingLimit"
+    | "timeOff"
     | "guestQuestion"
     | "meetingLocation"
     | "afterBookingUrl"

@@ -179,6 +179,38 @@ describe("computeBookingSlots", () => {
     expect(slots).toContain("2026-09-07T17:00:00Z");
   });
 
+  it("offers nothing on a host-local day off", () => {
+    const slots = computeBookingSlots(
+      baseInput({ timeOff: [{ start: "2026-09-07", end: "2026-09-07" }] }),
+    );
+
+    expect(slots.some((slot) => slot.startsWith("2026-09-07"))).toBe(false);
+    expect(slots.filter((slot) => slot.startsWith("2026-09-09"))).toHaveLength(
+      6,
+    );
+  });
+
+  it("blocks every day of a time-off range, both ends included", () => {
+    const slots = computeBookingSlots(
+      baseInput({ timeOff: [{ start: "2026-09-07", end: "2026-09-09" }] }),
+    );
+
+    expect(slots).toEqual([]);
+  });
+
+  it("leaves days outside time off bookable", () => {
+    const slots = computeBookingSlots(
+      baseInput({
+        timeOff: [
+          { start: "2026-09-01", end: "2026-09-06" },
+          { start: "2026-09-08", end: "2026-09-08" },
+        ],
+      }),
+    );
+
+    expect(slots).toHaveLength(12);
+  });
+
   it("enforces minimum notice", () => {
     const slots = computeBookingSlots(
       baseInput({

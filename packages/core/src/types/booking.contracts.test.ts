@@ -7,6 +7,7 @@ import {
   BOOKING_GUEST_QUESTION_MAX_LENGTH,
   BOOKING_MAX_HORIZON_DAYS,
   BOOKING_MAX_MIN_NOTICE_HOURS,
+  BOOKING_MAX_TIME_OFF_RANGES,
   BOOKING_MEETING_LOCATION_MAX_LENGTH,
   BOOKING_PLACEHOLDER_CALENDAR_ID,
   BookingAfterBookingUrlSchema,
@@ -268,6 +269,7 @@ describe("PublicBookingPageSchema", () => {
       maxHorizonDays: page.maxHorizonDays,
       meetingBufferMinutes: 0,
       dailyBookingLimit: null,
+      timeOff: [],
       guestQuestion: null,
       meetingLocation: null,
       afterBookingUrl: null,
@@ -321,6 +323,49 @@ describe("meeting pace settings", () => {
       dailyBookingLimit: 11,
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("time off", () => {
+  const withTimeOff = (timeOff: unknown) =>
+    AdminPutBookingPageInputSchema.safeParse({
+      ...buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+      timeOff,
+    });
+
+  it("defaults to no days off", () => {
+    const parsed = AdminPutBookingPageInputSchema.parse(
+      buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+    );
+    expect(parsed.timeOff).toEqual([]);
+  });
+
+  it("accepts one-day and multi-day ranges", () => {
+    const result = withTimeOff([
+      { start: "2027-01-04", end: "2027-01-04" },
+      { start: "2027-02-01", end: "2027-02-14" },
+    ]);
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a range that ends before it starts", () => {
+    expect(
+      withTimeOff([{ start: "2027-01-05", end: "2027-01-04" }]).success,
+    ).toBe(false);
+  });
+
+  it("rejects dates that are not real calendar dates", () => {
+    for (const date of ["2027-02-30", "2027-1-4", "next week", ""]) {
+      expect(withTimeOff([{ start: date, end: date }]).success).toBe(false);
+    }
+  });
+
+  it("caps how many ranges a host keeps", () => {
+    const ranges = Array.from(
+      { length: BOOKING_MAX_TIME_OFF_RANGES + 1 },
+      () => ({ start: "2027-01-04", end: "2027-01-04" }),
+    );
+    expect(withTimeOff(ranges).success).toBe(false);
   });
 });
 
@@ -415,6 +460,7 @@ describe("buildDefaultAdminPutInput", () => {
       maxHorizonDays: BOOKING_MAX_HORIZON_DAYS,
       meetingBufferMinutes: 0,
       dailyBookingLimit: null,
+      timeOff: [],
       guestQuestion: null,
       meetingLocation: null,
       afterBookingUrl: null,

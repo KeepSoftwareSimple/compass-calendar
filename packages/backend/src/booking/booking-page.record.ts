@@ -10,6 +10,7 @@ import {
   BookingMeetingLocationSchema,
   BookingMeetingTypesSchema,
   BookingSlugSchema,
+  BookingTimeOffSchema,
   WeeklyAvailabilitySchema,
 } from "@core/types/booking.contracts";
 import {
@@ -55,6 +56,8 @@ export const BookingPageRecordSchema = z.object({
   // Absent on pages saved before these settings: no buffer, no limit.
   meetingBufferMinutes: BookingBufferMinutesSchema.optional(),
   dailyBookingLimit: BookingDailyLimitSchema.optional(),
+  // Absent on pages saved before time off: no days off.
+  timeOff: BookingTimeOffSchema.optional(),
   guestQuestion: BookingGuestQuestionSchema.optional(),
   meetingLocation: BookingMeetingLocationSchema.optional(),
   afterBookingUrl: BookingAfterBookingUrlSchema.optional(),

@@ -2000,6 +2000,29 @@ describe("PublicBookingService", () => {
     ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
   });
 
+  it("offers and books nothing on a day off", async () => {
+    const { slug } = await enableBookingPage("Time Off Host", {
+      timeOff: [{ start: BOOKING_MONDAY, end: BOOKING_MONDAY }],
+    });
+
+    const response = await service.getSlots(slug, {
+      start: `${BOOKING_MONDAY}T09:00:00.000Z`,
+      end: `${BOOKING_MONDAY}T12:00:00.000Z`,
+      timeZone: "UTC",
+    });
+
+    expect(response.slots).toEqual([]);
+    await expect(
+      service.createReservation(slug, {
+        slotStart: `${BOOKING_MONDAY}T09:00:00.000Z`,
+        guestName: "Ada Lovelace",
+        guestEmail: "ada@example.com",
+        guestTimeZone: "UTC",
+        durationMinutes: 30,
+      }),
+    ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
+  });
+
   const turnPageOffWithOneTimeLink = async (hostName: string) => {
     const {
       userId,
