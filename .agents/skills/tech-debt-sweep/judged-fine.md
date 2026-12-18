@@ -11,6 +11,84 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-18
+
+One finding, one PR: #5613 put billed terms on the visible homepage plan, and
+the pin that exists for those terms never reads that HTML. The window after
+#5610 (that sweep's own output, excluded) is 21 merges: #5606, #5608, #5611,
+#5612, #5613, #5614, #5615, #5616, #5617, #5618, #5619, #5620, #5621, #5622,
+#5623, #5624, #5625, #5626, #5627, #5630 and #5631. Gate step 1 was clean on
+all three detectors before the finding: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule,
+`bun type-check` passes. History is 5183 commits, not shallow.
+
+**The finding.** `BILLING_PLAN.DISPLAY_PRICE` and `TRIAL_LENGTH_DAYS` own the
+monthly price, interval, and trial length. Meet landing interpolates them.
+The homepage cannot: `index.html` and `desktop.js` are copied into the build
+verbatim. #5412 / #5487 pinned the desktop `pricing` command by reading those
+three numbers back out of the `PRICING` template. #5613 then added a plan
+section users actually scroll to, with the same terms as literals:
+
+- hero: `$7.99/mo`
+- Compass Pro card: `$7.99` `/mo` and `Start 7-day free trial`
+- compare table Compass row: `$7.99`
+
+`landing-pricing-copy.test.ts` still only opened `desktop.js`. Changing
+`BILLING_PLAN` fails that test until the CRT command is updated, then goes
+green while the plan section keeps advertising the old price. Verified by
+editing only the featured card to `$8.99`: the three desktop cases still
+passed; the new card assertion failed. Closed by extending the same seam to
+the hero, the featured card, and the Compass compare row, plus the plan
+section's `N-day` trial line. Values, not sentences. Behavior preserving.
+
+**Examined and left alone.**
+
+- **The annual `$79.99 a year, two months free` line.** No yearly amount
+  exists on `BILLING_PLAN` (`DISPLAY_PRICE` is monthly 799 USD). Pinning it
+  would invent an owner. Same keep as bujo's `$79.99` literals.
+
+- **`up to 3 meeting types` and `15 minutes to 2 hours`.** Marketing prose,
+  not second owners of `BOOKING_MAX_MEETING_TYPES` /
+  `BOOKING_DURATION_MINUTES`. Same keep as 2026-12-13 #5520 and 2026-12-17
+  Meet copy. #5619 made free and paid share the cap; the copy PRs in this
+  window updated the prose to match. Do not fold.
+
+- **`bookingWebsiteButtonHtml` vs `escapeHtml`.** #5612 re-encodes `&` and
+  `"` for an href instead of importing `@core/util/escape-html.util`. The
+  2026-11-28 sweep shipped that fold for user-typed description HTML, which
+  is XSS-shaped. This input is `buildBookingUrl(slug)`: slugs and type ids
+  cannot contain `<`, `>`, or `"`. Shared shape, not shared intent (href
+  attribute breakers vs general HTML). A two-line replace is not a silent
+  product split.
+
+- **`meetingTypesForMeetAccess` after #5619.** `free` and `full` both return
+  `resolveBookingMeetingTypes(page)`; only `blocked` returns `[]`. That is
+  the simplification #5619 already made. The `"full" | "free" | "blocked"`
+  union still earns its keep in `resolveMeetAccess` (one-time links,
+  branding). Collapsing the helper's parameter is taste.
+
+- **`BookingAfterBookingUrlSchema` vs `isHttpOrHttpsUrl`.** https-only, max
+  500, empty-to-null. `safe-http-url` allows http. Different intent. Do not
+  reopen `normalizeHttpUrl`.
+
+- **Founder bio on `/about` vs `MEET_FOUNDER_BODY`.** Same paragraph today.
+  Static HTML cannot import the Meet copy module; injecting through
+  `copy-static-assets.ts` is off limits (#5513) and was refused for products
+  copy on 2026-12-13. About can lengthen without Meet changing.
+
+- **Month view and click-to-act (#5606, #5608, #5599 cluster).** Active
+  product iteration. Churn guard.
+
+- **Churn-guarded files.** `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  itself (#5487, 2026-12-10). Extended that test because it is the named
+  seam for homepage billed terms, not a rework of the CRT pin. Dead
+  `<!-- footer-pirate -->` still waits until 2027-01-12.
+
+- **Card-less trial-ending email.** Escalated 2026-12-17. #5573's path still
+  skips the warning step. Not a sweep fix.
+
 ## 2026-12-17
 
 No code finding, and one escalation. The window the 2026-12-16 second-sweep
