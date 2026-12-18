@@ -23,6 +23,27 @@ test.describe("Month calendar", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
+  test("starts the left grid border below the weekday header", async ({
+    page,
+  }) => {
+    await page.goto("/month/2026-12-01", { waitUntil: "domcontentloaded" });
+    const grid = page.getByRole("grid", { name: "December 2026 calendar" });
+    const weekday = grid.getByRole("columnheader").first();
+    const firstDate = grid.getByRole("gridcell").first();
+
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(grid).toHaveCSS("border-left-width", "0px");
+      await expect(weekday).toHaveCSS("border-left-width", "0px");
+      await expect(firstDate).toHaveCSS("border-left-width", "1px");
+      const headerBox = await weekday.boundingBox();
+      const dateBox = await firstDate.boundingBox();
+      if (!headerBox || !dateBox) throw new Error("Missing month columns");
+      expect(dateBox.x).toBeCloseTo(headerBox.x, 0);
+      expect(dateBox.width).toBeCloseTo(headerBox.width, 0);
+    }
+  });
+
   test("creates and adjusts an all-day event using only clicks", async ({
     page,
   }) => {

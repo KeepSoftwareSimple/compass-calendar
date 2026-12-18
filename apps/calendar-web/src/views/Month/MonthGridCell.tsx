@@ -152,6 +152,7 @@ export const MonthGridCell = memo(function MonthGridCell({
       aria-selected={isSelected}
       className={cn(
         "relative min-w-0 cursor-default border-border border-r border-b px-1.5 pb-1.5 align-top focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:-outline-offset-2",
+        isRowStart && "border-l",
         !inMonth && !isInAllDayRange && "bg-surface",
         isInAllDayRange && "border-b-2 border-b-accent bg-accent/15",
         isSelected && "z-1 ring-1 ring-accent ring-inset",
