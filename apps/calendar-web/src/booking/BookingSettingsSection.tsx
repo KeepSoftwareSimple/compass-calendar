@@ -909,12 +909,6 @@ export function BookingSettingsSection({
           />
         </div>
 
-        <BookingTimeOffField
-          onChange={(timeOff) => updateForm({ timeOff })}
-          timeZone={form.timeZone}
-          value={form.timeOff}
-        />
-
         <BookingMoreOptions forceOpen={forceOpenMoreOptions}>
           <div>
             <BookingFieldLabel htmlFor="booking-destination-calendar">
@@ -1014,6 +1008,12 @@ export function BookingSettingsSection({
               />
             </div>
           </div>
+
+          <BookingTimeOffField
+            onChange={(timeOff) => updateForm({ timeOff })}
+            timeZone={form.timeZone}
+            value={form.timeOff}
+          />
 
           <div>
             <BookingFieldLabel htmlFor="booking-meeting-location">
