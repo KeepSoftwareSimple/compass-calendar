@@ -1,5 +1,6 @@
 import { type FC, type ReactNode } from "react";
 import { REGISTRY_RUNTIME_KEY_SOURCES } from "@core/shortcuts/app-shortcut-bindings";
+import { useSession } from "@web/auth/compass/session/useSession";
 import { ArrowButton } from "@web/components/Button/ArrowButton";
 import { SelectView } from "@web/components/SelectView/SelectView";
 import { SidebarToggleButton } from "@web/components/Sidebar/SidebarToggleButton";
@@ -30,6 +31,8 @@ interface Props {
  * navigation and orientation (prev/next, then the view switcher) so the
  * arrows sit at a fixed position regardless of the title's width, and a
  * right-aligned sidebar toggle.
+ * "Getting started" shows only to guests: signed-in people are past the
+ * front door, and the guide stays in the command palette for them.
  * Owns the heading markup, sidebar-toggle state, and the control layout so both
  * views stay consistent without re-wiring these concerns per caller.
  */
@@ -48,6 +51,9 @@ export const CalendarHeader: FC<Props> = ({
 }) => {
   const prevId = view === "life" ? "nav-life-prev" : "nav-previous";
   const nextId = view === "life" ? "nav-life-next" : "nav-next";
+  const { authenticated } = useSession();
+  const showGettingStarted =
+    !authenticated && (view === "day" || view === "week");
   return (
     <header className="flex h-12 w-full shrink-0 items-center gap-3 text-text-muted">
       {/* min-w-0 lets the title cluster shrink so the sidebar toggle stays in
@@ -90,7 +96,7 @@ export const CalendarHeader: FC<Props> = ({
       </div>
 
       {hints}
-      {(view === "day" || view === "week") && (
+      {showGettingStarted && (
         <button
           type="button"
           onClick={welcomeGuideActions.open}
