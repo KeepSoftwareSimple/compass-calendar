@@ -51,6 +51,9 @@ export const BookingHoldPaymentSchema = z.strictObject({
   currency: z.literal("usd"),
   livemode: z.boolean(),
   expiresAt: z.date(),
+  checkoutSlug: z.string().min(1).max(128),
+  refundId: z.string().optional(),
+  refundStatus: z.enum(["succeeded", "failed"]).optional(),
   statusTokenHash: z.string().min(1).max(256),
   paymentIntentId: z
     .string()

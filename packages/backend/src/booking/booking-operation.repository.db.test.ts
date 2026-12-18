@@ -101,6 +101,7 @@ describe("bookingOperationRepository", () => {
           currency: "usd",
           livemode: false,
           expiresAt: new Date(Date.now() + 30 * 60_000),
+          checkoutSlug: "ada",
           statusTokenHash: "token-hash",
         },
       });

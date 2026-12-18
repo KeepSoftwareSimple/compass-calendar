@@ -1,3 +1,9 @@
+import { MeetCheckoutReturn } from "@booking-web/booking/MeetCheckoutReturn";
+import {
+  formatMeetPrice,
+  MEET_PAYMENT_CANCEL_HASH,
+  MEET_PAYMENT_RETURN_HASH,
+} from "@booking-web/booking/meet-checkout.util";
 import { PublicBookingAlert } from "@booking-web/booking/PublicBookingAlert";
 import { PublicBookingDetailsStep } from "@booking-web/booking/PublicBookingDetailsStep";
 import { PublicBookingGuestForm } from "@booking-web/booking/PublicBookingGuestForm";
@@ -24,7 +30,7 @@ import { usePublicBookingFlow } from "@booking-web/booking/use-public-booking-fl
 import { ROOT_ROUTES } from "@booking-web/common/constants/routes";
 import { MeetLandingLink } from "@booking-web/landing/MeetLandingLink";
 import { Link, useParams } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { track } from "@web/auth/posthog/track";
 import {
   formatBookingDurationWithConference,
@@ -39,6 +45,34 @@ const BOOKING_PAGE_NOT_FOUND = {
 } as const;
 
 export function PublicBookingPage() {
+  const [paymentReturn, setPaymentReturn] = useState(() => {
+    if (typeof window === "undefined") return undefined;
+    const hash = window.location.hash;
+    return hash === MEET_PAYMENT_CANCEL_HASH
+      ? "cancel"
+      : hash === MEET_PAYMENT_RETURN_HASH
+        ? "return"
+        : undefined;
+  });
+  if (paymentReturn) {
+    return (
+      <MeetCheckoutReturn
+        cancelledAtStripe={paymentReturn === "cancel"}
+        onBack={() => {
+          window.history.replaceState(
+            window.history.state,
+            "",
+            window.location.pathname + window.location.search,
+          );
+          setPaymentReturn(undefined);
+        }}
+      />
+    );
+  }
+  return <PublicBookingPageContent />;
+}
+
+function PublicBookingPageContent() {
   const { username } = useParams({ from: ROOT_ROUTES.BOOK });
   const flow = usePublicBookingFlow();
   const { pageQuery, slotsQuery } = flow;
@@ -128,6 +162,9 @@ export function PublicBookingPage() {
   const durationMinutes =
     flow.meetingType?.selected.durationMinutes ?? page.durationMinutes;
 
+  const paymentPrice = flow.meetingType?.selected.paymentPrice;
+  const priceLabel = paymentPrice ? formatMeetPrice(paymentPrice) : undefined;
+  const submitting = flow.createReservation.isPending || flow.startingCheckout;
   return (
     <PublicBookingLayout wide isOwner={flow.isPageOwner === true}>
       <PublicBookingSkipLink
@@ -186,8 +223,9 @@ export function PublicBookingPage() {
           slotStart={flow.selectedSlotStart}
           durationMinutes={durationMinutes}
           timeZone={flow.guestTimeZone}
+          priceLabel={priceLabel}
           guestQuestion={pageQuery.data?.guestQuestion ?? null}
-          disabled={flow.createReservation.isPending}
+          disabled={submitting}
           values={flow.guestDetails}
           onChange={flow.setGuestDetails}
           onSubmit={flow.handleSubmit}
@@ -199,7 +237,7 @@ export function PublicBookingPage() {
             <PublicBookingMeetingTypePicker
               types={flow.meetingType.types}
               selectedId={flow.meetingType.selected.id}
-              shortcutsEnabled={!flow.createReservation.isPending}
+              shortcutsEnabled={!submitting}
               onSelect={flow.handleSelectMeetingType}
             />
           ) : null}
@@ -232,10 +270,11 @@ export function PublicBookingPage() {
 
           {flow.showConflictForm ? (
             <PublicBookingGuestForm
-              disabled={flow.createReservation.isPending}
+              disabled={submitting}
               submitDisabled={!flow.selectedSlotStart}
               durationMinutes={durationMinutes}
               guestTimeZone={flow.guestTimeZone}
+              priceLabel={priceLabel}
               guestQuestion={pageQuery.data?.guestQuestion ?? null}
               values={flow.guestDetails}
               onChange={flow.setGuestDetails}

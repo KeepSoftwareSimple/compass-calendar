@@ -51,27 +51,37 @@ export function decideMeetCheckout(
     default:
       return { kind: "ignore" };
   }
-  const session = event.data.object;
-  if (!matchesAttempt(expected, event.account, session)) {
-    return { kind: "ignore" };
-  }
+  return readMeetCheckout(
+    expected,
+    event.account,
+    event.data.object,
+    event.type,
+  );
+}
 
+/** Used by the recovery worker as well as signed event handling. Only the
+ * async failure event distinguishes a failed delayed charge from a pending
+ * one, so a current complete/unpaid session by itself cannot release a hold. */
+export function readMeetCheckout(
+  expected: MeetCheckoutExpectation,
+  account: string | null | undefined,
+  session: Stripe.Checkout.Session,
+  eventType?: Stripe.Event.Type,
+): MeetCheckoutDisposition {
+  if (!matchesAttempt(expected, account, session)) return { kind: "ignore" };
   const intent = session.payment_intent;
   const paymentIntentId = typeof intent === "string" ? intent : intent?.id;
   if (
     session.status === "complete" &&
     session.payment_status === "paid" &&
-    paymentIntentId &&
-    (event.type === "checkout.session.completed" ||
-      event.type === "checkout.session.async_payment_succeeded")
+    paymentIntentId
   ) {
     return { kind: "paid", paymentIntentId };
   }
   if (
     session.payment_status === "unpaid" &&
-    ((event.type === "checkout.session.expired" &&
-      session.status === "expired") ||
-      (event.type === "checkout.session.async_payment_failed" &&
+    (session.status === "expired" ||
+      (eventType === "checkout.session.async_payment_failed" &&
         session.status === "complete"))
   ) {
     return { kind: "release" };
@@ -79,10 +89,11 @@ export function decideMeetCheckout(
   return { kind: "pending" };
 }
 
-interface MakeMeetCheckoutParams {
+export interface MakeMeetCheckoutParams {
   attemptId: string;
   meetingLabel: string;
   amountMinor: number;
+  paymentMethodConfiguration: string;
   currency: string;
   expiresAtSeconds: number;
   successUrl: string;
@@ -96,6 +107,8 @@ export function makeMeetCheckoutParams(
 ): Stripe.Checkout.SessionCreateParams {
   return {
     mode: "payment",
+    adaptive_pricing: { enabled: false },
+    payment_method_configuration: input.paymentMethodConfiguration,
     client_reference_id: input.attemptId,
     integration_identifier: "compass-meet-booking-jcbrvlaw",
     metadata: { kind: MEET_PAYMENT_KIND },
@@ -196,6 +209,8 @@ export function createMeetStripeGateway(stripe: Stripe) {
           idempotencyKey: `meet-unfulfilled:${attemptId}`,
         },
       ),
+    retrieveRefund: (accountId: string, refundId: string) =>
+      stripe.refunds.retrieve(refundId, {}, { stripeAccount: accountId }),
     verifyConnectEvent: (raw: Buffer, signature: string, secret: string) =>
       stripe.webhooks.constructEventAsync(raw, signature, secret),
   };

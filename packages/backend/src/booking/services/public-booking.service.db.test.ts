@@ -31,6 +31,7 @@ import {
 } from "@backend/booking/booking-cancel-token";
 import { ensureBookingIndexes } from "@backend/booking/booking-indexes";
 import { bookingOperationRepository } from "@backend/booking/booking-operation.repository";
+import { bookingPageRepository } from "@backend/booking/booking-page.repository";
 import { bookingReservationRepository } from "@backend/booking/booking-reservation.repository";
 import bookingPageService from "@backend/booking/services/booking-page.service";
 import { type CalendarBookingPort } from "@backend/booking/services/calendar-booking.port";
@@ -421,6 +422,34 @@ describe("PublicBookingService", () => {
     expect(response.rescheduleUrl).toContain("token=");
     expect(response.cancelUrl).toContain("/meet/cancel/");
     expect(response.rescheduleUrl).toContain("/meet/reschedule/");
+  });
+
+  it("does not send a priced meeting to the calendar through the ordinary booking endpoint", async () => {
+    const { slug } = await enableBookingPage();
+    const page = await bookingPageRepository.findBySlug(slug);
+    if (!page) throw new Error("Expected a page fixture");
+    const { _id, userId, createdAt, updatedAt, ...fields } = page;
+    await bookingPageRepository.upsertByUserId(userId, {
+      ...fields,
+      meetingTypes: [
+        {
+          id: "default",
+          label: "Paid consultation",
+          durationMinutes: 30,
+          paymentPrice: { amountMinor: 5000, currency: "usd" },
+        },
+      ],
+    });
+    await expect(
+      service.createReservation(slug, {
+        slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+        guestName: "Ada Lovelace",
+        guestEmail: "ada@example.com",
+        guestTimeZone: "Europe/London",
+        durationMinutes: 30,
+      }),
+    ).rejects.toMatchObject({ bookingCode: "PAYMENT_REQUIRED" });
+    expect(createBookingEvent).not.toHaveBeenCalled();
   });
 
   it("puts the page location on the event and skips the video link", async () => {

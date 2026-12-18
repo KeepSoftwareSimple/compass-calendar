@@ -111,6 +111,102 @@ class BookingOperationRepository {
     );
   }
 
+  async findByPaymentTokenHash(
+    statusTokenHash: string,
+  ): Promise<CreateBookingOperationRecord | null> {
+    const row = await mongoService.bookingOperation.findOne({
+      kind: "create",
+      "payment.statusTokenHash": statusTokenHash,
+    });
+    return row ? CreateBookingOperationRecordSchema.parse(row) : null;
+  }
+
+  async insertPaymentHold(
+    input: InsertCreateBookingOperationInput,
+  ): Promise<CreateBookingOperationRecord> {
+    return this.insertOperation(
+      CreateBookingOperationRecordSchema,
+      input,
+      (record) =>
+        record.payment
+          ? this.findByPaymentTokenHash(record.payment.statusTokenHash)
+          : Promise.resolve(null),
+    );
+  }
+
+  async listPaymentsToReconcile(
+    limit: number,
+  ): Promise<CreateBookingOperationRecord[]> {
+    const query = {
+      kind: "create" as const,
+      payment: { $exists: true },
+      nextAttemptAt: { $lte: new Date() },
+      $or: [
+        { status: "awaiting_payment" as const },
+        {
+          status: "compensated" as const,
+          "payment.paymentIntentId": { $exists: true },
+          "payment.refundStatus": { $exists: false },
+        },
+      ],
+    };
+    const records: CreateBookingOperationRecord[] = [];
+    for (let i = 0; i < limit; i += 1) {
+      const now = new Date();
+      const row = await mongoService.bookingOperation.findOneAndUpdate(
+        query,
+        { $set: { nextAttemptAt: new Date(now.getTime() + 60_000) } },
+        { sort: { nextAttemptAt: 1 }, returnDocument: "after" },
+      );
+      if (!row) break;
+      records.push(CreateBookingOperationRecordSchema.parse(row));
+    }
+    return records;
+  }
+
+  async recordPaymentRefund(
+    id: ObjectId,
+    refundId: string,
+    status?: "succeeded" | "failed",
+  ): Promise<void> {
+    await mongoService.bookingOperation.updateOne(
+      {
+        _id: id,
+        kind: "create",
+        status: "compensated",
+        "payment.paymentIntentId": { $exists: true },
+      },
+      {
+        $set: {
+          "payment.refundId": refundId,
+          ...(status ? { "payment.refundStatus": status } : {}),
+          updatedAt: new Date(),
+        },
+      },
+    );
+  }
+
+  async listPaymentHolds(
+    pageId: ObjectId,
+    start: Date,
+    end: Date,
+  ): Promise<Array<{ slotStart: Date; slotEnd: Date }>> {
+    return mongoService.bookingOperation
+      .find({
+        pageId,
+        kind: "create",
+        status: "awaiting_payment",
+        slotStart: { $lt: end },
+        slotEnd: { $gt: start },
+      })
+      .project<{ slotStart: Date; slotEnd: Date }>({
+        slotStart: 1,
+        slotEnd: 1,
+        _id: 0,
+      })
+      .toArray();
+  }
+
   async attachPaymentSession(
     operationId: ObjectId,
     sessionId: string,
@@ -166,14 +262,14 @@ class BookingOperationRepository {
    * browser leaves Checkout or when the local expiry timestamp passes. */
   async releaseUnpaidOperation(
     operationId: ObjectId,
-    sessionId: string,
+    sessionId: string | undefined,
   ): Promise<boolean> {
     const result = await mongoService.bookingOperation.updateOne(
       {
         _id: operationId,
         kind: "create",
         status: "awaiting_payment",
-        "payment.sessionId": sessionId,
+        "payment.sessionId": sessionId ?? { $exists: false },
       },
       { $set: { status: "compensated", updatedAt: new Date() } },
     );

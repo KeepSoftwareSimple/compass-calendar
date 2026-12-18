@@ -50,12 +50,15 @@ describe("Meet Checkout", () => {
       meetingLabel: "First lesson",
       amountMinor: expected.amountMinor,
       currency: expected.currency,
+      paymentMethodConfiguration: "pmc_fixture",
       expiresAtSeconds: 2_000_000_000,
       successUrl: "https://example.com/meet/return",
       cancelUrl: "https://example.com/meet/host",
     });
     expect(params).toMatchObject({
       mode: "payment",
+      adaptive_pricing: { enabled: false },
+      payment_method_configuration: "pmc_fixture",
       client_reference_id: expected.attemptId,
       metadata: { kind: MEET_PAYMENT_KIND },
       line_items: [
@@ -141,7 +144,7 @@ describe("Meet Checkout", () => {
     ).toEqual({ kind: "release" });
     expect(
       decideMeetCheckout(expected, eventFor("checkout.session.expired")),
-    ).toEqual({ kind: "pending" });
+    ).toEqual({ kind: "paid", paymentIntentId: "pi_booking" });
   });
 });
 
