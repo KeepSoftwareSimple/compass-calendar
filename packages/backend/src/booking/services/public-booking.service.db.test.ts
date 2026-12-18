@@ -1,6 +1,6 @@
-import type Stripe from "stripe";
 import { type Response } from "express";
 import { ObjectId } from "mongodb";
+import type Stripe from "stripe";
 import { type SessionRequest } from "supertokens-node/framework/express";
 import { BaseError } from "@core/errors/errors.base";
 import { Status } from "@core/errors/status.codes";
@@ -38,8 +38,8 @@ import bookingPageService from "@backend/booking/services/booking-page.service";
 import { type CalendarBookingPort } from "@backend/booking/services/calendar-booking.port";
 import { CalendarBookingService } from "@backend/booking/services/calendar-booking.service";
 import * as meetPaymentConfig from "@backend/booking/services/meet-payment.config";
-import { applyMeetConnectEvent } from "@backend/booking/services/meet-payment-settlement.service";
 import { MEET_PAYMENT_KIND } from "@backend/booking/services/meet-payment.stripe";
+import { applyMeetConnectEvent } from "@backend/booking/services/meet-payment-settlement.service";
 import {
   PublicBookingService,
   publicBookingCompensationLog,
