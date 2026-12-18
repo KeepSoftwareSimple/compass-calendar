@@ -6,7 +6,7 @@ export const MEET_LANDING_CANONICAL_URL =
 
 /** Browser tab title segment (brand suffix added by useBookingDocumentTitle). */
 export const MEET_LANDING_DOCUMENT_TITLE =
-  "Simple booking page and Calendly alternative";
+  "Compass Meet: Free Calendly alternative";
 
 /** Full HTML document title for static shell and crawlers. */
 export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass Calendar`;
@@ -200,7 +200,7 @@ export const MEET_CLOSING_BODY =
   "One link, unlimited bookings, reminders included. Set it up now and book your first client this week.";
 
 export const MEET_LANDING_META_DESCRIPTION =
-  "Create a free scheduling link with unlimited bookings and automatic reminders. No credit card. A simple Calendly alternative from Compass Calendar.";
+  "Compass Meet is a Calendly alternative with one free booking link, up to three meeting types, unlimited bookings, and email reminders. No card needed.";
 
 export const MEET_LANDING_EYEBROW = "Compass Meet · Part of Compass Calendar";
 

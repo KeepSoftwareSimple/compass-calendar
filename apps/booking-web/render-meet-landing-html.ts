@@ -21,7 +21,7 @@ const MEET_LANDING_OG_IMAGE_URL =
   "https://www.compasscalendar.com/og-image.png";
 
 const MEET_LANDING_OG_TITLE =
-  "Simple booking page for your calendar | Compass Calendar";
+  "Compass Meet | A free booking link for your calendar";
 
 /** Base shell tags the landing page replaces with its own SEO values. */
 const SUPERSEDED_BASE_META_TAGS = [
@@ -41,12 +41,21 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
   const jsonLd = JSON.stringify(
     {
       "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: "Compass Calendar meeting pages",
+      "@type": "WebApplication",
+      "@id": `${MEET_LANDING_CANONICAL_URL}#app`,
+      name: "Compass Meet",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: MEET_LANDING_CANONICAL_URL,
       description: MEET_LANDING_META_DESCRIPTION,
+      publisher: { "@id": "https://www.compasscalendar.com/#organization" },
+      offers: {
+        "@type": "Offer",
+        name: "Meet Free",
+        price: "0",
+        priceCurrency: "USD",
+        url: "https://www.compasscalendar.com/pricing",
+      },
     },
     null,
     2,
@@ -77,6 +86,7 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
   const noscript = `
     <noscript>
       <main>
+        <p>Compass Meet · Part of <a href="/calendar">Compass Calendar</a></p>
         <h1>${escapeHtml(MEET_LANDING_HEADLINE)}</h1>
         <p>${escapeHtml(MEET_LANDING_SUPPORTING)}</p>
         <p>${escapeHtml(MEET_FREE_SUMMARY)}</p>
@@ -87,7 +97,7 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
           <thead><tr><th scope="col">Feature</th><th scope="col">Compass Meet Free</th><th scope="col">Calendly Free</th></tr></thead>
           <tbody>${MEET_COMPARISON_ROWS.map(([feature, compass, calendly]) => `<tr><th scope="row">${escapeHtml(feature)}</th><td>${escapeHtml(compass)}</td><td>${escapeHtml(calendly)}</td></tr>`).join("")}</tbody>
         </table>
-        <p>${escapeHtml(MEET_PRICING_LEDE)}</p>
+        <p>${escapeHtml(MEET_PRICING_LEDE)} <a href="/pricing">See pricing</a>.</p>
         <h2>Questions</h2>
         <dl>${MEET_FAQS.map((faq) => `<dt>${escapeHtml(faq.question)}</dt><dd>${escapeHtml(faq.answer)}</dd>`).join("")}</dl>
         <p><a href="${meetingSetupRootHref()}">${escapeHtml(MEET_LANDING_CTA_LABEL)}</a></p>
