@@ -198,3 +198,51 @@ for (const { name, width, direction, cancel } of [
     }
   });
 }
+
+test("Week: an all-day range keeps its duration across a page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await prepare(page, "/week");
+  const columns = page.locator("#allDayColumns").getByRole("columnheader");
+  const point = async (index: number) => {
+    const column = columns.nth(index);
+    const box = await column.boundingBox();
+    if (!box) throw new Error("Missing all-day column");
+    return {
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+      right: box.x + box.width,
+      date: (await column.getAttribute("data-grid-date"))!,
+    };
+  };
+  await drag(page, await point(0), await point(1));
+  const title = "Cross-week all-day range";
+  await fillTitleAndSaveEventForm(page, title);
+  const card = page.getByRole("button", { name: `All-day event: ${title}` });
+  const box = await card.boundingBox();
+  if (!box) throw new Error("Missing saved all-day event");
+
+  const last = await point((await columns.count()) - 1);
+  const before = await point(0);
+  const y = box.y + box.height / 2;
+  // Grab within the first day of the two-day event.
+  await page.mouse.move(before.x, y);
+  await page.mouse.down();
+  await page.mouse.move(last.right - 5, y, { steps: 8 });
+  await expect.poll(async () => (await point(0)).date).not.toBe(before.date);
+  const [start, exclusiveEnd] = await Promise.all([point(1), point(3)]);
+  await page.mouse.move(start.x, start.y, { steps: 8 });
+  await page.mouse.up();
+
+  await expect
+    .poll(async () =>
+      (await getSavedEventsByTitle(page, title)).map(
+        ({ startDate, endDate }) => [
+          startDate.slice(0, 10),
+          endDate.slice(0, 10),
+        ],
+      ),
+    )
+    .toEqual([[start.date, exclusiveEnd.date]]);
+});
