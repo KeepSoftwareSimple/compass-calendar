@@ -1,4 +1,3 @@
-import { atCivilTime, civilDayLengthMinutes } from "@core/util/date/civil-day";
 import {
   DATA_TIMED_GRID_ROW,
   ID_ALLDAY_COLUMNS,
@@ -12,6 +11,10 @@ import {
   GRID_TIME_STEP,
   TIMED_TRACK_ORIGIN_MINUTES,
 } from "@web/grid/grid.constants";
+import {
+  GRID_END_MINUTE,
+  gridPointerInstant,
+} from "@web/grid/interaction/pointer-schedule";
 import {
   DAY_INTERACTION_EVENT_ID_ATTRIBUTE,
   WEEK_INTERACTION_EVENT_ID_ATTRIBUTE,
@@ -78,24 +81,18 @@ export const timedIntentAt = (
   const rect = grid.getBoundingClientRect();
   const relative = grid.scrollTop + clientY - rect.top;
   const timeZone = getEffectiveTimeZone();
-  const civilMinutes = civilDayLengthMinutes(date, timeZone);
   const slotHeight =
     grid
       .querySelector<HTMLElement>(`[${DATA_TIMED_GRID_ROW}]`)
       ?.getBoundingClientRect().height ?? 0;
   if (slotHeight <= 0 || relative < 0) return null;
   const rawMinute = (relative / slotHeight) * 60 + TIMED_TRACK_ORIGIN_MINUTES;
-  if (rawMinute >= Math.min(1440, civilMinutes)) return null;
+  if (rawMinute >= GRID_END_MINUTE) return null;
   const minute = Math.min(
-    Math.min(1440, civilMinutes) - GRID_TIME_STEP,
+    GRID_END_MINUTE - GRID_TIME_STEP,
     Math.max(0, Math.round(rawMinute / GRID_TIME_STEP) * GRID_TIME_STEP),
   );
-  const instant = atCivilTime(
-    date,
-    timeZone,
-    Math.floor(minute / 60),
-    minute % 60,
-  );
+  const instant = gridPointerInstant(date, minute, timeZone);
   const hour = instant.hour();
   const minutes = instant.minute();
   const timeKey = quickTimeSequence(hour, minutes);

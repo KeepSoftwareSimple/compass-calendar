@@ -170,7 +170,7 @@ describe("now line and hour labels", () => {
 });
 
 describe("grid click intent on DST days", () => {
-  it("maps y position with fall-back civil length", () => {
+  it("maps the 9 AM line to 9 AM even on fall-back", () => {
     act(() => setPinnedTimeZone(denver));
 
     const grid = document.createElement("div");
@@ -183,8 +183,18 @@ describe("grid click intent on DST days", () => {
     document.body.append(grid);
 
     try {
-      const intent = timedIntentAt(fallBackDenver, 9 * 60);
-      expect(intent?.start).toContain("T09:00:00");
+      // The event grid begins at the 1 AM line, not at civil midnight.
+      const intent = timedIntentAt(fallBackDenver, 8 * 60);
+      expect(intent?.start).toBe(`${fallBackDenver}T09:00:00-07:00`);
+      expect(timedIntentAt(fallBackDenver, 0)?.start).toBe(
+        `${fallBackDenver}T01:00:00-06:00`,
+      );
+      expect(timedIntentAt(fallBackDenver, 60)?.start).toBe(
+        `${fallBackDenver}T01:00:00-07:00`,
+      );
+      expect(timedIntentAt(springForwardDenver, 22 * 60)?.start).toBe(
+        `${springForwardDenver}T23:00:00-06:00`,
+      );
     } finally {
       grid.remove();
     }

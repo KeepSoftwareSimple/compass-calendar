@@ -28,6 +28,17 @@ describe("pointer schedules", () => {
     ).toBe("2026-05-05T00:00:00Z");
   });
 
+  it("can drag through the last visible hour on spring-forward", () => {
+    const date = "2027-03-14";
+    expect(
+      pointerCreateRange(slot(date, 1380), slot(date, 1438), "America/Denver"),
+    ).toEqual({
+      startDate: "2027-03-14T23:00:00-06:00",
+      endDate: "2027-03-15T00:00:00-06:00",
+      isAllDay: false,
+    });
+  });
+
   it("retains the grabbed offset and the exact duration when moving dates", () => {
     const event = {
       startDate: "2026-05-04T10:03:00Z",

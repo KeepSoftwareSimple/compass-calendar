@@ -18,6 +18,8 @@ export type GridPointerSlot = {
 
 export type PointerResizeEdge = "start" | "end";
 
+export const GRID_END_MINUTE = 24 * 60;
+
 const DAY_FORMAT = "YYYY-MM-DD";
 export const shiftPointerDate = (date: string, delta: number) =>
   dayjs.utc(date).add(delta, "day").format(DAY_FORMAT);
@@ -32,13 +34,10 @@ const clamp = (n: number, low: number, high: number) =>
 // wall-clock instant, but retain the distinct repeated hour on fall-back.
 export function gridPointerInstant(date: string, minute: number, zone: string) {
   const midnight = startOfCivilDay(date, zone);
-  const length = civilDayLengthMinutes(date, zone);
-  if (minute >= length) return startOfCivilDay(shiftPointerDate(date, 1), zone);
+  if (minute >= GRID_END_MINUTE)
+    return startOfCivilDay(shiftPointerDate(date, 1), zone);
   const elapsed = dayjs(midnight.valueOf() + minute * 60_000).tz(zone);
-  const wall =
-    minute < 1440
-      ? atCivilTime(date, zone, Math.floor(minute / 60), minute % 60)
-      : elapsed;
+  const wall = atCivilTime(date, zone, Math.floor(minute / 60), minute % 60);
   return gridMinutesFromCivilMidnight(elapsed, zone) === minute
     ? elapsed
     : wall;
@@ -60,9 +59,8 @@ export function pointerCreateRange(
     };
   }
   if (from.date !== to.date || from.key !== to.key) return null;
-  const length = civilDayLengthMinutes(from.date, zone);
-  const anchor = clamp(snap(from.minute), 0, length - GRID_TIME_STEP);
-  const current = clamp(snap(to.minute), 0, length);
+  const anchor = clamp(snap(from.minute), 0, GRID_END_MINUTE - GRID_TIME_STEP);
+  const current = clamp(snap(to.minute), 0, GRID_END_MINUTE);
   const first = Math.min(anchor, current);
   const last = Math.max(anchor, current, first + GRID_TIME_STEP);
   const start = gridPointerInstant(from.date, first, zone);
@@ -150,7 +148,7 @@ export function pointerEventSchedule({
   if (event.isAllDay) {
     const start = gridPointerInstant(
       to.date,
-      clamp(snap(to.minute), 0, length - 60),
+      clamp(snap(to.minute), 0, GRID_END_MINUTE - 60),
       zone,
     );
     return {
@@ -172,7 +170,7 @@ export function pointerEventSchedule({
     // Resize within the original column, even if the pointer drifts sideways.
     if (from.key !== to.key || from.date !== to.date) return null;
     const endMinute = end.isSame(endOfDay)
-      ? length
+      ? GRID_END_MINUTE
       : gridMinutesFromCivilMidnight(end, zone);
     const [a, b] = resizePointerRange(
       startMinute,
@@ -181,7 +179,7 @@ export function pointerEventSchedule({
       edge,
       GRID_TIME_STEP,
       0,
-      length,
+      GRID_END_MINUTE,
     );
     const newStart =
       a === startMinute ? start : gridPointerInstant(to.date, a, zone);
@@ -193,7 +191,7 @@ export function pointerEventSchedule({
   const nextMinute = clamp(
     startMinute + delta,
     0,
-    Math.floor(length - duration / 60_000),
+    GRID_END_MINUTE - GRID_TIME_STEP,
   );
   let moved =
     to.date === from.date && delta === 0

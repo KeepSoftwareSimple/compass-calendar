@@ -1,7 +1,4 @@
-import {
-  gridMinutesFromCivilMidnight,
-  startOfCivilDay,
-} from "@core/util/date/civil-day";
+import { gridMinutesFromCivilMidnight } from "@core/util/date/civil-day";
 import {
   DATA_TIMED_GRID_ROW,
   ID_ALLDAY_COLUMNS,
@@ -18,8 +15,8 @@ import {
   timedGridTopPx,
 } from "@web/grid/grid.constants";
 import {
+  GRID_END_MINUTE,
   type GridPointerSlot,
-  shiftPointerDate,
 } from "@web/grid/interaction/pointer-schedule";
 
 export const GRID_POINTER_GRIP = "data-grid-pointer-grip";
@@ -122,11 +119,7 @@ export function gridPointerGeometry(root: HTMLElement) {
     if (!col || !timed || !timedRect || !pixelsPerMinute) return null;
     const start = gridMinutesFromCivilMidnight(event.startDate, zone);
     const end = gridMinutesFromCivilMidnight(event.endDate, zone);
-    const untilMidnight = startOfCivilDay(shiftPointerDate(day, 1), zone).diff(
-      startOfCivilDay(day, zone),
-      "minute",
-    );
-    const bottomMinute = end === 0 ? untilMidnight : end;
+    const bottomMinute = end === 0 ? GRID_END_MINUTE : end;
     const origin = timedRect.top - timed.scrollTop;
     const top = Math.max(
       timedRect.top,
