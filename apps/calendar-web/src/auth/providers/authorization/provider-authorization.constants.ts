@@ -1,5 +1,4 @@
 import { GOOGLE_SCOPES } from "@core/providers/google.scopes";
-import { MICROSOFT_SCOPES } from "@core/providers/microsoft.scopes";
 import {
   type ProviderKind,
   ProviderKindSchema,
@@ -7,7 +6,15 @@ import {
 
 export const PROVIDER_AUTH_INTENT_STORAGE_PREFIX =
   "compass.providerAuthorizationIntent";
-export const PROVIDER_AUTH_INTENT_MAX_AGE_MS = 10 * 60 * 1000;
+/**
+ * How long a sign-in may spend at the provider before the callback stops
+ * trusting the saved intent. Creating a Microsoft account, verifying an email
+ * or passing MFA can take well over ten minutes, and the old ten-minute limit
+ * turned those finished sign-ups into "couldn't finish signing you in". The
+ * intent lives in this tab's sessionStorage and is single use, so a longer
+ * window keeps the state check intact.
+ */
+export const PROVIDER_AUTH_INTENT_MAX_AGE_MS = 60 * 60 * 1000;
 
 export const GOOGLE_AUTH_INTENT_STORAGE_PREFIX =
   "compass.googleAuthorizationIntent";
@@ -17,7 +24,10 @@ export const PROVIDER_AUTH_SCOPES_REQUIRED: Record<
   readonly string[]
 > = {
   google: GOOGLE_SCOPES,
-  microsoft: MICROSOFT_SCOPES,
+  // Microsoft's authorization response carries only `code` and `state`, never
+  // `scope`, so a callback check would reject every Microsoft sign-in. The
+  // backend checks the scopes in Microsoft's token response instead.
+  microsoft: [],
   apple: [],
 };
 
