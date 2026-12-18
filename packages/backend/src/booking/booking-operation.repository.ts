@@ -111,6 +111,75 @@ class BookingOperationRepository {
     );
   }
 
+  async attachPaymentSession(
+    operationId: ObjectId,
+    sessionId: string,
+  ): Promise<CreateBookingOperationRecord | null> {
+    const record = await mongoService.bookingOperation.findOneAndUpdate(
+      {
+        _id: operationId,
+        kind: "create",
+        status: "awaiting_payment",
+        payment: { $exists: true },
+        $or: [
+          { "payment.sessionId": { $exists: false } },
+          { "payment.sessionId": sessionId },
+        ],
+      },
+      {
+        $set: { "payment.sessionId": sessionId, updatedAt: new Date() },
+      },
+      { returnDocument: "after" },
+    );
+    return record ? CreateBookingOperationRecordSchema.parse(record) : null;
+  }
+
+  /** Only the signature-verified payment path may hand off to normal
+   * booking recovery. Competing webhook deliveries race on this one update. */
+  async claimPaidOperation(
+    operationId: ObjectId,
+    sessionId: string,
+    paymentIntentId: string,
+  ): Promise<CreateBookingOperationRecord | null> {
+    const now = new Date();
+    const record = await mongoService.bookingOperation.findOneAndUpdate(
+      {
+        _id: operationId,
+        kind: "create",
+        status: "awaiting_payment",
+        "payment.sessionId": sessionId,
+      },
+      {
+        $set: {
+          status: "pending",
+          "payment.paymentIntentId": paymentIntentId,
+          nextAttemptAt: now,
+          updatedAt: now,
+        },
+      },
+      { returnDocument: "after" },
+    );
+    return record ? CreateBookingOperationRecordSchema.parse(record) : null;
+  }
+
+  /** Call after Stripe reports terminal non-payment, not just when a
+   * browser leaves Checkout or when the local expiry timestamp passes. */
+  async releaseUnpaidOperation(
+    operationId: ObjectId,
+    sessionId: string,
+  ): Promise<boolean> {
+    const result = await mongoService.bookingOperation.updateOne(
+      {
+        _id: operationId,
+        kind: "create",
+        status: "awaiting_payment",
+        "payment.sessionId": sessionId,
+      },
+      { $set: { status: "compensated", updatedAt: new Date() } },
+    );
+    return result.modifiedCount === 1;
+  }
+
   async insertCancel(
     input: InsertCancelBookingOperationInput,
   ): Promise<CancelBookingOperationRecord> {
@@ -202,7 +271,9 @@ class BookingOperationRepository {
       .find({
         pageId,
         kind: { $in: ["create", "reschedule"] },
-        status: { $in: [...BOOKING_OPERATION_IN_FLIGHT_STATUSES] },
+        status: {
+          $in: [...BOOKING_OPERATION_IN_FLIGHT_STATUSES, "awaiting_payment"],
+        },
         slotStart: { $lt: slotEnd },
         slotEnd: { $gt: slotStart },
       })
