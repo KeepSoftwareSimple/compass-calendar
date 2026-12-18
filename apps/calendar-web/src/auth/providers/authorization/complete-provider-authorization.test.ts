@@ -1,5 +1,4 @@
 import { GOOGLE_SCOPES } from "@core/providers/google.scopes";
-import { MICROSOFT_SCOPES } from "@core/providers/microsoft.scopes";
 import { completeProviderAuthorization } from "./complete-provider-authorization";
 import {
   GOOGLE_AUTHORIZATION_ERROR_MESSAGE,
@@ -68,7 +67,7 @@ describe("completeProviderAuthorization", () => {
     expect(readProviderAuthorizationIntent("google", "state-1")).toBeNull();
   });
 
-  it("completes a saved Microsoft sign-in intent", async () => {
+  it("completes a Microsoft sign-in whose callback carries no scope", async () => {
     const deps = makeDeps();
     writeProviderAuthorizationIntent("microsoft", "ms-state", {
       intent: "signIn",
@@ -80,7 +79,8 @@ describe("completeProviderAuthorization", () => {
       completeProviderAuthorization({
         provider: "microsoft",
         ...deps,
-        search: callbackSearch("ms-state", MICROSOFT_SCOPES.join(" ")),
+        // Microsoft returns only `code` and `state` on the redirect.
+        search: "?state=ms-state&code=auth-code",
       }),
     ).resolves.toEqual({
       status: "completed",
@@ -95,11 +95,26 @@ describe("completeProviderAuthorization", () => {
     );
   });
 
-  it("reads required scopes from core constants", () => {
+  it("checks callback scopes only where the provider sends them", () => {
     expect(PROVIDER_AUTH_SCOPES_REQUIRED.google).toEqual([...GOOGLE_SCOPES]);
-    expect(PROVIDER_AUTH_SCOPES_REQUIRED.microsoft).toEqual([
-      ...MICROSOFT_SCOPES,
-    ]);
+    expect(PROVIDER_AUTH_SCOPES_REQUIRED.microsoft).toEqual([]);
+  });
+
+  it("completes a Microsoft sign-in that took longer than ten minutes", async () => {
+    const deps = makeDeps();
+    writeProviderAuthorizationIntent("microsoft", "slow-state", {
+      intent: "signIn",
+      returnPath: "/week",
+      createdAt: Date.now() - 13 * 60 * 1000,
+    });
+
+    await expect(
+      completeProviderAuthorization({
+        provider: "microsoft",
+        ...deps,
+        search: "?state=slow-state&code=auth-code",
+      }),
+    ).resolves.toMatchObject({ status: "completed" });
   });
 
   it("marks the next Google attempt for a forced consent retry", async () => {

@@ -1,5 +1,4 @@
 import { LoggerFactory } from "@core/logger/logger.factory";
-import { MICROSOFT_SCOPES } from "@core/providers/microsoft.scopes";
 import { zObjectId } from "@core/types/object-id.schema";
 import {
   type ProviderAccountFacts,
@@ -10,6 +9,7 @@ import { type Schema_UserIdentity } from "@core/types/user.types";
 import { normalizeEmail } from "@core/util/email.util";
 import { emailForVerifiedAccountLinkLookup } from "@backend/auth/services/account-linking.util";
 import { determineThirdPartyAuthMode } from "@backend/auth/services/google/util/google.auth.util";
+import { grantedMicrosoftScopes } from "@backend/auth/services/microsoft/microsoft.auth.scopes";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import {
   AuthError,
@@ -129,17 +129,6 @@ function microsoftAccount(
     displayName:
       typeof providerUser.name === "string" ? providerUser.name : null,
   });
-}
-
-function grantedMicrosoftScopes(scope: string | null | undefined): string[] {
-  const grantedScopes = (scope ?? "").split(/\s+/).filter(Boolean);
-  if (!MICROSOFT_SCOPES.every((required) => grantedScopes.includes(required))) {
-    throw error(
-      AuthError.InadequatePermissions,
-      "Microsoft Calendar permissions are required",
-    );
-  }
-  return grantedScopes;
 }
 
 async function adoptConnection(

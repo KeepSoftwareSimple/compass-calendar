@@ -1,18 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
-import { MICROSOFT_SCOPES } from "@core/providers/microsoft.scopes";
 import { E2E_APP_CONFIG_VERSION } from "../utils/test-constants";
 
 const CALLBACK_PATH = "/auth/microsoft/callback";
 const INTENT_STORAGE_PREFIX = "compass.providerAuthorizationIntent.microsoft";
-const REQUIRED_SCOPES = [...MICROSOFT_SCOPES];
 
 const getIntentStorageKey = (state: string) =>
   `${INTENT_STORAGE_PREFIX}.${state}`;
 
-const getCallbackUrl = (state: string, grantedScopes = REQUIRED_SCOPES) =>
-  `${CALLBACK_PATH}?state=${encodeURIComponent(
-    state,
-  )}&code=auth-code&scope=${encodeURIComponent(grantedScopes.join(" "))}`;
+// Microsoft's authorization response carries only `code` and `state`, never
+// `scope`; the backend checks scopes from the token response instead.
+const getCallbackUrl = (state: string) =>
+  `${CALLBACK_PATH}?state=${encodeURIComponent(state)}&code=auth-code`;
 
 type MetadataPayload = Record<string, unknown>;
 
@@ -126,10 +124,10 @@ test("finishes a saved Microsoft sign-in callback", async ({ page }) => {
   ).toBeNull();
 });
 
-test("rejects a Microsoft callback that is missing required scopes", async ({
+test("finishes a Microsoft sign-in that spent over ten minutes at Microsoft", async ({
   page,
 }) => {
-  const state = "microsoft-missing-scopes";
+  const state = "microsoft-slow-sign-in";
   const apiMocks = await prepareMicrosoftAuthCallbackPage(page);
 
   await page.goto("/week");
@@ -142,16 +140,13 @@ test("rejects a Microsoft callback that is missing required scopes", async ({
       value: {
         intent: "signIn",
         returnPath: "/week",
-        createdAt: Date.now(),
+        createdAt: Date.now() - 13 * 60 * 1000,
       },
     },
   );
 
-  await page.goto(getCallbackUrl(state, [REQUIRED_SCOPES[0] ?? "openid"]));
+  await page.goto(getCallbackUrl(state));
 
   await expect(page).toHaveURL(/\/week$/);
-  expect(apiMocks.loginOrSignupRequests).toHaveLength(0);
-  await expect(
-    page.getByRole("heading", { name: "Compass needs calendar access" }),
-  ).toBeVisible();
+  await expect.poll(() => apiMocks.loginOrSignupRequests.length).toBe(1);
 });

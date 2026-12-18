@@ -44,7 +44,7 @@ describe("provider-authorization.storage", () => {
     writeProviderAuthorizationIntent("google", "state-1", {
       intent: "signIn",
       returnPath: "/week",
-      createdAt: Date.now() - 11 * 60 * 1000,
+      createdAt: Date.now() - 61 * 60 * 1000,
     });
 
     expect(readProviderAuthorizationIntent("google", "state-1")).toBeNull();
