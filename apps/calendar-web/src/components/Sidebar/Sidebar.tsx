@@ -6,6 +6,7 @@ import {
   useDraftStore,
 } from "@web/events/stores/draft.store";
 import { type ShortcutOverlaySection } from "@web/shortcuts/shortcuts-overlay.types";
+import { type ShortcutTipPart } from "@web/shortcuts/tips/shortcut-tips.data";
 import { CalendarList } from "./CalendarList/CalendarList";
 import { MeetingPageNudge } from "./MeetingPageNudge/MeetingPageNudge";
 import { SidebarShell } from "./SidebarShell";
@@ -34,6 +35,8 @@ export interface SidebarProps extends HTMLAttributes<HTMLDivElement> {
   onSelectDate: (date: Dayjs) => void;
   shortcutSections: ShortcutOverlaySection[];
   shortcutsViewLabel?: string;
+  /** Focused-item hint for the status line at the bottom of the sidebar. */
+  statusHint?: readonly ShortcutTipPart[];
   pickerHighlightsVisibleRange?: boolean;
   viewEnd: Dayjs;
   viewStart: Dayjs;
@@ -47,6 +50,7 @@ export function Sidebar({
   onSelectDate,
   shortcutSections,
   shortcutsViewLabel,
+  statusHint,
   pickerHighlightsVisibleRange,
   viewEnd,
   viewStart,
@@ -59,6 +63,7 @@ export function Sidebar({
       {...props}
       shortcutSections={shortcutSections}
       shortcutsViewLabel={shortcutsViewLabel}
+      statusHint={statusHint}
     >
       {showEventDetails ? (
         // Scrolling and horizontal padding live inside the event form so

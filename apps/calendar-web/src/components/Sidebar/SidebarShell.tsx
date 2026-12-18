@@ -10,6 +10,7 @@ import {
   useViewStore,
 } from "@web/events/stores/view.store";
 import { type ShortcutOverlaySection } from "@web/shortcuts/shortcuts-overlay.types";
+import { type ShortcutTipPart } from "@web/shortcuts/tips/shortcut-tips.data";
 import { useIsNarrowSidebarLayout } from "./hooks/useIsNarrowSidebarLayout";
 import { useLockedShortcutSections } from "./hooks/useLockedShortcutSections";
 import { ShortcutsOverlay } from "./ShortcutsOverlay/ShortcutsOverlay";
@@ -22,6 +23,8 @@ interface SidebarShellProps extends HTMLAttributes<HTMLElement> {
   lifeThisWeekEligible?: boolean;
   shortcutSections: ShortcutOverlaySection[];
   shortcutsViewLabel?: string;
+  /** A view's own hint for what it has focused; it outranks the next tip. */
+  statusHint?: readonly ShortcutTipPart[];
 }
 
 export function SidebarShell({
@@ -29,6 +32,7 @@ export function SidebarShell({
   lifeThisWeekEligible,
   shortcutSections,
   shortcutsViewLabel,
+  statusHint,
   ...props
 }: SidebarShellProps) {
   const isNarrowLayout = useIsNarrowSidebarLayout();
@@ -57,7 +61,10 @@ export function SidebarShell({
         </div>
       ) : null}
       {children}
-      <SidebarStatusBar lifeThisWeekEligible={lifeThisWeekEligible} />
+      <SidebarStatusBar
+        lifeThisWeekEligible={lifeThisWeekEligible}
+        viewHint={statusHint}
+      />
       <SidebarActions sections={sections} />
       <ShortcutsOverlay sections={sections} viewLabel={shortcutsViewLabel} />
     </aside>

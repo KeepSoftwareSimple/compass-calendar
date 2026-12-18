@@ -15,6 +15,7 @@ import {
 } from "@web/auth/state/user-metadata.store";
 import { useShortcutWriteLocked } from "@web/billing/useBillingWriteLock";
 import { SYNC_STATUS_VARIANT_CLASSNAME } from "@web/calendars/sync-status.types";
+import { InlineSpinner } from "@web/components/InlineSpinner/InlineSpinner";
 import { isCalendarGridPathname } from "@web/components/RootShell/isCalendarGridPathname";
 import { useHasPendingEventMutations } from "@web/events/mutations/useEventPending";
 import { EventPastePreviewIndicator } from "@web/events/paste-preview/EventPastePreviewIndicator";
@@ -47,6 +48,8 @@ import {
   useEventFormFocusStore,
 } from "@web/shortcuts/tips/event-form-focus.store";
 import { ShortcutTipIndicator } from "@web/shortcuts/tips/ShortcutTipIndicator";
+import { ShortcutTipParts } from "@web/shortcuts/tips/ShortcutTipParts";
+import { type ShortcutTipPart } from "@web/shortcuts/tips/shortcut-tips.data";
 import { useShortcutHintContext } from "@web/shortcuts/tips/useShortcutHintContext";
 import { useSseDegraded } from "@web/sse/hooks/useSseDegraded";
 import { TimeTravelIndicator } from "@web/timezone/TimeTravelIndicator";
@@ -60,13 +63,16 @@ import { EventFormFooterTips } from "@web/views/Forms/EventForm/SaveSection/Even
  * that status used to render inline under each account's heading, where it
  * pushed the calendar rows below it up and down as accounts synced.
  *
- * Mode indicators and operational status temporarily own the line; otherwise
- * the bar always shows the next shortcut. The sync-status control is a button
- * that opens Settings > Accounts, where the full sentence fits.
+ * Mode indicators, a view's own hint and problems that need the user
+ * temporarily own the line; otherwise the bar always shows the next shortcut.
+ * Routine work in flight (saving, syncing) never takes the line: a small
+ * spinner at its edge says so, and opens Settings > Accounts, where the full
+ * sentence fits.
  */
-export const SidebarStatusBar: FC<{ lifeThisWeekEligible?: boolean }> = ({
-  lifeThisWeekEligible,
-}) => {
+export const SidebarStatusBar: FC<{
+  lifeThisWeekEligible?: boolean;
+  viewHint?: readonly ShortcutTipPart[];
+}> = ({ lifeThisWeekEligible, viewHint }) => {
   const pathname = window.location.pathname;
   const gridModeHintsEligible = calendarGridSidebarModeHintsEligible(pathname);
   const hint = useShortcutHintContext(lifeThisWeekEligible);
@@ -125,11 +131,17 @@ export const SidebarStatusBar: FC<{ lifeThisWeekEligible?: boolean }> = ({
   // sseDegraded only fills in when sync itself has nothing to say (a silent
   // "healthy" null) - a real reconnect/attention/importing status is always
   // more useful and must not be preempted by the live-updates warning.
-  const status = isSaving
-    ? { variant: "syncing" as const, text: "Saving changes…" }
-    : (syncStatus ?? (sseDegraded ? SSE_DEGRADED_STATUS : null));
+  const syncOrLive = syncStatus ?? (sseDegraded ? SSE_DEGRADED_STATUS : null);
 
-  const text = status?.text ?? "";
+  // Saving and syncing resolve on their own, so they show as a spinner and
+  // leave the line to the shortcut hints. Problems keep the full sentence.
+  const busy = isSaving
+    ? { variant: "syncing" as const, text: "Saving changes…" }
+    : syncOrLive?.variant === "syncing"
+      ? syncOrLive
+      : null;
+  const notice = syncOrLive?.variant === "syncing" ? null : syncOrLive;
+  const text = notice?.text ?? "";
 
   // Highest-priority active indicator wins the bar; the next-shortcut hint
   // is the idle default. Operational status uses the settings button.
@@ -148,7 +160,15 @@ export const SidebarStatusBar: FC<{ lifeThisWeekEligible?: boolean }> = ({
     <DatePickerContextualHint />
   ) : isDraftFormOpen && formFocusInside ? (
     <EventFormFooterTips />
-  ) : !status ? (
+  ) : viewHint ? (
+    <span
+      aria-live="polite"
+      className="block w-full text-pretty break-words text-center text-text-muted text-xs leading-5 opacity-80"
+      role="status"
+    >
+      <ShortcutTipParts parts={viewHint} />
+    </span>
+  ) : !notice ? (
     isTimeTraveling ? (
       <TimeTravelIndicator />
     ) : hint ? (
@@ -158,7 +178,7 @@ export const SidebarStatusBar: FC<{ lifeThisWeekEligible?: boolean }> = ({
 
   return (
     <div
-      className="flex min-h-6 shrink-0 items-center justify-center px-4 py-0.5"
+      className="relative flex min-h-6 shrink-0 items-center justify-center px-4 py-0.5"
       data-testid="sidebar-status-bar"
     >
       <EventPastePreviewIndicator
@@ -180,11 +200,22 @@ export const SidebarStatusBar: FC<{ lifeThisWeekEligible?: boolean }> = ({
         >
           <span
             aria-live="polite"
-            className={`break-words text-center text-xs leading-5 ${status ? SYNC_STATUS_VARIANT_CLASSNAME[status.variant] : ""}`}
+            className={`break-words text-center text-xs leading-5 ${notice ? SYNC_STATUS_VARIANT_CLASSNAME[notice.variant] : ""}`}
             role="status"
           >
             {text}
           </span>
+        </button>
+      )}
+      {busy && (
+        <button
+          aria-label={`${busy.text} Open account settings`}
+          className="c-focus-ring absolute top-1/2 right-0.5 flex size-5 -translate-y-1/2 items-center justify-center rounded-full"
+          onClick={() => settingsActions.openSettings()}
+          title={busy.text}
+          type="button"
+        >
+          <InlineSpinner ring="subtle" size="sm" />
         </button>
       )}
     </div>

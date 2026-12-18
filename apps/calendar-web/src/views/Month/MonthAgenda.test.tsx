@@ -22,7 +22,6 @@ it("uses a background highlight for focused agenda rows instead of a focus ring"
       ]}
       onFocus={() => {}}
       onOpen={() => {}}
-      showLabels={false}
     />,
   );
   const row = screen.getByRole("button", { name: /Devotion/i });
@@ -46,7 +45,6 @@ it("keeps create actions ahead of close in tab order and skips day arrows", () =
       onNextDay={() => {}}
       onOpen={() => {}}
       onPreviousDay={() => {}}
-      showLabels={false}
     />,
   );
   expect(screen.getByRole("button", { name: "Previous day" })).toHaveAttribute(
@@ -81,7 +79,6 @@ it("renders previous and next day controls when handlers are provided", () => {
       onOpen={() => {}}
       onNextDay={() => {}}
       onPreviousDay={() => {}}
-      showLabels={false}
     />,
   );
   expect(
@@ -108,7 +105,6 @@ it("redacts busy titles and distinguishes continuing events from midnight starts
       ]}
       onFocus={() => {}}
       onOpen={() => {}}
-      showLabels={false}
     />,
   );
   expect(

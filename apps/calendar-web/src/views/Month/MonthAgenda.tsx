@@ -11,11 +11,8 @@ export function MonthAgenda({
   date,
   occurrences,
   focusedId,
-  showLabels,
   moveNotice,
   canCreate = false,
-  canNudge = false,
-  onAdjustDates,
   onClose,
   onNextDay,
   onPreviousDay,
@@ -28,11 +25,8 @@ export function MonthAgenda({
   date: string;
   occurrences: readonly MonthOccurrence[];
   focusedId: string | null;
-  showLabels: boolean;
   moveNotice?: string;
   canCreate?: boolean;
-  canNudge?: boolean;
-  onAdjustDates?: () => boolean;
   onClose?: () => void;
   onNextDay?: () => void;
   onPreviousDay?: () => void;
@@ -156,39 +150,6 @@ export function MonthAgenda({
             </li>
           ))}
         </ol>
-      )}
-      {focusedId && occurrences.length > 0 && (
-        <p className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-1 text-text-muted text-xs">
-          <span className="inline-flex items-center gap-1">
-            <ShortcutHint className="font-medium" variant="plain">
-              Enter
-            </ShortcutHint>
-            <span className="sr-only">Enter: </span>
-            Open details
-          </span>
-          {onAdjustDates && !showLabels && (
-            <button
-              className="c-focus-ring inline-flex items-center gap-1 rounded px-1 hover:text-text"
-              type="button"
-              aria-keyshortcuts="Shift+Enter"
-              onClick={() => onAdjustDates()}
-            >
-              Adjust dates
-              <ShortcutHint className="font-medium" variant="plain">
-                ⇧Enter
-              </ShortcutHint>
-            </button>
-          )}
-          {canNudge && !showLabels && (
-            <span className="inline-flex items-center gap-1">
-              <ShortcutHint className="font-medium" variant="plain">
-                ⇧←/→
-              </ShortcutHint>
-              <span className="sr-only">Shift+Left or Right: </span>
-              Move event by a day
-            </span>
-          )}
-        </p>
       )}
       {onClose && (
         <button

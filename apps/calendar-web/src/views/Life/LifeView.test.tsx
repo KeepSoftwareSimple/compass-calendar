@@ -671,7 +671,7 @@ describe("LifeView", () => {
     const options = within(screen.getByTestId("view-select-dropdown"))
       .getAllByRole("option")
       .map((option) => option.textContent);
-    expect(options).toEqual(["DayD", "WeekW", "MonthM", "LifeL"]);
+    expect(options).toEqual(["DayD", "WeekW", "MonthBetaM", "LifeL"]);
     expect(
       screen.queryByRole("option", { name: /^today/i }),
     ).not.toBeInTheDocument();

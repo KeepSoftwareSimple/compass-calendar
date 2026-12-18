@@ -66,7 +66,9 @@ it("exposes the selected date as the only tab stop and opens crowded days", asyn
     selected: true,
   });
   expect(selected).toHaveAttribute("aria-current", "date");
-  expect(within(selected).getByText("01")).toBeInTheDocument();
+  // f restyles the existing date label as a keycap instead of adding one.
+  expect(within(selected).getByText("1")).toHaveClass("c-keycap");
+  expect(within(selected).queryByText("01")).not.toBeInTheDocument();
   await user.tab();
   expect(selected).toHaveFocus();
   await user.click(
