@@ -147,7 +147,17 @@ export const Grid: FC<Props> = ({
       isImportingEmpty={isImportingEmpty}
       isLoadingEvents={isLoadingEvents}
       onCreateAtGridSlot={createAtGridSlot}
-      pointerGestures={{ eventsById, onCreateRange: createAtGridSlot }}
+      pointerGestures={{
+        eventsById,
+        onCreateRange: createAtGridSlot,
+        paging: {
+          windowKey: weekProps.component.startOfView.format("YYYY-MM-DD"),
+          page: (direction) =>
+            direction === 1
+              ? weekProps.util.incrementWeek("drag-to-edge")
+              : weekProps.util.decrementWeek("drag-to-edge"),
+        },
+      }}
       onRetryEvents={() => void refetch()}
       onRetryImport={() => refresh()}
       timedEventsLayer={

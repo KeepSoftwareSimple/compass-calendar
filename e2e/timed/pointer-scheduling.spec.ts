@@ -136,3 +136,65 @@ for (const path of ["/week", "/day"]) {
     ]);
   });
 }
+
+for (const { name, width, direction, cancel } of [
+  { name: "next week", width: 1440, direction: 1, cancel: false },
+  { name: "previous window", width: 900, direction: -1, cancel: false },
+  { name: "cancel after paging", width: 1440, direction: 1, cancel: true },
+]) {
+  test(`Week: ${name} while dragging an event`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 940 });
+    await prepare(page, "/week");
+    const grid = page.getByRole("region", { name: "Timed events grid" });
+    await grid.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    const initial = await timedPoint(page, 0, 180);
+    const title = `Paging pointer test: ${name}`;
+    await drag(page, initial, await timedPoint(page, 0, 255));
+    await fillTitleAndSaveEventForm(page, title);
+    const card = page.getByRole("button", { name: `Timed event: ${title}` });
+    const cardBox = await card.boundingBox();
+    const gridBox = await grid.boundingBox();
+    if (!cardBox || !gridBox) throw new Error("Missing pointer test geometry");
+
+    const x = cardBox.x + cardBox.width / 2;
+    const y = cardBox.y + cardBox.height / 2;
+    const previousURL = page.url();
+    const firstColumnLeft = await grid.evaluate(
+      (el) =>
+        el.querySelector("[data-grid-date]")!.getBoundingClientRect().left,
+    );
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(
+      direction > 0 ? gridBox.x + gridBox.width - 5 : firstColumnLeft + 5,
+      y,
+      { steps: 8 },
+    );
+    await expect.poll(() => page.url()).not.toBe(previousURL);
+    const target = await timedPoint(page, 1, 180);
+    expect(target.date).not.toBe(initial.date);
+    expect(
+      direction * (Date.parse(target.date!) - Date.parse(initial.date!)),
+    ).toBeGreaterThan(0);
+    await page.mouse.move(target.x, y, { steps: 6 });
+    if (cancel) await page.keyboard.press("Escape");
+    await page.mouse.up();
+
+    const saved = () => getSavedEventsByTitle(page, title);
+    const expectedDate = cancel ? initial.date : target.date;
+    await expect
+      .poll(async () =>
+        (await saved()).map(({ startDate, endDate }) => [
+          startDate.slice(0, 16),
+          endDate.slice(0, 16),
+        ]),
+      )
+      .toEqual([[`${expectedDate}T03:00`, `${expectedDate}T04:15`]]);
+    if (!cancel) {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(card).toBeVisible();
+    }
+  });
+}

@@ -139,5 +139,21 @@ export function gridPointerGeometry(root: HTMLElement) {
       height: bottom - top,
     };
   };
-  return { position, slotAt, timed, timedRect };
+  const pageDirection = (point: Point, zone: number): 1 | -1 | null => {
+    const row = [allDayRect, timedRect].find(
+      (rect) => rect && point.y >= rect.top && point.y < rect.bottom,
+    );
+    if (
+      !row ||
+      point.x < gridRect.left - zone ||
+      point.x > gridRect.right + zone
+    )
+      return null;
+    const firstColumn = timedColumns[0];
+    if (!firstColumn) return null;
+    if (point.x <= firstColumn.rect.left + zone) return -1;
+    return point.x >= gridRect.right - zone ? 1 : null;
+  };
+
+  return { pageDirection, position, slotAt, timed, timedRect };
 }
