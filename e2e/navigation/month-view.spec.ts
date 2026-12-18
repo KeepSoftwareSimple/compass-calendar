@@ -544,14 +544,13 @@ test.describe("Month calendar", () => {
       page.getByRole("gridcell", { name: /February 1, 2027/ }),
     ).toBeFocused();
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    const label = page
+      .getByRole("gridcell", { name: /February 11, 2027/ })
+      .getByText("11", { exact: true });
     await page.keyboard.press("f");
-    await expect(page.getByTestId("sidebar-status-bar")).toContainText(
-      "Date jump",
-    );
+    await expect(label).toHaveClass(/c-keycap/);
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("sidebar-status-bar")).not.toContainText(
-      "Date jump",
-    );
+    await expect(label).not.toHaveClass(/c-keycap/);
     await page.keyboard.press("f");
     await page.keyboard.type("11");
     await expect(page).toHaveURL(/\/month\/2027-02-11$/);

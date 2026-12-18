@@ -13,6 +13,7 @@ export function MonthAgenda({
   focusedId,
   moveNotice,
   canCreate = false,
+  onAdjustDates,
   onClose,
   onNextDay,
   onPreviousDay,
@@ -27,6 +28,8 @@ export function MonthAgenda({
   focusedId: string | null;
   moveNotice?: string;
   canCreate?: boolean;
+  /** Pointer route to the all-day range picker; its key hint lives in the sidebar. */
+  onAdjustDates?: () => boolean;
   onClose?: () => void;
   onNextDay?: () => void;
   onPreviousDay?: () => void;
@@ -150,6 +153,16 @@ export function MonthAgenda({
             </li>
           ))}
         </ol>
+      )}
+      {onAdjustDates && focusedId && occurrences.length > 0 && (
+        <button
+          aria-keyshortcuts="Shift+Enter"
+          className="c-focus-ring self-start rounded px-1 text-text-muted text-xs hover:text-text"
+          onClick={() => onAdjustDates()}
+          type="button"
+        >
+          Adjust dates
+        </button>
       )}
       {onClose && (
         <button

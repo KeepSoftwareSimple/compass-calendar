@@ -38,6 +38,22 @@ it("only teaches date creation when permitted", () => {
   expect(screen.getByText("Create all-day")).toBeInTheDocument();
 });
 
+it("keeps a click route to Adjust dates for a focused all-day event", async () => {
+  const user = userEvent.setup();
+  let adjusted = 0;
+  render(
+    <MonthAgenda
+      {...agendaProps}
+      onAdjustDates={() => {
+        adjusted += 1;
+        return true;
+      }}
+    />,
+  );
+  await user.click(screen.getByRole("button", { name: "Adjust dates" }));
+  expect(adjusted).toBe(1);
+});
+
 it("keeps focused-event hints out of the agenda so they only show at the sidebar's bottom", async () => {
   const user = userEvent.setup();
   render(<MonthAgenda {...agendaProps} />);

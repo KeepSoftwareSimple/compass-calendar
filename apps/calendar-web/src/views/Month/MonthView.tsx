@@ -1149,6 +1149,9 @@ export function MonthView() {
                   date={agendaDate}
                   occurrences={agendaOccurrences}
                   focusedId={activeId}
+                  onAdjustDates={
+                    canAdjustFocusedDates ? adjustAllDayDates : undefined
+                  }
                   canCreate={canShowWriteHints}
                   moveNotice={
                     moveNotice?.date === agendaDate
