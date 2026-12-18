@@ -43,6 +43,7 @@ import {
 } from "@web/auth/state/user-metadata.store";
 import { useAppAccess } from "@web/billing/useAppAccess";
 import { BookingBlockingCalendarsField } from "@web/booking/BookingBlockingCalendarsField";
+import { BookingCalendlyImport } from "@web/booking/BookingCalendlyImport";
 import { BookingCheckboxRow } from "@web/booking/BookingCheckboxRow";
 import { BookingConnectPrompt } from "@web/booking/BookingConnectPrompt";
 import { BookingDestinationCalendarField } from "@web/booking/BookingDestinationCalendarField";
@@ -885,6 +886,10 @@ export function BookingSettingsSection({
             ) : null}
             {isFreeMeet ? null : <BookingOneTimeLinkButton />}
           </div>
+        ) : null}
+
+        {authenticated && !guestPreview ? (
+          <BookingCalendlyImport form={form} onChange={updateForm} />
         ) : null}
 
         <BookingMeetingTypesField

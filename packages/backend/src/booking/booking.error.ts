@@ -25,6 +25,7 @@ export const BookingErrorCodeSchema = z.enum([
   "RESERVATION_NOT_FOUND",
   "CALENDAR_UNAVAILABLE",
   "CALENDAR_SYNC_FAILED",
+  "IMPORT_UNAVAILABLE",
   "INTERNAL_ERROR",
 ]);
 export type BookingErrorCode = z.infer<typeof BookingErrorCodeSchema>;
@@ -46,6 +47,7 @@ const STATUS_BY_CODE: Record<BookingErrorCode, Status> = {
   RESERVATION_NOT_FOUND: Status.NOT_FOUND,
   CALENDAR_UNAVAILABLE: Status.SERVICE_UNAVAILABLE,
   CALENDAR_SYNC_FAILED: Status.BAD_GATEWAY,
+  IMPORT_UNAVAILABLE: Status.BAD_GATEWAY,
   INTERNAL_ERROR: Status.INTERNAL_SERVER,
 };
 

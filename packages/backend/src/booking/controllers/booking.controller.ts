@@ -2,12 +2,14 @@ import { type Request, type Response } from "express";
 import { type SessionRequest } from "supertokens-node/framework/express";
 import { Status } from "@core/errors/status.codes";
 import { type BookingLifecycleOperation } from "@core/types/booking-lifecycle.contracts";
+import { CalendlyImportInputSchema } from "@core/types/calendly-import.contracts";
 import { zObjectId } from "@core/types/object-id.schema";
 import {
   bookingError,
   toBookingErrorResponse,
 } from "@backend/booking/booking.error";
 import { bookingLifecycleAnalytics } from "@backend/booking/booking-lifecycle.analytics";
+import { importFromCalendly } from "@backend/booking/calendly-import";
 import bookingPageService from "@backend/booking/services/booking-page.service";
 import hostGuestRsvpNoticeService from "@backend/booking/services/host-guest-rsvp-notice.service";
 import publicBookingService from "@backend/booking/services/public-booking.service";
@@ -113,6 +115,15 @@ class BookingController {
       const userId = zObjectId.parse(req.session?.getUserId());
       const response = await bookingPageService.createOneTimeLink(userId);
       res.status(Status.OK).json(response);
+    } catch (error) {
+      respondBookingError(res, error);
+    }
+  };
+
+  importCalendly = async (req: SessionRequest, res: Response) => {
+    try {
+      const { token } = CalendlyImportInputSchema.parse(req.body);
+      res.status(Status.OK).json(await importFromCalendly(token));
     } catch (error) {
       respondBookingError(res, error);
     }

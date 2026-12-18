@@ -98,6 +98,7 @@ const adminGuestRsvpClaimLimiter = adminLimiter("booking:guest-rsvp-claim", 20);
 const adminOwnerUpcomingLimiter = adminLimiter("booking:owner-upcoming", 60);
 const adminOwnerCancelLimiter = adminLimiter("booking:owner-cancel", 20);
 const adminOneTimeLinkLimiter = adminLimiter("booking:one-time-link", 20);
+const adminCalendlyImportLimiter = adminLimiter("booking:calendly-import", 10);
 
 /**
  * Host admin routes require a session. Public guest routes are unauthenticated.
@@ -129,6 +130,11 @@ export class BookingRoutes extends CommonRoutesConfig {
       .route(`/api/booking/page/one-time-links`)
       .all(verifySession())
       .post(adminOneTimeLinkLimiter, bookingController.createOneTimeLink);
+
+    this.app
+      .route(`/api/booking/page/import/calendly`)
+      .all(verifySession())
+      .post(adminCalendlyImportLimiter, bookingController.importCalendly);
 
     this.app
       .route(`/api/booking/page/status`)
