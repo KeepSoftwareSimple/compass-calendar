@@ -14,6 +14,7 @@ import {
   GRID_EVENT_SIDEBAR_EDITING_BOX_SHADOW,
   joinGridEventBoxShadow,
 } from "@web/grid/components/calendar-accent.util";
+import { EventPointerGrips } from "@web/grid/components/EventPointerGrips";
 import {
   gridEventCardActivationClick,
   gridEventCardActivationKeyDown,
@@ -26,6 +27,7 @@ import {
 } from "@web/grid/components/grid-event-card-shell";
 import { useGridEventEdgeFocus } from "@web/grid/components/useGridEventEdgeFocus";
 import { guestResponseAccessiblePrefix } from "@web/grid/grid-event-card-chrome";
+import { GRID_EVENT_READ_ONLY_ATTRIBUTE } from "@web/grid/interaction/view-event-registry";
 import { type EventPosition } from "@web/grid/types/grid.types";
 import { EventRepeatIcon } from "./EventRepeatIcon";
 
@@ -48,6 +50,8 @@ export interface AllDayEventCardProps {
   onMouseEnter?: (e: MouseEvent<HTMLDivElement>) => void;
   onMouseLeave?: (e: MouseEvent<HTMLDivElement>) => void;
   position: EventPosition;
+  showStartGrip?: boolean;
+  showEndGrip?: boolean;
 }
 
 const AllDayEventCardBase = (
@@ -66,6 +70,8 @@ const AllDayEventCardBase = (
     onMouseEnter,
     onMouseLeave,
     position,
+    showStartGrip = false,
+    showEndGrip = false,
   }: AllDayEventCardProps,
   ref: ForwardedRef<HTMLDivElement>,
 ) => {
@@ -110,11 +116,20 @@ const AllDayEventCardBase = (
     { calendarIdentity, edgeNoun: "date", focusedEdge },
   )}`;
 
+  const canDrag =
+    !isHidden &&
+    !isPlaceholder &&
+    Boolean(interactionAttributes) &&
+    interactionAttributes?.[GRID_EVENT_READ_ONLY_ATTRIBUTE] === undefined &&
+    !event.isProviderManaged &&
+    !event.isTimedMultiDayDisplay;
+
   return (
     // biome-ignore lint/a11y/useSemanticElements: All-day events are draggable/resizable blocks, not native buttons.
     <div
       {...interactionAttributes}
       aria-label={accessibleLabel}
+      data-grid-pointer-movable={canDrag || undefined}
       data-edge-focus={focusedEdge ?? undefined}
       ref={ref}
       role="button"
@@ -147,6 +162,13 @@ const AllDayEventCardBase = (
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
+      {canDrag && (
+        <EventPointerGrips
+          kind="all-day"
+          start={showStartGrip}
+          end={showEndGrip}
+        />
+      )}
       {!isHidden && calendarIdentity && !fill.mergedStops && (
         <CalendarAccentStripe identity={calendarIdentity} />
       )}

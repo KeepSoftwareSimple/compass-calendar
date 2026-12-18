@@ -1,14 +1,21 @@
 import { useCallback } from "react";
-import { type CalendarId } from "@core/types/domain-primitives";
+import { type CalendarId, EventIdSchema } from "@core/types/domain-primitives";
 import { startOfCivilDay } from "@core/util/date/civil-day";
 import dayjs from "@core/util/date/dayjs";
 import { isWriteLockedAtIntent } from "@web/billing/billing-write-lock";
+import { type GridEvent } from "@web/common/types/web.event.types";
 import {
   createAlldayDraft,
   startTimedDraftAt,
   timedDraftEnd,
 } from "@web/common/utils/draft/draft.util";
-import { useDraftStore } from "@web/events/stores/draft.store";
+import { createObjectIdString } from "@web/common/utils/id/object-id.util";
+import {
+  allDayGridSchedule,
+  createGridEventDraft,
+} from "@web/events/grid-event-draft.adapter";
+import { draftActions, useDraftStore } from "@web/events/stores/draft.store";
+import { type GridPointerSlot } from "@web/grid/interaction/pointer-schedule";
 import { isAppLocked } from "@web/shortcuts/app-lock";
 import {
   eventJumpActions,
@@ -23,7 +30,10 @@ export function useGridPointerDraft(
   resolveColumn?: (key: string | undefined) => CalendarId | null | false,
 ) {
   return useCallback(
-    (target: EmptyGridPointerTarget) => {
+    (
+      target: EmptyGridPointerTarget | GridPointerSlot,
+      range?: Pick<GridEvent, "startDate" | "endDate" | "isAllDay">,
+    ) => {
       if (
         isAppLocked() ||
         isWriteLockedAtIntent() ||
@@ -32,12 +42,30 @@ export function useGridPointerDraft(
         return false;
       if (calendarsPending && !defaultCalendarId) return false;
       const calendarId = resolveColumn
-        ? resolveColumn(target.columnKey)
+        ? resolveColumn("row" in target ? target.key : target.columnKey)
         : defaultCalendarId;
       if (calendarId === false) return false;
 
       const timeZone = getEffectiveTimeZone();
-      if (target.kind === "allday-slot") {
+      if ("row" in target) {
+        if (!range?.startDate || !range.endDate) return false;
+        if (range.isAllDay) {
+          const schedule = allDayGridSchedule(range.startDate, range.endDate);
+          const draft = createGridEventDraft(
+            schedule,
+            EventIdSchema.parse(createObjectIdString()),
+            calendarId,
+          );
+          draftActions.startGridDraft({ activity: "gridClick", draft });
+        } else {
+          startTimedDraftAt(
+            range.startDate,
+            range.endDate,
+            "gridClick",
+            calendarId,
+          );
+        }
+      } else if (target.kind === "allday-slot") {
         createAlldayDraft(
           startOfCivilDay(target.date, timeZone),
           "gridClick",

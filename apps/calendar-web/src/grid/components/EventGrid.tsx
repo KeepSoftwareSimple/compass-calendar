@@ -1,8 +1,10 @@
-import { type FC, type ReactNode } from "react";
+import { type FC, type ReactNode, useRef } from "react";
 import { type Dayjs } from "@core/util/date/dayjs";
 import { ZIndex } from "@web/common/constants/web.constants";
 import { AbsoluteOverflowLoader } from "@web/components/AbsoluteOverflowLoader/AbsoluteOverflowLoader";
 import { PixelPirateScouting } from "@web/components/WelcomeModal/PixelPirateScouting";
+import { GridPointerGestureLayer } from "@web/grid/components/GridPointerGestureLayer";
+import { type GridPointerGestureOptions } from "@web/grid/interaction/use-grid-pointer-gestures";
 import {
   type GridRefs,
   type GridVisibleDate,
@@ -36,6 +38,7 @@ export interface EventGridProps {
    */
   isImportFailed?: boolean;
   onCreateAtGridSlot?: (target: EmptyGridPointerTarget) => boolean;
+  pointerGestures?: Omit<GridPointerGestureOptions, "rootRef">;
   onRetryEvents?: () => void;
   onRetryImport?: () => void;
   timedEventsLayer: ReactNode;
@@ -56,6 +59,7 @@ export const EventGrid: FC<EventGridProps> = ({
   isImportingEmpty = false,
   isImportFailed = false,
   onCreateAtGridSlot,
+  pointerGestures,
   onRetryEvents,
   onRetryImport,
   timedEventsLayer,
@@ -63,11 +67,18 @@ export const EventGrid: FC<EventGridProps> = ({
   visibleDates,
   highlightedColumnKey = null,
 }) => {
+  const rootRef = useRef<HTMLDivElement>(null);
   useAttachPointerIntentTracker(
     isErrorEvents || isImportFailed ? undefined : onCreateAtGridSlot,
   );
   return (
-    <div className="relative flex min-h-0 w-full flex-1 flex-col">
+    <div
+      ref={rootRef}
+      className="relative flex min-h-0 w-full flex-1 flex-col data-[grid-pointer-active]:select-none [&_[data-grid-pointer-source]]:opacity-40!"
+    >
+      {pointerGestures && !isErrorEvents && !isImportFailed && (
+        <GridPointerGestureLayer {...pointerGestures} rootRef={rootRef} />
+      )}
       <AllDayGridRow
         allDayColumnsRef={gridRefs.allDayRef}
         allDayRowRef={gridRefs.allDayRowRef}

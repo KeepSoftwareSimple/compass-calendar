@@ -3,10 +3,14 @@ import { type MouseEvent, memo, type Ref } from "react";
 import { type Calendar } from "@core/types/calendar.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
 import dayjs from "@core/util/date/dayjs";
-import { isGridEventInteractionReadOnly } from "@web/calendars/useCalendarLookup";
+import {
+  isGridEventInteractionReadOnly,
+  isGridEventScheduleLocked,
+} from "@web/calendars/useCalendarLookup";
 import { useEventPalette } from "@web/common/styles/theme.util";
 import { EMPTY_HIDDEN_EVENT_IDS } from "@web/events/hidden/hidden-event-id";
 import { calendarAccentAccessibleSuffix } from "@web/grid/components/calendar-accent.util";
+import { EventPointerGrips } from "@web/grid/components/EventPointerGrips";
 import { resolveGridEventCardChrome } from "@web/grid/grid-event-card-chrome";
 import { GRID_EVENT_READ_ONLY_ATTRIBUTE } from "@web/grid/interaction/view-event-registry";
 import { useNowCuePulse } from "@web/grid/now-cue/useNowCuePulse";
@@ -248,6 +252,14 @@ export const MonthGridCell = memo(function MonthGridCell({
               {...activatable(item)}
             >
               <span className="sr-only">All-day: </span>
+              {item.event.isAllDay &&
+                !isGridEventScheduleLocked(calendarLookup, item.event) && (
+                  <EventPointerGrips
+                    kind="all-day"
+                    start={!item.continuesBefore}
+                    end={!item.continuesAfter}
+                  />
+                )}
               {continuesFromPreviousWeek && (
                 <span aria-hidden className="shrink-0">
                   ‹

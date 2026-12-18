@@ -102,7 +102,7 @@ export function gridEventCardClassName({
   isSelected: boolean;
 }): string {
   return cn(
-    "absolute min-h-2.5 overflow-hidden bg-(--event-bg) pr-0.75 pl-1.25 transition-[background-color,filter] duration-[260ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-(--event-hover-bg)",
+    "absolute min-h-2.5 overflow-hidden bg-(--event-bg) pr-0.75 pl-1.25 transition-[background-color,filter] duration-[260ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-(--event-hover-bg) data-[grid-pointer-movable=true]:cursor-grab data-[grid-pointer-movable=true]:active:cursor-grabbing",
     isHidden ? "rounded-full" : "rounded-xs",
     isMerged &&
       "bg-(image:--event-bg-image) hover:bg-(image:--event-hover-bg-image)",
