@@ -27,6 +27,23 @@
 
 :where(.meet-page) p {
   margin: 0;
+  text-wrap: pretty;
+}
+
+.meet-page {
+  counter-reset: meet-section;
+  font-kerning: normal;
+  hanging-punctuation: first;
+}
+
+.meet-page ::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Anchored sections clear the sticky masthead. */
+.meet-page :is(section, [id]) {
+  scroll-margin-top: 64px;
 }
 
 :where(.meet-page) a:not(.meet-cta) {
@@ -140,6 +157,22 @@
   place-items: center;
   min-height: 400px;
   isolation: isolate;
+}
+
+/* Graph paper behind the booking window, fading out at the edges. */
+.meet-scene::before {
+  content: "";
+  position: absolute;
+  inset: -6% -4%;
+  z-index: -2;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: center;
+  opacity: 0.28;
+  mask-image: radial-gradient(closest-side, #000 35%, transparent);
+  pointer-events: none;
 }
 
 .meet-layer {
@@ -297,6 +330,7 @@
   background: var(--on-accent);
   color: var(--accent);
   font: 1.125rem / 30px var(--font);
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
@@ -323,12 +357,37 @@
   z-index: 2;
 }
 
-.meet-toast {
+/* The booking status: a quiet waiting line the toast covers once booked. */
+.meet-scene-status {
+  position: relative;
+  margin-top: 16px;
+}
+
+.meet-scene-waiting {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 16px;
-  padding: 10px 12px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  font: 1.125rem / 1 var(--font);
+}
+
+.meet-pulse {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+}
+
+.meet-toast {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
   border: 1px solid var(--accent);
   background: var(--surface);
   box-shadow: 3px 3px 0 var(--accent);
@@ -356,11 +415,32 @@
   gap: 28px;
 }
 
+/* Section label: a running index, the name, then a hairline to the edge. */
 .meet-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   color: var(--muted);
   font: 1.25rem / 1 var(--font);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.meet-kicker::before {
+  counter-increment: meet-section;
+  content: counter(meet-section, decimal-leading-zero) / "";
+  padding: 3px 6px 2px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.meet-kicker::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
 }
 
 .meet-h2 {
@@ -497,6 +577,16 @@
   font-weight: 500;
 }
 
+.meet-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.meet-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .meet-compare-notes {
   display: grid;
   gap: 10px;
@@ -557,7 +647,12 @@
   gap: 18px;
   overflow: hidden;
   padding: clamp(28px, 6vw, 64px);
-  background: var(--accent);
+  background-color: var(--accent);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--on-accent) 16%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 16px 16px;
   box-shadow: 6px 6px 0 var(--border);
   color: var(--on-accent);
 }
@@ -681,7 +776,19 @@
   .meet-motion .meet-reveal:not(.is-shown),
   .meet-motion .meet-stagger:not(.is-shown) > * {
     opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(16px);
+  }
+
+  :root:has(.meet-page) {
+    scroll-behavior: smooth;
+  }
+
+  .meet-pulse {
+    animation: meet-blink 1.2s steps(2, jump-none) infinite;
+  }
+
+  .meet-faq-item[open] p {
+    animation: meet-faq-in 0.3s var(--meet-ease);
   }
 
   .meet-motion .meet-steps::before {
@@ -783,6 +890,19 @@
   }
 }
 
+@keyframes meet-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes meet-faq-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
 @keyframes meet-hop {
   50% {
     transform: translateY(-4px);
@@ -790,21 +910,41 @@
 }
 
 /* Trust line, features, pricing, founder and FAQ (Dec 2026) */
+/* Trust strip: a hairline grid, one cell per fact. */
 .meet-proof {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
+  display: grid;
+  gap: 1px;
   margin: calc(-1 * clamp(36px, 6vw, 80px)) 0 0;
-  padding: 18px 0;
+  padding: 0;
   border-block: 1px solid var(--border);
+  background: var(--border);
   list-style: none;
-  color: var(--muted);
+  color: var(--text);
   font: 1.25rem / 1.2 var(--font);
 }
 
-.meet-proof li::before {
-  content: "✓ ";
-  color: var(--accent);
+@media (min-width: 600px) {
+  .meet-proof {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  .meet-proof {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.meet-proof li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 18px;
+  background: var(--background);
+}
+
+.meet-proof svg {
+  flex: none;
 }
 
 .meet-features {
@@ -831,6 +971,14 @@
   padding: 22px;
   border: 1px solid var(--border);
   background: var(--background);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.meet-feature:hover {
+  border-color: var(--accent);
+  box-shadow: 4px 4px 0 var(--accent);
 }
 
 .meet-feature-icon {
@@ -867,30 +1015,60 @@
   }
 }
 
+/* Plans are small windows, like the booking window in the hero. */
 .meet-plan {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 26px;
   border: 1px solid var(--accent);
   background: var(--background);
   box-shadow: 4px 4px 0 var(--border);
 }
 
 .meet-plan-featured {
-  background: var(--surface);
   box-shadow: 6px 6px 0 var(--accent);
 }
 
-.meet-plan-name {
-  margin: 0;
-  color: var(--accent);
-  font: 400 1.875rem / 1 var(--font);
+.meet-plan-featured .meet-tb {
+  background: var(--accent);
+}
+
+.meet-plan-featured .meet-tb-box {
+  border-color: var(--on-accent);
+  background: var(--accent);
+}
+
+.meet-plan-featured .meet-stripes {
+  background: repeating-linear-gradient(
+    var(--on-accent) 0 1px,
+    transparent 1px 2px
+  );
+}
+
+.meet-plan-featured .meet-tbt {
+  color: var(--on-accent);
+}
+
+.meet-plan-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px;
+}
+
+.meet-plan-featured .meet-plan-body {
+  background: var(--surface);
+}
+
+.meet-plan-summary {
+  padding-bottom: 16px;
+  border-bottom: 1px dashed var(--border);
 }
 
 .meet-plan-amount {
   color: var(--accent);
   font: 400 3rem / 1 var(--font);
+  font-variant-numeric: tabular-nums;
 }
 
 .meet-plan-cadence {
@@ -957,15 +1135,35 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* FAQ: heading beside the questions on wide screens. */
+@media (min-width: 920px) {
+  .meet-faq-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+    gap: 56px;
+    align-items: start;
+  }
+
+  .meet-faq-section > :first-child {
+    position: sticky;
+    top: 72px;
+  }
+}
+
 .meet-faq-item summary {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 2px;
+  padding: 18px 12px;
   color: var(--accent);
   font: 1.5rem / 1.1 var(--font);
   cursor: pointer;
   list-style: none;
+  transition: background 0.15s ease;
+}
+
+.meet-faq-item summary:hover {
+  background: var(--surface);
 }
 
 .meet-faq-item summary::-webkit-details-marker {
@@ -975,15 +1173,16 @@
 .meet-faq-item summary::after {
   content: "+";
   flex: none;
+  transition: transform 0.2s var(--meet-ease);
 }
 
 .meet-faq-item[open] summary::after {
-  content: "−";
+  transform: rotate(45deg);
 }
 
 .meet-faq-item p {
   max-width: 46rem;
-  padding: 0 2px 20px;
+  padding: 0 12px 20px;
   color: var(--muted);
 }
 

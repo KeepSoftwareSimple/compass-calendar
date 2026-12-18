@@ -238,3 +238,4 @@ export const MEET_SCENE_BOOKED = {
 } as const;
 export const MEET_SCENE_TIME_ZONE = "Shown in your guest’s time zone";
 export const MEET_SCENE_INVITE = "Invite sent to you both";
+export const MEET_SCENE_WAITING = "Waiting for a guest to pick a time";
