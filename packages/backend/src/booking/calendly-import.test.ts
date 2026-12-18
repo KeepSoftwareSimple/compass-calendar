@@ -1,3 +1,4 @@
+import { Logger } from "@core/logger/winston.logger";
 import { BookingException } from "@backend/booking/booking.error";
 import {
   bufferAtLeast,
@@ -6,7 +7,7 @@ import {
   nearestDuration,
   weeklyHoursOf,
 } from "@backend/booking/calendly-import";
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 const eventType = (overrides: Record<string, unknown> = {}) => ({
   name: "Intro call",
@@ -247,5 +248,28 @@ describe("importFromCalendly", () => {
       respond({}, 500),
     ).catch((e: unknown) => e);
     expect((server as BookingException).bookingCode).toBe("IMPORT_UNAVAILABLE");
+  });
+
+  it("logs an unreadable response as an error, without the token", async () => {
+    const logError = spyOn(
+      Logger("app:booking.calendly-import"),
+      "error",
+    ).mockImplementation(() => Logger("app:booking.calendly-import"));
+    try {
+      const error = await importFromCalendly("secret-token", async () =>
+        respond({ resource: { name: "No uri here" } }),
+      ).catch((e: unknown) => e);
+
+      expect((error as BookingException).bookingCode).toBe(
+        "IMPORT_UNAVAILABLE",
+      );
+      expect(logError).toHaveBeenCalledTimes(1);
+      const logged = JSON.stringify(logError.mock.calls[0]);
+      expect(logged).toContain("/users/me");
+      expect(logged).toContain("resource.uri");
+      expect(logged).not.toContain("secret-token");
+    } finally {
+      logError.mockRestore();
+    }
   });
 });

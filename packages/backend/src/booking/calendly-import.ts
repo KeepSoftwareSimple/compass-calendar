@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { Logger } from "@core/logger/winston.logger";
 import {
   BOOKING_BUFFER_MINUTES,
   BOOKING_DURATION_MINUTES,
@@ -20,6 +21,8 @@ import {
 } from "@core/types/calendly-import.contracts";
 import { TimeZoneSchema } from "@core/types/domain-primitives";
 import { bookingError } from "@backend/booking/booking.error";
+
+const logger = Logger("app:booking.calendly-import");
 
 const CALENDLY_API_URL = "https://api.calendly.com";
 
@@ -271,22 +274,39 @@ async function getCalendly(
   token: string,
   path: string,
 ): Promise<unknown> {
+  // Log the endpoint only: the query carries the Calendly user's URI.
+  const endpoint = path.split("?")[0];
   let response: Response;
   try {
     response = await fetchFn(`${CALENDLY_API_URL}${path}`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(10_000),
     });
-  } catch {
+  } catch (error) {
+    logger.warn(`Calendly ${endpoint} request failed: ${String(error)}`);
     throw bookingError("IMPORT_UNAVAILABLE", CALENDLY_UNREACHABLE);
   }
   if (response.status === 401 || response.status === 403) {
     throw bookingError("INVALID_INPUT", TOKEN_REJECTED);
   }
   if (!response.ok) {
+    logger.warn(`Calendly ${endpoint} returned ${response.status}`);
     throw bookingError("IMPORT_UNAVAILABLE", CALENDLY_UNREACHABLE);
   }
   return response.json();
+}
+
+/**
+ * A shape we can't read is our bug, not Calendly being down, so it is logged
+ * as an error (and reaches error tracking) instead of passing silently as
+ * "could not reach Calendly".
+ */
+function unexpectedShape(endpoint: string, error: z.ZodError) {
+  const paths = error.issues.map((issue) => issue.path.join(".") || "(root)");
+  logger.error(
+    `Calendly ${endpoint} response did not match the import schema at: ${paths.join(", ")}`,
+  );
+  return bookingError("IMPORT_UNAVAILABLE", CALENDLY_UNREACHABLE);
 }
 
 /**
@@ -301,7 +321,7 @@ export async function importFromCalendly(
     await getCalendly(fetchFn, token, "/users/me"),
   );
   if (!me.success) {
-    throw bookingError("IMPORT_UNAVAILABLE", CALENDLY_UNREACHABLE);
+    throw unexpectedShape("/users/me", me.error);
   }
   const user = encodeURIComponent(me.data.resource.uri);
 
@@ -313,7 +333,7 @@ export async function importFromCalendly(
     ),
   );
   if (!eventTypes.success) {
-    throw bookingError("IMPORT_UNAVAILABLE", CALENDLY_UNREACHABLE);
+    throw unexpectedShape("/event_types", eventTypes.error);
   }
 
   // Hours are a bonus: a token without availability access still brings types.
@@ -326,7 +346,13 @@ export async function importFromCalendly(
         `/user_availability_schedules?user=${user}`,
       ),
     );
-    schedules = result.success ? result.data.collection : [];
+    if (result.success) {
+      schedules = result.data.collection;
+    } else {
+      logger.warn(
+        "Calendly /user_availability_schedules did not match the import schema; importing types without hours",
+      );
+    }
   } catch {
     schedules = [];
   }
