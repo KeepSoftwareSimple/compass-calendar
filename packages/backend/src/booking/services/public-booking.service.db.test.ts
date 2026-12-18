@@ -1,3 +1,4 @@
+import type Stripe from "stripe";
 import { type Response } from "express";
 import { ObjectId } from "mongodb";
 import { type SessionRequest } from "supertokens-node/framework/express";
@@ -36,6 +37,9 @@ import { bookingReservationRepository } from "@backend/booking/booking-reservati
 import bookingPageService from "@backend/booking/services/booking-page.service";
 import { type CalendarBookingPort } from "@backend/booking/services/calendar-booking.port";
 import { CalendarBookingService } from "@backend/booking/services/calendar-booking.service";
+import * as meetPaymentConfig from "@backend/booking/services/meet-payment.config";
+import { applyMeetConnectEvent } from "@backend/booking/services/meet-payment-settlement.service";
+import { MEET_PAYMENT_KIND } from "@backend/booking/services/meet-payment.stripe";
 import {
   PublicBookingService,
   publicBookingCompensationLog,
@@ -451,6 +455,156 @@ describe("PublicBookingService", () => {
     ).rejects.toMatchObject({ bookingCode: "PAYMENT_REQUIRED" });
     expect(createBookingEvent).not.toHaveBeenCalled();
   });
+
+  it.each(["success", "unpaid cancellation", "unavailable"] as const)(
+    "settles a paid checkout after %s without double-booking",
+    async (scenario) => {
+      const account = "acct_CompassFixture";
+      const price = { amountMinor: 5000, currency: "usd" } as const;
+      const config = CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION;
+      let attemptId = "";
+      let phase: "open" | "expired" | "complete" = "open";
+      const stripeSession = () =>
+        ({
+          object: "checkout.session",
+          id: "cs_test_CompassFixture",
+          url: "https://checkout.stripe.com/fixture",
+          mode: "payment",
+          status: phase,
+          payment_status: phase === "complete" ? "paid" : "unpaid",
+          payment_intent: phase === "complete" ? "pi_CompassFixture" : null,
+          client_reference_id: attemptId,
+          metadata: { kind: MEET_PAYMENT_KIND },
+          amount_total: price.amountMinor,
+          currency: price.currency,
+          livemode: false,
+        }) as Stripe.Checkout.Session;
+      const refund = mock(async () => ({
+        id: "re_CompassFixture",
+        status: "succeeded",
+      }));
+      const gateway = spyOn(
+        meetPaymentConfig,
+        "meetStripeGateway",
+      ).mockReturnValue({
+        hostCanCharge: async () => true,
+        createCheckout: async (
+          _account: string,
+          input: { attemptId: string },
+        ) => {
+          attemptId = input.attemptId;
+          return stripeSession();
+        },
+        retrieveCheckout: async () => stripeSession(),
+        expireCheckout: async () => {
+          phase = "expired";
+          return stripeSession();
+        },
+        refundUnfulfilledBooking: refund,
+      } as unknown as NonNullable<
+        ReturnType<typeof meetPaymentConfig.meetStripeGateway>
+      >);
+      const enabled = spyOn(
+        meetPaymentConfig,
+        "acceptsNewMeetCheckouts",
+      ).mockReturnValue(true);
+      CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION = "pmc_CompassFixture";
+      try {
+        const { slug } = await enableBookingPage("Paid Meet Fixture");
+        const page = await bookingPageRepository.findBySlug(slug);
+        if (!page) throw new Error("Expected a page fixture");
+        const { _id, userId, createdAt, updatedAt, ...fields } = page;
+        await bookingPageRepository.upsertByUserId(userId, {
+          ...fields,
+          stripeMerchantId: account,
+          meetingTypes: [
+            {
+              id: "default",
+              label: "Paid consultation",
+              durationMinutes: 30,
+              paymentPrice: price,
+            },
+          ],
+        });
+        const token = generateCancelToken();
+        await service.beginPaidCheckout(slug, {
+          slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+          guestName: "Ada Lovelace",
+          guestEmail: "ada@example.com",
+          guestTimeZone: "UTC",
+          durationMinutes: 30,
+          meetingTypeId: "default",
+          token,
+          expectedPrice: price,
+        });
+        const hold = await bookingOperationRepository.findByPaymentTokenHash(
+          hashCancelToken(token),
+        );
+        if (!hold) throw new Error("Expected a persisted payment hold");
+        const reservation = () =>
+          bookingReservationRepository.findById(hold.reservationId);
+        await service.recoverDueOperations();
+        expect(await reservation()).toBeNull();
+        expect(createBookingEvent).not.toHaveBeenCalled();
+
+        if (scenario === "unpaid cancellation") {
+          expect(await service.getCheckoutStatus(token)).toEqual({
+            state: "pending",
+          });
+          expect(await service.cancelUnpaidCheckout(token)).toEqual({
+            state: "expired",
+          });
+          expect(await reservation()).toBeNull();
+          expect(createBookingEvent).not.toHaveBeenCalled();
+          expect(refund).not.toHaveBeenCalled();
+          return;
+        }
+
+        if (scenario === "unavailable")
+          getAvailability.mockResolvedValue(busyResponse(false));
+        phase = "complete";
+        const event = {
+          type: "checkout.session.completed",
+          account,
+          livemode: false,
+          data: { object: stripeSession() },
+        } as Stripe.Event;
+        await Promise.all([
+          applyMeetConnectEvent(event),
+          applyMeetConnectEvent(event),
+        ]);
+        await service.recoverDueOperations();
+        await applyMeetConnectEvent(event);
+        await service.recoverDueOperations();
+        await service.recoverDueOperations();
+        if (scenario === "unavailable") {
+          expect(await reservation()).toBeNull();
+          expect(createBookingEvent).not.toHaveBeenCalled();
+          expect(await service.getCheckoutStatus(token)).toEqual({
+            state: "refunded",
+          });
+          expect(refund).toHaveBeenCalledTimes(1);
+          expect(refund).toHaveBeenCalledWith(
+            account,
+            hold._id.toHexString(),
+            "pi_CompassFixture",
+          );
+        } else {
+          expect((await reservation())?.status).toBe("confirmed");
+          expect(createBookingEvent).toHaveBeenCalledTimes(1);
+          expect((await service.getCheckoutStatus(token)).state).toBe("booked");
+          await service.cancelReservationForHostDeletedEvent(hold.eventId);
+          await service.recoverDueOperations();
+          expect((await reservation())?.status).toBe("cancelled");
+          expect(refund).not.toHaveBeenCalled();
+        }
+      } finally {
+        gateway.mockRestore();
+        enabled.mockRestore();
+        CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION = config;
+      }
+    },
+  );
 
   it("puts the page location on the event and skips the video link", async () => {
     const { slug } = await enableBookingPage("Host User", {
