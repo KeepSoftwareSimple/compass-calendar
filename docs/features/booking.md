@@ -483,6 +483,32 @@ styled with inline CSS that opens the meeting page in a new tab. Hosts
 paste it into a site builder's HTML or embed block. It is a plain link, not
 an iframe, so the meeting page keeps `X-Frame-Options: SAMEORIGIN`.
 
+## Import from Calendly
+
+**Import from Calendly** in Settings > Meeting (signed-in hosts) asks for a
+Calendly personal access token (Calendly: Integrations, then API and
+webhooks). `POST /api/booking/page/import/calendly` uses it for three reads
+(`/users/me`, the user's active event types, their availability schedules)
+and returns a draft. The token is never stored or logged. Nothing is saved:
+the draft fills the form and the host saves as usual.
+
+- Meeting types: the first three active one-on-one event types in Calendly's
+  order (name cut to 40 characters, length rounded to the closest Compass
+  length). Group, round robin and one-off types are listed as not imported.
+  Imported types reuse the form's type ids in order, so `?type=` links keep
+  working.
+- Weekly hours and time zone from the default availability schedule. Date
+  overrides are dropped; overlapping blocks are merged.
+- Buffer: the largest before or after buffer, rounded up to a Compass
+  buffer (30 minutes at most).
+- Location and guest question from the first type: an address or a phone
+  number guests call, and the first enabled free-text question.
+
+Types and hours replace the form's; the rest fills in only when Calendly
+has a value. A rejected token answers `INVALID_INPUT`; Calendly unreachable
+answers `IMPORT_UNAVAILABLE` (502). If the availability read fails, the
+import still brings the types.
+
 ## Meeting types
 
 A page offers one to three meeting types on every plan, Meet Free included
@@ -721,6 +747,8 @@ Authenticated (host session + writable billing, same as event writes):
 - `GET /api/booking/page/status` — whether guests can book right now.
   `{ bookable, reasons }` from the same readiness probe guest slots use.
   A disabled page, or no record, answers `{ bookable: true, reasons: [] }`.
+- `POST /api/booking/page/import/calendly`: `{ token }`, returns a Meeting page
+  draft from the host's Calendly account. Saves nothing.
 - `POST /api/booking/page/one-time-links` — `{ url }`: a new one-time link
   for a page with a saved address.
 - `PUT /api/booking/page` — replace settings. Accepts optional `slug`.

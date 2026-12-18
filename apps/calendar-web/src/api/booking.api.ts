@@ -14,6 +14,10 @@ import {
   CreateBookingOneTimeLinkResponseSchema,
   isSavedBookingPage,
 } from "@core/types/booking.contracts";
+import {
+  type CalendlyImportResult,
+  CalendlyImportResultSchema,
+} from "@core/types/calendly-import.contracts";
 import { BaseApi } from "@web/api/base/base.api";
 
 const parseBookingPage = (data: unknown): AdminGetBookingPageResult =>
@@ -44,6 +48,15 @@ const BookingApi = {
       `/booking/page/one-time-links`,
     );
     return CreateBookingOneTimeLinkResponseSchema.parse(response.data);
+  },
+
+  /** Reads the host's Calendly setup with their token. Nothing is saved. */
+  async importCalendly(token: string): Promise<CalendlyImportResult> {
+    const response = await BaseApi.post<unknown>(
+      `/booking/page/import/calendly`,
+      { token },
+    );
+    return CalendlyImportResultSchema.parse(response.data);
   },
 
   async claimNewMeetings(): Promise<BookingNewMeetingsClaimResponse> {
