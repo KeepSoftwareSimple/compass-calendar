@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { KEYMAP } from "@core/shortcuts/keymap";
-import { IS_MONTH_PREVIEW_ENABLED } from "@web/common/constants/env.constants";
 import { isOverlayEscapeArmed } from "@web/components/OverlayPanel/overlay-escape";
 import { useWelcomeGuideStore } from "@web/components/WelcomeModal/welcome.guide.store";
 import { isEventFormOpen } from "@web/events/stores/draft.store";
@@ -91,13 +90,7 @@ export function useNavigationShortcuts() {
   useBareLetterShortcut(
     VIEW_SHORTCUTS.month.key,
     () => {
-      if (
-        !IS_MONTH_PREVIEW_ENABLED ||
-        inMonth ||
-        isFloatingLayerOpen() ||
-        isEventFormOpen()
-      )
-        return false;
+      if (inMonth || isFloatingLayerOpen() || isEventFormOpen()) return false;
       void navigateToCalendarView("month");
       return true;
     },

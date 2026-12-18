@@ -1,4 +1,5 @@
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
+import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
 import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
 
@@ -16,18 +17,14 @@ export function MonthDateHints({
   return (
     <div className="flex min-w-0 shrink items-center gap-4 overflow-hidden whitespace-nowrap text-text-muted text-xs">
       <span className="hidden items-center gap-1 lg:inline-flex">
-        <ShortcutHint className="font-medium" variant="plain">
-          Enter
-        </ShortcutHint>
+        <ShortcutKeys keys="Enter" />
         <span className="sr-only">Enter: </span>
         Open day
       </span>
       {canCreate && (
         <>
           <span className="hidden items-center gap-1 xl:inline-flex">
-            <ShortcutHint className="font-medium" variant="plain">
-              1130
-            </ShortcutHint>
+            <ShortcutHint>1130</ShortcutHint>
             <span className="sr-only">For example, 1130: </span>
             Type a time
           </span>
@@ -40,10 +37,8 @@ export function MonthDateHints({
             }}
             type="button"
           >
-            <span className="hidden lg:inline">
-              <ShortcutHint className="font-medium" variant="plain">
-                ⇧C
-              </ShortcutHint>
+            <span className="hidden lg:inline-flex">
+              <ShortcutKeys keys={["Shift", "C"]} />
             </span>
             <span className="sr-only">Shift+C: </span>
             Create all-day

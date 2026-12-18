@@ -26,7 +26,6 @@ import {
   useCalendarLookup,
 } from "@web/calendars/useCalendarLookup";
 import { useDefaultTargetCalendar } from "@web/calendars/useDefaultTargetCalendar";
-import { IS_MONTH_PREVIEW_ENABLED } from "@web/common/constants/env.constants";
 import { ROOT_ROUTES } from "@web/common/constants/routes";
 import { ID_MAIN } from "@web/common/constants/web.constants";
 import { useHorizontalNavigation } from "@web/common/hooks/useHorizontalNavigation";
@@ -113,6 +112,10 @@ import {
   type MonthOccurrence,
   monthOccurrences,
 } from "@web/views/Month/month-occurrences";
+import {
+  MONTH_DATE_JUMP_HINT_PARTS,
+  monthAgendaHintParts,
+} from "@web/views/Month/month-status-hints";
 import { monthQueryRange, monthWindow } from "@web/views/Month/month-window";
 import { useMonthEventDrag } from "@web/views/Month/useMonthEventDrag";
 import { useMonthEventShortcuts } from "@web/views/Month/useMonthEventShortcuts";
@@ -757,7 +760,7 @@ export function MonthView() {
     shortcutId: "create-allday",
   });
 
-  const { announcement, handleCalendarKey, jump, resetJump, typedTime } =
+  const { announcement, dayJump, handleCalendarKey, resetJump, typedTime } =
     useMonthKeys({
       isFormOpen,
       isPickingRange: rangeSession !== null,
@@ -803,8 +806,19 @@ export function MonthView() {
           openDate(dateString);
         }
       },
-      onJumpDate: (day) =>
-        openDate(`${window.monthKey}-${String(day).padStart(2, "0")}`),
+      onJumpDate: (day) => {
+        const date = `${window.monthKey}-${String(day).padStart(2, "0")}`;
+        agendaTrigger.current = null;
+        setMoveNotice(null);
+        setAgendaDate(null);
+        if (date === dateString) {
+          select(date);
+          requestAnimationFrame(focusGrid);
+          return;
+        }
+        focusGridFrom.current = dateString;
+        select(date);
+      },
       onJumpEvent: (i) => focusOccurrence(agendaOccurrences[i]?.id ?? null),
       onGridEvent: (i) => {
         const item = occurrences.get(dateString)?.[i];
@@ -860,6 +874,18 @@ export function MonthView() {
     return true;
   };
 
+  const canAdjustFocusedDates = Boolean(
+    canNudgeFocused && focusedOccurrence?.event.isAllDay,
+  );
+  const statusHint = dayJump
+    ? MONTH_DATE_JUMP_HINT_PARTS
+    : focusedOccurrence && !isFormOpen && !rangeSession
+      ? monthAgendaHintParts({
+          canAdjustDates: canAdjustFocusedDates,
+          canNudge: canNudgeFocused,
+        })
+      : undefined;
+
   const eventsById = useMemo(() => {
     const byId = new Map<string, GridEvent>();
     for (const items of occurrences.values()) {
@@ -872,12 +898,7 @@ export function MonthView() {
   const monthDrag = useMonthEventDrag({
     gridRef,
     eventsById,
-    enabled:
-      IS_MONTH_PREVIEW_ENABLED &&
-      !rangeSession &&
-      !isFormOpen &&
-      !jump &&
-      !draft,
+    enabled: !rangeSession && !isFormOpen && !dayJump && !draft,
     onNudgeApplied: onMonthMoveApplied,
     onNudgeRolledBack: onMonthMoveRolledBack,
   });
@@ -893,7 +914,7 @@ export function MonthView() {
       event.stopPropagation();
     },
     {
-      enabled: IS_MONTH_PREVIEW_ENABLED && monthDrag.isPointerSession,
+      enabled: monthDrag.isPointerSession,
     },
   );
 
@@ -1025,7 +1046,7 @@ export function MonthView() {
                   onConfirm={() => void confirmRange()}
                   onCancel={() => cancelRange()}
                 />
-              ) : !isFormOpen && !isAgendaOpen && !jump ? (
+              ) : !isFormOpen && !isAgendaOpen && !dayJump ? (
                 <MonthDateHints
                   canCreate={canShowWriteHints}
                   onCreateAllDay={createAllDay}
@@ -1098,7 +1119,7 @@ export function MonthView() {
                 openDate(date);
               }}
               onOpenEvent={openOccurrence}
-              dayJump={jump === "date"}
+              dayJump={dayJump}
               preview={preview}
               onSelectedCell={setSelectedCell}
             />
@@ -1115,6 +1136,7 @@ export function MonthView() {
             onSelectDate={(date) => changeDate(date.format(DATE_FORMAT))}
             eventDetails={<SidebarEventDetails />}
             shortcutsViewLabel="Month"
+            statusHint={statusHint}
             shortcutSections={getShortcutMenuSections({
               view: "month",
               isFormOpen,
@@ -1127,14 +1149,10 @@ export function MonthView() {
                   date={agendaDate}
                   occurrences={agendaOccurrences}
                   focusedId={activeId}
-                  canCreate={canShowWriteHints}
-                  canNudge={canNudgeFocused}
                   onAdjustDates={
-                    canNudgeFocused && focusedOccurrence?.event.isAllDay
-                      ? adjustAllDayDates
-                      : undefined
+                    canAdjustFocusedDates ? adjustAllDayDates : undefined
                   }
-                  showLabels={jump === "event"}
+                  canCreate={canShowWriteHints}
                   moveNotice={
                     moveNotice?.date === agendaDate
                       ? moveNotice.text

@@ -9,7 +9,6 @@ import { VideoCameraIcon } from "@phosphor-icons/react/dist/csr/VideoCamera";
 import { type Icon } from "@phosphor-icons/react/dist/lib/types";
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { type Dayjs } from "@core/util/date/dayjs";
-import { IS_MONTH_PREVIEW_ENABLED } from "@web/common/constants/env.constants";
 import {
   goToDatePaletteLabel,
   parseUserDate,
@@ -73,9 +72,7 @@ const commandPaletteViews: Record<
   },
 };
 
-const navigationViewOrder: ViewName[] = IS_MONTH_PREVIEW_ENABLED
-  ? ["day", "week", "month", "life"]
-  : ["day", "week", "life"];
+const navigationViewOrder: ViewName[] = ["day", "week", "month", "life"];
 
 /** Synthetic palette row while the query parses as a date. Not keyword-filtered. */
 export const getGoToDateCommandItem = (

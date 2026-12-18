@@ -11,10 +11,8 @@ export function MonthAgenda({
   date,
   occurrences,
   focusedId,
-  showLabels,
   moveNotice,
   canCreate = false,
-  canNudge = false,
   onAdjustDates,
   onClose,
   onNextDay,
@@ -28,10 +26,9 @@ export function MonthAgenda({
   date: string;
   occurrences: readonly MonthOccurrence[];
   focusedId: string | null;
-  showLabels: boolean;
   moveNotice?: string;
   canCreate?: boolean;
-  canNudge?: boolean;
+  /** Pointer route to the all-day range picker; its key hint lives in the sidebar. */
   onAdjustDates?: () => boolean;
   onClose?: () => void;
   onNextDay?: () => void;
@@ -157,38 +154,15 @@ export function MonthAgenda({
           ))}
         </ol>
       )}
-      {focusedId && occurrences.length > 0 && (
-        <p className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-1 text-text-muted text-xs">
-          <span className="inline-flex items-center gap-1">
-            <ShortcutHint className="font-medium" variant="plain">
-              Enter
-            </ShortcutHint>
-            <span className="sr-only">Enter: </span>
-            Open details
-          </span>
-          {onAdjustDates && !showLabels && (
-            <button
-              className="c-focus-ring inline-flex items-center gap-1 rounded px-1 hover:text-text"
-              type="button"
-              aria-keyshortcuts="Shift+Enter"
-              onClick={() => onAdjustDates()}
-            >
-              Adjust dates
-              <ShortcutHint className="font-medium" variant="plain">
-                ⇧Enter
-              </ShortcutHint>
-            </button>
-          )}
-          {canNudge && !showLabels && (
-            <span className="inline-flex items-center gap-1">
-              <ShortcutHint className="font-medium" variant="plain">
-                ⇧←/→
-              </ShortcutHint>
-              <span className="sr-only">Shift+Left or Right: </span>
-              Move event by a day
-            </span>
-          )}
-        </p>
+      {onAdjustDates && focusedId && occurrences.length > 0 && (
+        <button
+          aria-keyshortcuts="Shift+Enter"
+          className="c-focus-ring self-start rounded px-1 text-text-muted text-xs hover:text-text"
+          onClick={() => onAdjustDates()}
+          type="button"
+        >
+          Adjust dates
+        </button>
       )}
       {onClose && (
         <button

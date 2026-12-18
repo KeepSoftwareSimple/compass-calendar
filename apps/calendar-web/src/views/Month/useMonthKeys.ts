@@ -7,6 +7,7 @@ import {
 import { type Dayjs } from "@core/util/date/dayjs";
 import { isEditableKeyboardTarget } from "@web/common/utils/form/form.util";
 import { isAppLocked } from "@web/shortcuts/app-lock";
+import { attachDateJumpKeys } from "@web/shortcuts/date-jump/attach-date-jump-keys";
 import { isFloatingLayerOpen } from "@web/shortcuts/floating-layer";
 import {
   canQuickTimeBufferGrow,
@@ -24,7 +25,7 @@ const ORIENT = {
 } as const;
 const isDigit = (key: string) => /^[0-9]$/.test(key);
 type Move = (days: -7 | -1 | 1 | 7) => void;
-type Jump = "date" | "event" | null;
+const LONGEST_MONTH_DAYS = 31;
 
 export function useMonthKeys({
   isFormOpen,
@@ -67,7 +68,7 @@ export function useMonthKeys({
   onCloseAgenda: () => void;
   onCreateAt: (start: Dayjs) => void;
 }) {
-  const [jump, setJump] = useState<Jump>(null);
+  const [dayJump, setDayJump] = useState(false);
   const [announcement, announce] = useState("");
   const [typedTime, setTypedTime] = useState("");
   const jumpDigits = useRef("");
@@ -87,8 +88,12 @@ export function useMonthKeys({
   const resetJump = () => {
     clearJumpTimer();
     jumpDigits.current = "";
-    setJump(null);
+    setDayJump(false);
   };
+  // The window listener and its commit timer outlive the render that
+  // registered them, so they read the newest month and callback here.
+  const latest = useRef({ maxDay, onJumpDate });
+  latest.current = { maxDay, onJumpDate };
   useEffect(
     () => () => {
       if (timer.current !== null) clearTimeout(timer.current);
@@ -105,8 +110,15 @@ export function useMonthKeys({
     timeDigits.current = "";
     jumpDigits.current = "";
     setTypedTime("");
-    setJump(null);
+    setDayJump(false);
   }, [isPickingRange]);
+  useEffect(() => {
+    if (!isFormOpen) return;
+    if (jumpTimer.current !== null) clearTimeout(jumpTimer.current);
+    jumpTimer.current = null;
+    jumpDigits.current = "";
+    setDayJump(false);
+  }, [isFormOpen]);
   const commitTime = (
     typed: string,
     target: "grid" | "agenda" | null = null,
@@ -146,16 +158,50 @@ export function useMonthKeys({
       resetTime();
       clearJumpTimer();
       jumpDigits.current = "";
-      if (agendaLength > 0 && isAgendaTarget(document.activeElement)) {
-        setJump("event");
-        announce("Type an event’s number to focus it.");
-      } else {
-        setJump("date");
-        announce("Type two digits to jump to a date.");
-      }
+      setDayJump(true);
+      announce("Date jump. Type a day of the month to focus it.");
     },
     { preventDefault: false, stopPropagation: false },
   );
+
+  // Date jump owns the keyboard until it ends, wherever focus sits. Keys
+  // pressed with focus on the page body never reach the Month wrapper, which
+  // left typed days unanswered and Esc unable to leave the mode.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resetJump and announce only touch refs and state setters.
+  useEffect(() => {
+    if (!dayJump) return;
+    const commit = () => {
+      const day = Number(jumpDigits.current);
+      jumpDigits.current = "";
+      clearJumpTimer();
+      setDayJump(false);
+      if (day < 1 || day > latest.current.maxDay) {
+        announce("That date isn’t in this month.");
+        return;
+      }
+      latest.current.onJumpDate(day);
+    };
+    return attachDateJumpKeys({
+      onDigit: (digit) => {
+        clearJumpTimer();
+        jumpDigits.current += digit;
+        const typed = Number(jumpDigits.current);
+        // Wait on 0-3 the same way in every month, so "31" in February
+        // reads as one wrong day, not day 3 and then a stray 1.
+        if (
+          jumpDigits.current.length === 1 &&
+          typed * 10 <= LONGEST_MONTH_DAYS
+        ) {
+          jumpTimer.current = setTimeout(commit, DIGIT_AMBIGUOUS_COMMIT_MS);
+        } else commit();
+      },
+      onExit: () => {
+        resetJump();
+        announce("Date jump off.");
+      },
+      onLeave: resetJump,
+    });
+  }, [dayJump]);
 
   const handleCalendarKey = (reactEvent: ReactKeyboardEvent<HTMLElement>) => {
     const event = reactEvent.nativeEvent;
@@ -187,40 +233,10 @@ export function useMonthKeys({
       reactEvent.stopPropagation();
     };
 
-    if (key === "escape" && (jump || timeDigits.current || isAgendaOpen)) {
+    if (key === "escape" && (timeDigits.current || isAgendaOpen)) {
       claim();
-      if (jump) resetJump();
-      else if (timeDigits.current) resetTime();
+      if (timeDigits.current) resetTime();
       else onCloseAgenda();
-      return;
-    }
-    if (jump && isDigit(key)) {
-      claim();
-      clearJumpTimer();
-      jumpDigits.current += key;
-      const index = Number(jumpDigits.current);
-      if (jump === "date") {
-        if (jumpDigits.current.length < 2) return;
-        jumpDigits.current = "";
-        if (index < 1 || index > maxDay) {
-          resetJump();
-          announce("That date isn’t in this month.");
-        } else {
-          setJump("event");
-          onJumpDate(index);
-          announce("Day agenda opened. Type an event’s number to focus it.");
-        }
-      } else {
-        const commit = () => {
-          jumpDigits.current = "";
-          if (index <= agendaLength && index > 0) onJumpEvent(index - 1);
-        };
-        if (index > 0 && index * 10 <= agendaLength) {
-          jumpTimer.current = setTimeout(commit, DIGIT_AMBIGUOUS_COMMIT_MS);
-        } else {
-          commit();
-        }
-      }
       return;
     }
     if (isDigit(key) || (isMeridiemKey(key) && timeDigits.current)) {
@@ -290,5 +306,5 @@ export function useMonthKeys({
       onOpenDate();
     }
   };
-  return { announcement, handleCalendarKey, jump, resetJump, typedTime };
+  return { announcement, dayJump, handleCalendarKey, resetJump, typedTime };
 }

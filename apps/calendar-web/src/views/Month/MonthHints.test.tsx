@@ -3,9 +3,11 @@ import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type GridEvent } from "@web/common/types/web.event.types";
+import { getPartsPlainText } from "@web/shortcuts/tips/shortcut-tips.data";
 import { MonthAgenda } from "@web/views/Month/MonthAgenda";
 import { MonthDateHints } from "@web/views/Month/MonthDateHints";
 import { type MonthOccurrence } from "@web/views/Month/month-occurrences";
+import { monthAgendaHintParts } from "@web/views/Month/month-status-hints";
 
 const occurrence = {
   id: "event",
@@ -20,7 +22,6 @@ const agendaProps = {
   date: "2027-01-02",
   occurrences: [occurrence],
   focusedId: occurrence.id,
-  showLabels: false,
   onFocus: () => {},
   onOpen: () => {},
   agendaRef: null,
@@ -37,30 +38,53 @@ it("only teaches date creation when permitted", () => {
   expect(screen.getByText("Create all-day")).toBeInTheDocument();
 });
 
-it("shows event numbers immediately and keeps focus while typing", async () => {
+it("keeps a click route to Adjust dates for a focused all-day event", async () => {
   const user = userEvent.setup();
-  const { rerender } = render(
-    <MonthAgenda {...agendaProps} canNudge onAdjustDates={() => true} />,
+  let adjusted = 0;
+  render(
+    <MonthAgenda
+      {...agendaProps}
+      onAdjustDates={() => {
+        adjusted += 1;
+        return true;
+      }}
+    />,
   );
-  expect(screen.getByText("Open details")).toBeInTheDocument();
-  expect(screen.getByText("Move event by a day")).toBeInTheDocument();
-  expect(screen.getByText("Adjust dates")).toBeInTheDocument();
-  await user.tab();
-  const event = screen.getByRole("button", { name: /Briefing/ });
-  expect(event).toHaveFocus();
+  await user.click(screen.getByRole("button", { name: "Adjust dates" }));
+  expect(adjusted).toBe(1);
+});
 
-  rerender(<MonthAgenda {...agendaProps} canNudge showLabels />);
+it("keeps focused-event hints out of the agenda so they only show at the sidebar's bottom", async () => {
+  const user = userEvent.setup();
+  render(<MonthAgenda {...agendaProps} />);
+  expect(screen.queryByText(/open details/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/move a day/i)).not.toBeInTheDocument();
+  await user.tab();
   expect(
     screen.getByRole("button", { name: /Briefing.*event number 1/i }),
   ).toHaveFocus();
-  expect(screen.queryByText("Move event by a day")).not.toBeInTheDocument();
+});
 
-  rerender(<MonthAgenda {...agendaProps} canNudge={false} />);
-  expect(screen.queryByText("Move event by a day")).not.toBeInTheDocument();
-  expect(screen.queryByText("Adjust dates")).not.toBeInTheDocument();
+it("builds the focused-event hint from what the event allows", () => {
+  expect(
+    getPartsPlainText(
+      monthAgendaHintParts({ canAdjustDates: true, canNudge: true }),
+    ),
+  ).toBe(
+    "Enter open details · Shift+Enter adjust dates · Shift+ArrowLeft Shift+ArrowRight move a day",
+  );
+  expect(
+    getPartsPlainText(
+      monthAgendaHintParts({ canAdjustDates: false, canNudge: false }),
+    ),
+  ).toBe("Enter open details");
+});
 
-  rerender(<MonthAgenda {...agendaProps} focusedId={null} />);
-  expect(screen.queryByText("Open details")).not.toBeInTheDocument();
+it("shows the header hints as keycaps like every other shortcut hint", () => {
+  render(<MonthDateHints canCreate />);
+  for (const key of ["Enter", "1130", "Shift"]) {
+    expect(screen.getByText(key).closest(".c-keycap")).not.toBeNull();
+  }
 });
 
 it("shows actionable empty-day shortcuts only when editing is allowed", async () => {
