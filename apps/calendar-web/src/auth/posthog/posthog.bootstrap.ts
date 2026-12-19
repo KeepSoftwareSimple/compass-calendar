@@ -1,4 +1,9 @@
 import { type PostHog } from "posthog-js";
+// Bundle the error handlers instead of letting the SDK fetch them after init.
+// Fetched lazily, they arrive only after the app has started booting, so any
+// error thrown in that window (the boot failures `initPosthog` runs early to
+// catch) was never reported.
+import "posthog-js/dist/exception-autocapture";
 import { isNonHumanUserAgent } from "@core/analytics/posthog-audience.util";
 import * as posthogUtil from "@web/auth/posthog/posthog.util";
 import {
