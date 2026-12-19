@@ -6,10 +6,13 @@ import { CompassRose } from "@web/landing/marketing/CompassRose";
 import {
   ABOUT_MASTHEAD,
   BUJO_LANDING_MASTHEAD,
+  CALENDAR_GUIDE_MASTHEAD,
   CALENDAR_LANDING_MASTHEAD,
   CALENDAR_PRODUCT_MASTHEAD,
   COMPARE_MASTHEAD,
   FOR_INDEX_MASTHEAD,
+  GUIDES_MASTHEAD,
+  MEET_GUIDE_MASTHEAD,
 } from "@web/landing/marketing/marketing-masthead.presets";
 import { injectMarketingChrome } from "@web/landing/marketing/render-marketing-chrome";
 import { resolveLandingCrtCss } from "@web/landing/resolve-landing-crt-css";
@@ -25,6 +28,7 @@ import {
   CALENDLY_SWITCH_HTML,
   COMPARE_PAGES,
   FOR_INDEX_HTML,
+  GUIDES_INDEX_HTML,
   LANDING_ASSET_DIR,
   LANDING_HTML,
   WORK_PERSONAL_GUIDE_HTML,
@@ -134,6 +138,7 @@ export async function copyStaticAssets(
     "desktop.js",
     "desktop.css",
     "compare.css",
+    "guides.css",
     "service-status.js",
     "public-stats.js",
     "homepage-preview.png",
@@ -204,7 +209,7 @@ async function copyForPages(
         await Bun.file(
           path.join(landingDir, "switch-from-calendly.html"),
         ).text(),
-        { masthead: FOR_INDEX_MASTHEAD, campaign: "meet" },
+        { masthead: MEET_GUIDE_MASTHEAD, campaign: "meet" },
       ),
       statusOrigin,
     ),
@@ -262,11 +267,22 @@ async function copyForPages(
   await copyCalendarProductAssets(outdir, landingDir);
 
   await Bun.write(
+    path.join(outdir, GUIDES_INDEX_HTML),
+    withStatus(
+      injectMarketingChrome(
+        await Bun.file(path.join(landingDir, GUIDES_INDEX_HTML)).text(),
+        { masthead: GUIDES_MASTHEAD, campaign: "about" },
+      ),
+      statusOrigin,
+    ),
+  );
+
+  await Bun.write(
     path.join(outdir, WORK_PERSONAL_GUIDE_HTML),
     withStatus(
       injectMarketingChrome(
         await Bun.file(path.join(landingDir, WORK_PERSONAL_GUIDE_HTML)).text(),
-        { masthead: CALENDAR_PRODUCT_MASTHEAD, campaign: "calendar_product" },
+        { masthead: CALENDAR_GUIDE_MASTHEAD, campaign: "calendar_product" },
       ),
       statusOrigin,
     ),

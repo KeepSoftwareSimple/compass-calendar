@@ -10,6 +10,7 @@ export type MarketingMastheadLeaf =
   | "Meet"
   | "For"
   | "BuJo"
+  | "Guides"
   | "About"
   | "Compare";
 
@@ -55,4 +56,21 @@ export const COMPARE_MASTHEAD = {
   currentProduct: "meet",
   leaf: "Compare",
   pathPrefix: [{ label: "Meet", href: "/meet" }],
+} satisfies MarketingMastheadConfig;
+
+export const GUIDES_MASTHEAD = {
+  currentProduct: "overview",
+  leaf: "Guides",
+} satisfies MarketingMastheadConfig;
+
+export const CALENDAR_GUIDE_MASTHEAD = {
+  currentProduct: "calendar",
+  leaf: "Calendar",
+  pathPrefix: [{ label: "Guides", href: "/guides" }],
+} satisfies MarketingMastheadConfig;
+
+export const MEET_GUIDE_MASTHEAD = {
+  currentProduct: "meet",
+  leaf: "Meet",
+  pathPrefix: [{ label: "Guides", href: "/guides" }],
 } satisfies MarketingMastheadConfig;
