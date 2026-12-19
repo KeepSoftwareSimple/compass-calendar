@@ -4,6 +4,10 @@ const posthog = initPosthog();
 const landing = document.body.dataset.landing;
 if (landing === "bujo") {
   posthog?.capture("bujo_landing_viewed");
+} else if (landing === "compare") {
+  posthog?.capture("compare_page_viewed", {
+    competitor: document.body.dataset.competitor,
+  });
 } else {
   posthog?.capture("homepage_viewed");
 }
