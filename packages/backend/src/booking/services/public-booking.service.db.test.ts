@@ -2521,7 +2521,7 @@ describe("PublicBookingService", () => {
       }
     ).description;
     expect(description).toMatch(
-      /^bring tea<br><br><a href=".+">Cancel<\/a> \| <a href=".+">Reschedule<\/a><br><br>Booked with <a href="https:\/\/www\.compasscalendar\.com\/meet">Compass Calendar Meet<\/a>$/,
+      /^bring tea<br><br><a href=".+">Cancel<\/a> \| <a href=".+">Reschedule<\/a><br><br>Booked with <a href="https:\/\/www\.compasscalendar\.com\/meet\?utm_source=compass_meet&amp;utm_medium=invite&amp;utm_campaign=booked_with">Compass Calendar Meet<\/a>$/,
     );
     const stored = await bookingReservationRepository.findById(reservationId);
     expect(stored?.guestName).toBe("Grace Hopper");
