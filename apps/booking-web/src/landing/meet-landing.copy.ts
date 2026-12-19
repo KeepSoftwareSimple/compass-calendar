@@ -191,7 +191,7 @@ export const MEET_FAQS = [
   {
     question: "Can I put it on my website?",
     answer:
-      "Yes. Settings has a Copy website button that gives you a Book a time button to paste into your site builder.",
+      "Yes. Settings has two options: Copy inline embed shows your meeting page right on your site, so guests book without leaving it, and Copy website button gives you a Book a time button that opens it in a new tab. Paste either into your site builder.",
   },
 ] as const;
 

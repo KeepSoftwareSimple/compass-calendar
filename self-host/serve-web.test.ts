@@ -246,6 +246,70 @@ describe("serve-web guest /meet cutover", () => {
   });
 });
 
+describe("serve-web guest booking framing", () => {
+  let bookingServer: ServeWeb;
+
+  beforeEach(async () => {
+    writeFileSync(
+      join(buildRoot, "meet-landing.html"),
+      "<!doctype html><html><body>meet landing</body></html>",
+    );
+    bookingServer = await startServeWeb({ WEB_SERVES_GUEST_MEET: "true" });
+  });
+
+  afterEach(() => {
+    bookingServer.process.kill();
+  });
+
+  it.each([
+    "/meet/hostuser",
+    "/meet/hostuser?type=2",
+    "/meet/confirmed/abc123?token=t",
+  ])("lets any site frame %s", async (url) => {
+    const response = await fetch(`${bookingServer.baseUrl}${url}`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-frame-options")).toBeNull();
+    expect(response.headers.get("content-security-policy")).toBe(
+      "frame-ancestors *",
+    );
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await response.text()).toContain("compass");
+  });
+
+  it("keeps framing allowed on a 304 revalidation", async () => {
+    const first = await fetch(`${bookingServer.baseUrl}/meet/hostuser`);
+    const etag = first.headers.get("etag") ?? "";
+    await first.arrayBuffer();
+
+    const response = await fetch(`${bookingServer.baseUrl}/meet/hostuser`, {
+      headers: { "If-None-Match": etag },
+    });
+
+    expect(response.status).toBe(304);
+    expect(response.headers.get("x-frame-options")).toBeNull();
+  });
+
+  it.each([
+    "/meet",
+    "/meet/cancel/abc123?token=t",
+    "/meet/reschedule/abc123?token=t",
+    "/index.js",
+  ])("keeps SAMEORIGIN on %s", async (url) => {
+    const response = await fetch(`${bookingServer.baseUrl}${url}`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+    expect(response.headers.get("content-security-policy")).toBeNull();
+  });
+
+  it("keeps SAMEORIGIN on calendar-web", async () => {
+    const response = await fetch(`${baseUrl}/`);
+
+    expect(response.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+  });
+});
+
 describe("serve-web bujo landing", () => {
   beforeEach(() => {
     mkdirSync(join(buildRoot, "for"), { recursive: true });

@@ -48,6 +48,7 @@ import { BookingCheckboxRow } from "@web/booking/BookingCheckboxRow";
 import { BookingConnectPrompt } from "@web/booking/BookingConnectPrompt";
 import { BookingDestinationCalendarField } from "@web/booking/BookingDestinationCalendarField";
 import { BookingFieldLabel } from "@web/booking/BookingFieldLabel";
+import { BookingInlineEmbedCopy } from "@web/booking/BookingInlineEmbedCopy";
 import { BookingMeetingLinkField } from "@web/booking/BookingMeetingLinkField";
 import { BookingMeetingTypesField } from "@web/booking/BookingMeetingTypesField";
 import { BookingMoreOptions } from "@web/booking/BookingMoreOptions";
@@ -891,7 +892,10 @@ export function BookingSettingsSection({
         ((isLive && savedPage?.bookingUrl) || !isFreeMeet) ? (
           <div className="flex flex-wrap gap-2">
             {isLive && savedPage?.bookingUrl ? (
-              <BookingWebsiteButtonCopy bookingUrl={savedPage.bookingUrl} />
+              <>
+                <BookingWebsiteButtonCopy bookingUrl={savedPage.bookingUrl} />
+                <BookingInlineEmbedCopy bookingUrl={savedPage.bookingUrl} />
+              </>
             ) : null}
             {isFreeMeet ? null : <BookingOneTimeLinkButton />}
           </div>

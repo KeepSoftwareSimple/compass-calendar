@@ -1,6 +1,8 @@
 import { COMPRESSIBLE_STATIC_TYPES } from "../apps/calendar-web/compressible-static-types";
 import {
+  FRAMEABLE_PAGE_CSP,
   isBareMeetLandingPath,
+  isFrameableGuestBookingPath,
   isGuestMeetStaticPath,
 } from "../apps/calendar-web/guest-meet-static-path";
 import {
@@ -200,6 +202,16 @@ async function selfCanonicalIndexResponse(
   return new Response(html, { headers });
 }
 
+// Hosts embed their booking page on their own site in an iframe, so the
+// guest booking shell drops SAMEORIGIN and allows any frame ancestor.
+// Every other page and asset keeps the static default.
+function frameableResponse(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.delete("X-Frame-Options");
+  headers.set("Content-Security-Policy", FRAMEABLE_PAGE_CSP);
+  return new Response(response.body, { status: response.status, headers });
+}
+
 function isInsideRoot(resolvedRoot: string, resolvedPath: string): boolean {
   const relativePath = path.relative(resolvedRoot, resolvedPath);
 
@@ -393,6 +405,10 @@ const server = Bun.serve({
       if (canonicalResponse) {
         return canonicalResponse;
       }
+    }
+
+    if (servesGuestMeet && isFrameableGuestBookingPath(pathname)) {
+      return frameableResponse(indexResponse);
     }
 
     return indexResponse;
