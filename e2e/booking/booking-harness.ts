@@ -1134,6 +1134,8 @@ export interface HostBookingSettingsStubOptions {
   };
   /** When true, host calendars load but none are writable. */
   noWritableCalendars?: boolean;
+  /** Render the signed-in host form directly at /meetings. */
+  standalone?: boolean;
   /** When false, stay on week view instead of opening Settings. */
   openSettings?: boolean;
   /** Saved `meetingTypes`. Omitted, the page has only type #1. */
@@ -1359,10 +1361,13 @@ export async function prepareSignedInBookingSettingsPage(
     return route.fulfill(jsonResponse({}));
   });
 
-  await page.goto("/week", { waitUntil: "domcontentloaded" });
-  await expect(
-    page.getByRole("heading", { level: 1 }).getByRole("button"),
-  ).toBeVisible({ timeout: 15000 });
+  await page.goto(options.standalone ? "/meetings" : "/week", {
+    waitUntil: "domcontentloaded",
+  });
+  const heading = options.standalone
+    ? page.getByRole("heading", { name: "Your meeting page" })
+    : page.getByRole("heading", { level: 1 }).getByRole("button");
+  await expect(heading).toBeVisible({ timeout: 15000 });
 
   await page.waitForFunction(
     () =>
@@ -1400,7 +1405,7 @@ export async function prepareSignedInBookingSettingsPage(
   }, hostMetadata);
 
   await page.keyboard.press("Escape");
-  if (options.openSettings === false) {
+  if (options.standalone || options.openSettings === false) {
     return captured;
   }
 

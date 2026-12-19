@@ -32,6 +32,38 @@ const scrollSettingsDialog = async (
     return scroller.scrollTop;
   }, scrollTop);
 
+test("standalone Meet settings scroll to the bottom and keep Save accessible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await prepareSignedInBookingSettingsPage(page, { standalone: true });
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("textbox", { name: "Meeting link" }),
+  ).toBeVisible();
+
+  const footer = main
+    .getByRole("link", { name: "Open Compass Calendar" })
+    .last();
+  await expect(footer).not.toBeInViewport();
+  await page.mouse.move(20, 300);
+  await page.mouse.wheel(0, 2500);
+  await expect(footer).toBeInViewport();
+  await expect(
+    main.getByRole("button", { name: "Save changes" }),
+  ).toBeInViewport();
+
+  await footer.click();
+  await expect(page).toHaveURL(/\/week(?:[?#]|$)/);
+  await expect
+    .poll(() =>
+      page
+        .locator("html")
+        .evaluate((element) => getComputedStyle(element).overflowY),
+    )
+    .toBe("hidden");
+});
+
 test("settings booking page shows a copyable public link after save", async ({
   page,
 }) => {
