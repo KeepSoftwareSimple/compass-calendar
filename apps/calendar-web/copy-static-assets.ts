@@ -21,6 +21,7 @@ import {
   BUJO_LANDING_ASSET_DIR,
   BUJO_LANDING_HTML,
   CALENDAR_PRODUCT_HTML,
+  CALENDLY_SWITCH_HTML,
   FOR_INDEX_HTML,
   LANDING_ASSET_DIR,
   LANDING_HTML,
@@ -187,6 +188,19 @@ async function copyForPages(
       injectMarketingChrome(
         await Bun.file(path.join(landingDir, "for.html")).text(),
         { masthead: FOR_INDEX_MASTHEAD, campaign: "for" },
+      ),
+      statusOrigin,
+    ),
+  );
+
+  await Bun.write(
+    path.join(outdir, CALENDLY_SWITCH_HTML),
+    withStatus(
+      injectMarketingChrome(
+        await Bun.file(
+          path.join(landingDir, "switch-from-calendly.html"),
+        ).text(),
+        { masthead: FOR_INDEX_MASTHEAD, campaign: "meet" },
       ),
       statusOrigin,
     ),

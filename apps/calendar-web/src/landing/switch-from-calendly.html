@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f3eee2" />
+    <title>Switch One Calendly Link to Compass Meet | Compass Calendar</title>
+    <meta name="description" content="Move one Calendly booking link to Compass Meet. See what imports, test your new link, and keep existing appointments where they are." />
+    <link rel="canonical" href="https://www.compasscalendar.com/for/switch-from-calendly" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta property="og:title" content="Switch One Calendly Link to Compass Meet" />
+    <meta property="og:description" content="Move one booking link at a time without moving existing appointments." />
+    <meta property="og:url" content="https://www.compasscalendar.com/for/switch-from-calendly" />
+    <link rel="stylesheet" href="/start/crt.css" />
+    <style>
+      .switch-guide {
+        flex: 1;
+        width: min(100% - 2 * var(--gutter), 42rem);
+        margin-inline: auto;
+        padding-block: clamp(28px, 7vw, 72px);
+        font: 17px / 1.65 "Rubik", system-ui, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      .switch-guide h1, .switch-guide h2 {
+        font: 400 clamp(2rem, 5vw, 2.75rem) / 1.05 var(--font);
+        color: var(--accent);
+      }
+      .switch-guide h1 { font-size: clamp(2.5rem, 7vw, 3.75rem); }
+      .switch-guide li + li { margin-top: .65em; }
+      .switch-guide a { color: var(--accent); text-underline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <div class="site">
+      <!-- compass-marketing-masthead -->
+      <main class="switch-guide">
+        <p><a href="/meet">Compass Meet</a> / Guide</p>
+        <h1>Switch one Calendly link to Compass Meet</h1>
+        <p>Start with a link you use often, like a 15-minute intro call. Keep Calendly running while you set up and test Compass. You can publish one Compass booking page with up to three one-on-one meeting types, no card required.</p>
+
+        <h2>1. Copy the basics into Compass</h2>
+        <p>In Compass Meet, open Meeting settings and choose <strong>Import from Calendly</strong>. In Calendly, create a personal access token under Integrations → API and webhooks and paste it only into the import form. Compass uses it for the import and doesn't save it. You can enter the meeting details manually instead.</p>
+        <p>The importer fills a draft with up to three active one-on-one meeting types and recurring weekly hours from one schedule. Review the summary before saving: durations can be rounded, and location and guest question are taken from the first type when available.</p>
+        <p>Per-type schedules, date-specific hours, and days off don't carry over. Review hours and add blocked dates in Time off. Group, round-robin, and one-off types aren't imported. Existing appointments aren't copied.</p>
+
+        <h2>2. Test the new link as a guest</h2>
+        <ol>
+          <li>Connect the Google or Microsoft calendar you want Compass to book on. Review the calendars it should check for conflicts, then save your page.</li>
+          <li>Open the public Compass link in a private browser window. Make sure your time zone, meeting length, location and available times look right. Check that a day off doesn't show slots.</li>
+          <li>Book a test meeting with an email address you can check. Confirm the invite and calendar entry, then try rescheduling and cancel the test.</li>
+        </ol>
+
+        <h2>3. Replace the link in one place</h2>
+        <p>Swap the link in one spot, such as your email signature or contact page. Calendly links won't redirect to Compass. Leave Calendly available to manage existing appointments and their original reschedule or cancel links. Once the first new booking comes through as expected, update your other placements.</p>
+        <p><strong>Not a fit yet?</strong> If this link depends on team routing or payment before booking, keep it on your current scheduler. <a href="/meet#compare">Compare the free plans</a> or check <a href="https://calendly.com/pricing">Calendly's current plan details</a>.</p>
+
+        <p><a href="/?meetingSetup=1&amp;utm_source=calendly_switch_guide">Get a free booking link</a> · <a href="/pricing">See Compass pricing</a></p>
+      </main>
+      <!-- compass-marketing-footer -->
+    </div>
+    <script type="module" src="/start/marketing-product-menu.js"></script>
+  </body>
+</html>
