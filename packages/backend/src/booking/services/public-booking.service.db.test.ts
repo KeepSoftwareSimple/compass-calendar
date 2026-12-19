@@ -456,7 +456,12 @@ describe("PublicBookingService", () => {
     expect(createBookingEvent).not.toHaveBeenCalled();
   });
 
-  it.each(["success", "unpaid cancellation", "unavailable"] as const)(
+  it.each([
+    "success",
+    "unpaid cancellation",
+    "unavailable",
+    "time off added",
+  ] as const)(
     "settles a paid checkout after %s without double-booking",
     async (scenario) => {
       const account = "acct_CompassFixture";
@@ -562,6 +567,27 @@ describe("PublicBookingService", () => {
 
         if (scenario === "unavailable")
           getAvailability.mockResolvedValue(busyResponse(false));
+        if (scenario === "time off added") {
+          const current = await bookingPageRepository.findBySlug(slug);
+          if (!current) throw new Error("Expected a page fixture");
+          const { _id, userId, createdAt, updatedAt, ...latest } = current;
+          await bookingPageRepository.upsertByUserId(userId, {
+            ...latest,
+            timeOff: [{ start: BOOKING_MONDAY, end: BOOKING_MONDAY }],
+          });
+          await expect(
+            service.beginPaidCheckout(slug, {
+              slotStart: `${BOOKING_MONDAY}T11:00:00.000Z`,
+              guestName: "Grace Hopper",
+              guestEmail: "grace@example.com",
+              guestTimeZone: "UTC",
+              durationMinutes: 30,
+              meetingTypeId: "default",
+              token: generateCancelToken(),
+              expectedPrice: price,
+            }),
+          ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
+        }
         phase = "complete";
         const event = {
           type: "checkout.session.completed",
@@ -577,7 +603,7 @@ describe("PublicBookingService", () => {
         await applyMeetConnectEvent(event);
         await service.recoverDueOperations();
         await service.recoverDueOperations();
-        if (scenario === "unavailable") {
+        if (scenario === "unavailable" || scenario === "time off added") {
           expect(await reservation()).toBeNull();
           expect(createBookingEvent).not.toHaveBeenCalled();
           expect(await service.getCheckoutStatus(token)).toEqual({
