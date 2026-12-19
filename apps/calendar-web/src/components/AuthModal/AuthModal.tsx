@@ -22,6 +22,11 @@ import { AuthButton } from "@web/components/AuthModal/components/AuthButton";
 import { SignInProviderButtons } from "@web/components/AuthModal/components/SignInProviderButtons";
 import { OverlayPanel } from "@web/components/OverlayPanel/OverlayPanel";
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
+import {
+  selectClosedForGuestAuthHandoff,
+  selectGuestMeetingSetupActive,
+  useSettingsStore,
+} from "@web/settings/settings.store";
 import { useAppLockReason } from "@web/shortcuts/app-lock";
 import { keyboardKey } from "@web/shortcuts/is-bare-letter-key";
 import { hasCommandModifier } from "@web/shortcuts/keyboard-modifiers.util";
@@ -122,6 +127,16 @@ export const AuthModal: FC = () => {
   });
 
   const [signUpName, setSignUpName] = useState("");
+  // Sign-up opened by "Publish your meeting page" in the guest Meet setup.
+  // The draft is kept and resumed after sign-up, so say so up front.
+  const guestMeetingSetupActive = useSettingsStore(
+    selectGuestMeetingSetupActive,
+  );
+  const closedForGuestAuthHandoff = useSettingsStore(
+    selectClosedForGuestAuthHandoff,
+  );
+  const signUpForMeetPublish =
+    guestMeetingSetupActive && closedForGuestAuthHandoff;
   // Counted once per view no matter how often the modal is closed and
   // reopened, matching how WelcomeModal dedupes its own step events.
   const openedViewsRef = useRef(new Set<AuthView>());
@@ -329,6 +344,11 @@ export const AuthModal: FC = () => {
       widthClassName="w-120"
     >
       <div className="flex w-full flex-col gap-6">
+        {currentView === "signUp" && signUpForMeetPublish ? (
+          <p className="text-sm text-text-muted">
+            Sign up to publish your meeting page. Your settings are saved.
+          </p>
+        ) : null}
         {currentView === "signUp" ? (
           <div
             className={classNames(

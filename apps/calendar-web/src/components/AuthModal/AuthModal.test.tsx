@@ -27,6 +27,7 @@ import {
   resetProviderAvailabilityForTests,
   setProviderAvailabilityForTests,
 } from "@web/auth/providers/useIsProviderAvailable";
+import { useSettingsStore } from "@web/settings/settings.store";
 import { AuthModal } from "./AuthModal";
 import { AuthModalProvider } from "./AuthModalProvider";
 import { useAuthModal, validateAuthSearch } from "./hooks/useAuthModal";
@@ -500,6 +501,39 @@ describe("AuthModal", () => {
         expect(screen.getByLabelText(/name/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+      });
+    });
+
+    it("tells guests from the Meet setup that sign-up publishes their saved page", async () => {
+      const user = userEvent.setup();
+      await renderWithProviders(<ModalTrigger />);
+      await user.click(screen.getByRole("button", { name: /open modal/i }));
+      await user.click(
+        await screen.findByRole("button", { name: /^sign up$/i }),
+      );
+      await screen.findByLabelText(/name/i);
+      expect(
+        screen.queryByText(/sign up to publish your meeting page/i),
+      ).not.toBeInTheDocument();
+
+      act(() => {
+        useSettingsStore.setState({
+          guestMeetingSetupActive: true,
+          closedForGuestAuthHandoff: true,
+        });
+      });
+
+      expect(
+        await screen.findByText(
+          "Sign up to publish your meeting page. Your settings are saved.",
+        ),
+      ).toBeInTheDocument();
+
+      act(() => {
+        useSettingsStore.setState({
+          guestMeetingSetupActive: false,
+          closedForGuestAuthHandoff: false,
+        });
       });
     });
 
