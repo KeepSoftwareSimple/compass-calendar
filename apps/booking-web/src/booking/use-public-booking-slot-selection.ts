@@ -5,6 +5,7 @@ import {
 } from "@booking-web/booking/public-booking.format";
 import { type NextAvailableDate } from "@booking-web/booking/public-booking.query";
 import { type PublicBookingSearch } from "@booking-web/booking/public-booking-search";
+import { resolvePublicBookingSelectionKeys } from "@booking-web/booking/public-booking-selection-keys";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type BookingSlotsResponse } from "@core/types/booking.contracts";
@@ -18,17 +19,7 @@ import { getBrowserTimeZone } from "@web/timezone/browser-timezone";
  */
 export function usePublicBookingSelectionKeys(search: PublicBookingSearch) {
   const browserTimeZone = useMemo(getBrowserTimeZone, []);
-  const guestTimeZone = search.tz ?? browserTimeZone;
-  const selectedSlotStart = search.slot ?? null;
-  const slotDateKey = selectedSlotStart
-    ? formatBookingDateKey(selectedSlotStart, guestTimeZone)
-    : null;
-  const monthKey =
-    search.month ??
-    slotDateKey?.slice(0, 7) ??
-    formatBookingMonthKey(dayjs(), guestTimeZone);
-
-  return { guestTimeZone, selectedSlotStart, slotDateKey, monthKey };
+  return resolvePublicBookingSelectionKeys(search, browserTimeZone);
 }
 
 export type PublicBookingSelectionKeys = ReturnType<
