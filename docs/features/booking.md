@@ -527,7 +527,9 @@ Calendly personal access token (Calendly: Integrations, then API and
 webhooks). `POST /api/booking/page/import/calendly` uses it for three reads
 (`/users/me`, the user's active event types, their availability schedules)
 and returns a draft. The token is never stored or logged. Nothing is saved:
-the draft fills the form and the host saves as usual.
+the draft fills the form and the host saves as usual. The
+`calendly_import_completed` analytics event counts a draft filled, not a
+saved setup or a completed switch.
 
 - Meeting types: the first three active one-on-one event types in Calendly's
   order (name cut to 40 characters, length rounded to the closest Compass
@@ -535,7 +537,10 @@ the draft fills the form and the host saves as usual.
   Imported types reuse the form's type ids in order, so `?type=` links keep
   working.
 - Weekly hours and time zone from the default availability schedule. Date
-  overrides are dropped; overlapping blocks are merged.
+  overrides are not copied; overlapping blocks are merged. Add days off in
+  Time off and review date-specific or per-type hours before replacing an
+  existing scheduling link. In the signed-out booking page, verify that a
+  blocked date shows no slots before sharing the link.
 - Buffer: the largest before or after buffer, rounded up to a Compass
   buffer (30 minutes at most).
 - Location and guest question from the first type: an address or a phone
