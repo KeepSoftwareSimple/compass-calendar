@@ -929,9 +929,10 @@
   }
 }
 
+/* Content-sized columns keep each fact on one line. */
 @media (min-width: 1000px) {
   .meet-proof {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, auto);
   }
 }
 
