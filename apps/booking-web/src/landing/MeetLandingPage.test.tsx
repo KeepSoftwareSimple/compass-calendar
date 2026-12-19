@@ -59,6 +59,9 @@ describe("MeetLandingPage", () => {
     ).toHaveAttribute("href", "#switch-from-calendly");
     expect(document.getElementById("switch-from-calendly")).not.toBeNull();
     expect(
+      screen.getByRole("link", { name: "Read the Calendly switch guide" }),
+    ).toHaveAttribute("href", "/for/switch-from-calendly");
+    expect(
       screen.getByRole("heading", {
         level: 2,
         name: "The Calendly alternative",
