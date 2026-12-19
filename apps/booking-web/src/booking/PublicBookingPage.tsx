@@ -193,6 +193,7 @@ export function PublicBookingPage() {
           durationMinutes={durationMinutes}
           timeZone={flow.guestTimeZone}
           guestQuestion={pageQuery.data?.guestQuestion ?? null}
+          questions={flow.meetingType?.selected.questions}
           disabled={flow.createReservation.isPending}
           values={flow.guestDetails}
           onChange={flow.setGuestDetails}
@@ -243,6 +244,7 @@ export function PublicBookingPage() {
               durationMinutes={durationMinutes}
               guestTimeZone={flow.guestTimeZone}
               guestQuestion={pageQuery.data?.guestQuestion ?? null}
+              questions={flow.meetingType?.selected.questions}
               values={flow.guestDetails}
               onChange={flow.setGuestDetails}
               onSubmit={flow.handleSubmit}

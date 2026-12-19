@@ -1,5 +1,8 @@
 import { z } from "zod/v4";
-import { BookingMeetingTypeIdSchema } from "@core/types/booking.contracts";
+import {
+  BookingGuestAnswersSchema,
+  BookingMeetingTypeIdSchema,
+} from "@core/types/booking.contracts";
 import { TimeZoneSchema } from "@core/types/domain-primitives";
 import { zObjectId } from "@core/types/object-id.schema";
 
@@ -49,6 +52,7 @@ export const CreateBookingOperationRecordSchema =
     guestName: z.string().trim().min(1).max(256),
     guestEmail: z.string().trim().min(1).max(320),
     notes: z.string().trim().max(4000).nullable(),
+    answers: BookingGuestAnswersSchema.optional(),
     guestTimeZone: TimeZoneSchema,
     cancelToken: z.string().trim().min(1).max(256),
     meetingTypeId: BookingMeetingTypeIdSchema.optional(),

@@ -2424,6 +2424,89 @@ describe("PublicBookingService", () => {
     );
   });
 
+  it("saves guest answers and shows them, escaped, in the event description", async () => {
+    const { slug, userId } = await enableBookingPage("Host User", {
+      meetingTypes: [
+        {
+          id: "intro",
+          label: "Intro call",
+          durationMinutes: 30,
+          questions: [
+            { id: "company", label: "Company", kind: "short", required: true },
+            {
+              id: "plan",
+              label: "Plan",
+              kind: "choice",
+              required: false,
+              options: ["Starter", "Pro"],
+            },
+            { id: "goals", label: "Goals", kind: "long", required: false },
+          ],
+        },
+      ],
+    });
+
+    const created = await service.createReservation(slug, {
+      slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "Europe/London",
+      durationMinutes: 30,
+      meetingTypeId: "intro",
+      answers: [
+        { questionId: "company", value: "<b>Acme</b>" },
+        { questionId: "plan", value: "Pro" },
+        { questionId: "goals", value: "  " },
+      ],
+    });
+
+    const eventInput = (
+      createBookingEvent.mock.calls as unknown[][]
+    )[0]![1] as { description: string };
+    expect(
+      eventInput.description.startsWith(
+        "<b>Company</b><br>&lt;b&gt;Acme&lt;/b&gt;<br><br><b>Plan</b><br>Pro<br><br><a href=",
+      ),
+    ).toBe(true);
+
+    const saved = await bookingReservationRepository.findById(
+      new ObjectId(created.reservationId),
+    );
+    expect(saved?.answers).toEqual([
+      { question: "Company", answer: "<b>Acme</b>" },
+      { question: "Plan", answer: "Pro" },
+    ]);
+    const upcoming = await service.listHostUpcomingReservations(userId, slug);
+    expect(upcoming.reservations[0]?.answers).toEqual(saved?.answers ?? []);
+  });
+
+  it("refuses a booking that skips a required question", async () => {
+    const { slug } = await enableBookingPage("Host User", {
+      meetingTypes: [
+        {
+          id: "intro",
+          label: "Intro call",
+          durationMinutes: 30,
+          questions: [
+            { id: "company", label: "Company", kind: "short", required: true },
+          ],
+        },
+      ],
+    });
+
+    await expect(
+      service.createReservation(slug, {
+        slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+        guestName: "Ada Lovelace",
+        guestEmail: "ada@example.com",
+        guestTimeZone: "Europe/London",
+        durationMinutes: 30,
+        meetingTypeId: "intro",
+      }),
+    ).rejects.toMatchObject({ bookingCode: "INVALID_INPUT" });
+    expect(createBookingEvent).not.toHaveBeenCalled();
+  });
+
   it("escapes guest notes and keeps their line breaks in the description", async () => {
     const { slug } = await enableBookingPage();
 

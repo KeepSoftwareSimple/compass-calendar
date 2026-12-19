@@ -15,6 +15,7 @@ export type BookingHostEmailContentInput = {
   guestName: string;
   guestEmail: string;
   notes: string | null;
+  answers?: readonly { question: string; answer: string }[];
   cancelReason?: string;
   durationMinutes: number;
   pageTimeZone: string;
@@ -99,6 +100,10 @@ function buildBodyParagraphs(input: BookingHostEmailContentInput): string[] {
   const video = conferenceLine(input.conference);
   if (video) {
     lines.push(video);
+  }
+
+  for (const { question, answer } of input.answers ?? []) {
+    lines.push(`${question}: ${answer}`);
   }
 
   if (input.notes?.trim()) {
