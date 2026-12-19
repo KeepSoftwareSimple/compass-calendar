@@ -57,7 +57,10 @@ test("Meet bottom CTA opens the no-card setup wizard", async ({ page }) => {
   await expect(
     page.getByText("Unlimited bookings. No card or trial."),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Get a free booking link" }).last().click();
+  await page
+    .getByRole("link", { name: "Get a free booking link" })
+    .last()
+    .click();
 
   const setup = page.getByRole("dialog", { name: "Settings" });
   await expect(setup.getByText(/^Step 1 of \d+$/)).toBeVisible();
