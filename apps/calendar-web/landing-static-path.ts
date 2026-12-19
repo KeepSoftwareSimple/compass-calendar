@@ -7,6 +7,7 @@ export const CALENDLY_SWITCH_HTML = "for/switch-from-calendly.html";
 export const BUJO_LANDING_HTML = "for/bujo.html";
 export const BUJO_LANDING_ASSET_DIR = "for/bujo";
 export const CALENDAR_PRODUCT_HTML = "calendar.html";
+export const WORK_PERSONAL_GUIDE_HTML = "work-and-personal-calendars.html";
 export const ABOUT_HTML = "about.html";
 
 // Static marketing pages keyed by path.
@@ -15,6 +16,7 @@ const marketingPages: Record<string, string> = {
   "/for/switch-from-calendly": CALENDLY_SWITCH_HTML,
   "/for/bujo": BUJO_LANDING_HTML,
   "/calendar": CALENDAR_PRODUCT_HTML,
+  "/guides/work-and-personal-calendars": WORK_PERSONAL_GUIDE_HTML,
   "/about": ABOUT_HTML,
 };
 
