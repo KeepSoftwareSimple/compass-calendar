@@ -2,6 +2,7 @@ import { type Config } from "@backend/common/constants/config.constants";
 import { type EmailProvider } from "@backend/email/providers/email.port";
 import { createLogEmailProvider } from "@backend/email/providers/log.provider";
 import { createResendEmailProvider } from "@backend/email/providers/resend.provider";
+import { withReservedRecipientGuard } from "@backend/email/providers/reserved-recipient";
 import { withSenderDisplayName } from "@backend/email/providers/sender-name.util";
 
 export type EmailConfigSlice = Pick<
@@ -20,12 +21,14 @@ export function buildEmailProvider(env: EmailConfigSlice): EmailProvider {
     env.EMAIL_FROM &&
     env.EMAIL_WEBHOOK_SECRET
   ) {
-    return createResendEmailProvider({
-      apiKey: env.EMAIL_API_KEY,
-      from: withSenderDisplayName(env.EMAIL_FROM, EMAIL_SENDER_DISPLAY_NAME),
-      replyTo: EMAIL_REPLY_TO,
-      webhookSecret: env.EMAIL_WEBHOOK_SECRET,
-    });
+    return withReservedRecipientGuard(
+      createResendEmailProvider({
+        apiKey: env.EMAIL_API_KEY,
+        from: withSenderDisplayName(env.EMAIL_FROM, EMAIL_SENDER_DISPLAY_NAME),
+        replyTo: EMAIL_REPLY_TO,
+        webhookSecret: env.EMAIL_WEBHOOK_SECRET,
+      }),
+    );
   }
   return createLogEmailProvider();
 }
