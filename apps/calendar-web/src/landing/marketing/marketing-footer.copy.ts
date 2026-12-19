@@ -28,6 +28,7 @@ export const MARKETING_FOOTER_GROUPS: {
   {
     title: "Resources",
     links: [
+      { label: "Guides", href: "/guides" },
       { label: "Docs", href: "https://docs.compasscalendar.com/docs" },
       { label: "Blog", href: "/blog" },
       { label: "Newsletter", href: "https://www.keepsoftwaresimple.com" },

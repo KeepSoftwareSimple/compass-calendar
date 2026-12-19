@@ -1,0 +1,177 @@
+.guides-main {
+  flex: 1;
+  width: min(100% - 2 * var(--gutter), 48rem);
+  margin-inline: auto;
+  padding-block: clamp(2rem, 6vw, 4rem);
+  font:
+    1rem / 1.65 "Rubik",
+    system-ui,
+    sans-serif;
+}
+
+.guides-main p {
+  margin: 0 0 1em;
+}
+
+.guides-main h1,
+.guides-main h2 {
+  margin: 0 0 0.25em;
+  color: var(--accent);
+  font: 400 clamp(1.75rem, 4vw, 2.25rem) / 1 var(--font);
+}
+
+.guides-main h1 {
+  max-width: 25ch;
+  text-wrap: balance;
+  font-size: clamp(2rem, 5.9vw, 3.5rem);
+}
+
+.guide-back {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  font-size: 0.9rem;
+}
+
+.guide-hero {
+  padding-bottom: 1.65rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.guide-hero .guide-intro {
+  max-width: 56ch;
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: clamp(0.9rem, 2vw, 1.05rem);
+}
+
+.guides-main .guide-label,
+.guide-step .guide-step-number {
+  color: var(--muted);
+  font: 1.25rem / 1.2 var(--font);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.guides-main .guide-label {
+  margin-bottom: 0.5rem;
+}
+
+.guide-contents,
+.guide-actions,
+.guide-card,
+.guide-note {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+
+.guide-contents {
+  margin-block: 1.5rem;
+  padding: 0.85rem 1.25rem;
+}
+
+.guide-contents ol {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  font-size: 0.95rem;
+}
+
+.guide-step {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-block: 1.5rem;
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 1.5rem;
+}
+
+.guide-step > div {
+  max-width: 65ch;
+}
+
+.guide-step .guide-step-number {
+  margin-top: 0.2rem;
+}
+
+.guide-step :is(ol, ul) {
+  padding-inline-start: 1.25rem;
+}
+
+.guide-step li + li {
+  margin-top: 0.55rem;
+}
+
+.guide-step > div > :last-child {
+  margin-bottom: 0;
+}
+
+.guide-note {
+  padding: 0.85rem 1rem;
+}
+
+.guide-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.75rem;
+  padding: 0.95rem;
+}
+
+.guide-cta,
+.guide-cta:hover {
+  color: var(--on-accent);
+}
+
+.guide-cta {
+  display: inline-block;
+  padding: 0.55em 0.85em;
+  border-radius: 0.25rem;
+  background: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.guide-cta:hover {
+  background: var(--accent-hover);
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  text-decoration: none;
+}
+
+.guide-card:hover {
+  background: var(--surface-panel);
+  border-color: var(--accent);
+}
+
+.guide-card-link {
+  margin-top: auto;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+@media (max-width: 36rem) {
+  .guide-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-step {
+    grid-template-columns: 1.3rem minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+}
