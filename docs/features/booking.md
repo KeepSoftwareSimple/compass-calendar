@@ -489,7 +489,8 @@ in the same second can both succeed; a link is meant for one person.
 
 ## Website button and inline embed
 
-Both are in Settings > Meeting, shown while the page is live, on every plan.
+Both are in Settings > Meeting behind **Add to your website** (a toggle
+next to Copy one-time link), shown while the page is live, on every plan.
 
 **Copy website button** copies a small HTML snippet: a "Book a time" link
 styled with inline CSS that opens the meeting page in a new tab. Hosts

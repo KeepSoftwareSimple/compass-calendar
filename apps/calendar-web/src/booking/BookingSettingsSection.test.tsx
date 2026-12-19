@@ -724,7 +724,10 @@ describe("BookingSettingsSection", () => {
     );
 
     await user.click(
-      await screen.findByRole("button", { name: "Copy website button" }),
+      await screen.findByRole("button", { name: "Add to your website" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Copy website button" }),
     );
 
     await waitFor(() => {
@@ -752,8 +755,9 @@ describe("BookingSettingsSection", () => {
     );
 
     await user.click(
-      await screen.findByRole("button", { name: "Copy inline embed" }),
+      await screen.findByRole("button", { name: "Add to your website" }),
     );
+    await user.click(screen.getByRole("button", { name: "Copy inline embed" }));
 
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(
@@ -783,6 +787,9 @@ describe("BookingSettingsSection", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Copy inline embed" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add to your website" }),
     ).not.toBeInTheDocument();
   });
 

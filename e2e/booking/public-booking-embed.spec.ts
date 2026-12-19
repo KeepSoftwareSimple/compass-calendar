@@ -6,7 +6,10 @@ import {
   publicBookingAppUrl,
 } from "./booking-harness";
 
-const HOST_SITE_URL = "https://host-site.example/";
+// Another origin than the booking app (localhost), over http like the test
+// servers, so Chromium neither blocks the frame as mixed content nor as a
+// public page reaching into the private network.
+const HOST_SITE_URL = "http://127.0.0.1:4599/my-site";
 
 test.describe("public booking page in a host's iframe", () => {
   test("books inside the frame and sends exit links to a new tab", async ({
