@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { BookingBrandingSchema } from "@core/types/booking-branding.contracts";
 import {
   type CalendarConference,
   CalendarConferenceSchema,
@@ -555,6 +556,8 @@ export const PublicBookingPageSchema = z.strictObject({
   conference: CalendarConferenceSchema.optional(),
   guestQuestion: BookingGuestQuestionSchema.default(null),
   meetingLocation: BookingMeetingLocationSchema.default(null),
+  /** The host's color and logo; absent when they kept the Compass look. */
+  branding: BookingBrandingSchema.optional(),
 });
 export type PublicBookingPage = z.infer<typeof PublicBookingPageSchema>;
 
@@ -738,6 +741,7 @@ export const PublicGetBookingReservationResponseSchema = z.strictObject({
    * Meet a few seconds after insert). Null until then, or with no video.
    */
   meetLink: z.url().nullable().default(null),
+  branding: BookingBrandingSchema.optional(),
 });
 export type PublicGetBookingReservationResponse = z.infer<
   typeof PublicGetBookingReservationResponseSchema

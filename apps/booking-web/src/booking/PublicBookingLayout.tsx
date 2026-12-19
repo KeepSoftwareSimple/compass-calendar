@@ -1,6 +1,8 @@
 import { PublicBookingFooter } from "@booking-web/booking/PublicBookingFooter";
+import { publicBookingBrandStyle } from "@booking-web/booking/public-booking-branding";
 import { isBookingPageFramed } from "@booking-web/common/embed/booking-frame";
 import { type PropsWithChildren } from "react";
+import { type BookingBranding } from "@core/types/booking-branding.contracts";
 
 /**
  * A compact bar that stays at the bottom of the phone viewport while the
@@ -21,6 +23,8 @@ interface PublicBookingLayoutProps extends PropsWithChildren {
   showFooter?: boolean;
   /** The signed-in owner is viewing their own page: footer links home. */
   isOwner?: boolean;
+  /** The host's color and logo, when they set them. */
+  branding?: BookingBranding | null;
 }
 
 /**
@@ -40,6 +44,7 @@ export function PublicBookingLayout({
   wide = false,
   showFooter = true,
   isOwner = false,
+  branding = null,
 }: PublicBookingLayoutProps) {
   // Inside a host's iframe the frame is the viewport: same single
   // scrollport, less top space.
@@ -48,12 +53,22 @@ export function PublicBookingLayout({
     <div
       data-document-scroll
       className="relative flex h-dvh flex-col overflow-hidden bg-background text-text"
+      style={publicBookingBrandStyle(branding)}
     >
       <main
         className={`mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 ${framed ? "pt-4" : "pt-10"} ${
           showFooter ? "" : framed ? "pb-4" : "pb-10"
         } ${wide ? "max-w-3xl" : "max-w-lg"}`}
       >
+        {branding?.logo ? (
+          // The heading names the host, so the logo is decorative.
+          <img
+            alt=""
+            className="h-12 w-auto max-w-48 self-start object-contain"
+            decoding="async"
+            src={branding.logo}
+          />
+        ) : null}
         {children}
         {showFooter ? (
           <PublicBookingFooter isOwner={isOwner} framed={framed} />

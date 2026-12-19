@@ -83,6 +83,7 @@ import {
   confirmedReservationScanRange,
 } from "@backend/booking/booking-reservation.repository";
 import { reconcileBookingPageBlockingCalendars } from "@backend/booking/services/booking-blocking-calendars";
+import { publicBookingBranding } from "@backend/booking/services/booking-branding.service";
 import {
   destinationReadinessReason,
   loadDestinationCatalog,
@@ -541,6 +542,7 @@ const presentReservation = async (
       reservation.status === "confirmed" && conference !== "none"
         ? await meetLinkForReservation(page, reservation)
         : null,
+    ...publicBookingBranding(page),
   });
 };
 
@@ -778,8 +780,8 @@ export class PublicBookingService {
     const conference = await resolveBookingDestinationConference(page);
     // resolveGuestPage only returns an off page for a valid one-time link,
     // and to that guest the page is open.
-    return PublicBookingPageSchema.parse(
-      toPublicBookingPage(
+    return PublicBookingPageSchema.parse({
+      ...toPublicBookingPage(
         {
           ...page,
           enabled: true,
@@ -788,7 +790,8 @@ export class PublicBookingService {
         hostDisplayName,
         conference,
       ),
-    );
+      ...publicBookingBranding(page),
+    });
   }
 
   async getHostPageStatus(
