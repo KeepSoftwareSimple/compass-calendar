@@ -12,7 +12,14 @@ export type WelcomeSequenceUser = {
   billing?: Schema_UserBilling;
   emailPreferences?: Schema_User["emailPreferences"];
   isSynthetic?: boolean;
+  /** The host's Compass Meet page at send time, when they have saved one. */
+  meet?: { enabled: boolean; bookings: number };
 };
+
+/** Someone who set up Compass Meet came for booking, not keyboard tips. */
+const hasMeetPage = (user: WelcomeSequenceUser): boolean => !!user.meet;
+const hasLiveMeetPage = (user: WelcomeSequenceUser): boolean =>
+  user.meet?.enabled === true;
 
 export type EmailStep = {
   key: string;
@@ -28,12 +35,31 @@ export type EmailStep = {
  */
 export const WELCOME_SEQUENCE = [
   // Five daily keyboard tips followed by a weekly review introduction.
+  // Hosts with a Meet page get the Meet steps below instead of the tips.
   { key: "cmd-k", delayDays: 0 },
-  { key: "shortcut-list", delayDays: 1 },
-  { key: "jump-around", delayDays: 2 },
-  { key: "adjusting-times", delayDays: 3 },
-  { key: "roundup", delayDays: 4 },
+  { key: "shortcut-list", delayDays: 1, skipIf: hasMeetPage },
+  { key: "jump-around", delayDays: 2, skipIf: hasMeetPage },
+  { key: "adjusting-times", delayDays: 3, skipIf: hasMeetPage },
+  { key: "roundup", delayDays: 4, skipIf: hasMeetPage },
   { key: "weekly-review", delayDays: 5 },
+  // Compass Meet: share the live link, turn a saved page on, a nudge when
+  // nothing is booked yet, and a check-in whose replies reach Tyler.
+  { key: "meet-share", delayDays: 1, skipIf: (user) => !hasLiveMeetPage(user) },
+  {
+    key: "meet-turn-on",
+    delayDays: 1,
+    skipIf: (user) => !hasMeetPage(user) || hasLiveMeetPage(user),
+  },
+  {
+    key: "meet-no-bookings",
+    delayDays: 4,
+    skipIf: (user) => !hasLiveMeetPage(user) || (user.meet?.bookings ?? 0) > 0,
+  },
+  {
+    key: "meet-check-in",
+    delayDays: 8,
+    skipIf: (user) => !hasLiveMeetPage(user),
+  },
   // Trial is BILLING_PLAN.TRIAL_LENGTH_DAYS (7): heads-up two days before it converts.
   {
     key: "trial-ending",

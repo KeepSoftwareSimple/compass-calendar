@@ -140,6 +140,21 @@ export const MEET_FOUNDER_TITLE = "Founder, Compass Calendar";
 export const MEET_FOUNDER_PHOTO_URL = "/for/bujo/tyler-dane.jpg";
 export const MEET_ABOUT_HREF = "/about";
 
+export type MeetTestimonial = {
+  quote: string;
+  name: string;
+  /** What they do, e.g. "Career coach". */
+  role: string;
+};
+
+export const MEET_TESTIMONIALS_HEADING = "What hosts say";
+
+/**
+ * Real quotes from real hosts, used with their permission. The section stays
+ * hidden while this is empty; never add a made-up quote.
+ */
+export const MEET_TESTIMONIALS: readonly MeetTestimonial[] = [];
+
 export const MEET_FAQ_HEADING = "Questions, answered";
 
 export const MEET_FAQS = [

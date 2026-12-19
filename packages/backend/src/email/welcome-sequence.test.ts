@@ -3,9 +3,11 @@ import {
   buildWelcomeEnrollmentRows,
   cardlessTrialEndingSendAt,
   computeSendAt,
+  type EmailStep,
   findWelcomeStep,
   isCardlessTrialEndingSoon,
   WELCOME_SEQUENCE,
+  type WelcomeSequenceUser,
 } from "@backend/email/welcome-sequence";
 import { describe, expect, it } from "bun:test";
 
@@ -142,5 +144,48 @@ describe("welcome sequence scheduling", () => {
         new Date("2026-01-08T12:00:00.000Z"),
       ).toISOString(),
     ).toBe("2026-01-06T12:00:00.000Z");
+  });
+});
+
+describe("Compass Meet steps", () => {
+  const step = (key: string) => {
+    const found = WELCOME_SEQUENCE.find((s) => s.key === key);
+    if (!found) throw new Error(`missing step ${key}`);
+    return found as EmailStep;
+  };
+  const skips = (key: string, user: WelcomeSequenceUser) =>
+    step(key).skipIf?.(user) ?? false;
+
+  const calendarOnly: WelcomeSequenceUser = {};
+  const savedOff: WelcomeSequenceUser = {
+    meet: { enabled: false, bookings: 0 },
+  };
+  const liveNoBookings: WelcomeSequenceUser = {
+    meet: { enabled: true, bookings: 0 },
+  };
+  const liveBooked: WelcomeSequenceUser = {
+    meet: { enabled: true, bookings: 1 },
+  };
+
+  it("keeps keyboard tips for calendar users and drops them for Meet hosts", () => {
+    expect(skips("shortcut-list", calendarOnly)).toBe(false);
+    expect(skips("shortcut-list", liveNoBookings)).toBe(true);
+    expect(skips("cmd-k", liveNoBookings)).toBe(false);
+  });
+
+  it("sends Meet steps only to hosts they fit", () => {
+    expect(skips("meet-share", calendarOnly)).toBe(true);
+    expect(skips("meet-share", liveNoBookings)).toBe(false);
+
+    expect(skips("meet-turn-on", calendarOnly)).toBe(true);
+    expect(skips("meet-turn-on", savedOff)).toBe(false);
+    expect(skips("meet-turn-on", liveNoBookings)).toBe(true);
+
+    expect(skips("meet-no-bookings", liveNoBookings)).toBe(false);
+    expect(skips("meet-no-bookings", liveBooked)).toBe(true);
+    expect(skips("meet-no-bookings", savedOff)).toBe(true);
+
+    expect(skips("meet-check-in", liveBooked)).toBe(false);
+    expect(skips("meet-check-in", savedOff)).toBe(true);
   });
 });
