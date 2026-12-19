@@ -45,6 +45,6 @@ A simple Calendly alternative. Share one link, guests pick an open time, and the
 ## Resources
 
 - **Docsite**: [docs.compasscalendar.com](https://docs.compasscalendar.com/docs)
-- **Changelog**: [compasscalendar.com](https://changelog.compasscalendar.com)
+- **Changelog**: [compasscalendar.com/changelog](https://www.compasscalendar.com/changelog)
 - **Twitter**: [@CompassCalendar](https://x.com/CompassCalendar)
 - **LinkedIn**: [Compass Calendar](https://www.linkedin.com/company/compass-calendar)
