@@ -286,7 +286,7 @@ test.describe("on a phone", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Let people book time with you",
+        name: "One free booking link for your business",
       }),
     ).toBeVisible();
   });
