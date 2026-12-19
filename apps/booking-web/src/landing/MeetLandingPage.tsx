@@ -52,6 +52,19 @@ const revealDelay = (index: number) =>
 
 const PRICING_ANCHOR = "#pricing";
 
+/** A comparison cell: Yes and Not included get a mark beside the words. */
+const comparisonCell = (value: string) => {
+  if (value === "Yes" || value === "Not included") {
+    return (
+      <span className="meet-mark">
+        <PixelIcon name={value === "Yes" ? "check" : "dash"} scale={2} />
+        {value}
+      </span>
+    );
+  }
+  return value;
+};
+
 export function MeetLandingPage() {
   const setupHref = meetingSetupRootHref();
   const viewedRef = useRef(false);
@@ -110,7 +123,10 @@ export function MeetLandingPage() {
 
         <ul className="meet-proof" aria-label="Highlights">
           {MEET_LANDING_PROOF.map((item) => (
-            <li key={item}>{item}</li>
+            <li key={item}>
+              <PixelIcon name="check" scale={2} />
+              {item}
+            </li>
           ))}
         </ul>
 
@@ -214,8 +230,10 @@ export function MeetLandingPage() {
                 {MEET_COMPARISON_ROWS.map(([feature, compass, calendly]) => (
                   <tr key={feature}>
                     <th scope="row">{feature}</th>
-                    <td className="meet-col-compass">{compass}</td>
-                    <td>{calendly}</td>
+                    <td className="meet-col-compass">
+                      {comparisonCell(compass)}
+                    </td>
+                    <td>{comparisonCell(calendly)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -244,24 +262,31 @@ export function MeetLandingPage() {
                 }
                 style={revealDelay(index)}
               >
-                <h3 className="meet-plan-name">{plan.name}</h3>
-                <p className="meet-plan-price">
-                  <span className="meet-plan-amount">{plan.price}</span>{" "}
-                  <span className="meet-plan-cadence">{plan.cadence}</span>
-                </p>
-                <p className="meet-plan-summary">{plan.summary}</p>
-                <ul className="meet-benefits">
-                  {plan.features.map((feature) => (
-                    <li key={feature}>
-                      <PixelIcon
-                        name="check"
-                        scale={2}
-                        className="meet-check"
-                      />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
+                <div className="meet-tb">
+                  <span className="meet-tb-box" aria-hidden="true" />
+                  <span className="meet-stripes" aria-hidden="true" />
+                  <h3 className="meet-tbt">{plan.name}</h3>
+                  <span className="meet-stripes" aria-hidden="true" />
+                </div>
+                <div className="meet-plan-body">
+                  <p className="meet-plan-price">
+                    <span className="meet-plan-amount">{plan.price}</span>{" "}
+                    <span className="meet-plan-cadence">{plan.cadence}</span>
+                  </p>
+                  <p className="meet-plan-summary">{plan.summary}</p>
+                  <ul className="meet-benefits">
+                    {plan.features.map((feature) => (
+                      <li key={feature}>
+                        <PixelIcon
+                          name="check"
+                          scale={2}
+                          className="meet-check"
+                        />
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </li>
             ))}
           </ul>
@@ -313,7 +338,10 @@ export function MeetLandingPage() {
           </aside>
         </section>
 
-        <section aria-labelledby="meet-faq-heading" className="meet-section">
+        <section
+          aria-labelledby="meet-faq-heading"
+          className="meet-section meet-faq-section"
+        >
           <div className="meet-reveal">
             <p className="meet-kicker">FAQ</p>
             <h2 id="meet-faq-heading" className="meet-h2">

@@ -23,6 +23,7 @@ import {
   GRID_EVENT_SIDEBAR_EDITING_BOX_SHADOW,
   joinGridEventBoxShadow,
 } from "@web/grid/components/calendar-accent.util";
+import { EventPointerGrips } from "@web/grid/components/EventPointerGrips";
 import {
   gridEventCardActivationClick,
   gridEventCardActivationKeyDown,
@@ -51,6 +52,7 @@ import {
   EVENT_CONTENT_ATTRIBUTE,
   EVENT_TIME_LABEL_ATTRIBUTE,
 } from "@web/grid/interaction/dom";
+import { GRID_EVENT_READ_ONLY_ATTRIBUTE } from "@web/grid/interaction/view-event-registry";
 import { type EventPosition } from "@web/grid/types/grid.types";
 import { EventRepeatIcon } from "./EventRepeatIcon";
 
@@ -245,11 +247,20 @@ const TimedEventCardBase = (
   const accessibleLabel = `${hiddenPrefix}${guestResponsePrefix}${samplePrefix}${baseAccessibleLabel}${labelSuffix}`;
   const screenReaderPrefix = `${guestResponsePrefix}${samplePrefix}${recurringPrefix}Timed event: `;
 
+  const canDrag =
+    !isHidden &&
+    !isPlaceholder &&
+    Boolean(interactionAttributes) &&
+    interactionAttributes?.[GRID_EVENT_READ_ONLY_ATTRIBUTE] === undefined &&
+    !event.isProviderManaged &&
+    !event.isTimedMultiDayDisplay;
+
   return (
     // biome-ignore lint/a11y/useSemanticElements: Grid events are draggable/resizable blocks, not native buttons.
     <div
       {...interactionAttributes}
       aria-label={isHidden ? accessibleLabel : undefined}
+      data-grid-pointer-movable={canDrag || undefined}
       data-edge-focus={focusedEdge ?? undefined}
       ref={ref}
       role="button"
@@ -271,6 +282,7 @@ const TimedEventCardBase = (
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
+      {canDrag && <EventPointerGrips kind="timed" />}
       {!isHidden && calendarIdentity && !fill.mergedStops && (
         <CalendarAccentStripe identity={calendarIdentity} />
       )}

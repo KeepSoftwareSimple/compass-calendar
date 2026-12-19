@@ -18,7 +18,6 @@ export { SHORTCUTS_REGISTRY, type ShortcutRegistryId };
 
 interface FilterOptions {
   view: "day" | "week" | "month" | "life";
-  includeMonthPreview?: boolean;
   isViewingCurrentPeriod: boolean;
   isFormOpen?: boolean;
   isTrialing?: boolean;
@@ -66,7 +65,7 @@ export const filterShortcutsByContext = (
 
   return shortcuts.filter((shortcut) => {
     if (shortcut.id === "nav-month-view") {
-      return options.includeMonthPreview === true && view !== "month";
+      return view !== "month";
     }
     if (
       view === "month" &&

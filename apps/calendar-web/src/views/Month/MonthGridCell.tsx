@@ -3,11 +3,14 @@ import { type MouseEvent, memo, type Ref } from "react";
 import { type Calendar } from "@core/types/calendar.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
 import dayjs from "@core/util/date/dayjs";
-import { isGridEventInteractionReadOnly } from "@web/calendars/useCalendarLookup";
+import {
+  isGridEventInteractionReadOnly,
+  isGridEventScheduleLocked,
+} from "@web/calendars/useCalendarLookup";
 import { useEventPalette } from "@web/common/styles/theme.util";
-import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
 import { EMPTY_HIDDEN_EVENT_IDS } from "@web/events/hidden/hidden-event-id";
 import { calendarAccentAccessibleSuffix } from "@web/grid/components/calendar-accent.util";
+import { EventPointerGrips } from "@web/grid/components/EventPointerGrips";
 import { resolveGridEventCardChrome } from "@web/grid/grid-event-card-chrome";
 import { GRID_EVENT_READ_ONLY_ATTRIBUTE } from "@web/grid/interaction/view-event-registry";
 import { useNowCuePulse } from "@web/grid/now-cue/useNowCuePulse";
@@ -105,6 +108,8 @@ export const MonthGridCell = memo(function MonthGridCell({
   useEventPalette();
   const { pulsing, pulseKey } = useNowCuePulse();
   const isPast = inMonth && !isToday && date < today;
+  // f restyles the day's own label as the key to type, never a second label.
+  const showJumpKey = Boolean(dayJump && inMonth);
   const dateLabel = dayjs.utc(date).format("dddd, MMMM D, YYYY");
   const dayNumber = date.endsWith("-01")
     ? dayjs.utc(date).format("MMM D")
@@ -151,6 +156,7 @@ export const MonthGridCell = memo(function MonthGridCell({
       aria-selected={isSelected}
       className={cn(
         "relative min-w-0 cursor-default border-border border-r border-b px-1.5 pb-1.5 align-top focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:-outline-offset-2",
+        isRowStart && "border-l",
         !inMonth && !isInAllDayRange && "bg-surface",
         isInAllDayRange && "border-b-2 border-b-accent bg-accent/15",
         isSelected && "z-1 ring-1 ring-accent ring-inset",
@@ -181,15 +187,17 @@ export const MonthGridCell = memo(function MonthGridCell({
               : `${dayNumber}, open agenda for ${dateLabel}`
           }
           className={cn(
-            "c-focus-ring h-6 min-w-6 truncate rounded px-0.5 text-sm tabular-nums leading-none",
+            "c-focus-ring h-6 min-w-6 truncate rounded text-sm tabular-nums leading-none",
             !isPickingAllDayRange && "cursor-pointer hover:underline",
-            isToday
-              ? "font-semibold text-accent underline decoration-2 underline-offset-3"
-              : isPast
-                ? "text-text-muted"
-                : inMonth
-                  ? "text-text"
-                  : "text-text-muted",
+            showJumpKey ? "c-keycap" : "px-0.5",
+            !showJumpKey &&
+              (isToday
+                ? "font-semibold text-accent underline decoration-2 underline-offset-3"
+                : isPast
+                  ? "text-text-muted"
+                  : inMonth
+                    ? "text-text"
+                    : "text-text-muted"),
             isToday && pulsing && "c-now-cue-label-shimmer",
           )}
           key={pulseKey("month-date", isToday)}
@@ -197,17 +205,12 @@ export const MonthGridCell = memo(function MonthGridCell({
           tabIndex={-1}
           type="button"
         >
-          {dayNumber}
+          {showJumpKey ? Number(date.slice(-2)) : dayNumber}
         </button>
         {preview && !dayJump && (
           <span className="truncate text-text-muted text-xs" aria-hidden>
             Draft
           </span>
-        )}
-        {inMonth && dayJump && (
-          <ShortcutHint reserveSpaceWhenHidden={false}>
-            {date.slice(-2)}
-          </ShortcutHint>
         )}
       </div>
       {preview && (
@@ -249,6 +252,14 @@ export const MonthGridCell = memo(function MonthGridCell({
               {...activatable(item)}
             >
               <span className="sr-only">All-day: </span>
+              {item.event.isAllDay &&
+                !isGridEventScheduleLocked(calendarLookup, item.event) && (
+                  <EventPointerGrips
+                    kind="all-day"
+                    start={!item.continuesBefore}
+                    end={!item.continuesAfter}
+                  />
+                )}
               {continuesFromPreviousWeek && (
                 <span aria-hidden className="shrink-0">
                   ‹

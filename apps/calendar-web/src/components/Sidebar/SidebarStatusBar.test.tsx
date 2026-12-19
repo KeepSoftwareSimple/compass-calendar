@@ -150,6 +150,14 @@ const focusCalendarEvent = () => {
   return card;
 };
 
+const getBusySpinner = (status: string | RegExp) =>
+  screen.getByRole("button", {
+    name:
+      typeof status === "string"
+        ? `${status} Open account settings`
+        : new RegExp(`${status.source}.*Open account settings`),
+  });
+
 describe("SidebarStatusBar", () => {
   beforeEach(() => {
     window.history.replaceState({}, "", "/week");
@@ -177,13 +185,56 @@ describe("SidebarStatusBar", () => {
     document.body.innerHTML = "";
   });
 
-  it("shows 'Saving changes…' when a mutation is pending", () => {
+  it("shows a small spinner, not a sentence, while a mutation is pending, so the shortcut hint stays put", () => {
     const { queryClient, wrapper } = createStoreWrapper();
     seedPendingEventMutations(queryClient, ["event-1"]);
 
     render(<SidebarStatusBar />, { wrapper });
 
-    expect(screen.getByText("Saving changes…")).toBeInTheDocument();
+    expect(getBusySpinner("Saving changes…")).toHaveAttribute(
+      "title",
+      "Saving changes…",
+    );
+    expect(screen.queryByText("Saving changes…")).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(CREATE_EVENT_HINT);
+  });
+
+  it("opens Settings from the busy spinner", async () => {
+    const openSettings = spyOn(settingsActions, "openSettings");
+    const { queryClient, wrapper } = createStoreWrapper();
+    seedPendingEventMutations(queryClient, ["event-1"]);
+    const user = userEvent.setup();
+
+    render(<SidebarStatusBar />, { wrapper });
+    await user.click(getBusySpinner("Saving changes…"));
+
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    openSettings.mockRestore();
+  });
+
+  it("shows a view's own hint in place of the next shortcut", () => {
+    const { wrapper } = createStoreWrapper();
+
+    render(
+      <SidebarStatusBar viewHint={[{ key: "Enter" }, " open details"]} />,
+      { wrapper },
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("open details");
+    expect(screen.queryByText(CREATE_EVENT_HINT)).toBeNull();
+  });
+
+  it("keeps a view's own hint visible while a save is in flight", () => {
+    const { queryClient, wrapper } = createStoreWrapper();
+    seedPendingEventMutations(queryClient, ["event-1"]);
+
+    render(
+      <SidebarStatusBar viewHint={[{ key: "Enter" }, " open details"]} />,
+      { wrapper },
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("open details");
+    expect(getBusySpinner("Saving changes…")).toBeInTheDocument();
   });
 
   it("reserves space for the status line when idle, showing the next shortcut", () => {
@@ -225,10 +276,10 @@ describe("SidebarStatusBar", () => {
 
     const regions = screen.getAllByRole("status");
     expect(regions).toHaveLength(1);
-    expect(screen.getByText("Saving changes…")).toBeInTheDocument();
+    expect(getBusySpinner("Saving changes…")).toBeInTheDocument();
   });
 
-  it("shows the aggregate Google sync status while a brand-new account's first import runs, so the calendar list below never shifts", () => {
+  it("shows a spinner while a brand-new account's first import runs, so the calendar list below never shifts", () => {
     googleState = "IMPORTING";
     connection = createMockConnection("ahab@pequod.com", {
       state: "importing",
@@ -240,9 +291,11 @@ describe("SidebarStatusBar", () => {
 
     render(<SidebarStatusBar />, { wrapper });
 
-    expect(screen.getByRole("status")).toHaveTextContent(
+    expect(getBusySpinner("Adding your calendar…")).toHaveAttribute(
+      "title",
       "Adding your calendar…",
     );
+    expect(screen.getByRole("status")).toHaveTextContent(CREATE_EVENT_HINT);
   });
 
   it("stays quiet while an already-established account runs routine catch-up, not just on first import", () => {
@@ -258,11 +311,13 @@ describe("SidebarStatusBar", () => {
 
     render(<SidebarStatusBar />, { wrapper });
 
-    expect(screen.queryByText("Adding your calendar…")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /Adding your calendar/ }),
+    ).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent(CREATE_EVENT_HINT);
   });
 
-  it("shows Syncing in the background when catch-up is more than two minutes behind", () => {
+  it("shows a spinner, not the Syncing in the background sentence, when catch-up is more than two minutes behind", () => {
     googleState = "IMPORTING";
     connection = createMockConnection("ahab@pequod.com", {
       state: "catchingUp",
@@ -275,13 +330,12 @@ describe("SidebarStatusBar", () => {
 
     render(<SidebarStatusBar />, { wrapper });
 
-    expect(screen.getByRole("status")).toHaveTextContent(
+    const spinner = getBusySpinner(/Syncing in the background…/);
+    expect(spinner.getAttribute("title")).toContain(
       "Syncing in the background…",
     );
-    expect(screen.getByRole("button")).toHaveAttribute(
-      "title",
-      "Syncing in the background…",
-    );
+    expect(screen.queryByText(/Syncing in the background/)).toBeNull();
+    expect(screen.getByRole("status")).toHaveTextContent(CREATE_EVENT_HINT);
   });
 
   it("keeps delayed copy in the footer when a sibling needs reconnect", () => {
@@ -365,7 +419,7 @@ describe("SidebarStatusBar", () => {
     openSettings.mockRestore();
   });
 
-  it("prefers 'Saving changes…' over the Google sync status when both are true", () => {
+  it("prefers 'Saving changes…' over the Google sync status on the spinner when both are true", () => {
     googleState = "IMPORTING";
     connection = createMockConnection("ahab@pequod.com", {
       state: "importing",
@@ -378,8 +432,10 @@ describe("SidebarStatusBar", () => {
 
     render(<SidebarStatusBar />, { wrapper });
 
-    expect(screen.getByRole("status")).toHaveTextContent("Saving changes…");
-    expect(screen.queryByText("Adding your calendar…")).toBeNull();
+    expect(getBusySpinner("Saving changes…")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Adding your calendar/ }),
+    ).toBeNull();
   });
 
   it("shows the next shortcut when the aggregate Google state is healthy", () => {
@@ -422,14 +478,17 @@ describe("SidebarStatusBar", () => {
     expect(screen.queryByText("Reconnecting live updates…")).toBeNull();
   });
 
-  it("prefers 'Saving changes…' over the live-updates warning when both are true", () => {
+  it("keeps the live-updates warning on the line while a save spins at its edge", () => {
     isSseDegraded = true;
     const { queryClient, wrapper } = createStoreWrapper();
     seedPendingEventMutations(queryClient, ["event-1"]);
 
     render(<SidebarStatusBar />, { wrapper });
 
-    expect(screen.getByRole("status")).toHaveTextContent("Saving changes…");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Reconnecting live updates…",
+    );
+    expect(getBusySpinner("Saving changes…")).toBeInTheDocument();
   });
 
   it("shows Enter to open and Esc to discard while a form-closed keyboardPlace draft exists", () => {

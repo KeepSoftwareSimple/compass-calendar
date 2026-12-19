@@ -56,6 +56,7 @@ import { BookingOneTimeLinkButton } from "@web/booking/BookingOneTimeLinkButton"
 import { BookingSaveBar } from "@web/booking/BookingSaveBar";
 import { BookingSelectField } from "@web/booking/BookingSelectField";
 import { BookingStatusHeader } from "@web/booking/BookingStatusHeader";
+import { BookingTimeOffField } from "@web/booking/BookingTimeOffField";
 import { BookingTimezoneField } from "@web/booking/BookingTimezoneField";
 import { BookingWebsiteButtonCopy } from "@web/booking/BookingWebsiteButtonCopy";
 import { BookingWeeklyHoursEditor } from "@web/booking/BookingWeeklyHoursEditor";
@@ -1016,6 +1017,12 @@ export function BookingSettingsSection({
               />
             </div>
           </div>
+
+          <BookingTimeOffField
+            onChange={(timeOff) => updateForm({ timeOff })}
+            timeZone={form.timeZone}
+            value={form.timeOff}
+          />
 
           <div>
             <BookingFieldLabel htmlFor="booking-meeting-location">

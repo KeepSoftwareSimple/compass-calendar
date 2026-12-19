@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  fillTitleAndSaveEventForm,
   getSavedEventsByTitle,
   getViewSwitcherButton,
 } from "../utils/event-test-utils";
@@ -243,4 +244,47 @@ test.describe("Month drag move", () => {
       new RegExp(title, "i"),
     );
   });
+});
+
+test("Month mouse range creates and resizes an all-day event", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setupMonthDragPage(page, `/month/${monthReferenceDates.packed}`);
+  const cell = (day: number) =>
+    page.getByRole("gridcell", { name: new RegExp(`May ${day}, 2026,`) });
+  const pointInCell = async (day: number) => {
+    const box = await cell(day).boundingBox();
+    if (!box) throw new Error("Missing day cell");
+    return { x: box.x + box.width / 2, y: box.y + box.height - 10 };
+  };
+  const first = await pointInCell(6);
+  const last = await pointInCell(7);
+  await page.mouse.move(first.x, first.y);
+  await page.mouse.down();
+  await page.mouse.move(last.x, last.y, { steps: 10 });
+  await page.mouse.up();
+
+  const title = "Mouse all-day range";
+  await fillTitleAndSaveEventForm(page, title);
+  await expect
+    .poll(() => getSavedEventsByTitle(page, title))
+    .toEqual([{ title, startDate: "2026-05-06", endDate: "2026-05-08" }]);
+
+  const chip = cell(7).getByRole("button", { name: new RegExp(title) });
+  const handle = await chip
+    .locator('[data-grid-pointer-grip="end"]')
+    .boundingBox();
+  if (!handle) throw new Error("Missing right resize grip");
+  const next = await pointInCell(8);
+  await page.mouse.move(
+    handle.x + handle.width / 2,
+    handle.y + handle.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(next.x, next.y, { steps: 10 });
+  await page.mouse.up();
+  await expect
+    .poll(() => getSavedEventsByTitle(page, title))
+    .toEqual([{ title, startDate: "2026-05-06", endDate: "2026-05-09" }]);
 });

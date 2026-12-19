@@ -140,14 +140,25 @@ signed-in host. While guest setup is active (including the sign-up
 hand-off) the first-visit welcome modal stays out of the way: that visitor
 came for a meeting page, not the keyboard pitch.
 
-On a phone the calendar is not available, so Meet runs on its own page:
-`MobileMeetView` shows Meeting settings full screen in place of the
-mobile gate for anyone signed in and for a visitor who followed a
-`/?meetingSetup=1` link. The same wizard, sign-up hand-off and live
-settings run there; Settings does not open its modal for Meeting on a
-phone. A short footer line points to the full calendar on a computer.
+Compass Meet also runs as its own app at `/meetings`: `MeetAppView`
+shows Meeting settings full screen, with no calendar around it. A
+signed-in visitor to `/meet` goes straight there, the same way the
+homepage sends signed-in visitors to `/week` (an inline script in the
+`/meet` landing HTML reads the `compass.auth` hint). The `/meet` landing's
+Log in link also opens `/meetings`. On a computer the header has a
+Calendar link and the footer a line that opens Compass Calendar, so a
+Meet user never has to set the calendar up to use Meet. Signed-out
+visitors at `/meetings` see a Log in prompt; the landing page stays the
+page for everyone else.
 
-Host administration lives in Settings as Meeting. The internal name
+On a phone the calendar is not available, so `MeetAppView` also shows in
+place of the mobile gate for anyone signed in and for a visitor who
+followed a `/?meetingSetup=1` link. The same wizard, sign-up hand-off and
+live settings run there; Settings does not open its modal for Meeting on a
+phone or on `/meetings`. A short footer line points to the full calendar
+on a computer.
+
+Host administration also lives in Settings as Meeting. The internal name
 remains Booking page (`SettingsPage` includes `"booking"` in
 `apps/calendar-web/src/settings/settings.store.ts`). There is no dedicated
 `/booking` host app in v1.
@@ -317,6 +328,7 @@ One booking-page record per user.
 | Scheduling window       | Minimum notice default **4 hours**, capped at **1440 hours** (the 60-day horizon in hours). Maximum horizon default **60 days**. The 60-day cap matches Sync's busy-query bound (`BUSY_QUERY_MAX_WINDOW_MS` in `packages/core/src/types/sync/availability.contracts.ts`).                                                                                                                                       |
 | Buffer between meetings | `meetingBufferMinutes`: `0` / `5` / `10` / `15` / `30`. Default `0`. Kept free on both sides of every busy interval, Compass bookings included.                                                                                                                                                                                                                                                                 |
 | Max meetings per day    | `dailyBookingLimit`: `1` to `10`, or `null` for no limit (default). Counts confirmed Compass bookings per host-local day; a day at the limit offers no slots.                                                                                                                                                                                                                                                   |
+| Time off                | `timeOff`: up to 20 date ranges (`start`, `end`, inclusive) in the host booking timezone. Default none. No slot is offered or booked on those days. Ranges that already ended drop off when the host edits the list.                                                                                                                                                                                            |
 | Location                | `meetingLocation`: optional, up to 200 characters (an address, a phone number). Blank means none. When set, meetings skip the video link; the location shows on the public page (`Where: …`), the confirmation, the calendar event's location, and the guest reminder email. Changing it updates the page and confirmation at once; existing events pick it up on their next Edit details.                      |
 | Question for guests     | `guestQuestion`: optional, up to 120 characters. Blank means none. Replaces the **Notes** label on the guest form, confirmation, and Edit details; the answer is stored and delivered as `notes`.                                                                                                                                                                                                               |
 | After booking link      | `afterBookingUrl`: optional `https://` link, up to 500 characters (an intake form, a payment link). Blank means none. The confirmation shows `{host} has one more step for you.` with a **Continue** button that opens the link in a new tab with `rel="noopener noreferrer"`, so the `?token=` permalink never reaches that site.                                                                              |
@@ -770,8 +782,9 @@ Authenticated (host session + writable billing, same as event writes):
 
 - More than three meeting types, or durations other than 15, 20, 30, 45,
   60, 90 and 120 minutes
-- Date overrides, a custom welcome message, and extra guests (removed on
-  purpose in Booking v1.8 to keep the page simple)
+- Date overrides (custom hours on one date), a custom welcome message, and
+  extra guests (removed on purpose in Booking v1.8 to keep the page simple).
+  Whole days off are supported as time off.
 - More than one intake question, required answers, or answer types other
   than free text
 - More than one location, a guest-chosen location, or a location per

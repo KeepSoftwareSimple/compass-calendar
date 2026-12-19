@@ -23,6 +23,27 @@ test.describe("Month calendar", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
+  test("starts the left grid border below the weekday header", async ({
+    page,
+  }) => {
+    await page.goto("/month/2026-12-01", { waitUntil: "domcontentloaded" });
+    const grid = page.getByRole("grid", { name: "December 2026 calendar" });
+    const weekday = grid.getByRole("columnheader").first();
+    const firstDate = grid.getByRole("gridcell").first();
+
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(grid).toHaveCSS("border-left-width", "0px");
+      await expect(weekday).toHaveCSS("border-left-width", "0px");
+      await expect(firstDate).toHaveCSS("border-left-width", "1px");
+      const headerBox = await weekday.boundingBox();
+      const dateBox = await firstDate.boundingBox();
+      if (!headerBox || !dateBox) throw new Error("Missing month columns");
+      expect(dateBox.x).toBeCloseTo(headerBox.x, 0);
+      expect(dateBox.width).toBeCloseTo(headerBox.width, 0);
+    }
+  });
+
   test("creates and adjusts an all-day event using only clicks", async ({
     page,
   }) => {
@@ -510,7 +531,7 @@ test.describe("Month calendar", () => {
     await expect(page).toHaveURL(/month\/2027-02-20$/);
   });
 
-  test("opens a day by two-digit jump, returns to the same cursor, and does not create a draft", async ({
+  test("focuses a day by two-digit jump without opening it or creating a draft", async ({
     page,
   }) => {
     await page.goto("/month/2027-02-01", { waitUntil: "domcontentloaded" });
@@ -524,15 +545,38 @@ test.describe("Month calendar", () => {
     ).toHaveCount(0);
     await page.keyboard.press("f");
     await page.keyboard.type("17");
-    const agenda = page.getByRole("region", { name: "Day agenda" });
-    await expect(agenda.getByRole("heading")).toHaveText(
-      "Wednesday, February 17",
-    );
-    await page.keyboard.press("Escape");
-    await page.keyboard.press("Escape");
-    await expect(agenda).toBeHidden();
+    await expect(page).toHaveURL(/\/month\/2027-02-17$/);
     await expect(
       page.getByRole("gridcell", { name: /February 17, 2027/ }),
+    ).toBeFocused();
+    await expect(page.getByRole("region", { name: "Day agenda" })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByRole("region", { name: "Event details" }),
+    ).toHaveCount(0);
+  });
+
+  test("date jump works with focus on the page and Esc always leaves it", async ({
+    page,
+  }) => {
+    await page.goto("/month/2027-02-01", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("gridcell", { name: /February 1, 2027/ }),
+    ).toBeFocused();
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    const label = page
+      .getByRole("gridcell", { name: /February 11, 2027/ })
+      .getByText("11", { exact: true });
+    await page.keyboard.press("f");
+    await expect(label).toHaveClass(/c-keycap/);
+    await page.keyboard.press("Escape");
+    await expect(label).not.toHaveClass(/c-keycap/);
+    await page.keyboard.press("f");
+    await page.keyboard.type("11");
+    await expect(page).toHaveURL(/\/month\/2027-02-11$/);
+    await expect(
+      page.getByRole("gridcell", { name: /February 11, 2027/ }),
     ).toBeFocused();
   });
 

@@ -517,6 +517,11 @@ export function DayCalendarGrid() {
             isImportingEmpty={isImportingEmpty}
             isLoadingEvents={isLoadingEvents}
             onCreateAtGridSlot={createAtGridSlot}
+            pointerGestures={{
+              eventsById: dayGridEventsById,
+              onCreateRange: createAtGridSlot,
+              resolveCalendar: resolvePointerCalendar,
+            }}
             onRetryEvents={() => void refetch()}
             onRetryImport={() => refresh()}
             timedEventsLayer={timedEventsLayer}

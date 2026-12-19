@@ -1102,11 +1102,6 @@ button.todo:hover span + span {
 .plan-compare tbody tr:first-child {
   font-weight: 500;
 }
-.plan .plan-source {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 14px;
-}
 .plan .plan-faq-title {
   margin-top: 64px;
 }

@@ -1,5 +1,5 @@
 import dayjs from "@core/util/date/dayjs";
-import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
+import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import {
   type MonthAllDayRange,
   monthAllDayBounds,
@@ -29,11 +29,7 @@ export function MonthAllDayRangeControls({
         ? "adjusting start"
         : "adjusting end";
 
-  const hint = (key: string) => (
-    <ShortcutHint className="font-medium" variant="plain">
-      {key}
-    </ShortcutHint>
-  );
+  const hint = (keys: string | string[]) => <ShortcutKeys keys={keys} />;
 
   // Sits in the header hint slot, styled like the other Month hints, so
   // starting a range never adds a row or moves the grid.
@@ -48,7 +44,7 @@ export function MonthAllDayRangeControls({
         <span className="text-text-muted"> · {edge}</span>
       </p>
       <span className="hidden items-center gap-1 lg:inline-flex">
-        {hint("←→")}
+        {hint(["ArrowLeft", "ArrowRight"])}
         <span className="sr-only">Arrow keys: </span>
         Adjust dates
       </span>
@@ -59,7 +55,8 @@ export function MonthAllDayRangeControls({
         aria-keyshortcuts="Home"
         onClick={() => onChooseEdge("start")}
       >
-        Start <span className="hidden xl:inline">{hint("Home")}</span>
+        <span className="hidden xl:inline-flex">{hint("Home")}</span>
+        Start
       </button>
       <button
         className="c-focus-ring inline-flex min-h-6 shrink-0 items-center gap-1 rounded px-1 text-text-muted hover:text-text"
@@ -68,7 +65,8 @@ export function MonthAllDayRangeControls({
         aria-keyshortcuts="End"
         onClick={() => onChooseEdge("end")}
       >
-        End <span className="hidden xl:inline">{hint("End")}</span>
+        <span className="hidden xl:inline-flex">{hint("End")}</span>
+        End
       </button>
       <button
         className="c-focus-ring inline-flex min-h-6 items-center gap-1 rounded px-1 hover:text-text"
@@ -79,7 +77,7 @@ export function MonthAllDayRangeControls({
           if (!checking) onConfirm();
         }}
       >
-        <span className="hidden lg:inline">{hint("Enter")}</span>
+        <span className="hidden lg:inline-flex">{hint("Enter")}</span>
         {checking ? "Checking event…" : "Details"}
       </button>
       <button
@@ -88,7 +86,7 @@ export function MonthAllDayRangeControls({
         aria-keyshortcuts="Escape"
         onClick={onCancel}
       >
-        <span className="hidden lg:inline">{hint("Esc")}</span>
+        <span className="hidden lg:inline-flex">{hint("Esc")}</span>
         Cancel
       </button>
     </section>

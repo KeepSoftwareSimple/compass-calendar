@@ -68,6 +68,7 @@ export const MEET_PIXELS = {
     "      ##  ",
   ],
   check: ["      ##", "     ## ", "##  ##  ", " ####   ", "  ##    "],
+  dash: ["        ", "        ", "########", "        ", "        "],
 } as const satisfies Record<string, readonly string[]>;
 
 export type MeetPixelName = keyof typeof MEET_PIXELS;

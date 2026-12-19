@@ -26,6 +26,7 @@ import {
 import { useAppAccess } from "@web/billing/useAppAccess";
 import { useSyncBillingWriteLock } from "@web/billing/useBillingWriteLock";
 import { usePlanChangeToasts } from "@web/billing/usePlanChangeToasts";
+import { isMeetingsPathname } from "@web/booking/isMeetingsPathname";
 import { useGuestMeetingSetupEntry } from "@web/booking/useGuestMeetingSetupEntry";
 import { useGuestMeetingSetupResume } from "@web/booking/useGuestMeetingSetupResume";
 import { useGuestRsvpNotice } from "@web/booking/useGuestRsvpNotice";
@@ -108,6 +109,7 @@ const OfferCheckoutOverlay = lazy(
 export function RootShell() {
   const { pathname } = useLocation();
   const isLifeView = isLifePathname(pathname);
+  const isMeetApp = isMeetingsPathname(pathname);
   useSuspendCalendarGridOnLifeView();
   const deferCalendarOnboarding = isLifeView;
   const { authenticated } = useContext(SessionContext);
@@ -172,7 +174,10 @@ export function RootShell() {
   useGuestMeetingSetupResume();
   useSettingsSearchEntry();
 
+  // Meet is its own app at /meetings: no calendar onboarding, banners or
+  // billing gate for the calendar plan there, the same as Meet on a phone.
   const meetOwnsSurface =
+    isMeetApp ||
     meetingSettingsOpen ||
     guestMeetingSetupActive ||
     (IS_BOOKING_ENABLED && isMobile && authenticated);
@@ -228,9 +233,13 @@ export function RootShell() {
         billingGateClear && !checkoutRequested,
         isWelcomeGuideOpen,
       ),
-      // On a phone the Meeting page asks for a calendar itself.
+      // On a phone and on /meetings the Meeting page asks for a calendar
+      // itself.
       connectCalendarPrompt:
-        billingGateClear && connectCalendarPromptEligible && !isMobile,
+        billingGateClear &&
+        connectCalendarPromptEligible &&
+        !isMobile &&
+        !isMeetApp,
       firstEventPrompt: showCalendarOnboarding && firstEventPromptEligible,
       pointerHint: !isLifeView && !checkoutRequested && pointerHintEligible,
     };
@@ -248,6 +257,7 @@ export function RootShell() {
     connectCalendarPromptEligible,
     firstEventPromptEligible,
     isLifeView,
+    isMeetApp,
     isMobile,
     pointerHintEligible,
   ]);
@@ -299,9 +309,10 @@ export function RootShell() {
         <ConnectCalendarPromptGate />
       )}
       {shouldShowPointerHint(onboardingFlags) && <PointerHint />}
-      {!isMobile && !checkoutRequested && !suppressBottomNoticeStack && (
-        <UpNextBanner />
-      )}
+      {!isMobile &&
+        !isMeetApp &&
+        !checkoutRequested &&
+        !suppressBottomNoticeStack && <UpNextBanner />}
       <BottomNoticeStack suppressed={suppressBottomNoticeStack}>
         {/* Phone visitors only see MobileGate; a bottom notice card steals
             tray touches and breaks time blocking practice drag/tap. */}
@@ -312,6 +323,7 @@ export function RootShell() {
         {!isMobile &&
           !guestMeetingSetupActive &&
           !isLifeView &&
+          !isMeetApp &&
           !checkoutRequested &&
           activeOnboardingSurface === null && <LocalModeConnectPrompt />}
         {/* Weekly reflections are asked about last, once onboarding is done. */}

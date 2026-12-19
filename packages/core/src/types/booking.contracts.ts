@@ -60,6 +60,45 @@ export const BookingDailyLimitSchema = z
   .nullable();
 export type BookingDailyLimit = z.infer<typeof BookingDailyLimitSchema>;
 
+/** Most time-off ranges a host can keep. */
+export const BOOKING_MAX_TIME_OFF_RANGES = 20;
+
+const BookingLocalDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Use a date like 2027-01-31" })
+  .refine(
+    (value) => {
+      const date = new Date(`${value}T00:00:00Z`);
+      return (
+        !Number.isNaN(date.getTime()) &&
+        date.toISOString().slice(0, 10) === value
+      );
+    },
+    { message: "Use a real date" },
+  );
+
+/**
+ * Days off, inclusive, as dates in the page's time zone. Nobody can book
+ * any time on those days. Stored as `timeOff`, not the removed
+ * `dateOverrides`, so leftover override data never comes back into effect.
+ */
+export const BookingTimeOffRangeSchema = z
+  .strictObject({
+    start: BookingLocalDateSchema,
+    end: BookingLocalDateSchema,
+  })
+  .refine((range) => range.end >= range.start, {
+    message: "End date is before start date",
+    path: ["end"],
+  });
+export type BookingTimeOffRange = z.infer<typeof BookingTimeOffRangeSchema>;
+
+export const BookingTimeOffSchema = z
+  .array(BookingTimeOffRangeSchema)
+  .max(BOOKING_MAX_TIME_OFF_RANGES)
+  .readonly();
+export type BookingTimeOff = z.infer<typeof BookingTimeOffSchema>;
+
 export const BOOKING_GUEST_QUESTION_MAX_LENGTH = 120;
 /**
  * One question the host asks every guest. It labels the guest's notes field,
@@ -405,6 +444,7 @@ export const BookingPageSchema = z.strictObject({
     .default(BOOKING_MAX_HORIZON_DAYS),
   meetingBufferMinutes: BookingBufferMinutesSchema.default(0),
   dailyBookingLimit: BookingDailyLimitSchema.default(null),
+  timeOff: BookingTimeOffSchema.default([]),
   guestQuestion: BookingGuestQuestionSchema.default(null),
   meetingLocation: BookingMeetingLocationSchema.default(null),
   afterBookingUrl: BookingAfterBookingUrlSchema.default(null),
@@ -742,6 +782,7 @@ const AdminPutBookingPageInputObjectSchema = z.strictObject({
     .default(BOOKING_MAX_HORIZON_DAYS),
   meetingBufferMinutes: BookingBufferMinutesSchema.default(0),
   dailyBookingLimit: BookingDailyLimitSchema.default(null),
+  timeOff: BookingTimeOffSchema.default([]),
   guestQuestion: BookingGuestQuestionSchema.default(null),
   meetingLocation: BookingMeetingLocationSchema.default(null),
   afterBookingUrl: BookingAfterBookingUrlSchema.default(null),
@@ -777,6 +818,7 @@ export function pickAdminPutBookingPageInput(source: {
   maxHorizonDays: AdminPutBookingPageInput["maxHorizonDays"];
   meetingBufferMinutes?: AdminPutBookingPageInput["meetingBufferMinutes"];
   dailyBookingLimit?: AdminPutBookingPageInput["dailyBookingLimit"];
+  timeOff?: AdminPutBookingPageInput["timeOff"];
   guestQuestion?: AdminPutBookingPageInput["guestQuestion"];
   meetingLocation?: AdminPutBookingPageInput["meetingLocation"];
   afterBookingUrl?: AdminPutBookingPageInput["afterBookingUrl"];
@@ -798,6 +840,7 @@ export function pickAdminPutBookingPageInput(source: {
     maxHorizonDays: source.maxHorizonDays,
     meetingBufferMinutes: source.meetingBufferMinutes ?? 0,
     dailyBookingLimit: source.dailyBookingLimit ?? null,
+    timeOff: source.timeOff ?? [],
     guestQuestion: source.guestQuestion ?? null,
     meetingLocation: source.meetingLocation ?? null,
     afterBookingUrl: source.afterBookingUrl ?? null,
@@ -828,6 +871,7 @@ export function buildDefaultAdminPutInput(
     maxHorizonDays: BOOKING_MAX_HORIZON_DAYS,
     meetingBufferMinutes: 0,
     dailyBookingLimit: null,
+    timeOff: [],
     guestQuestion: null,
     meetingLocation: null,
     afterBookingUrl: null,

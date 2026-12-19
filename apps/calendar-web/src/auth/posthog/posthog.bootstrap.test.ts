@@ -35,6 +35,16 @@ afterEach(() => {
 });
 
 describe("initPosthog", () => {
+  it("has the error handlers in the bundle before init, with nothing to fetch", () => {
+    const extensions = (
+      window as unknown as {
+        __PosthogExtensions__?: { errorWrappingFunctions?: unknown };
+      }
+    ).__PosthogExtensions__;
+
+    expect(extensions?.errorWrappingFunctions).toBeDefined();
+  });
+
   it("registers environment and version super properties", () => {
     initPosthog();
 

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { type AdminPutBookingPageInput } from "@core/types/booking.contracts";
 import { BookingApi } from "@web/api/booking.api";
-import { getApiErrorMessage } from "@web/api/util/api.util";
+import { getApiErrorMessage, getErrorStatus } from "@web/api/util/api.util";
+import { track } from "@web/auth/posthog/track";
 import { BOOKING_TEXT_INPUT_CLASS_NAME } from "@web/booking/booking-form.styles";
 import { calendlyImportPatch } from "@web/booking/calendly-import.util";
 
@@ -40,7 +41,13 @@ export function BookingCalendlyImport({ form, onChange }: Props) {
       onChange(patch);
       setSummary(lines);
       close();
+      track("calendly_import_completed", {
+        meeting_types: result.meetingTypes.length,
+        has_hours: result.weeklyAvailability.length > 0,
+      });
     } catch (e) {
+      // No status means the response itself could not be read here.
+      track("calendly_import_failed", { status: getErrorStatus(e) ?? 0 });
       setError(
         getApiErrorMessage(e) ?? "Could not import from Calendly. Try again.",
       );

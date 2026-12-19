@@ -73,11 +73,12 @@ export function gridMarginLeftFor(hasSecondaryTimeZone: boolean): number {
 }
 export const GRID_TIME_STEP = 15;
 export const TIMED_VISIBLE_HOURS = 13;
+export const TIMED_TRACK_ORIGIN_MINUTES = 60;
 /** Minutes from the timed track origin (1 AM civil time). */
 export function minutesFromTimedTrackOrigin(
   minutesFromCivilMidnight: number,
 ): number {
-  return Math.max(0, minutesFromCivilMidnight - 60);
+  return Math.max(0, minutesFromCivilMidnight - TIMED_TRACK_ORIGIN_MINUTES);
 }
 
 /** Pixel top inside the timed track (1 AM origin). */

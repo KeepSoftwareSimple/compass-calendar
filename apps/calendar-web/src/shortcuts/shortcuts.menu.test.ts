@@ -91,6 +91,7 @@ describe("shortcut menu sections", () => {
         { keys: ["Alt", "ArrowDown"], label: "Scroll week events down" },
         { keys: ["d"], label: "Go to Day view" },
         { keys: ["w"], label: "Go to Week view" },
+        { keys: ["m"], label: "Go to Month view" },
       ]);
       // Life mounts its own hold-Mod jump targets, so the gesture stays
       // discoverable via the same row shown on Day/Week.

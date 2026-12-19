@@ -73,13 +73,12 @@ function setup({ enabled = true }: { enabled?: boolean } = {}) {
   cell.setAttribute(MONTH_GRID_DATE_ATTRIBUTE, "2026-05-05");
   const targetCell = document.createElement("td");
   targetCell.setAttribute(MONTH_GRID_DATE_ATTRIBUTE, "2026-05-07");
-  document.body.append(targetCell);
 
   const button = document.createElement("button");
   button.setAttribute(MONTH_INTERACTION_EVENT_ID_ATTRIBUTE, EVENT_ID);
   button.textContent = "Movable";
   cell.append(button);
-  grid.append(cell);
+  grid.append(cell, targetCell);
   document.body.append(grid);
 
   Object.defineProperty(document, "elementFromPoint", {

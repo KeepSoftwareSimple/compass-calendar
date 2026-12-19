@@ -6,7 +6,10 @@ import {
 } from "@tanstack/react-router";
 import { zYearMonthDayString } from "@core/types/type.utils";
 import { APPLE_AUTH_CALLBACK_PATH } from "@web/auth/apple/authorization/apple-authorization.constants";
-import { IS_DEV } from "@web/common/constants/env.constants";
+import {
+  IS_BOOKING_ENABLED,
+  IS_DEV,
+} from "@web/common/constants/env.constants";
 import {
   DEFAULT_CALENDAR_ROUTE,
   ROOT_ROUTES,
@@ -72,6 +75,16 @@ export const lifeRoute = createRoute({
   component: lazyRouteComponent(
     () => import("@web/views/Life/LifeView"),
     "LifeView",
+  ),
+});
+
+/** Compass Meet as its own app; /meet sends signed-in hosts here. */
+export const meetingsRoute = createRoute({
+  getParentRoute: () => calendarShellRoute,
+  path: ROOT_ROUTES.MEETINGS,
+  component: lazyRouteComponent(
+    () => import("@web/booking/MeetAppView"),
+    "MeetAppView",
   ),
 });
 
@@ -199,6 +212,7 @@ const authenticatedRoute = authenticatedLayoutRoute.addChildren([
 
 const calendarShellChildren = calendarShellRoute.addChildren([
   lifeRoute,
+  ...(IS_BOOKING_ENABLED ? [meetingsRoute] : []),
   authenticatedRoute,
   ...(IS_DEV ? [cleanupRoute] : []),
 ]);

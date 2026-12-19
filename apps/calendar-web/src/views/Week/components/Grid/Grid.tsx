@@ -4,6 +4,7 @@ import { shouldShowContextualLoadError } from "@web/api/util/api.util";
 import { useConnectGoogle } from "@web/auth/providers/useConnectProvider";
 import { useCalendarsQuery } from "@web/calendars/calendar.query";
 import { useDefaultTargetCalendar } from "@web/calendars/useDefaultTargetCalendar";
+import { type GridEvent } from "@web/common/types/web.event.types";
 import { useHiddenEventIds } from "@web/events/hidden/hidden-events.query";
 import { useWeekEventViewModel } from "@web/events/queries/useWeekEventsQuery";
 import { selectGridDraft, useDraftStore } from "@web/events/stores/draft.store";
@@ -44,6 +45,7 @@ export const Grid: FC<Props> = ({
   // their load (and the all-day row count) without issuing a second fetch.
   const {
     allDayEvents,
+    timedEvents,
     error: eventsError,
     isAwaitingSignIn,
     isPending,
@@ -82,6 +84,13 @@ export const Grid: FC<Props> = ({
     defaultCalendar?.id ?? null,
     calendars.isPending,
   );
+  const eventsById = useMemo(() => {
+    const map = new Map<string, GridEvent>();
+    for (const event of [...allDayEvents, ...timedEvents]) {
+      if (event._id) map.set(event._id, event);
+    }
+    return map;
+  }, [allDayEvents, timedEvents]);
   const gridDraft = useDraftStore(selectGridDraft);
   const hiddenEventIds = useHiddenEventIds();
   // Include the live all-day draft so create/edit chips tint columns before save.
@@ -138,6 +147,17 @@ export const Grid: FC<Props> = ({
       isImportingEmpty={isImportingEmpty}
       isLoadingEvents={isLoadingEvents}
       onCreateAtGridSlot={createAtGridSlot}
+      pointerGestures={{
+        eventsById,
+        onCreateRange: createAtGridSlot,
+        paging: {
+          windowKey: weekProps.component.startOfView.format("YYYY-MM-DD"),
+          page: (direction) =>
+            direction === 1
+              ? weekProps.util.incrementWeek("drag-to-edge")
+              : weekProps.util.decrementWeek("drag-to-edge"),
+        },
+      }}
       onRetryEvents={() => void refetch()}
       onRetryImport={() => refresh()}
       timedEventsLayer={

@@ -112,6 +112,12 @@
         "section": "navigate"
       },
       {
+        "id": "nav-month-view",
+        "keys": ["m"],
+        "label": "Go to Month view",
+        "section": "navigate"
+      },
+      {
         "id": "nav-life-view",
         "keys": ["l"],
         "label": "Go to Life view",
