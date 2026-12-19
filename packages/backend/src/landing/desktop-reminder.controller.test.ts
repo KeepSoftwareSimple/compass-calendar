@@ -159,10 +159,10 @@ describe("renderDesktopReminderEmail", () => {
 
     expect(email.subject).toBe("Your link to Compass Calendar");
     expect(email.text).toContain(
-      "Open Compass: https://www.compasscalendar.com/week?utm_source=email&utm_campaign=desktop-reminder",
+      "Open Compass: https://www.compasscalendar.com/week?utm_source=email&utm_medium=email&utm_campaign=desktop-reminder",
     );
     expect(email.html).toContain(
-      'href="https://www.compasscalendar.com/week?utm_source=email&amp;utm_campaign=desktop-reminder"',
+      'href="https://www.compasscalendar.com/week?utm_source=email&amp;utm_medium=email&amp;utm_campaign=desktop-reminder"',
     );
   });
 });

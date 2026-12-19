@@ -2420,7 +2420,7 @@ describe("PublicBookingService", () => {
       description: string;
     };
     expect(eventInput.description).toBe(
-      `bring coffee<br><br><a href="${created.cancelUrl.replace(/&/g, "&amp;")}">Cancel</a> | <a href="${created.rescheduleUrl.replace(/&/g, "&amp;")}">Reschedule</a><br><br>Booked with <a href="https://www.compasscalendar.com/meet">Compass Calendar Meet</a>`,
+      `bring coffee<br><br><a href="${created.cancelUrl.replace(/&/g, "&amp;")}">Cancel</a> | <a href="${created.rescheduleUrl.replace(/&/g, "&amp;")}">Reschedule</a><br><br>Booked with <a href="https://www.compasscalendar.com/meet?utm_source=compass_meet&amp;utm_medium=invite&amp;utm_campaign=booked_with">Compass Calendar Meet</a>`,
     );
   });
 

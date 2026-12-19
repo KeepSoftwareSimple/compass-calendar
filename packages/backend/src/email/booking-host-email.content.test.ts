@@ -54,4 +54,26 @@ describe("renderBookingHostEmail", () => {
     });
     expect(booked.text).not.toContain("Reason:");
   });
+
+  it("puts a moved meeting's new time in the host's zone in the subject", () => {
+    const rendered = renderBookingHostEmail({
+      ...base,
+      kind: "rescheduled",
+      previousSlotStart: new Date("2026-10-23T17:00:00.000Z"),
+    });
+    expect(rendered.subject).toContain("America/Los_Angeles");
+    expect(rendered.subject).not.toContain("America/New_York");
+  });
+
+  it("greets the host by first name when known", () => {
+    const named = renderBookingHostEmail({
+      ...base,
+      kind: "booked",
+      hostFirstName: "Sam",
+    });
+    expect(named.text).toStartWith("Hey Sam,");
+
+    const unnamed = renderBookingHostEmail({ ...base, kind: "booked" });
+    expect(unnamed.text).toStartWith("Hey there,");
+  });
 });

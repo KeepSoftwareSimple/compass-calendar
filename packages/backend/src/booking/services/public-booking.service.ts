@@ -390,7 +390,7 @@ const bookingEventDescription = (
     ? `${escapeHtml(trimmed).replace(/\n/g, "<br>")}<br><br>`
     : "";
   const attribution = showAttribution
-    ? `<br><br>Booked with <a href="${BOOKING_ATTRIBUTION_URL}">Compass Calendar Meet</a>`
+    ? `<br><br>Booked with <a href="${escapeHtml(BOOKING_ATTRIBUTION_URL)}">Compass Calendar Meet</a>`
     : "";
   return `${heading}${links}${attribution}`;
 };

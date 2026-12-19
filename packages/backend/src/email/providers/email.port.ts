@@ -12,6 +12,10 @@ export type EmailTemplateSend = {
 
 export type EmailSendInput = {
   personal?: boolean;
+  /** Overrides the default Reply-To, e.g. so a guest's reply reaches the host. */
+  replyTo?: string;
+  /** Overrides the sender display name; the address stays EMAIL_FROM. */
+  fromName?: string;
   attachments?: {
     filename: string;
     content: string;

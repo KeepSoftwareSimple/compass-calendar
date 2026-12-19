@@ -25,6 +25,7 @@ export type BookingHostEmailContentInput = {
   conference: CalendarConference;
   openInCompassUrl: string;
   unsubscribe?: WelcomeEmailUnsubscribe;
+  hostFirstName?: string;
 };
 
 function conferenceLine(conference: CalendarConference): string | null {
@@ -38,15 +39,13 @@ function conferenceLine(conference: CalendarConference): string | null {
 }
 
 function buildSubject(input: BookingHostEmailContentInput): string {
-  const guestTimeWhen = formatBookingEmailWhen(
-    input.slotStart,
-    input.guestTimeZone,
-  );
+  // The host reads this, so the time is in the host's own zone.
+  const hostWhen = formatBookingEmailWhen(input.slotStart, input.pageTimeZone);
   switch (input.kind) {
     case "cancelled":
       return `${input.guestName} cancelled your meeting`;
     case "rescheduled":
-      return `${input.guestName} moved a meeting to ${guestTimeWhen}`;
+      return `${input.guestName} moved a meeting to ${hostWhen}`;
     default:
       return `${input.guestName} booked a ${input.durationMinutes}-minute meeting`;
   }
@@ -126,6 +125,7 @@ export function renderBookingHostEmail(input: BookingHostEmailContentInput): {
     subject,
     paragraphs: [`${heading}.`, ...paragraphs],
     cta: { label: "Open in Compass", href: input.openInCompassUrl },
+    firstName: input.hostFirstName,
     unsubscribe: input.unsubscribe && {
       httpsUrl: input.unsubscribe.httpsUrl,
       label: "Turn off booking alert emails",

@@ -1,7 +1,7 @@
 import { escapeHtml } from "@core/util/escape-html.util";
 import { type WelcomeEmailContentEntry } from "@backend/email/welcome-sequence.content";
 
-const UTM_PARAMS = "utm_source=email&utm_campaign=welcome";
+const UTM_PARAMS = "utm_source=email&utm_medium=email&utm_campaign=welcome";
 
 export function appendWelcomeEmailUtm(href: string, stepKey: string): string {
   const separator = href.includes("?") ? "&" : "?";

@@ -412,6 +412,7 @@ export class EmailDispatchService {
       conference: booking.conference,
       openInCompassUrl: booking.openInCompassUrl,
       unsubscribe,
+      hostFirstName: booking.user.firstName,
     });
 
     await this.#deliverRow(context, {
@@ -427,6 +428,8 @@ export class EmailDispatchService {
       send: {
         idempotencyKey: row._id,
         to: booking.user.email,
+        // Hitting Reply answers the guest, not Compass.
+        replyTo: reservation.guestEmail,
         subject: rendered.subject,
         html: rendered.html,
         text: rendered.text,
@@ -556,9 +559,10 @@ export class EmailDispatchService {
       verifyCancelToken(reservation.cancelTokenHash, operation.cancelToken)
         ? guestActionUrls(reservationId.toHexString(), operation.cancelToken)
         : undefined;
+    const hostDisplayName = host.name?.trim() || host.firstName?.trim() || "";
     const rendered = renderBookingGuestEmail({
       kind,
-      hostName: host.name?.trim() || host.firstName?.trim() || "your host",
+      hostName: hostDisplayName || "your host",
       hostFirstName: host.firstName,
       pageTimeZone: page.timeZone,
       actionUrls,
@@ -576,6 +580,11 @@ export class EmailDispatchService {
       send: {
         idempotencyKey: row._id,
         to: recipient,
+        // A reply reaches the other person in the meeting, never Compass.
+        replyTo: isHostReminder ? reservation.guestEmail : host.email,
+        ...(!isHostReminder && hostDisplayName
+          ? { fromName: `${hostDisplayName} via Compass` }
+          : {}),
         subject: rendered.subject,
         html: rendered.html,
         text: rendered.text,

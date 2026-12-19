@@ -60,7 +60,7 @@ describe("renderWelcomeEmail", () => {
     expect(rendered.text.split("\n\n")).toEqual([
       "Hey Ada,",
       "One",
-      "Manage notifications: https://app.example.com?utm_source=email&utm_campaign=welcome&utm_content=confirmation",
+      "Manage notifications: https://app.example.com?utm_source=email&utm_medium=email&utm_campaign=welcome&utm_content=confirmation",
       "Tyler",
     ]);
     expect(rendered.html).not.toContain("<h1");
@@ -84,7 +84,7 @@ describe("renderWelcomeEmail", () => {
       },
     });
     const href =
-      "https://app.example.com?utm_source=email&utm_campaign=welcome&utm_content=confirmation";
+      "https://app.example.com?utm_source=email&utm_medium=email&utm_campaign=welcome&utm_content=confirmation";
 
     expect(rendered.text.split("\n\n")).toEqual([
       "Hey there,",
