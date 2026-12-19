@@ -22,15 +22,24 @@ export async function resolveMeetLinksByEventId(
   destinationCalendarId: string,
   reservations: readonly BookingReservationRecord[],
 ): Promise<Map<string, string | null>> {
+  // A booking with its own Zoom meeting already knows its link.
+  const zoomLinks = new Map<string, string | null>();
+  for (const reservation of reservations) {
+    if (reservation.calendarEventId && reservation.zoomJoinUrl) {
+      zoomLinks.set(reservation.calendarEventId, reservation.zoomJoinUrl);
+    }
+  }
   const linked = reservations.filter(
     (
       reservation,
     ): reservation is BookingReservationRecord & {
       calendarEventId: string;
-    } => typeof reservation.calendarEventId === "string",
+    } =>
+      typeof reservation.calendarEventId === "string" &&
+      !reservation.zoomJoinUrl,
   );
   if (linked.length === 0) {
-    return new Map();
+    return zoomLinks;
   }
 
   const rangeStart = linked.reduce(
@@ -72,5 +81,8 @@ export async function resolveMeetLinksByEventId(
     cursor = page.nextCursor ?? undefined;
   } while (cursor);
 
+  for (const [eventId, url] of zoomLinks) {
+    meetLinks.set(eventId, url);
+  }
   return meetLinks;
 }

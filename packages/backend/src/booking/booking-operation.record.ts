@@ -53,6 +53,10 @@ export const CreateBookingOperationRecordSchema =
     cancelToken: z.string().trim().min(1).max(256),
     meetingTypeId: BookingMeetingTypeIdSchema.optional(),
     meetingTypeLabel: z.string().trim().min(1).max(256).optional(),
+    // Saved before the calendar write so a retry reuses the Zoom meeting
+    // instead of creating a second one.
+    zoomMeetingId: z.string().trim().min(1).max(64).optional(),
+    zoomJoinUrl: z.url().max(2048).optional(),
   });
 export type CreateBookingOperationRecord = z.infer<
   typeof CreateBookingOperationRecordSchema

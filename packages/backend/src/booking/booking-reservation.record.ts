@@ -29,6 +29,9 @@ export const BookingReservationRecordSchema = z.strictObject({
   meetingTypeLabel: z.string().trim().min(1).max(256).optional(),
   status: BookingReservationStatusSchema,
   calendarEventId: z.string().trim().min(1).max(256).nullable(),
+  // The booking's own Zoom meeting, when the host had Zoom connected.
+  zoomMeetingId: z.string().trim().min(1).max(64).optional(),
+  zoomJoinUrl: z.url().max(2048).optional(),
   cancelTokenHash: z.string().trim().min(1).max(256),
   lastGuestActionAt: z.date().optional(),
   lastGuestAction: BookingGuestActionSchema.optional(),

@@ -1,4 +1,4 @@
-import { type CalendarConference } from "@core/types/calendar.contracts";
+import { type BookingConference } from "@core/types/booking.contracts";
 import { type BookingReservationRecord } from "@backend/booking/booking-reservation.record";
 import {
   formatBookingEmailSlotRange,
@@ -22,13 +22,16 @@ export type BookingHostEmailContentInput = {
   slotStart: Date;
   slotEnd: Date;
   previousSlotStart?: Date;
-  conference: CalendarConference;
+  conference: BookingConference;
   openInCompassUrl: string;
   unsubscribe?: WelcomeEmailUnsubscribe;
   hostFirstName?: string;
 };
 
-function conferenceLine(conference: CalendarConference): string | null {
+function conferenceLine(conference: BookingConference): string | null {
+  if (conference === "zoom") {
+    return "Video: Zoom (see the calendar event for the link)";
+  }
   if (conference === "meet") {
     return "Video: Google Meet (see the calendar event for the link)";
   }

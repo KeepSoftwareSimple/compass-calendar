@@ -27,6 +27,7 @@ import { type EmailSendRecord } from "@backend/email/email-send.record";
 import { type EventRecord } from "@backend/event/event.record";
 import { type HiddenEventRecord } from "@backend/user/hidden-event.record";
 import { type PendingAccountDeletionRecord } from "@backend/user/pending-account-deletion.record";
+import { type ZoomConnectionRecord } from "@backend/zoom/zoom-connection.record";
 
 const logger = Logger("app:mongo.service");
 
@@ -46,6 +47,7 @@ interface InternalClient {
   hiddenEvent: Collection<HiddenEventRecord>;
   pendingAccountDeletion: Collection<PendingAccountDeletionRecord>;
   user: Collection<Schema_User>;
+  zoomConnection: Collection<ZoomConnectionRecord>;
 }
 
 class MongoService {
@@ -113,6 +115,10 @@ class MongoService {
     return this.#accessInternalCollectionProps("event");
   }
 
+  get zoomConnection(): InternalClient["zoomConnection"] {
+    return this.#accessInternalCollectionProps("zoomConnection");
+  }
+
   get pendingAccountDeletion(): InternalClient["pendingAccountDeletion"] {
     return this.#accessInternalCollectionProps("pendingAccountDeletion");
   }
@@ -177,6 +183,9 @@ class MongoService {
         Collections.PENDING_ACCOUNT_DELETION,
       ),
       user: db.collection<Schema_User>(Collections.USER),
+      zoomConnection: db.collection<ZoomConnectionRecord>(
+        Collections.ZOOM_CONNECTION,
+      ),
     };
   }
 

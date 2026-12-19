@@ -24,4 +24,5 @@ export const Collections = {
   EMAIL_EVENT: IS_DEV ? "_dev.emailEvent" : "emailEvent",
   HIDDEN_EVENT: IS_DEV ? "_dev.hiddenEvent" : "hiddenEvent",
   USER: IS_DEV ? "_dev.user" : "user",
+  ZOOM_CONNECTION: IS_DEV ? "_dev.zoomConnection" : "zoomConnection",
 };
