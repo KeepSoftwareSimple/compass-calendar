@@ -37,7 +37,11 @@ export function isReservedTestRecipient(email: string): boolean {
   const normalized = normalizeEmail(email);
   const at = normalized.lastIndexOf("@");
   if (at < 0) return false;
-  const domain = normalized.slice(at + 1).replace(/\.+$/, "");
+  // Trailing dots name the same host ("example.com."). Trimmed without a
+  // regex: the address is user input.
+  let end = normalized.length;
+  while (end > at + 1 && normalized[end - 1] === ".") end -= 1;
+  const domain = normalized.slice(at + 1, end);
   if (!domain) return false;
   const labels = domain.split(".");
   const tld = labels[labels.length - 1] ?? "";
