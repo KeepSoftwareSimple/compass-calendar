@@ -17,7 +17,7 @@ describe("Compass Calendar product landing", () => {
     const home = await Bun.file(`${import.meta.dir}/index.html`).text();
     const calendar = await Bun.file(`${import.meta.dir}/calendar.html`).text();
 
-    expect(home).toContain('href="/calendar?utm_source=landing');
+    expect(home).toContain('href="/calendar?from=homepage"');
     expect(calendar).toContain(
       'rel="canonical" href="https://www.compasscalendar.com/calendar"',
     );
