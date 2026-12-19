@@ -22,6 +22,9 @@ import {
   type HostUpcomingBookingReservationsResponse,
   HostUpcomingBookingReservationsResponseSchema,
   isGuestEmail,
+  MeetCheckoutInputSchema,
+  type MeetCheckoutStatusSchema,
+  MeetPaymentTokenSchema,
   PatchBookingReservationInputSchema,
   type PublicBookingPage,
   PublicBookingPageSchema,
@@ -100,7 +103,18 @@ import {
 import { type CalendarBookingPort } from "@backend/booking/services/calendar-booking.port";
 import { CalendarBookingService } from "@backend/booking/services/calendar-booking.service";
 import { resolveBookingDestinationConference } from "@backend/booking/services/destination-conference";
+import {
+  acceptsNewMeetCheckouts,
+  meetIsLiveMode,
+  meetStripeGateway,
+} from "@backend/booking/services/meet-payment.config";
+import { MEET_CHECKOUT_HOLD_SECONDS } from "@backend/booking/services/meet-payment.stripe";
+import {
+  cancelUnpaidMeetCheckout,
+  reconcileMeetPayments,
+} from "@backend/booking/services/meet-payment-settlement.service";
 import { resolveMeetLinksByEventId } from "@backend/booking/services/owner-upcoming-meet-links";
+import { CONFIG } from "@backend/common/constants/config.constants";
 import mongoService from "@backend/common/services/mongo.service";
 import { toSyncPrincipal } from "@backend/common/services/sync-service/sync-principal";
 import { enqueueBookingGuestEmails } from "@backend/email/booking-guest-email";
@@ -610,11 +624,18 @@ const confirmedIntervalsForWindow = async (
   omitReservationStart: Date | undefined,
 ): Promise<{ start: Date; end: Date }[]> => {
   const omitStartMs = omitReservationStart?.getTime();
-  const intervals =
-    await bookingReservationRepository.listConfirmedIntervalsByPageId(
+  const [confirmed, holds] = await Promise.all([
+    bookingReservationRepository.listConfirmedIntervalsByPageId(
       page._id,
       confirmedReservationScanRange(windowStart, windowEnd),
-    );
+    ),
+    bookingOperationRepository.listPaymentHolds(
+      page._id,
+      windowStart,
+      windowEnd,
+    ),
+  ]);
+  const intervals = [...confirmed, ...holds];
   return intervals
     .filter((interval) => interval.slotStart.getTime() !== omitStartMs)
     .map((interval) => ({ start: interval.slotStart, end: interval.slotEnd }));
@@ -862,7 +883,28 @@ export class PublicBookingService {
       query.meetingTypeId,
     );
     if (!meetingType) throw slotNoLongerAvailable();
-    return this.computeSlotsForPage(page, query, meetingType.durationMinutes);
+    if (
+      meetingType.paymentPrice &&
+      (query.oneTimeToken ||
+        !page.stripeMerchantId ||
+        !acceptsNewMeetCheckouts())
+    ) {
+      return BookingSlotsResponseSchema.parse({ slots: [], bookable: false });
+    }
+    const slots = await this.computeSlotsForPage(
+      page,
+      query,
+      meetingType.durationMinutes,
+    );
+    if (!meetingType.paymentPrice) return slots;
+    const cutoff =
+      Date.now() +
+      (MEET_CHECKOUT_HOLD_SECONDS + 240) * 1000 +
+      page.minNoticeHours * 3600000;
+    return {
+      ...slots,
+      slots: slots.slots.filter((slot) => Date.parse(slot.slotStart) >= cutoff),
+    };
   }
 
   async getReservationSlots(
@@ -1050,6 +1092,206 @@ export class PublicBookingService {
     }
   }
 
+  async beginPaidCheckout(
+    slug: string,
+    raw: unknown,
+  ): Promise<{ checkoutUrl: string }> {
+    const stripe = meetStripeGateway();
+    const paymentMethodConfiguration = CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION;
+    if (!stripe || !paymentMethodConfiguration || !acceptsNewMeetCheckouts()) {
+      throw bookingError(
+        "PAYMENT_UNAVAILABLE",
+        "Payments are temporarily unavailable.",
+      );
+    }
+    const { token, expectedPrice, ...input } =
+      MeetCheckoutInputSchema.parse(raw);
+    if (input.oneTimeToken) {
+      throw bookingError(
+        "PAYMENT_UNAVAILABLE",
+        "Paid meetings need the regular booking link.",
+      );
+    }
+    const page = await resolveGuestPage(slug, undefined);
+    const access = await resolveMeetAccess(page.userId);
+    const type = findPublicMeetingType(
+      meetingTypesForMeetAccess(page, access),
+      input.meetingTypeId,
+    );
+    if (
+      access === "blocked" ||
+      !type?.paymentPrice ||
+      !page.stripeMerchantId ||
+      !(await stripe.hostCanCharge(page.stripeMerchantId))
+    ) {
+      throw bookingError(
+        "PAYMENT_UNAVAILABLE",
+        "This meeting is not accepting payments.",
+      );
+    }
+    if (expectedPrice.amountMinor !== type.paymentPrice.amountMinor) {
+      throw bookingError(
+        "PAYMENT_REQUIRED",
+        "The price changed. Reload to review the new amount.",
+      );
+    }
+    assertGuestEmail(input.guestEmail);
+    assertPinnedDuration(input.durationMinutes, type.durationMinutes);
+    const start = new Date(input.slotStart);
+    const end = slotEndForStart(start, type.durationMinutes);
+    const statusTokenHash = hashCancelToken(token);
+    let op =
+      await bookingOperationRepository.findByPaymentTokenHash(statusTokenHash);
+    if (!op) {
+      // Stripe requires at least 30 minutes. Allow time for network/clock
+      // differences and do not charge if the meeting is about to start.
+      const expiresAt = new Date(
+        Date.now() + (MEET_CHECKOUT_HOLD_SECONDS + 120) * 1000,
+      );
+      if (
+        start.getTime() <
+        expiresAt.getTime() + page.minNoticeHours * 3600000 + 120000
+      ) {
+        throw bookingError(
+          "SLOT_UNAVAILABLE",
+          "Pick a later time to allow for payment.",
+        );
+      }
+      await this.assertSlotAvailable(page, start, end);
+      op = await bookingOperationRepository.insertPaymentHold({
+        _id: mongoService.objectId(),
+        kind: "create",
+        status: "awaiting_payment",
+        pageId: page._id,
+        userId: page.userId,
+        reservationId: mongoService.objectId(),
+        eventId: mongoService.objectId().toHexString(),
+        calendarId: page.destinationCalendarId,
+        slotStart: start,
+        slotEnd: end,
+        guestName: input.guestName,
+        guestEmail: input.guestEmail,
+        notes: input.notes?.trim() ?? null,
+        guestTimeZone: input.guestTimeZone,
+        cancelToken: generateCancelToken(),
+        meetingTypeId: type.id,
+        meetingTypeLabel: type.label,
+        payment: {
+          ...type.paymentPrice,
+          stripeAccountId: page.stripeMerchantId,
+          checkoutSlug: page.bookingSlug ?? slug,
+          statusTokenHash,
+          livemode: meetIsLiveMode(),
+          expiresAt,
+        },
+      });
+    }
+    const payment = op.payment;
+    if (
+      !payment ||
+      op.status !== "awaiting_payment" ||
+      !op.pageId.equals(page._id) ||
+      op.slotStart.getTime() !== start.getTime() ||
+      op.meetingTypeId !== type.id ||
+      op.guestEmail !== input.guestEmail ||
+      payment.livemode !== meetIsLiveMode() ||
+      payment.stripeAccountId !== page.stripeMerchantId ||
+      payment.amountMinor !== expectedPrice.amountMinor ||
+      payment.expiresAt.getTime() <= Date.now()
+    ) {
+      throw slotNoLongerAvailable();
+    }
+    if (
+      await this.losesOverlapClaim(
+        page._id,
+        start,
+        end,
+        op._id,
+        op.reservationId,
+      )
+    ) {
+      if (!payment.sessionId) {
+        await bookingOperationRepository.releaseUnpaidOperation(
+          op._id,
+          undefined,
+        );
+      }
+      throw slotNoLongerAvailable();
+    }
+    const returnPage = new URL(
+      `/meet/${payment.checkoutSlug}`,
+      CONFIG.FRONTEND_URL,
+    );
+    // The browser keeps the bearer token in same-tab session storage.
+    returnPage.hash = "meet-payment=return";
+    const cancelPage = new URL(returnPage);
+    cancelPage.hash = "meet-payment=cancel";
+    const checkout = payment.sessionId
+      ? await stripe.retrieveCheckout(
+          payment.stripeAccountId,
+          payment.sessionId,
+        )
+      : await stripe.createCheckout(payment.stripeAccountId, {
+          attemptId: op._id.toHexString(),
+          meetingLabel: op.meetingTypeLabel ?? "Meeting",
+          amountMinor: payment.amountMinor,
+          paymentMethodConfiguration,
+          currency: payment.currency,
+          expiresAtSeconds: Math.floor(payment.expiresAt.getTime() / 1000),
+          successUrl: returnPage.href,
+          cancelUrl: cancelPage.href,
+        });
+    if (checkout.status !== "open" || !checkout.url) {
+      throw bookingError(
+        "PAYMENT_UNAVAILABLE",
+        "This checkout is no longer open.",
+      );
+    }
+    // A session whose ID could not be persisted is never shown to a guest.
+    if (
+      !(await bookingOperationRepository.attachPaymentSession(
+        op._id,
+        checkout.id,
+      ))
+    ) {
+      throw slotNoLongerAvailable();
+    }
+    return { checkoutUrl: checkout.url };
+  }
+
+  async cancelUnpaidCheckout(
+    rawToken: unknown,
+  ): Promise<ReturnType<typeof MeetCheckoutStatusSchema.parse>> {
+    const token = MeetPaymentTokenSchema.parse(rawToken);
+    const op = await bookingOperationRepository.findByPaymentTokenHash(
+      hashCancelToken(token),
+    );
+    if (!op?.payment) throw reservationNotFound();
+    if (op.status === "awaiting_payment") await cancelUnpaidMeetCheckout(op);
+    return this.getCheckoutStatus(token);
+  }
+
+  async getCheckoutStatus(
+    rawToken: unknown,
+  ): Promise<ReturnType<typeof MeetCheckoutStatusSchema.parse>> {
+    const token = MeetPaymentTokenSchema.parse(rawToken);
+    const op = await bookingOperationRepository.findByPaymentTokenHash(
+      hashCancelToken(token),
+    );
+    if (!op?.payment) throw reservationNotFound();
+    if (op.status === "confirmed") {
+      return { state: "booked", reservation: this.toCreateResponse(op) };
+    }
+    if (op.status === "compensated") {
+      if (!op.payment.paymentIntentId) return { state: "expired" };
+      if (op.payment.refundStatus === "succeeded") return { state: "refunded" };
+      if (op.payment.refundStatus === "failed")
+        return { state: "refund_failed" };
+      return { state: "refunding" };
+    }
+    return { state: "pending" };
+  }
+
   async createReservation(slug: string, rawInput: unknown) {
     const input = CreateBookingReservationInputSchema.parse(rawInput);
     const page = await resolveGuestPage(slug, input.oneTimeToken, {
@@ -1065,6 +1307,9 @@ export class PublicBookingService {
       input.meetingTypeId,
     );
     if (!meetingType) throw slotNoLongerAvailable();
+    if (meetingType.paymentPrice) {
+      throw bookingError("PAYMENT_REQUIRED", "Pay to confirm this meeting.");
+    }
     assertPinnedDuration(input.durationMinutes, meetingType.durationMinutes);
 
     const slotStart = new Date(input.slotStart);
@@ -1076,6 +1321,12 @@ export class PublicBookingService {
         slotStart,
         input.guestEmail,
       );
+    if (existingIntent?.payment) {
+      throw bookingError(
+        "PAYMENT_REQUIRED",
+        "Use the payment confirmation to check this meeting.",
+      );
+    }
     if (existingIntent) {
       return this.resumeCreateOperation(page, existingIntent);
     }
@@ -1098,6 +1349,12 @@ export class PublicBookingService {
           await bookingOperationRepository.findCreateByReservationId(
             existing._id,
           );
+        if (createOp?.payment) {
+          throw bookingError(
+            "PAYMENT_REQUIRED",
+            "Use the payment confirmation to check this meeting.",
+          );
+        }
         if (createOp) {
           return this.toCreateResponse(createOp);
         }
@@ -1342,6 +1599,12 @@ export class PublicBookingService {
   }
 
   async recoverDueOperations(): Promise<void> {
+    try {
+      await reconcileMeetPayments();
+    } catch {
+      // Stripe reconciliation cannot stop the ordinary booking recovery loop.
+      logger.warn("Could not scan Meet payments for reconciliation");
+    }
     const leaseUntil = new Date(Date.now() + BOOKING_OPERATION_CLAIM_LEASE_MS);
     const due = await bookingOperationRepository.claimDue(
       BOOKING_OPERATION_RETRY_BATCH_SIZE,
@@ -1349,10 +1612,26 @@ export class PublicBookingService {
     );
     for (const operation of due) {
       if (operation.attemptCount >= BOOKING_OPERATION_MAX_ATTEMPTS) {
-        await bookingOperationRepository.markFailed(
-          operation._id,
-          operation.lastError,
-        );
+        if (operation.kind === "create" && operation.payment?.paymentIntentId) {
+          // A booking can be confirmed before its operation gets stamped. Do
+          // not delete it or refund it if recovery finds that booking intact.
+          const reserved = await bookingReservationRepository.findById(
+            operation.reservationId,
+          );
+          if (reserved?.status === "confirmed") {
+            await bookingOperationRepository.markStatus(
+              operation._id,
+              "confirmed",
+            );
+          } else {
+            await this.compensateCreateOperation(operation);
+          }
+        } else {
+          await bookingOperationRepository.markFailed(
+            operation._id,
+            operation.lastError,
+          );
+        }
         continue;
       }
       try {
@@ -1744,6 +2023,18 @@ export class PublicBookingService {
       await this.resumeCreateOperation(page, operation);
     } catch (error) {
       if (isSlotUnavailable(error)) {
+        if (operation.payment?.paymentIntentId) {
+          const current = await bookingOperationRepository.findById(
+            operation._id,
+          );
+          if (
+            current?.kind === "create" &&
+            current.status !== "confirmed" &&
+            !operationIsSpent(current)
+          ) {
+            await this.compensateCreateOperation(current);
+          }
+        }
         return;
       }
       throw error;
@@ -1773,7 +2064,13 @@ export class PublicBookingService {
     page: BookingPageRecord,
     operation: CreateBookingOperationRecord,
   ) {
-    if (operationIsSpent(operation)) {
+    // A paid hold only enters the normal create/recovery flow after the
+    // Connect event has durably recorded a verified PaymentIntent.
+    if (operation.payment && !operation.payment.paymentIntentId) {
+      throw slotNoLongerAvailable();
+    }
+
+    if (!operation.payment && operationIsSpent(operation)) {
       await this.compensateCreateOperation(operation);
       throw slotNoLongerAvailable();
     }
@@ -1786,6 +2083,17 @@ export class PublicBookingService {
         await bookingOperationRepository.markStatus(operation._id, "confirmed");
       }
       return this.toCreateResponse(operation);
+    }
+
+    if (operation.payment && operationIsSpent(operation)) {
+      if (operation.status === "compensating") {
+        await this.compensateCreateOperation(operation);
+      }
+      throw slotNoLongerAvailable();
+    }
+
+    if (operation.payment && !page.enabled) {
+      throw slotNoLongerAvailable();
     }
 
     let current = operation;

@@ -228,6 +228,12 @@ export const BookingMeetingTypeIdSchema = z
   .regex(/^[a-z0-9-]{1,32}$/, { message: "Invalid meeting type id" });
 export type BookingMeetingTypeId = z.infer<typeof BookingMeetingTypeIdSchema>;
 
+export const MeetPaymentPriceSchema = z.strictObject({
+  amountMinor: z.number().int().min(50).max(99999999),
+  currency: z.literal("usd"),
+});
+export type MeetPaymentPrice = z.infer<typeof MeetPaymentPriceSchema>;
+
 export const BookingMeetingTypeSchema = z.strictObject({
   id: BookingMeetingTypeIdSchema,
   label: z
@@ -238,6 +244,7 @@ export const BookingMeetingTypeSchema = z.strictObject({
       message: `Use ${BOOKING_MEETING_TYPE_LABEL_MAX_LENGTH} characters or fewer`,
     }),
   durationMinutes: BookingDurationMinutesSchema,
+  paymentPrice: MeetPaymentPriceSchema.optional(),
 });
 export type BookingMeetingType = z.infer<typeof BookingMeetingTypeSchema>;
 
@@ -590,6 +597,36 @@ export const CreateBookingReservationResponseSchema = z.strictObject({
 export type CreateBookingReservationResponse = z.infer<
   typeof CreateBookingReservationResponseSchema
 >;
+
+export const MeetPaymentTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+export const MeetCheckoutInputSchema =
+  CreateBookingReservationInputSchema.extend({
+    token: MeetPaymentTokenSchema,
+    expectedPrice: MeetPaymentPriceSchema,
+  });
+export const MeetCheckoutResponseSchema = z.strictObject({
+  checkoutUrl: z.url(),
+});
+export const MeetCheckoutStatusSchema = z.discriminatedUnion("state", [
+  z.strictObject({ state: z.literal("pending") }),
+  z.strictObject({ state: z.literal("expired") }),
+  z.strictObject({ state: z.literal("refunding") }),
+  z.strictObject({ state: z.literal("refunded") }),
+  z.strictObject({ state: z.literal("refund_failed") }),
+  z.strictObject({
+    state: z.literal("booked"),
+    reservation: CreateBookingReservationResponseSchema,
+  }),
+]);
+export const MeetHostPaymentsStatusSchema = z.enum([
+  "unavailable",
+  "not_connected",
+  "setup_required",
+  "ready",
+]);
+export const MeetHostOnboardingResponseSchema = z.strictObject({
+  url: z.url(),
+});
 
 export const PublicGetBookingReservationResponseSchema = z.strictObject({
   slotStart: DateTimeSchema,

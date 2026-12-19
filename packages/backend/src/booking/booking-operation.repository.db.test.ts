@@ -74,6 +74,88 @@ describe("bookingOperationRepository", () => {
     expect(second.cancelToken).toBe(first.cancelToken);
   });
 
+  it("blocks overlapping bookings while a payment hold waits outside recovery", async () => {
+    const pageId = new ObjectId();
+    const slotStart = new Date("2026-09-14T10:00:00.000Z");
+    const slotEnd = new Date("2026-09-14T10:30:00.000Z");
+    const makeHold = () =>
+      bookingOperationRepository.insertCreate({
+        _id: new ObjectId(),
+        kind: "create",
+        status: "awaiting_payment",
+        pageId,
+        userId: new ObjectId(),
+        calendarId: new ObjectId().toHexString(),
+        eventId: new ObjectId().toHexString(),
+        reservationId: new ObjectId(),
+        slotStart,
+        slotEnd,
+        guestName: "Ada Lovelace",
+        guestEmail: "ada@example.com",
+        notes: null,
+        guestTimeZone: "UTC" as TimeZone,
+        cancelToken: "cancel-token",
+        payment: {
+          stripeAccountId: "acct_host",
+          amountMinor: 5000,
+          currency: "usd",
+          livemode: false,
+          expiresAt: new Date(Date.now() + 30 * 60_000),
+          checkoutSlug: "ada",
+          statusTokenHash: "token-hash",
+        },
+      });
+
+    const hold = await makeHold();
+    const claims = await bookingOperationRepository.listInFlightOverlapping(
+      pageId,
+      slotStart,
+      slotEnd,
+    );
+    expect(claims.map((claim) => claim._id)).toEqual([hold._id]);
+    expect(
+      await bookingOperationRepository.claimDue(
+        1,
+        new Date(Date.now() + 60_000),
+      ),
+    ).toEqual([]);
+    expect(
+      await bookingOperationRepository.claimPaidOperation(
+        hold._id,
+        "cs_wrong",
+        "pi_paid",
+      ),
+    ).toBeNull();
+    await bookingOperationRepository.attachPaymentSession(hold._id, "cs_first");
+    expect(
+      await bookingOperationRepository.attachPaymentSession(
+        hold._id,
+        "cs_other",
+      ),
+    ).toBeNull();
+
+    const outcomes = await Promise.all(
+      Array.from({ length: 2 }, () =>
+        bookingOperationRepository.claimPaidOperation(
+          hold._id,
+          "cs_first",
+          "pi_paid",
+        ),
+      ),
+    );
+    expect(outcomes.filter(Boolean)).toHaveLength(1);
+    expect(
+      await bookingOperationRepository.releaseUnpaidOperation(
+        hold._id,
+        "cs_first",
+      ),
+    ).toBe(false);
+    expect(await bookingOperationRepository.findById(hold._id)).toMatchObject({
+      status: "pending",
+      payment: { paymentIntentId: "pi_paid" },
+    });
+  });
+
   it("reuses an in-flight reschedule instead of minting a second row", async () => {
     const reservationId = new ObjectId();
     const input = {

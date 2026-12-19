@@ -13,6 +13,7 @@ export const BookingOperationKindSchema = z.enum([
 ]);
 
 export const BookingOperationStatusSchema = z.enum([
+  "awaiting_payment",
   "pending",
   "submitted",
   "confirmed",
@@ -40,6 +41,26 @@ const BookingOperationBaseSchema = z.strictObject({
   updatedAt: z.date(),
 });
 
+export const BookingHoldPaymentSchema = z.strictObject({
+  stripeAccountId: z.string().regex(/^acct_[A-Za-z0-9]+$/),
+  sessionId: z
+    .string()
+    .regex(/^cs_[A-Za-z0-9_]+$/)
+    .optional(),
+  amountMinor: z.number().int().min(50).max(99999999),
+  currency: z.literal("usd"),
+  livemode: z.boolean(),
+  expiresAt: z.date(),
+  checkoutSlug: z.string().min(1).max(128),
+  refundId: z.string().optional(),
+  refundStatus: z.enum(["succeeded", "failed"]).optional(),
+  statusTokenHash: z.string().min(1).max(256),
+  paymentIntentId: z
+    .string()
+    .regex(/^pi_[A-Za-z0-9]+$/)
+    .optional(),
+});
+
 export const CreateBookingOperationRecordSchema =
   BookingOperationBaseSchema.extend({
     kind: z.literal("create"),
@@ -51,6 +72,7 @@ export const CreateBookingOperationRecordSchema =
     notes: z.string().trim().max(4000).nullable(),
     guestTimeZone: TimeZoneSchema,
     cancelToken: z.string().trim().min(1).max(256),
+    payment: BookingHoldPaymentSchema.optional(),
     meetingTypeId: BookingMeetingTypeIdSchema.optional(),
     meetingTypeLabel: z.string().trim().min(1).max(256).optional(),
   });

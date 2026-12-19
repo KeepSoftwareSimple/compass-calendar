@@ -101,6 +101,7 @@ import {
   readGuestMeetingSetupDraft,
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup.util";
+import { MeetPaymentSettings } from "@web/booking/MeetPaymentSettings";
 import { BookingSetupWizard } from "@web/booking/setup/BookingSetupWizard";
 import {
   nextSetupStep,
@@ -899,6 +900,14 @@ export function BookingSettingsSection({
           invalid={saveError?.field === "duration"}
           onChange={updateForm}
         />
+
+        {authenticated && !guestPreview ? (
+          <MeetPaymentSettings
+            form={form}
+            enabled={Boolean(savedPage)}
+            onChange={updateForm}
+          />
+        ) : null}
 
         <div className="flex flex-col gap-1" {...bookingFieldAttrs("hours")}>
           <BookingWeeklyHoursEditor

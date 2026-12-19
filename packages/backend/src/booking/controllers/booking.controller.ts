@@ -12,6 +12,10 @@ import { bookingLifecycleAnalytics } from "@backend/booking/booking-lifecycle.an
 import { importFromCalendly } from "@backend/booking/calendly-import";
 import bookingPageService from "@backend/booking/services/booking-page.service";
 import hostGuestRsvpNoticeService from "@backend/booking/services/host-guest-rsvp-notice.service";
+import {
+  beginMeetHostOnboarding,
+  meetHostPaymentsStatus,
+} from "@backend/booking/services/meet-payment-host.service";
 import publicBookingService from "@backend/booking/services/public-booking.service";
 import { routeParam } from "@backend/common/helpers/query-param";
 
@@ -124,6 +128,64 @@ class BookingController {
     try {
       const { token } = CalendlyImportInputSchema.parse(req.body);
       res.status(Status.OK).json(await importFromCalendly(token));
+    } catch (error) {
+      respondBookingError(res, error);
+    }
+  };
+
+  getHostPaymentsStatus = async (req: SessionRequest, res: Response) => {
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      res.json(
+        await meetHostPaymentsStatus(zObjectId.parse(req.session?.getUserId())),
+      );
+    } catch (error) {
+      respondBookingError(res, error);
+    }
+  };
+
+  onboardHostPayments = async (req: SessionRequest, res: Response) => {
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      res.json(
+        await beginMeetHostOnboarding(
+          zObjectId.parse(req.session?.getUserId()),
+        ),
+      );
+    } catch (error) {
+      respondBookingError(res, error);
+    }
+  };
+
+  beginPaidCheckout = async (req: Request, res: Response) => {
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      res.json(
+        await publicBookingService.beginPaidCheckout(
+          routeParam(req.params["slug"]) ?? "",
+          req.body,
+        ),
+      );
+    } catch (error) {
+      respondBookingError(res, error, "create");
+    }
+  };
+
+  getCheckoutStatus = async (req: Request, res: Response) => {
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      res.json(await publicBookingService.getCheckoutStatus(req.body?.token));
+    } catch (error) {
+      respondBookingError(res, error);
+    }
+  };
+
+  cancelUnpaidCheckout = async (req: Request, res: Response) => {
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      res.json(
+        await publicBookingService.cancelUnpaidCheckout(req.body?.token),
+      );
     } catch (error) {
       respondBookingError(res, error);
     }

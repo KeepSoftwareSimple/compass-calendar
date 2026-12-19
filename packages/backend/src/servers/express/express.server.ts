@@ -15,6 +15,7 @@ import {
   mountStripeWebhook,
 } from "@backend/billing/billing.routes.config";
 import { BookingRoutes } from "@backend/booking/booking.routes.config";
+import { mountMeetStripeWebhook } from "@backend/booking/meet-payment-webhook";
 import { CalendarRoutes } from "@backend/calendar/calendar.routes.config";
 import { type CommonRoutesConfig } from "@backend/common/common.routes.config";
 import { syntheticSignupHeaderMiddleware } from "@backend/common/context/synthetic-signup.context";
@@ -63,6 +64,7 @@ export const initExpressServer = () => {
   // express.json() both parse JSON and would make every signature check
   // 400, so this route is handled before either of them.
   mountStripeWebhook(app);
+  mountMeetStripeWebhook(app);
   mountResendEmailWebhook(app);
   app.use(syntheticSignupHeaderMiddleware());
   app.post(
