@@ -60,6 +60,7 @@ import { BookingStatusHeader } from "@web/booking/BookingStatusHeader";
 import { BookingTimeOffField } from "@web/booking/BookingTimeOffField";
 import { BookingTimezoneField } from "@web/booking/BookingTimezoneField";
 import { BookingWeeklyHoursEditor } from "@web/booking/BookingWeeklyHoursEditor";
+import { BookingZoomField } from "@web/booking/BookingZoomField";
 import {
   bookingSaveErrorInline,
   useBookingPageQuery,
@@ -1047,6 +1048,8 @@ export function BookingSettingsSection({
               link.
             </p>
           </div>
+
+          {authenticated ? <BookingZoomField /> : null}
 
           <div>
             <BookingFieldLabel htmlFor="booking-guest-question">

@@ -9,6 +9,7 @@ If you only want to run Compass on your own computer, use the normal local devel
 Self-host does not require Stripe. Omit the `stripe:` block so billing stays off and every account remains writable. Hosted Compass uses a 7-day trial then a paid subscription; see [Billing And Trial](../features/billing.md).
 
 Optional calendar hosts: [Google Calendar](./google-calendar.md), [Microsoft Calendar](./microsoft-calendar.md), [iCloud Calendar](./apple-calendar.md).
+Optional video links for Meet bookings: [Zoom](./zoom.md).
 
 ## Compass architecture
 

@@ -1,6 +1,5 @@
 import { z } from "zod/v4";
 import {
-  type CalendarConference,
   CalendarConferenceSchema,
   createsGoogleMeetFromConference,
 } from "@core/types/calendar.contracts";
@@ -509,6 +508,16 @@ export const DEFAULT_WEEKLY_AVAILABILITY = WeeklyAvailabilitySchema.parse(
   })),
 );
 
+/**
+ * The video link a booking gets: whatever the destination calendar mints
+ * (Meet, Teams), a Zoom meeting when the host connected Zoom, or none.
+ */
+export const BookingConferenceSchema = z.enum([
+  ...CalendarConferenceSchema.options,
+  "zoom",
+]);
+export type BookingConference = z.infer<typeof BookingConferenceSchema>;
+
 export const BookingPageSchema = z.strictObject({
   id: BookingPageIdSchema,
   slug: BookingSlugSchema,
@@ -552,7 +561,7 @@ export const PublicBookingPageSchema = z.strictObject({
   enabled: z.boolean(),
   maxHorizonDays: z.number().int().positive().max(BOOKING_MAX_HORIZON_DAYS),
   createsGoogleMeet: z.boolean().default(true),
-  conference: CalendarConferenceSchema.optional(),
+  conference: BookingConferenceSchema.optional(),
   guestQuestion: BookingGuestQuestionSchema.default(null),
   meetingLocation: BookingMeetingLocationSchema.default(null),
 });
@@ -567,7 +576,7 @@ export const toPublicBookingPage = (
       Pick<BookingPage, "meetingTypes" | "guestQuestion" | "meetingLocation">
     >,
   hostDisplayName: string,
-  conference: CalendarConference,
+  conference: BookingConference,
 ): PublicBookingPage =>
   PublicBookingPageSchema.parse({
     hostDisplayName,
@@ -732,7 +741,7 @@ export const PublicGetBookingReservationResponseSchema = z.strictObject({
   meetingLocation: BookingMeetingLocationSchema.default(null),
   afterBookingUrl: BookingAfterBookingUrlSchema.default(null),
   createsGoogleMeet: z.boolean().default(true),
-  conference: CalendarConferenceSchema.optional(),
+  conference: BookingConferenceSchema.optional(),
   /**
    * The event's video link once the provider has created it (Google adds
    * Meet a few seconds after insert). Null until then, or with no video.

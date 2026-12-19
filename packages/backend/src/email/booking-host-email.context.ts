@@ -1,5 +1,5 @@
 import { type ObjectId } from "mongodb";
-import { type CalendarConference } from "@core/types/calendar.contracts";
+import { type BookingConference } from "@core/types/booking.contracts";
 import { bookingPageRepository } from "@backend/booking/booking-page.repository";
 import { bookingReservationRepository } from "@backend/booking/booking-reservation.repository";
 import { resolveBookingDestinationConference } from "@backend/booking/services/destination-conference";
@@ -24,7 +24,7 @@ export type BookingHostEmailDispatchContext = {
   >;
   page: NonNullable<Awaited<ReturnType<typeof bookingPageRepository.findById>>>;
   durationMinutes: number;
-  conference: CalendarConference;
+  conference: BookingConference;
   openInCompassUrl: string;
 };
 
@@ -59,7 +59,9 @@ export async function loadBookingHostEmailDispatchContext(input: {
     return null;
   }
 
-  const conference = await resolveBookingDestinationConference(page);
+  const conference = reservation.zoomJoinUrl
+    ? "zoom"
+    : await resolveBookingDestinationConference(page);
   const weekKey = weekDateKeyForInstant(reservation.slotStart, page.timeZone);
   const openInCompassUrl = `${CONFIG.FRONTEND_URL.replace(/\/$/, "")}/week/${weekKey}`;
 

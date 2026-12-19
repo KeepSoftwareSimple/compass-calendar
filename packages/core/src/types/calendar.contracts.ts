@@ -84,7 +84,7 @@ export function conferenceForDestination(
 }
 
 export function createsGoogleMeetFromConference(
-  conference: CalendarConference,
+  conference: CalendarConference | "zoom",
 ): boolean {
   return conference === "meet";
 }

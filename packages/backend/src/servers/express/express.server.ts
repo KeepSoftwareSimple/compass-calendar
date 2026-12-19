@@ -37,6 +37,7 @@ import { LandingRoutes } from "@backend/landing/landing.routes.config";
 import { PublicRoutes } from "@backend/public/public.routes.config";
 import { EventsRoutes } from "@backend/servers/sse/events-stream.routes.config";
 import { UserRoutes } from "@backend/user/user.routes.config";
+import { mountZoomWebhook, ZoomRoutes } from "@backend/zoom/zoom.routes.config";
 import { createServer } from "node:http";
 
 export const initExpressServer = () => {
@@ -64,6 +65,7 @@ export const initExpressServer = () => {
   // 400, so this route is handled before either of them.
   mountStripeWebhook(app);
   mountResendEmailWebhook(app);
+  mountZoomWebhook(app);
   app.use(syntheticSignupHeaderMiddleware());
   app.post(
     "/api/signup",
@@ -89,6 +91,7 @@ export const initExpressServer = () => {
   routes.push(new CalendarRoutes(app));
   routes.push(new ContactsRoutes(app));
   routes.push(new BookingRoutes(app));
+  routes.push(new ZoomRoutes(app));
 
   app.use(supertokensErrorHandler()); // Keep this after routes
 

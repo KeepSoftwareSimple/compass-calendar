@@ -286,6 +286,12 @@ class UserService {
           session,
         );
 
+        const zoomConnections = await mongoService.zoomConnection.deleteMany(
+          { userId: _id },
+          { session },
+        );
+        summary.zoomConnections = zoomConnections.deletedCount;
+
         // delete user
         const userDel = await mongoService.user.deleteOne({ _id }, { session });
         summary.user = userDel.deletedCount;
