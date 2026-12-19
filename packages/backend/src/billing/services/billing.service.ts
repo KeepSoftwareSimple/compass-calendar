@@ -1,3 +1,4 @@
+import { type ClientSession, type ObjectId } from "mongodb";
 import {
   isStaleLocalTrialingRow,
   resolveSubscriptionStatus,
@@ -68,29 +69,7 @@ class BillingService {
       return this.getStatus(userId);
     }
 
-    const now = new Date();
-    const trialEndsAt = new Date(
-      now.getTime() + BILLING_PLAN.TRIAL_LENGTH_DAYS * 86_400_000,
-    );
-    await mongoService.user.updateOne(
-      {
-        _id: mongoService.objectId(userId),
-        "billing.trialStartedAt": null,
-        "billing.trialEndsAt": null,
-        "billing.stripeSubscriptionId": null,
-        "billing.subscriptionStatus": {
-          $in: [null, "none", "awaiting_checkout"],
-        },
-        ...verifiedSignupCountFilter(),
-      },
-      {
-        $set: {
-          "billing.subscriptionStatus": "trialing",
-          "billing.trialStartedAt": now,
-          "billing.trialEndsAt": trialEndsAt,
-        },
-      },
-    );
+    await stampCardlessTrial(mongoService.objectId(userId));
     const status = await this.getStatus(userId);
     if (status.subscriptionStatus === "awaiting_checkout") {
       // Usually the address is unconfirmed, but a verified account can also
@@ -160,6 +139,54 @@ class BillingService {
     );
     return derived;
   };
+}
+
+/**
+ * Starts the card-less trial for an account that owns its email and has never
+ * had one. A no-op for everyone else, so callers can fire it freely.
+ */
+async function stampCardlessTrial(
+  userId: ObjectId,
+  now: Date = new Date(),
+  session?: ClientSession,
+): Promise<void> {
+  const trialEndsAt = new Date(
+    now.getTime() + BILLING_PLAN.TRIAL_LENGTH_DAYS * 86_400_000,
+  );
+  await mongoService.user.updateOne(
+    {
+      _id: userId,
+      "billing.trialStartedAt": null,
+      "billing.trialEndsAt": null,
+      "billing.stripeSubscriptionId": null,
+      "billing.subscriptionStatus": {
+        $in: [null, "none", "awaiting_checkout"],
+      },
+      ...verifiedSignupCountFilter(),
+    },
+    {
+      $set: {
+        "billing.subscriptionStatus": "trialing",
+        "billing.trialStartedAt": now,
+        "billing.trialEndsAt": trialEndsAt,
+      },
+    },
+    { session },
+  );
+}
+
+/**
+ * New accounts start writable: the trial begins at sign-up for verified logins
+ * (Google, Microsoft, Apple) and at email confirmation for password accounts.
+ * Unverified accounts are left alone by the filter in {@link stampCardlessTrial}.
+ */
+export async function startTrialForNewAccount(
+  userId: ObjectId,
+  now: Date = new Date(),
+  session?: ClientSession,
+): Promise<void> {
+  if (!isBillingEnforced(CONFIG) || !isStripeConfigured(CONFIG)) return;
+  await stampCardlessTrial(userId, now, session);
 }
 
 /** Idempotent write so Mongo reporting matches derived access for legacy rows. */

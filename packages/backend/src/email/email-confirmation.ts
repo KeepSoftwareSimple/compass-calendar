@@ -5,6 +5,7 @@ import {
   verifiedSignupCountFilter,
 } from "@core/user/verified-signup.util";
 import { emailListIncludes } from "@core/util/email.util";
+import { startTrialForNewAccount } from "@backend/billing/services/billing.service";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import mongoService from "@backend/common/services/mongo.service";
 import { renderPlainEmail } from "@backend/email/email-layout";
@@ -119,6 +120,8 @@ export async function confirmEmail(
     );
     return exists ? "already_confirmed" : "not_found";
   }
+  // Password accounts start their trial here, the moment they own the address.
+  await startTrialForNewAccount(userId, now);
   // The drip counts from confirmation, not signup, so a late click doesn't
   // send every overdue step at once.
   await enrollWelcomeSequenceForNewUser(userId, now, true);

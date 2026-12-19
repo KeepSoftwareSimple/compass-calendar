@@ -17,6 +17,7 @@ import { normalizeEmail } from "@core/util/email.util";
 import { canReuseCompassUserByEmail } from "@backend/auth/services/account-linking.util";
 import compassAuthService from "@backend/auth/services/compass/compass.auth.service";
 import supertokensUserCleanupService from "@backend/auth/services/supertokens/supertokens.user-cleanup.service";
+import { startTrialForNewAccount } from "@backend/billing/services/billing.service";
 import stripeService from "@backend/billing/services/stripe.service";
 import calendarService from "@backend/calendar/services/calendar.service";
 import { Collections } from "@backend/common/constants/collections";
@@ -226,6 +227,7 @@ class UserService {
       // A password signup hasn't shown it owns the address yet; it gets one
       // confirmation email instead, and the drip starts when it confirms.
       if (!isSynthetic && incomingHasVerifiedLogin) {
+        await startTrialForNewAccount(userId, signedUpAt, session);
         await enrollWelcomeSequenceForNewUser(
           userId,
           signedUpAt,
