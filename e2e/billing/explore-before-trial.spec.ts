@@ -186,7 +186,7 @@ test("explore banner dismiss hides until the next session", async ({
   await awaitingCheckoutRoutes(page);
   await signInAwaitingCheckout(page);
 
-  const bannerText = "Start your 7-day free trial to plan your week.";
+  const bannerText = "Start your 7-day trial to plan your week.";
   await expect(page.getByText(bannerText)).toBeVisible({ timeout: 15000 });
   await page.screenshot({
     path: test.info().outputPath("before-explore-calendar-banner.png"),
@@ -234,7 +234,7 @@ test("opening settings does not open the trial step", async ({ page }) => {
     timeout: 10000,
   });
   await expect(
-    page.getByRole("dialog", { name: "Start your 7-day free trial" }),
+    page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Settings" })).toHaveCount(0);
@@ -247,7 +247,7 @@ test("event create opens the draft without the trial step", async ({
   await signInAwaitingCheckout(page);
 
   await expect(
-    page.getByText("Start your 7-day free trial to plan your week."),
+    page.getByText("Start your 7-day trial to plan your week."),
   ).toBeVisible({ timeout: 15000 });
   await page.waitForFunction(() => {
     const lock = (
@@ -263,7 +263,7 @@ test("event create opens the draft without the trial step", async ({
   await openTimedEventFormWithKeyboard(page);
   const titleInput = page.getByRole("form").getByPlaceholder("Title");
   await expect(
-    page.getByRole("dialog", { name: "Start your 7-day free trial" }),
+    page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toHaveCount(0);
   expect(page.url()).not.toContain("auth=trial");
 
@@ -282,7 +282,7 @@ test("save opens the trial step and closing keeps the draft without a ghost even
   await signInAwaitingCheckout(page);
 
   await expect(
-    page.getByText("Start your 7-day free trial to plan your week."),
+    page.getByText("Start your 7-day trial to plan your week."),
   ).toBeVisible({ timeout: 15000 });
   await openTimedEventFormWithKeyboard(page);
   const draftTitle = "Explore gate on save";
@@ -308,7 +308,7 @@ test("save opens the trial step and closing keeps the draft without a ghost even
   });
 
   const trialDialog = page.getByRole("dialog", {
-    name: "Start your 7-day free trial",
+    name: "Start your 7-day trial",
   });
   await expect(trialDialog).toBeVisible({ timeout: 15000 });
   expect(page.url()).toContain("auth=trial");
@@ -355,7 +355,7 @@ test("switching views does not open the trial step", async ({ page }) => {
   });
 
   await expect(
-    page.getByRole("dialog", { name: "Start your 7-day free trial" }),
+    page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toHaveCount(0);
   expect(page.url()).not.toContain("auth=trial");
 });

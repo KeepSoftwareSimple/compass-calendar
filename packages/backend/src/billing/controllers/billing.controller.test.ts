@@ -149,7 +149,7 @@ describe("BillingController", () => {
     spyOn(billingService, "startTrial").mockRejectedValue(
       new BillingHttpError(
         403,
-        "Confirm your email before starting a free trial. Then return here and try again.",
+        "Confirm your email before starting a trial. Then return here and try again.",
         undefined,
         EMAIL_CONFIRMATION_REQUIRED_CODE,
       ),
@@ -163,7 +163,7 @@ describe("BillingController", () => {
 
     expect(json).toHaveBeenCalledWith({
       error:
-        "Confirm your email before starting a free trial. Then return here and try again.",
+        "Confirm your email before starting a trial. Then return here and try again.",
       code: EMAIL_CONFIRMATION_REQUIRED_CODE,
     });
     expect((res.status as ReturnType<typeof mock>).mock.calls.at(-1)?.[0]).toBe(

@@ -861,7 +861,7 @@ export function BookingSettingsSection({
         access.isCardlessTrial &&
         access.trialEndsAt ? (
           <p className="text-sm text-text-muted">
-            Your free trial ends{" "}
+            Your trial ends{" "}
             {new Date(access.trialEndsAt).toLocaleDateString(undefined, {
               month: "short",
               day: "numeric",

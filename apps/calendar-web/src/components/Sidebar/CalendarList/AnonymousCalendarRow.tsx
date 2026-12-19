@@ -29,11 +29,9 @@ import {
   TooltipTrigger,
 } from "@web/components/Tooltip/Tooltip";
 
-export const ANONYMOUS_CALENDAR_ROW_TRIAL_MESSAGE =
-  "Start your free trial to sync";
+export const ANONYMOUS_CALENDAR_ROW_TRIAL_MESSAGE = "Start your trial to sync";
 
-const ANONYMOUS_ROW_TRIAL_ARIA_LABEL =
-  "Start your free trial to save this calendar";
+const ANONYMOUS_ROW_TRIAL_ARIA_LABEL = "Start your trial to save this calendar";
 
 const TOOLTIP_ACTION_BUTTON_CLASSNAME =
   "c-button-compact c-button-primary self-start rounded-xs px-2 py-1 text-s";
@@ -106,7 +104,7 @@ export const AnonymousCalendarRow: FC<AnonymousCalendarRowProps> = ({
               onClick={handleOpenSignUp}
               type="button"
             >
-              Start free trial
+              Start trial
             </button>
           </TooltipContent>
         </Tooltip>

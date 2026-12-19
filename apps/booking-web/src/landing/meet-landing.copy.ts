@@ -112,7 +112,7 @@ export const MEET_PRICING_PLANS = [
     name: "Compass",
     price: monthlyPrice,
     cadence: "per month",
-    summary: `Meet plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial.`,
+    summary: `Meet plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
     features: [
       "Everything in Meet Free",
       "One-time booking links",
@@ -151,7 +151,7 @@ export const MEET_FAQS = [
   },
   {
     question: "What does the paid plan add?",
-    answer: `One-time booking links you can send to a single client, and the option to remove Compass branding from invites. It also includes Compass Calendar, our keyboard calendar. It’s ${monthlyPrice} a month with a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial.`,
+    answer: `One-time booking links you can send to a single client, and the option to remove Compass branding from invites. It also includes Compass Calendar, our keyboard calendar. It’s ${monthlyPrice} a month with a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
   },
   {
     question: "Which calendars and video tools does it work with?",

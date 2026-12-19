@@ -97,7 +97,7 @@ describe("LocalModeConnectPrompt", () => {
     renderPrompt();
     expect(
       screen.queryByRole("complementary", {
-        name: "Start your free trial",
+        name: "Start your trial",
       }),
     ).toBeNull();
   });
@@ -106,7 +106,7 @@ describe("LocalModeConnectPrompt", () => {
     renderPrompt();
     expect(
       screen.getByRole("complementary", {
-        name: "Start your free trial",
+        name: "Start your trial",
       }),
     ).toBeInTheDocument();
     expect(
@@ -165,7 +165,7 @@ describe("LocalModeConnectPrompt", () => {
     await waitFor(() => {
       expect(
         screen.queryByRole("complementary", {
-          name: "Start your free trial",
+          name: "Start your trial",
         }),
       ).toBeNull();
     });

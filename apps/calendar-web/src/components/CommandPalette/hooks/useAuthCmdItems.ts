@@ -20,7 +20,7 @@ export const useAuthCmdItems = (): CommandItem[] => {
   return [
     {
       id: "sign-up",
-      label: "Start free trial",
+      label: "Start trial",
       icon: UserPlusIcon,
       keywords: ["register", "create account", "sign up", "trial"],
       onClick: () => {

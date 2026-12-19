@@ -9,15 +9,15 @@ export function formatTrialChargeDate(
 }
 
 export function formatSignupTrialTitle(trialLengthDays: number): string {
-  return `Start your ${trialLengthDays}-day free trial`;
+  return `Start your ${trialLengthDays}-day trial`;
 }
 
 export function formatTrialStepWriteLead(trialLengthDays: number): string {
-  return `Start your ${trialLengthDays}-day free trial and save changes to your calendar.`;
+  return `Start your ${trialLengthDays}-day trial and save changes to your calendar.`;
 }
 
 export function formatExploreTrialBannerMessage(
   trialLengthDays: number,
 ): string {
-  return `Start your ${trialLengthDays}-day free trial to plan your week.`;
+  return `Start your ${trialLengthDays}-day trial to plan your week.`;
 }

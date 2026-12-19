@@ -229,7 +229,7 @@ describe("ShortcutShowcase", () => {
     ).toBeTruthy();
     expect(
       screen.getByRole("button", {
-        name: "Start your free trial to keep your calendar",
+        name: "Start your trial to keep your calendar",
       }),
     ).toBeTruthy();
     // The run finished, but nothing is marked seen until the user leaves.

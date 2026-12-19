@@ -515,7 +515,7 @@ export const fillTitleAndSaveEventForm = async (page: Page, title: string) => {
 /** Dismisses the awaiting-checkout explore banner so it does not steal focus. */
 export const dismissExploreTrialBannerIfOpen = async (page: Page) => {
   const exploreBanner = page.getByRole("status").filter({
-    hasText: /Start your .* free trial to plan your week/i,
+    hasText: /Start your .* trial to plan your week/i,
   });
   if (!(await exploreBanner.isVisible().catch(() => false))) {
     return;

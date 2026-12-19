@@ -166,7 +166,7 @@ test("trial step back avoids oauth replay and duplicate billing_gate_shown", asy
 
   await page.goto(getCallbackUrl(state));
   await expect(
-    page.getByRole("dialog", { name: "Start your 7-day free trial" }),
+    page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toBeVisible({ timeout: 15000 });
   await expect(page.getByText(TRIAL_CHARGE_LINE)).toBeVisible();
   expect(loginOrSignupRequests).toHaveLength(1);
@@ -183,7 +183,7 @@ test("trial step back avoids oauth replay and duplicate billing_gate_shown", asy
     page.getByRole("dialog", { name: "Finish starting your trial" }),
   ).toHaveCount(0);
   await expect(
-    page.getByText("Start your 7-day free trial to plan your week."),
+    page.getByText("Start your 7-day trial to plan your week."),
   ).toBeVisible({ timeout: 15000 });
 
   await page.goto("/week?auth=trial", { waitUntil: "domcontentloaded" });
@@ -203,18 +203,18 @@ test("trial step back avoids oauth replay and duplicate billing_gate_shown", asy
     ).__COMPASS_E2E_HOOKS__?.setAuthenticated(true);
   });
   await expect(
-    page.getByRole("dialog", { name: "Start your 7-day free trial" }),
+    page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toBeVisible({ timeout: 15000 });
 
   const trialDialog = page.getByRole("dialog", {
-    name: "Start your 7-day free trial",
+    name: "Start your 7-day trial",
   });
   await trialDialog.getByRole("button", { name: "Back" }).click();
   await expect(
-    page.getByRole("dialog", { name: "Start your 7-day free trial" }),
+    page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toHaveCount(0);
   await expect(
-    page.getByText("Start your 7-day free trial to plan your week."),
+    page.getByText("Start your 7-day trial to plan your week."),
   ).toBeVisible({ timeout: 15000 });
 
   await page.goto(CALLBACK_PATH);

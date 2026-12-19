@@ -52,7 +52,7 @@ describe("shouldOfferSignupTrialStep", () => {
 
 describe("formatSignupTrialTitle", () => {
   it("uses trial length from config", () => {
-    expect(formatSignupTrialTitle(7)).toBe("Start your 7-day free trial");
+    expect(formatSignupTrialTitle(7)).toBe("Start your 7-day trial");
   });
 });
 

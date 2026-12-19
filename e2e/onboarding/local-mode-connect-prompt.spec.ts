@@ -40,14 +40,14 @@ test("shows a trial nudge after one anonymous write and dismisses permanently", 
   await page.goto("/week", { waitUntil: "domcontentloaded" });
 
   const prompt = page.getByRole("complementary", {
-    name: "Start your free trial",
+    name: "Start your trial",
   });
   await expect(prompt).toBeVisible();
   await expect(prompt).toContainText(
-    "Start your free trial to save this calendar to your account.",
+    "Start your trial to save this calendar to your account.",
   );
   await expect(
-    prompt.getByRole("button", { name: "Start free trial" }),
+    prompt.getByRole("button", { name: "Start trial" }),
   ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("local-mode-connect-prompt-demo.png"),

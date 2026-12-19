@@ -27,7 +27,7 @@ type TypingProbe = {
 
 async function dismissExploreBanner(page: import("@playwright/test").Page) {
   const trialBanner = page.getByRole("status").filter({
-    hasText: "Start your 7-day free trial to plan your week.",
+    hasText: "Start your 7-day trial to plan your week.",
   });
   if (await trialBanner.isVisible().catch(() => false)) {
     await trialBanner.getByRole("button", { name: "Dismiss" }).click();

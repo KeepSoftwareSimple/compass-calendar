@@ -108,7 +108,7 @@ describe("BillingGateModal", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows shortcut keycaps without autofocusing Start free trial", () => {
+  it("shows shortcut keycaps without autofocusing Start trial", () => {
     renderGate();
 
     expect(

@@ -29,7 +29,7 @@ import { isPlainEnterKey } from "@web/shortcuts/keyboard-modifiers.util";
 import { START_TRIAL_SHORTCUT_KEY } from "@web/shortcuts/notice-focus/useNoticeActionShortcut";
 import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
 
-export const TRIAL_START_PRIMARY_LABEL = "Start free trial";
+export const TRIAL_START_PRIMARY_LABEL = "Start trial";
 
 type TrialStartAskProps = {
   /** Gate modal shows its own title; signup uses AuthModal title. */
@@ -132,7 +132,7 @@ export const TrialStartAsk: FC<TrialStartAskProps> = ({
           <EmailConfirmationRequiredNotice
             message={
               getApiErrorMessage(trial.error) ??
-              "Confirm your email before starting a free trial."
+              "Confirm your email before starting a trial."
             }
           />
         ) : (
