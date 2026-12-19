@@ -1286,13 +1286,14 @@ describe("PublicBookingService", () => {
     );
     const slug = "slug" in page ? page.slug : "";
     const joinUrl = "https://us02web.zoom.us/j/123456789";
-    spyOn(zoomService, "usesZoom").mockResolvedValue(true);
+    const usesZoom = spyOn(zoomService, "usesZoom").mockResolvedValue(true);
     const createMeeting = spyOn(zoomService, "createMeeting").mockResolvedValue(
       { meetingId: "123456789", joinUrl },
     );
     const deleteMeeting = spyOn(zoomService, "deleteMeeting").mockResolvedValue(
       undefined,
     );
+    syncSpies.push(usesZoom, createMeeting, deleteMeeting);
 
     const publicPage = await service.getPublicPage(slug);
     expect(publicPage.conference).toBe("zoom");
