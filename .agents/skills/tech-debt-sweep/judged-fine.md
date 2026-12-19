@@ -11,6 +11,55 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-19 (second sweep)
+
+No finding, no PR beyond this record. The routine fired again at 11:00 UTC,
+ten hours after the 01:26 sweep that shipped #5649. The window after #5649
+(that sweep's own output, excluded) is 4 merges: #5650, #5651, #5652 and
+#5653. Gate step 1 clean on all three detectors: `bun knip` reports no
+unused files or exports (the same three standing config hints), `bun lint`
+passes every rule, `bun type-check` passes.
+
+**Examined and left alone.**
+
+- **#5651 / #5653 staging Stripe Connect diagnostic.** A matched pair on
+  `.github/workflows/_deploy-environment.yml`: 31 lines added at 03:54,
+  the same 31 removed at 05:52 once the check had answered.
+  `git diff ba42094^ 1aef408` on that file is empty and no
+  `Connect read access` reference survives anywhere in `.github/`. This is
+  the class-3 expired hack already closed by its author. Nothing left to
+  reclaim.
+
+- **#5650 posthog boot errors.** Five lines: a static
+  `posthog-js/dist/exception-autocapture` import plus a comment naming why
+  the lazy fetch lost errors thrown during boot, and a bootstrap test. The
+  comment is the evidence a later reader needs. Leave.
+
+- **#5652 `free trial` to `trial`.** A complete rename, not a partial one:
+  `grep -rni "free trial"` over `apps` and `packages` returns nothing
+  outside tests. `trialLengthDays` still reads
+  `config.billing.trialLengthDays` with the `BILLING_PLAN.TRIAL_LENGTH_DAYS`
+  fallback, so no literal was introduced beside the constant that owns it.
+  The 47-file spread is tests following the wording, which is the pin
+  working.
+
+- **`TRIAL_START_PRIMARY_LABEL` and its same-valued neighbours.**
+  `LOCAL_MODE_CONNECT_PROMPT_CONNECT_LABEL`, `useAuthCmdItems`, and
+  `prompt-shortcut-upgrade.ts` each spell `"Start trial"` without importing
+  the `TrialStartAsk` constant. Four surfaces that currently agree, not one
+  owner with three copies: the local-mode prompt already declares its own
+  named constant on purpose, and a palette item or toast CTA can plausibly
+  diverge from the trial ask's primary button. Marketing prose, not a
+  second owner of a value. Same keep as the `up to 3 meeting types` entries.
+  Do not fold. Those files are churn-guarded by #5652 regardless.
+
+**Cadence.** Fourteen consecutive daily sweep dates, 2026-12-06 through
+2026-12-19, now with two same-day runs twice (12-16 and 12-19). A ten-hour
+window of 4 merges cannot hold a week's debt. The gate kept this run cheap,
+as designed, but the trigger is still firing well above the weekly-to-
+fortnightly cadence `docs/internal/tech-debt-sweep-routine.md` recommends.
+Only the owner can change it, in the Claude app that holds the trigger.
+
 ## 2026-12-19
 
 One finding, one PR: #5633's Calendly skip summary hardcodes the meeting-type
