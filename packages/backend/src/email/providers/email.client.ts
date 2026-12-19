@@ -2,6 +2,7 @@ import { type Config } from "@backend/common/constants/config.constants";
 import { type EmailProvider } from "@backend/email/providers/email.port";
 import { createLogEmailProvider } from "@backend/email/providers/log.provider";
 import { createResendEmailProvider } from "@backend/email/providers/resend.provider";
+import { withSenderDisplayName } from "@backend/email/providers/sender-name.util";
 
 export type EmailConfigSlice = Pick<
   Config,
@@ -34,13 +35,3 @@ export const EMAIL_SENDER_DISPLAY_NAME = "Tyler from Compass";
 
 /** Replies to any outgoing email land in Tyler's inbox instead of the Resend-only sending domain. */
 export const EMAIL_REPLY_TO = "tyler@keepsoftwaresimple.com";
-
-/** Replace any display name in `from` ("Name <a@b>" or "a@b") with `displayName`. */
-export function withSenderDisplayName(
-  from: string,
-  displayName: string,
-): string {
-  const match = from.match(/<([^>]+)>/);
-  const address = (match?.[1] ?? from).trim();
-  return `${displayName} <${address}>`;
-}

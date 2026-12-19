@@ -88,6 +88,36 @@ describe("createResendEmailProvider", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("uses a per-send reply-to and sender name when given", async () => {
+    const fetchMock = mock(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      expect(body.from).toBe("Ana Ruiz via Compass <hello@example.com>");
+      expect(body.reply_to).toBe("ana@example.com");
+      return new Response(JSON.stringify({ id: "re_789" }), { status: 200 });
+    });
+    globalThis.fetch = fetchMock as typeof fetch;
+
+    const provider = createResendEmailProvider({
+      apiKey: "re_test",
+      from: "Tyler from Compass <hello@example.com>",
+      replyTo: "tyler@keepsoftwaresimple.com",
+      webhookSecret: "whsec_test",
+    });
+
+    await provider.send({
+      idempotencyKey: "booking-guest:reminder",
+      to: "guest@example.com",
+      headers: {},
+      replyTo: "ana@example.com",
+      fromName: "Ana Ruiz via Compass",
+      subject: "Reminder",
+      html: "<p>Hi</p>",
+      text: "Hi",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("posts html payload when no template is provided", async () => {
     const fetchMock = mock(async (_url: string, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;

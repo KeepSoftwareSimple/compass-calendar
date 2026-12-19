@@ -113,7 +113,8 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   "trial-ending-cardless": {
     subject: "Your Compass trial ends in two days",
     paragraphs: [
-      "Your free Compass trial ends in about two days. After that, your calendar stays where it is, but you won't be able to make changes until you subscribe.",
+      "Your Compass trial ends in about two days. After that, your calendar stays where it is, but you can't make changes in it until you subscribe for $7.99 a month or $79.99 a year.",
+      "If you use Compass Meet, your booking page keeps taking bookings on the free plan either way.",
       "You can subscribe anytime from the settings menu or the link below.",
     ],
     cta: {
