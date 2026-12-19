@@ -68,7 +68,7 @@ export function MeetAppView() {
     !showSettings && sessionResolved && !isMeetingSetupRequested(search);
 
   return (
-    <main className="min-h-dvh bg-background px-4 py-6">
+    <main className="min-h-dvh bg-background px-4 py-6" data-document-scroll>
       <div className="mx-auto flex w-full max-w-md flex-col gap-6 md:max-w-2xl">
         <header className="flex items-center justify-between gap-3">
           <p className="text-sm text-text-muted">Compass Meet</p>
