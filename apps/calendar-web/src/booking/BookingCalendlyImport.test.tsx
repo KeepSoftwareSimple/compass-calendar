@@ -75,6 +75,17 @@ describe("BookingCalendlyImport", () => {
     expect(
       screen.getByText(/date-specific hours and days off don’t carry over/i),
     ).toHaveTextContent("Add days off in Time off");
+    expect(
+      screen.getByRole("heading", {
+        name: "Before you replace a Calendly link",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/private browser window/i)).toHaveTextContent(
+      /day off has no times/i,
+    );
+    expect(screen.getByText(/cancel the test/i)).toHaveTextContent(
+      /keep calendly for existing appointments/i,
+    );
     expect(screen.getByLabelText("Form").textContent).toContain("Intro call");
     expect(track).toHaveBeenCalledWith("calendly_import_completed", {
       meeting_types: 1,

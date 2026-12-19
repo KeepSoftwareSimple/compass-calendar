@@ -41,7 +41,7 @@ export function BookingCalendlyImport({ form, onChange }: Props) {
       onChange(patch);
       setSummary([
         ...lines,
-        "Date-specific hours and days off don’t carry over. Add days off in Time off and check your hours before sharing your link.",
+        "Date-specific hours and days off don’t carry over. Add days off in Time off and compare each meeting type’s hours before sharing.",
       ]);
       close();
       track("calendly_import_completed", {
@@ -127,6 +127,23 @@ export function BookingCalendlyImport({ form, onChange }: Props) {
           <p key={line}>{line}</p>
         ))}
       </div>
+      {summary.length > 0 ? (
+        <div className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm">
+          <h3 className="font-medium">Before you replace a Calendly link</h3>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>Review your types, hours and location, then save.</li>
+            <li>
+              Paste your Compass booking link into a private browser window.
+              Check that a day off has no times and book an open slot using
+              an email address you can check.
+            </li>
+            <li>
+              Check the confirmation and your calendar, then cancel the test.
+              Replace one link first. Keep Calendly for existing appointments.
+            </li>
+          </ol>
+        </div>
+      ) : null}
     </section>
   );
 }
