@@ -39,7 +39,10 @@ export function BookingCalendlyImport({ form, onChange }: Props) {
       const result = await BookingApi.importCalendly(token.trim());
       const { patch, summary: lines } = calendlyImportPatch(form, result);
       onChange(patch);
-      setSummary(lines);
+      setSummary([
+        ...lines,
+        "Date-specific hours and days off don’t carry over. Add days off in Time off and check your hours before sharing your link.",
+      ]);
       close();
       track("calendly_import_completed", {
         meeting_types: result.meetingTypes.length,

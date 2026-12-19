@@ -72,6 +72,9 @@ describe("BookingCalendlyImport", () => {
     expect(
       screen.queryByLabelText("Calendly personal access token"),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/date-specific hours and days off don’t carry over/i),
+    ).toHaveTextContent("Add days off in Time off");
     expect(screen.getByLabelText("Form").textContent).toContain("Intro call");
     expect(track).toHaveBeenCalledWith("calendly_import_completed", {
       meeting_types: 1,
