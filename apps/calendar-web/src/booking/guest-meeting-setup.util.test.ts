@@ -13,6 +13,7 @@ import {
   readGuestMeetingSetupDraft,
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup.util";
+import { suggestGuestMeetingSetupSlug } from "@web/booking/suggest-meeting-setup-slug.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 import { createObjectIdString } from "@web/common/utils/id/object-id.util";
@@ -74,6 +75,37 @@ describe("guest meeting setup draft", () => {
     expect(hydrated.slug).toBe("meet-me");
     expect(hydrated.destinationCalendarId).toBe(writable.id);
     expect(hydrated.blockingCalendarIds).toContain(writable.id);
+  });
+
+  it("swaps a kept random guest address for the account's suggestion", () => {
+    const writable = createMockCalendar({
+      id: CalendarIdSchema.parse(createObjectIdString()),
+    });
+    const form = draft({ slug: suggestGuestMeetingSetupSlug() });
+
+    const hydrated = guestDraftForAuthenticatedHost(
+      form,
+      [writable],
+      [writable],
+      "anaruiz",
+    );
+
+    expect(hydrated.slug).toBe("anaruiz");
+  });
+
+  it("keeps an address the guest typed themselves", () => {
+    const writable = createMockCalendar({
+      id: CalendarIdSchema.parse(createObjectIdString()),
+    });
+
+    const hydrated = guestDraftForAuthenticatedHost(
+      draft({ slug: "ana-coaching" }),
+      [writable],
+      [writable],
+      "anaruiz",
+    );
+
+    expect(hydrated.slug).toBe("ana-coaching");
   });
 
   it("reads as no draft when the stored value is not JSON", () => {
