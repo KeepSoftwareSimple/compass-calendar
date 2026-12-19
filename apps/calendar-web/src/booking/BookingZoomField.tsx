@@ -9,6 +9,20 @@ import { BookingFieldLabel } from "@web/booking/BookingFieldLabel";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
 
 const ZOOM_TOAST_ID = "booking-zoom";
+const ZOOM_AUTHORIZE_ORIGIN = "https://zoom.us";
+
+/** Only ever leave for Zoom's own sign-in page. */
+const zoomAuthorizeUrl = (url: string): string | null => {
+  try {
+    const parsed = new URL(url);
+    return parsed.origin === ZOOM_AUTHORIZE_ORIGIN &&
+      parsed.pathname === "/oauth/authorize"
+      ? parsed.toString()
+      : null;
+  } catch {
+    return null;
+  }
+};
 const zoomStatusQueryKey = ["zoom", "status"] as const;
 
 /** Reads, then drops, the flag Zoom's callback adds on the way back. */
@@ -50,7 +64,9 @@ export function BookingZoomField() {
     setIsPending(true);
     try {
       const { url } = await ZoomApi.connect();
-      window.location.assign(url);
+      const authorizeUrl = zoomAuthorizeUrl(url);
+      if (!authorizeUrl) throw new Error("Unexpected Zoom sign-in URL");
+      window.location.assign(authorizeUrl);
     } catch {
       showStatusToast(ZOOM_TOAST_ID, "Could not connect Zoom. Try again.");
       setIsPending(false);

@@ -1,7 +1,20 @@
 import express from "express";
+import rateLimit from "express-rate-limit";
 import { verifySession } from "@backend/auth/session/session.middleware";
 import { CommonRoutesConfig } from "@backend/common/common.routes.config";
 import zoomController from "@backend/zoom/zoom.controller";
+
+const zoomLimiter = (limit: number) =>
+  rateLimit({
+    windowMs: 60_000,
+    limit,
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+
+const webhookLimiter = zoomLimiter(600);
+const callbackLimiter = zoomLimiter(30);
+const hostLimiter = zoomLimiter(60);
 
 /**
  * Zoom signs the exact request bytes, so the webhook is mounted before
@@ -10,6 +23,7 @@ import zoomController from "@backend/zoom/zoom.controller";
 export function mountZoomWebhook(app: express.Application): void {
   app.post(
     "/api/zoom/webhook",
+    webhookLimiter,
     express.raw({ type: "*/*", limit: "64kb" }),
     zoomController.webhook,
   );
@@ -25,20 +39,22 @@ export class ZoomRoutes extends CommonRoutesConfig {
     this.app
       .route("/api/zoom/status")
       .all(verifySession())
-      .get(zoomController.getStatus);
+      .get(hostLimiter, zoomController.getStatus);
 
     this.app
       .route("/api/zoom/connect")
       .all(verifySession())
-      .post(zoomController.connect);
+      .post(hostLimiter, zoomController.connect);
 
     this.app
       .route("/api/zoom/disconnect")
       .all(verifySession())
-      .post(zoomController.disconnect);
+      .post(hostLimiter, zoomController.disconnect);
 
     // Zoom redirects the browser here; the signed state stands in for a session.
-    this.app.route("/api/zoom/callback").get(zoomController.callback);
+    this.app
+      .route("/api/zoom/callback")
+      .get(callbackLimiter, zoomController.callback);
 
     return this.app;
   }
