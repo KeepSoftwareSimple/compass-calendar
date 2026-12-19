@@ -41,7 +41,7 @@ describe("isEmailConfirmationRequiredError", () => {
   it("matches a legacy trial refusal that carried no code", () => {
     const error = apiErrorWithBody(403, {
       error:
-        "Confirm your email before starting a free trial. Then return here and try again.",
+        "Confirm your email before starting a trial. Then return here and try again.",
     });
     expect(isEmailConfirmationRequiredError(error)).toBe(true);
   });

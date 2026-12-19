@@ -87,7 +87,7 @@ export function billingConfirmationContent(
       subject: "You're subscribed to Compass",
       paragraphs: [
         trialEnds
-          ? `Your subscription is set up. Your free trial runs until ${trialEnds}, and you won't be charged before then.`
+          ? `Your subscription is set up. Your trial runs until ${trialEnds}, and you won't be charged before then.`
           : "Your subscription is active. Thanks for supporting Compass.",
         "You're in control: you can view invoices, update your card, or cancel any time in Settings > Billing.",
         FEEDBACK,

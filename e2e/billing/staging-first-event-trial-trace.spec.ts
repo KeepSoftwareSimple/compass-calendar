@@ -24,7 +24,7 @@ async function snapshotState(
   const url = page.url();
   const authParam = new URL(url).searchParams.get("auth");
   const trialDialog = await page
-    .getByRole("dialog", { name: "Start your 7-day free trial" })
+    .getByRole("dialog", { name: "Start your 7-day trial" })
     .isVisible()
     .catch(() => false);
   const billingGate = await page
@@ -33,7 +33,7 @@ async function snapshotState(
     .catch(() => false);
   const exploreBanner = await page
     .getByRole("status")
-    .filter({ hasText: "Start your 7-day free trial to plan your week." })
+    .filter({ hasText: "Start your 7-day trial to plan your week." })
     .isVisible()
     .catch(() => false);
   const firstEventPrompt = await page
@@ -139,7 +139,7 @@ test.describe("staging first-event trial trace", () => {
     await editor.getByRole("button", { name: "Save", exact: true }).click();
 
     const trialDialog = page.getByRole("dialog", {
-      name: "Start your 7-day free trial",
+      name: "Start your 7-day trial",
     });
     await expect
       .poll(
@@ -169,7 +169,7 @@ test.describe("staging first-event trial trace", () => {
     );
     await expect(
       page.getByRole("status").filter({
-        hasText: "Start your 7-day free trial to plan your week.",
+        hasText: "Start your 7-day trial to plan your week.",
       }),
     ).toHaveCount(0);
 

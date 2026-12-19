@@ -90,7 +90,7 @@ test(`prod full journey (${provider || "unset"})`, async ({ page }) => {
       response.request().method() === "POST",
     { timeout: 120_000 },
   );
-  await trialDialog.getByRole("button", { name: "Start free trial" }).click();
+  await trialDialog.getByRole("button", { name: "Start trial" }).click();
   const response = await trialStarted;
   expect(response.ok()).toBe(true);
   const billing = await response.json();

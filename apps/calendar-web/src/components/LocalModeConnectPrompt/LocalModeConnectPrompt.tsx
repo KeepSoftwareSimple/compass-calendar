@@ -14,12 +14,12 @@ import {
 } from "@web/shortcuts/notice-focus/useNoticeActionShortcut";
 import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
 
-export const LOCAL_MODE_CONNECT_PROMPT_ARIA_LABEL = "Start your free trial";
+export const LOCAL_MODE_CONNECT_PROMPT_ARIA_LABEL = "Start your trial";
 
 export const LOCAL_MODE_CONNECT_PROMPT_MESSAGE =
-  "Start your free trial to save this calendar to your account.";
+  "Start your trial to save this calendar to your account.";
 
-export const LOCAL_MODE_CONNECT_PROMPT_CONNECT_LABEL = "Start free trial";
+export const LOCAL_MODE_CONNECT_PROMPT_CONNECT_LABEL = "Start trial";
 
 export const LocalModeConnectPrompt: FC = () => {
   const { isOpen: isAuthModalOpen, openModal } = useContext(AuthModalContext);

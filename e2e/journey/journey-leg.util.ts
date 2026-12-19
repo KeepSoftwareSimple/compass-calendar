@@ -186,7 +186,7 @@ export const waitForJourneyServerWritesReady = async (page: Page) => {
 export const openJourneyTrialStep = async (page: Page) => {
   await page.goto("/week?auth=trial", { waitUntil: "domcontentloaded" });
   const trialDialog = page.getByRole("dialog", {
-    name: "Start your 7-day free trial",
+    name: "Start your 7-day trial",
   });
   await expect(trialDialog).toBeVisible({ timeout: 120_000 });
   return trialDialog;

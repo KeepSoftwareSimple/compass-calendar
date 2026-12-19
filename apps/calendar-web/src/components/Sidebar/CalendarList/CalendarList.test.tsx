@@ -266,7 +266,7 @@ describe("CalendarList", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "On this device only. Start your free trial to save this calendar",
+        name: "On this device only. Start your trial to save this calendar",
       }),
     ).toBeInTheDocument();
   });
@@ -292,7 +292,7 @@ describe("CalendarList", () => {
     expect(screen.queryByText("On this device only")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", {
-        name: "Start your free trial to save this calendar",
+        name: "Start your trial to save this calendar",
       }),
     ).not.toBeInTheDocument();
   });

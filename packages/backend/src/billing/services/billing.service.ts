@@ -109,7 +109,7 @@ class BillingService {
       if (!user || !ownsEmail(user)) {
         throw new BillingHttpError(
           Status.FORBIDDEN,
-          "Confirm your email before starting a free trial. Then return here and try again.",
+          "Confirm your email before starting a trial. Then return here and try again.",
           undefined,
           EMAIL_CONFIRMATION_REQUIRED_CODE,
         );

@@ -121,7 +121,7 @@ describe("RootShell billing gates", () => {
     await renderShell();
 
     expect(
-      screen.getByText("Start your 7-day free trial to plan your week."),
+      screen.getByText("Start your 7-day trial to plan your week."),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("dialog", { name: "Finish starting your trial" }),
@@ -136,7 +136,7 @@ describe("RootShell billing gates", () => {
     await user.click(screen.getByRole("button", { name: "Dismiss" }));
 
     expect(
-      screen.queryByText("Start your 7-day free trial to plan your week."),
+      screen.queryByText("Start your 7-day trial to plan your week."),
     ).not.toBeInTheDocument();
   });
 
@@ -149,7 +149,7 @@ describe("RootShell billing gates", () => {
     await renderShell("/week");
 
     expect(
-      screen.getByText("Start your 7-day free trial to plan your week."),
+      screen.getByText("Start your 7-day trial to plan your week."),
     ).toBeInTheDocument();
   });
 
@@ -172,7 +172,7 @@ describe("RootShell billing gates", () => {
     const router = await renderShell("/week", { queryClient });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: /Start free trial/i }));
+    await user.click(screen.getByRole("button", { name: /Start trial/i }));
 
     await waitFor(() => {
       expect(router.state.location.searchStr).toContain("auth=trial");

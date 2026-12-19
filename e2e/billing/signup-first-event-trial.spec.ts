@@ -195,12 +195,12 @@ test("first event save after hosted signup opens the trial step", async ({
     .getByRole("textbox", { name: "Title" })
     .fill("First trial event");
   await expect(
-    page.getByRole("dialog", { name: "Start your 7-day free trial" }),
+    page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toHaveCount(0);
   await editor.getByRole("button", { name: "Save", exact: true }).click();
 
   const trialDialog = page.getByRole("dialog", {
-    name: "Start your 7-day free trial",
+    name: "Start your 7-day trial",
   });
   await expect(trialDialog).toBeVisible({ timeout: 15000 });
   expect(page.url()).toContain("auth=trial");

@@ -198,7 +198,7 @@ describe("AuthModal signup trial step", () => {
       expect(router.state.location.searchStr).toBe("");
     });
     expect(
-      screen.queryByRole("dialog", { name: "Start your 7-day free trial" }),
+      screen.queryByRole("dialog", { name: "Start your 7-day trial" }),
     ).not.toBeInTheDocument();
   });
 
@@ -222,7 +222,7 @@ describe("AuthModal signup trial step", () => {
       expect(router.state.location.searchStr).toBe("");
     });
     expect(
-      screen.queryByRole("heading", { name: "Start your 7-day free trial" }),
+      screen.queryByRole("heading", { name: "Start your 7-day trial" }),
     ).not.toBeInTheDocument();
   });
 
@@ -236,7 +236,7 @@ describe("AuthModal signup trial step", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("dialog", { name: "Start your 7-day free trial" }),
+        screen.getByRole("dialog", { name: "Start your 7-day trial" }),
       ).toBeInTheDocument();
     });
 
@@ -262,7 +262,7 @@ describe("AuthModal signup trial step", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("dialog", { name: "Start your 7-day free trial" }),
+        screen.getByRole("dialog", { name: "Start your 7-day trial" }),
       ).toBeInTheDocument();
     });
 
@@ -287,7 +287,7 @@ describe("AuthModal signup trial step", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Start free trial" }),
+        screen.getByRole("button", { name: "Start trial" }),
       ).toBeInTheDocument();
     });
 
@@ -319,11 +319,11 @@ describe("AuthModal signup trial step", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Start free trial" }),
+        screen.getByRole("button", { name: "Start trial" }),
       ).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole("button", { name: "Start free trial" }));
+    await user.click(screen.getByRole("button", { name: "Start trial" }));
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
     expect(queryClient.getQueryData(billingQueryKeys.status)).toMatchObject({
       isCardlessTrial: true,

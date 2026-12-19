@@ -173,7 +173,7 @@ describe("PlanSection", () => {
     setEmbeddedCheckoutForTests(null);
   });
 
-  it("shows trial-not-started billing with Start free trial", async () => {
+  it("shows trial-not-started billing with Start trial", async () => {
     access = {
       kind: "server",
       status: "awaiting_checkout",
@@ -190,10 +190,10 @@ describe("PlanSection", () => {
 
     expect(screen.getByText("Trial not started")).toBeInTheDocument();
     expect(
-      screen.getByText("7-day free trial. No card required."),
+      screen.getByText("7-day trial. No card required."),
     ).toBeInTheDocument();
     expect(screen.queryByText("Loading your plan")).not.toBeInTheDocument();
-    const startTrial = screen.getByRole("button", { name: "Start free trial" });
+    const startTrial = screen.getByRole("button", { name: "Start trial" });
     expect(startTrial).toBeInTheDocument();
     expect(within(startTrial).getByText("S")).toBeInTheDocument();
     expect(
@@ -220,7 +220,7 @@ describe("PlanSection", () => {
     await user.keyboard("s");
 
     expect(
-      screen.getByRole("dialog", { name: "Start your free trial" }),
+      screen.getByRole("dialog", { name: "Start your trial" }),
     ).toBeInTheDocument();
   });
 

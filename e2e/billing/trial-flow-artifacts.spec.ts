@@ -5,7 +5,7 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 const TRIAL_ASK_CHARGE_LINE =
   /No card required\. Your trial ends automatically after 7 days\./;
-const SETTINGS_BILLING_PRICE_LINE = "7-day free trial. No card required.";
+const SETTINGS_BILLING_PRICE_LINE = "7-day trial. No card required.";
 
 const jsonResponse = (body: unknown) => ({
   status: 200,
@@ -125,7 +125,7 @@ test("capture trial flow screenshots", async ({ page }) => {
   });
 
   const signupDialog = page.getByRole("dialog", {
-    name: "Start your 7-day free trial",
+    name: "Start your 7-day trial",
   });
   await expect(signupDialog).toBeVisible({ timeout: 15000 });
   await expect(signupDialog.getByText(TRIAL_ASK_CHARGE_LINE)).toBeVisible();
@@ -156,24 +156,22 @@ test("capture trial flow screenshots", async ({ page }) => {
   const settingsDialog = page.getByRole("dialog", { name: "Settings" });
   await expect(settingsDialog).toBeVisible({ timeout: 15000 });
   await expect(
-    settingsDialog.getByRole("button", { name: "Start free trial" }),
+    settingsDialog.getByRole("button", { name: "Start trial" }),
   ).toBeVisible({ timeout: 15000 });
   await expect(settingsDialog.getByText("Trial not started")).toBeVisible();
   await expect(
     settingsDialog.getByText(SETTINGS_BILLING_PRICE_LINE),
   ).toBeVisible();
   await expect(
-    settingsDialog.getByRole("button", { name: "Start free trial" }),
+    settingsDialog.getByRole("button", { name: "Start trial" }),
   ).toContainText("S");
   await settingsDialog.screenshot({
     path: test.info().outputPath("billing-settings-trial-not-started.png"),
   });
 
-  await settingsDialog
-    .getByRole("button", { name: "Start free trial" })
-    .click();
+  await settingsDialog.getByRole("button", { name: "Start trial" }).click();
   const settingsTrialAsk = page.getByRole("dialog", {
-    name: "Start your free trial",
+    name: "Start your trial",
   });
   await expect(settingsTrialAsk.getByText(TRIAL_ASK_CHARGE_LINE)).toBeVisible();
   await settingsTrialAsk.screenshot({

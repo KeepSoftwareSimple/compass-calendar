@@ -251,7 +251,7 @@ describe("ConnectProviderChooser", () => {
       });
 
       const button = screen.getByRole("button", {
-        name: "Start your free trial to connect Google",
+        name: "Start your trial to connect Google",
       });
       await user.click(button);
 
