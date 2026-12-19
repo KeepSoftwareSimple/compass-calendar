@@ -2,6 +2,7 @@ import "@booking-web/landing/meet-landing.css";
 import { useBookingDocumentTitle } from "@booking-web/booking/use-booking-document-title";
 import { MeetHeroScene } from "@booking-web/landing/MeetHeroScene";
 import { MeetLandingExample } from "@booking-web/landing/MeetLandingExample";
+import { MeetTestimonials } from "@booking-web/landing/MeetTestimonials";
 import {
   MEET_ABOUT_HREF,
   MEET_CLOSING_BODY,
@@ -33,6 +34,7 @@ import {
   MEET_SWITCH_HEADING,
   MEET_SWITCH_LEDE,
   MEET_SWITCH_NOTE,
+  MEET_TESTIMONIALS,
 } from "@booking-web/landing/meet-landing.copy";
 import { PixelIcon } from "@booking-web/landing/PixelIcon";
 import { useMeetLandingMotion } from "@booking-web/landing/use-meet-landing-motion";
@@ -337,6 +339,8 @@ export function MeetLandingPage() {
             </div>
           </aside>
         </section>
+
+        <MeetTestimonials testimonials={MEET_TESTIMONIALS} />
 
         <section
           aria-labelledby="meet-faq-heading"

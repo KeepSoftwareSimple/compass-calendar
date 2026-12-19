@@ -14,6 +14,10 @@ export const WELCOME_STEP_TEMPLATE_ALIAS: Record<WelcomeStepKey, string> = {
   "weekly-review": "54-weekly-review",
   "trial-ending": "compass-trial-ending",
   "trial-ending-cardless": "compass-trial-ending-cardless",
+  "meet-share": "compass-meet-share",
+  "meet-turn-on": "compass-meet-turn-on",
+  "meet-no-bookings": "compass-meet-no-bookings",
+  "meet-check-in": "compass-meet-check-in",
 };
 
 export function getWelcomeStepTemplateAlias(

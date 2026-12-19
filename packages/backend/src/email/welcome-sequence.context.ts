@@ -14,6 +14,19 @@ export async function loadWelcomeSequenceUser(
     return null;
   }
   const typed = user as Schema_User & { _id: ObjectId };
+  const page = await mongoService.bookingPage.findOne(
+    { userId },
+    { projection: { _id: 1, enabled: 1 } },
+  );
+  const meet = page
+    ? {
+        enabled: page.enabled === true,
+        bookings: await mongoService.bookingReservation.countDocuments(
+          { pageId: page._id },
+          { limit: 1 },
+        ),
+      }
+    : undefined;
 
   return {
     email: typed.email,
@@ -22,5 +35,6 @@ export async function loadWelcomeSequenceUser(
     emailPreferences: typed.emailPreferences,
     isSynthetic: typed.isSynthetic,
     ownsEmail: ownsEmail(typed),
+    ...(meet ? { meet } : {}),
   };
 }
