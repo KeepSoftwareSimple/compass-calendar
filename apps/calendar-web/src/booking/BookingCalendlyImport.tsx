@@ -134,8 +134,8 @@ export function BookingCalendlyImport({ form, onChange }: Props) {
             <li>Review your types, hours and location, then save.</li>
             <li>
               Paste your Compass booking link into a private browser window.
-              Check that a day off has no times and book an open slot using
-              an email address you can check.
+              Check that a day off has no times and book an open slot using an
+              email address you can check.
             </li>
             <li>
               Check the confirmation and your calendar, then cancel the test.
