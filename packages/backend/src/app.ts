@@ -17,6 +17,7 @@ import { foregroundSyncRefresh } from "@backend/servers/sse/foreground-sync-refr
 import { syncChangeFeedBridge } from "@backend/servers/sse/sync-change-feed.bridge";
 import userService from "@backend/user/services/user.service";
 import { ensureUserIndexes } from "@backend/user/user-indexes";
+import { ensureZoomIndexes } from "@backend/zoom/zoom-connection.repository";
 import { logger } from "./init"; //must be first import
 import { stopPostHogLogs } from "./logging/posthog-logs";
 import { type Server } from "node:http";
@@ -35,6 +36,7 @@ async function start() {
     await ensureEmailIndexes();
     await ensureCalendarIndexes();
     await ensureUserIndexes();
+    await ensureZoomIndexes();
 
     await new Promise((resolve) =>
       httpServer.listen(CONFIG.PORT, () => {

@@ -48,6 +48,7 @@ import * as syncServiceFactory from "@backend/common/services/sync-service/sync-
 import eventController from "@backend/event/controllers/event.controller";
 import { eventMutationError } from "@backend/event/event.error";
 import userService from "@backend/user/services/user.service";
+import { zoomService } from "@backend/zoom/zoom.service";
 import {
   afterAll,
   afterEach,
@@ -1267,6 +1268,78 @@ describe("PublicBookingService", () => {
       guestReadToken(created.cancelUrl),
     );
     expect(publicReservation.conference).toBe("teams");
+  });
+
+  it("gives each booking its own Zoom meeting when the host connected Zoom", async () => {
+    const userId = await createNamedUser("Zoom Host");
+    const calendar = writableCalendar();
+    mockHealthySync([calendar]);
+    spyOn(billingGuard, "assertBillingAllowsWrites").mockResolvedValue(
+      undefined,
+    );
+    const page = await bookingPageService.putAdminPage(
+      userId,
+      samplePutInput({
+        destinationCalendarId: calendar.id,
+        blockingCalendarIds: [calendar.id],
+      }),
+    );
+    const slug = "slug" in page ? page.slug : "";
+    const joinUrl = "https://us02web.zoom.us/j/123456789";
+    const usesZoom = spyOn(zoomService, "usesZoom").mockResolvedValue(true);
+    const createMeeting = spyOn(zoomService, "createMeeting").mockResolvedValue(
+      { meetingId: "123456789", joinUrl },
+    );
+    const deleteMeeting = spyOn(zoomService, "deleteMeeting").mockResolvedValue(
+      undefined,
+    );
+    syncSpies.push(usesZoom, createMeeting, deleteMeeting);
+
+    const publicPage = await service.getPublicPage(slug);
+    expect(publicPage.conference).toBe("zoom");
+
+    const submitCommand = mock(async () => confirmedCommandSubmit());
+    spyOn(calendarService, "getLocalCalendar").mockResolvedValue(null);
+    const bookingService = new PublicBookingService(
+      new CalendarBookingService({
+        queryBusyAvailability: mock(async () => ({
+          ok: true as const,
+          value: busyResponse(true),
+        })),
+        submitCommand,
+      } as unknown as SyncServiceClient),
+    );
+
+    const created = await bookingService.createReservation(slug, {
+      slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "Europe/London",
+      durationMinutes: 30,
+    });
+
+    expect(createMeeting).toHaveBeenCalledTimes(1);
+    expect(createMeeting.mock.calls[0]?.[1]).toMatchObject({
+      durationMinutes: 30,
+      start: new Date(`${BOOKING_MONDAY}T10:00:00.000Z`),
+    });
+    const input = createInputFrom(submitCommand);
+    expect(input.createConference).toBe(false);
+    expect(input.content.location).toBe(joinUrl);
+    expect(input.content.description).toContain(joinUrl);
+
+    const reservationId = new ObjectId(created.reservationId);
+    const publicReservation = await bookingService.getPublicReservation(
+      reservationId,
+      guestReadToken(created.cancelUrl),
+    );
+    expect(publicReservation.conference).toBe("zoom");
+    expect(publicReservation.meetLink).toBe(joinUrl);
+
+    await bookingService.cancelReservation(reservationId, {
+      token: new URL(created.cancelUrl).searchParams.get("token"),
+    });
+    expect(deleteMeeting).toHaveBeenCalledWith(userId, "123456789");
   });
 
   it("books through a Microsoft destination without Teams conferencing", async () => {

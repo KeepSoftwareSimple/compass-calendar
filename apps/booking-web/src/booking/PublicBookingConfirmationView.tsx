@@ -9,8 +9,8 @@ import { PUBLIC_BOOKING_HEADING_CLASS } from "@booking-web/booking/PublicBooking
 import { useBookingHeadingFocus } from "@booking-web/booking/use-booking-heading-focus";
 import { bookingExitLinkProps } from "@booking-web/common/embed/booking-frame";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
+import { type BookingConference } from "@core/types/booking.contracts";
 import { type BookingBranding } from "@core/types/booking-branding.contracts";
-import { type CalendarConference } from "@core/types/calendar.contracts";
 import {
   BOOKING_CONFERENCE_INVITE_COPY,
   resolveBookingConference,
@@ -27,7 +27,7 @@ interface PublicBookingConfirmationViewProps {
   durationMinutes: number;
   slotStart: string;
   timeZone: string;
-  conference?: CalendarConference;
+  conference?: BookingConference;
   createsGoogleMeet?: boolean;
   cancelUrl?: string;
   rescheduleUrl?: string;

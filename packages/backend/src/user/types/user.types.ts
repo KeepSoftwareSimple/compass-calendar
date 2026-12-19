@@ -10,6 +10,7 @@ export interface Summary_Delete {
   events?: number;
   hiddenEvents?: number;
   emailSends?: number;
+  zoomConnections?: number;
   user?: number;
   sessions?: number;
   superTokensUsers?: number;

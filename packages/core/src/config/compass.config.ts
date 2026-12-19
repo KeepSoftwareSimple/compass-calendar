@@ -150,6 +150,16 @@ const CompassConfigSchema = z
         syntheticJourneyDiscountId: optionalString,
       })
       .nullish(),
+    // Zoom links for Compass Meet bookings. Both values come from a Zoom
+    // Marketplace OAuth app; omit the block to hide Zoom everywhere.
+    // `webhookSecretToken` verifies Zoom's deauthorization webhook.
+    zoom: z
+      .object({
+        clientId: optionalString,
+        clientSecret: optionalString,
+        webhookSecretToken: optionalString,
+      })
+      .nullish(),
     journeys: z
       .object({
         /** Base emails for Playwright journey legs (same values as GitHub secrets). */

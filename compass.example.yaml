@@ -74,6 +74,14 @@ supertokens:
 #   publishableKey: REPLACE_WITH_STRIPE_PUBLISHABLE_KEY # pk_test_... is fine for staging
 # Omit the whole block for self-host. All four values are required together.
 
+# zoom:
+#   clientId: REPLACE_WITH_ZOOM_CLIENT_ID
+#   clientSecret: REPLACE_WITH_ZOOM_CLIENT_SECRET
+#   webhookSecretToken: REPLACE_WITH_ZOOM_WEBHOOK_SECRET_TOKEN
+# Zoom links for Meet bookings, from a Zoom Marketplace OAuth app. Redirect
+# URL: <backend.apiUrl>/zoom/callback. Needs sync.credentialEncryptionKey to
+# seal tokens. Omit the whole block to hide Zoom.
+
 # email:
 #   provider: resend # resend | log
 #   apiKey: REPLACE_WITH_RESEND_API_KEY

@@ -1,3 +1,4 @@
+import { type BookingConference } from "@core/types/booking.contracts";
 import {
   type Calendar,
   type CalendarConference,
@@ -5,14 +6,18 @@ import {
   CONFERENCE_KIND_LABEL,
 } from "@core/types/calendar.contracts";
 
-export const BOOKING_CONFERENCE_INVITE_COPY: Record<
-  CalendarConference,
+export const BOOKING_CONFERENCE_INVITE_COPY: Record<BookingConference, string> =
+  {
+    meet: "A Google Meet invite is on its way to your email.",
+    teams: "A Microsoft Teams invite is on its way to your email.",
+    zoom: "A calendar invite with the Zoom link is on its way to your email.",
+    none: "The calendar invite is on its way to your email.",
+  };
+
+const BOOKING_CONFERENCE_LABEL: Record<
+  Exclude<BookingConference, "none">,
   string
-> = {
-  meet: "A Google Meet invite is on its way to your email.",
-  teams: "A Microsoft Teams invite is on its way to your email.",
-  none: "The calendar invite is on its way to your email.",
-};
+> = { ...CONFERENCE_KIND_LABEL, zoom: "Zoom" };
 
 export const BOOKING_DESTINATION_NO_VIDEO_SUFFIX = "No video link";
 
@@ -31,20 +36,20 @@ export const BOOKING_NO_CONFERENCE_WARNING: Record<CalendarProvider, string> = {
   apple: BOOKING_NO_VIDEO_LINK_WARNING,
 };
 
-const conferenceDurationSuffix = (conference: CalendarConference): string =>
-  conference === "none" ? "" : ` ${CONFERENCE_KIND_LABEL[conference]}`;
+const conferenceDurationSuffix = (conference: BookingConference): string =>
+  conference === "none" ? "" : ` ${BOOKING_CONFERENCE_LABEL[conference]}`;
 
 export function formatBookingDurationWithConference(
   durationLabel: string,
-  conference: CalendarConference,
+  conference: BookingConference,
 ): string {
   return `${durationLabel}${conferenceDurationSuffix(conference)}`;
 }
 
-export function resolveBookingConference(
-  conference?: CalendarConference,
+export function resolveBookingConference<T extends BookingConference>(
+  conference?: T,
   createsGoogleMeet?: boolean,
-): CalendarConference {
+): T | "meet" | "none" {
   if (conference !== undefined) {
     return conference;
   }

@@ -268,6 +268,17 @@ class BookingOperationRepository {
     return this.updateAndEmit(id, $set);
   }
 
+  /** Remember the create operation's Zoom meeting. No status change. */
+  async setZoomMeeting(
+    id: ObjectId,
+    zoom: { zoomMeetingId: string; zoomJoinUrl: string },
+  ): Promise<void> {
+    await mongoService.bookingOperation.updateOne(
+      { _id: id, kind: "create" },
+      { $set: { ...zoom, updatedAt: new Date() } },
+    );
+  }
+
   async scheduleRetry(
     id: ObjectId,
     nextAttemptAt: Date,
