@@ -1,6 +1,9 @@
 import * as Track from "@web/auth/posthog/track";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
-import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
+import {
+  persistentBrowserStore,
+  sessionBrowserStore,
+} from "@web/common/storage/browser-key-value.store";
 import {
   applyLandingCalendarOpenHandoff,
   LANDING_CALENDAR_OPEN_SOURCES,
@@ -19,6 +22,7 @@ const clearOnboardingStorage = () => {
   persistentBrowserStore.remove(STORAGE_KEYS.WELCOME_EXIT);
   persistentBrowserStore.remove(STORAGE_KEYS.HAS_SEEN_SHORTCUT_SHOWCASE);
   persistentBrowserStore.remove(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP);
+  sessionBrowserStore.remove(STORAGE_KEYS.CALENDAR_ONBOARDING_SOURCE);
 };
 
 const stored = (key: string) => persistentBrowserStore.get(key);
@@ -60,7 +64,7 @@ describe("applyLandingCalendarOpenHandoff", () => {
   it("marks welcome seen, does not queue practice, and tracks homepage for from=homepage", () => {
     applyLandingCalendarOpenHandoff(
       "/week",
-      new URLSearchParams("from=homepage&utm_source=landing"),
+      new URLSearchParams("from=homepage"),
     );
 
     expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
@@ -70,10 +74,7 @@ describe("applyLandingCalendarOpenHandoff", () => {
   });
 
   it("marks welcome seen, does not queue practice, and tracks bujo for from=bujo", () => {
-    applyLandingCalendarOpenHandoff(
-      "/week",
-      new URLSearchParams("from=bujo&utm_source=landing"),
-    );
+    applyLandingCalendarOpenHandoff("/week", new URLSearchParams("from=bujo"));
 
     expect(stored(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBe("true");
     expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("bujo");
@@ -84,7 +85,7 @@ describe("applyLandingCalendarOpenHandoff", () => {
   it("tracks Calendar product guest arrivals separately from the homepage", () => {
     applyLandingCalendarOpenHandoff(
       "/week",
-      new URLSearchParams("from=calendar_product&utm_campaign=guest"),
+      new URLSearchParams("from=calendar_product"),
     );
     expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("calendar_product");
     expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBeNull();
@@ -112,6 +113,29 @@ describe("applyLandingCalendarOpenHandoff", () => {
     expect(stored(STORAGE_KEYS.WELCOME_EXIT)).toBe("explore");
     expect(stored(STORAGE_KEYS.SHORTCUT_SHOWCASE_STEP)).toBeNull();
     expect(track).toHaveBeenCalledWith("homepage_calendar_opened");
+  });
+
+  it("remembers the homepage for the pricing card's signup link", () => {
+    applyLandingCalendarOpenHandoff(
+      "/",
+      new URLSearchParams("auth=signup&from=homepage_plan"),
+    );
+
+    expect(
+      sessionBrowserStore.get(STORAGE_KEYS.CALENDAR_ONBOARDING_SOURCE),
+    ).toBe("homepage");
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("ignores a visitor's own utm_campaign on the signup link", () => {
+    applyLandingCalendarOpenHandoff(
+      "/",
+      new URLSearchParams("auth=signup&utm_campaign=homepage_plan"),
+    );
+
+    expect(
+      sessionBrowserStore.get(STORAGE_KEYS.CALENDAR_ONBOARDING_SOURCE),
+    ).toBeNull();
   });
 
   it("leaves onboarding storage alone for other sources", () => {
