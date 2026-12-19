@@ -51,6 +51,8 @@ const revealDelay = (index: number) =>
   ({ "--reveal-delay": `${index * 110}ms` }) as CSSProperties;
 
 const PRICING_ANCHOR = "#pricing";
+const EXAMPLE_ANCHOR = "#booking-example";
+const SWITCH_ANCHOR = "#switch-from-calendly";
 
 /** A comparison cell: Yes and Not included get a mark beside the words. */
 const comparisonCell = (value: string) => {
@@ -109,8 +111,11 @@ export function MeetLandingPage() {
             <p className="meet-lede">{MEET_LANDING_SUPPORTING}</p>
             <div className="meet-actions">
               {setupCta("landing")}
-              <a className="meet-link c-focus-ring" href={PRICING_ANCHOR}>
-                {MEET_LANDING_PRICING_CTA_LABEL}
+              <a className="meet-link c-focus-ring" href={EXAMPLE_ANCHOR}>
+                Try a guest demo
+              </a>
+              <a className="meet-link c-focus-ring" href={SWITCH_ANCHOR}>
+                Switch from Calendly
               </a>
             </div>
             <p className="meet-fine">
@@ -165,8 +170,12 @@ export function MeetLandingPage() {
           <div className="meet-reveal">
             <p className="meet-kicker">Try it</p>
             <h2 id="meet-try-heading" className="meet-h2">
-              Book a meeting the way your clients will
+              See what your clients see
             </h2>
+            <p className="meet-section-lede">
+              Pick a time and walk through a booking. No meeting is created and
+              no email is sent.
+            </p>
           </div>
           <div id="booking-example" className="meet-reveal">
             <MeetLandingExample />
@@ -297,6 +306,7 @@ export function MeetLandingPage() {
         </section>
 
         <section
+          id="switch-from-calendly"
           aria-labelledby="meet-switch-heading"
           className="meet-section meet-switch"
         >
@@ -307,6 +317,7 @@ export function MeetLandingPage() {
             </h2>
             <p className="meet-section-lede">{MEET_SWITCH_LEDE}</p>
             <p className="meet-small meet-switch-note">{MEET_SWITCH_NOTE}</p>
+            <div className="meet-actions">{setupCta("landing")}</div>
           </div>
           <aside
             aria-labelledby="meet-founder-heading"
