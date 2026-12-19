@@ -14,7 +14,7 @@ export const MARKETING_FOOTER_GROUPS: {
       { label: "Compass Calendar", href: "/calendar" },
       { label: "Compass Meet", href: "/meet" },
       { label: "Pricing", href: "/pricing" },
-      { label: "Changelog", href: "https://changelog.compasscalendar.com" },
+      { label: "Changelog", href: "/changelog" },
     ],
   },
   {
