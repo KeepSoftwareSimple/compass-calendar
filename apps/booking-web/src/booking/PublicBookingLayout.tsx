@@ -2,7 +2,10 @@ import { PublicBookingFooter } from "@booking-web/booking/PublicBookingFooter";
 import { publicBookingBrandStyle } from "@booking-web/booking/public-booking-branding";
 import { isBookingPageFramed } from "@booking-web/common/embed/booking-frame";
 import { type PropsWithChildren } from "react";
-import { type BookingBranding } from "@core/types/booking-branding.contracts";
+import {
+  BOOKING_LOGO_DATA_URL_PATTERN,
+  type BookingBranding,
+} from "@core/types/booking-branding.contracts";
 
 /**
  * A compact bar that stays at the bottom of the phone viewport while the
@@ -49,6 +52,11 @@ export function PublicBookingLayout({
   // Inside a host's iframe the frame is the viewport: same single
   // scrollport, less top space.
   const framed = isBookingPageFramed();
+  // Only ever a raster data URL, never a link or script URL.
+  const logoSrc =
+    branding?.logo && BOOKING_LOGO_DATA_URL_PATTERN.test(branding.logo)
+      ? branding.logo
+      : null;
   return (
     <div
       data-document-scroll
@@ -60,13 +68,13 @@ export function PublicBookingLayout({
           showFooter ? "" : framed ? "pb-4" : "pb-10"
         } ${wide ? "max-w-3xl" : "max-w-lg"}`}
       >
-        {branding?.logo ? (
+        {logoSrc ? (
           // The heading names the host, so the logo is decorative.
           <img
             alt=""
             className="h-12 w-auto max-w-48 self-start object-contain"
             decoding="async"
-            src={branding.logo}
+            src={logoSrc}
           />
         ) : null}
         {children}

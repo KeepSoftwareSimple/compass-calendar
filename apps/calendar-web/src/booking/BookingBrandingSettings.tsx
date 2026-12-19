@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useId, useRef, useState } from "react";
 import {
+  BOOKING_LOGO_DATA_URL_PATTERN,
   type BookingBranding,
   EMPTY_BOOKING_BRANDING,
 } from "@core/types/booking-branding.contracts";
@@ -74,6 +75,11 @@ export function BookingBrandingSettings() {
     }
   };
 
+  // Only ever a raster data URL, never a link or script URL.
+  const logoSrc =
+    branding.logo && BOOKING_LOGO_DATA_URL_PATTERN.test(branding.logo)
+      ? branding.logo
+      : null;
   const shownColor = draftColor ?? branding.accentColor;
   const adjusted =
     shownColor != null &&
@@ -129,11 +135,11 @@ export function BookingBrandingSettings() {
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
-        {branding.logo ? (
+        {logoSrc ? (
           <img
             alt="Your logo"
             className="h-12 w-auto max-w-48 rounded border border-border object-contain"
-            src={branding.logo}
+            src={logoSrc}
           />
         ) : null}
         <input

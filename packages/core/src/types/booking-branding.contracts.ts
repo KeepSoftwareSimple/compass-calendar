@@ -19,10 +19,13 @@ export const BOOKING_LOGO_MAX_LENGTH = 120_000;
  * A small raster image inlined as a data URL. Raster only (no SVG), so the
  * stored value can never carry script; it is only ever used as an `img` src.
  */
+export const BOOKING_LOGO_DATA_URL_PATTERN =
+  /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+
 export const BookingLogoSchema = z
   .string()
   .max(BOOKING_LOGO_MAX_LENGTH, { message: "That image is too large" })
-  .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/, {
+  .regex(BOOKING_LOGO_DATA_URL_PATTERN, {
     message: "Use a PNG, JPEG, or WebP image",
   });
 export type BookingLogo = z.infer<typeof BookingLogoSchema>;
