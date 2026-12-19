@@ -52,13 +52,12 @@ import { BookingMeetingLinkField } from "@web/booking/BookingMeetingLinkField";
 import { BookingMeetingTypesField } from "@web/booking/BookingMeetingTypesField";
 import { BookingMoreOptions } from "@web/booking/BookingMoreOptions";
 import { BookingNumberField } from "@web/booking/BookingNumberField";
-import { BookingOneTimeLinkButton } from "@web/booking/BookingOneTimeLinkButton";
 import { BookingSaveBar } from "@web/booking/BookingSaveBar";
 import { BookingSelectField } from "@web/booking/BookingSelectField";
+import { BookingShareActions } from "@web/booking/BookingShareActions";
 import { BookingStatusHeader } from "@web/booking/BookingStatusHeader";
 import { BookingTimeOffField } from "@web/booking/BookingTimeOffField";
 import { BookingTimezoneField } from "@web/booking/BookingTimezoneField";
-import { BookingWebsiteButtonCopy } from "@web/booking/BookingWebsiteButtonCopy";
 import { BookingWeeklyHoursEditor } from "@web/booking/BookingWeeklyHoursEditor";
 import {
   bookingSaveErrorInline,
@@ -889,12 +888,10 @@ export function BookingSettingsSection({
         ) : null}
         {savedSlug != null &&
         ((isLive && savedPage?.bookingUrl) || !isFreeMeet) ? (
-          <div className="flex flex-wrap gap-2">
-            {isLive && savedPage?.bookingUrl ? (
-              <BookingWebsiteButtonCopy bookingUrl={savedPage.bookingUrl} />
-            ) : null}
-            {isFreeMeet ? null : <BookingOneTimeLinkButton />}
-          </div>
+          <BookingShareActions
+            bookingUrl={isLive ? (savedPage?.bookingUrl ?? null) : null}
+            showOneTimeLink={!isFreeMeet}
+          />
         ) : null}
 
         {authenticated && !guestPreview ? (

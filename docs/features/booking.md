@@ -487,13 +487,38 @@ Only a hash of each token is stored, on the page record
 the booking's own links as usual. Two guests booking through the same link
 in the same second can both succeed; a link is meant for one person.
 
-## Website button
+## Website button and inline embed
 
-**Copy website button** in Settings > Meeting (shown while the page is
-live, on every plan) copies a small HTML snippet: a "Book a time" link
+Both are in Settings > Meeting behind **Add to your website** (a toggle
+next to Copy one-time link), shown while the page is live, on every plan.
+
+**Copy website button** copies a small HTML snippet: a "Book a time" link
 styled with inline CSS that opens the meeting page in a new tab. Hosts
-paste it into a site builder's HTML or embed block. It is a plain link, not
-an iframe, so the meeting page keeps `X-Frame-Options: SAMEORIGIN`.
+paste it into a site builder's HTML or embed block.
+
+**Copy inline embed** copies a plain iframe of the meeting page
+(`<iframe src="<booking URL>" title="Book a time" style="width:100%;min-height:720px;border:0" loading="lazy">`),
+no script. The page shows inline on the host's site and guests book
+without leaving it.
+
+Framing: the booking-web server (`self-host/serve-web.ts`) sends
+`Content-Security-Policy: frame-ancestors *` and no `X-Frame-Options` on
+the host's page (`/meet/<slug>`) and the confirmation page
+(`/meet/confirmed/<id>`), so any site can frame them
+(`isFrameableGuestBookingPath` in `apps/calendar-web/guest-meet-static-path.ts`).
+Everything else keeps `X-Frame-Options: SAMEORIGIN`: the `/meet` landing,
+cancel and reschedule pages, static assets, and the calendar app. Caddy
+adds no framing headers. The API's own headers do not matter here: the
+framed page calls it with `fetch`.
+
+Inside a frame (`window.self !== window.top`) the page tightens its top and
+bottom spacing and keeps its single inner scroll. Links that leave the
+booking flow open in a new tab: the "Set up your own meeting page" footer
+link (kept on every plan), cancel and reschedule on the confirmation, and
+the `/meet` link on not-found pages. `booking_page_viewed` carries
+`embedded: true` for framed views. A signed-in host viewing their page
+inside a frame on another site usually sees the guest view: browsers do
+not send Compass session cookies to a third-party frame.
 
 ## Import from Calendly
 
@@ -902,7 +927,7 @@ address draft save). First-time go-live vs later re-enable is
 | `booking_setup_save_failed`    | `step` (`address` \| `live`), `reason` (`validation` \| `slug_taken` \| `destination_not_writable` \| `blocking_calendar_invalid` \| `availability_required` \| `timezone_required` \| `billing_required` \| `invalid_input` \| `transport`) | Wizard PUT fails, or address Continue fails client validation                                                                                                 | `booking_setup_step_viewed` for that step                                               |
 | `booking_page_enabled`         | `first_time`                                                                                                                                                                                                                                 | Turn-on save succeeds. `first_time` is true when the page had no `bookingUrl` before this save, or the host used wizard go live                               | `booking_settings_opened`                                                               |
 | `booking_link_copied`          | `source` (`button` \| `save`)                                                                                                                                                                                                                | Successful copy from Copy, or auto-copy after a successful turn-on / save                                                                                     | `booking_page_enabled`                                                                  |
-| `booking_page_viewed`          | `duration_minutes`                                                                                                                                                                                                                           | Public page query succeeds with `enabled: true`, once per slug in the page instance                                                                           | Unique anonymous guest sessions on an enabled page                                      |
+| `booking_page_viewed`          | `duration_minutes`, `embedded` (page is inside an iframe)                                                                                                                                                                                    | Public page query succeeds with `enabled: true`, once per slug in the page instance                                                                           | Unique anonymous guest sessions on an enabled page                                      |
 | `booking_slots_loaded`         | `outcome` (`available` \| `empty` \| `unbookable` \| `error`), `duration_minutes`                                                                                                                                                            | Slots query settles for the month in view                                                                                                                     | `booking_page_viewed`                                                                   |
 | `booking_slot_selected`        | `duration_minutes`, `timezone_differs`                                                                                                                                                                                                       | Guest has a `slotStart` (click or URL), once per slot identity                                                                                                | `booking_slots_loaded` where `outcome` is `available`                                   |
 | `booking_details_reached`      | `duration_minutes`, `timezone_differs`                                                                                                                                                                                                       | Details step is shown for that slot identity                                                                                                                  | `booking_slot_selected`                                                                 |

@@ -22,6 +22,10 @@ import {
 } from "@booking-web/booking/use-booking-heading-focus";
 import { usePublicBookingFlow } from "@booking-web/booking/use-public-booking-flow";
 import { ROOT_ROUTES } from "@booking-web/common/constants/routes";
+import {
+  bookingExitLinkProps,
+  isBookingPageFramed,
+} from "@booking-web/common/embed/booking-frame";
 import { MeetLandingLink } from "@booking-web/landing/MeetLandingLink";
 import { Link, useParams } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
@@ -55,6 +59,7 @@ export function PublicBookingPage() {
     viewedSlugRef.current = username;
     track("booking_page_viewed", {
       duration_minutes: pageQuery.data.durationMinutes,
+      embedded: isBookingPageFramed(),
     });
   }, [pageQuery.data, pageQuery.isSuccess, username]);
 
@@ -113,6 +118,7 @@ export function PublicBookingPage() {
             <a
               href={meetingSetupRootHref()}
               className="c-focus-ring rounded-xs underline"
+              {...bookingExitLinkProps()}
             >
               Review your meeting page settings
             </a>{" "}

@@ -724,12 +724,44 @@ describe("BookingSettingsSection", () => {
     );
 
     await user.click(
-      await screen.findByRole("button", { name: "Copy website button" }),
+      await screen.findByRole("button", { name: "Add to your website" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Copy website button" }),
     );
 
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(
         expect.stringContaining(`href="${livePage.bookingUrl}"`),
+      );
+    });
+  });
+
+  it("copies an inline embed for a live page", async () => {
+    const user = userEvent.setup({ delay: null });
+    const writeText = mock(() => Promise.resolve());
+    setClipboard({ writeText });
+    userMetadataActions.set(healthyGoogleMetadata);
+    const livePage = { ...savedOffPage(), enabled: true };
+    server.use(http.get(bookingPageUrl, () => HttpResponse.json(livePage)));
+
+    const { wrapper, queryClient } = createStoreWrapper();
+    queryClient.setQueryData(calendarQueryKeys.all, [writableCalendar]);
+    render(
+      <HotkeysProvider>
+        <BookingSettingsSection />
+      </HotkeysProvider>,
+      { wrapper },
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Add to your website" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Copy inline embed" }));
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(
+        expect.stringContaining(`<iframe src="${livePage.bookingUrl}"`),
       );
     });
   });
@@ -752,6 +784,12 @@ describe("BookingSettingsSection", () => {
     expect(await screen.findByLabelText("Meeting link")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Copy website button" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Copy inline embed" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add to your website" }),
     ).not.toBeInTheDocument();
   });
 
