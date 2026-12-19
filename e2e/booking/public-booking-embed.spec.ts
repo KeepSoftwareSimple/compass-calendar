@@ -6,10 +6,14 @@ import {
   publicBookingAppUrl,
 } from "./booking-harness";
 
-// Another origin than the booking app (localhost), over http like the test
-// servers, so Chromium neither blocks the frame as mixed content nor as a
-// public page reaching into the private network.
-const HOST_SITE_URL = "http://127.0.0.1:4599/my-site";
+// The host's site: a real loopback origin other than the booking app's
+// (`127.0.0.1` vs `localhost`). A route-fulfilled page has no address, so
+// Chromium's local network rules would block it from framing localhost.
+function hostSiteUrl(): string {
+  const url = new URL(publicBookingAppUrl("/meet"));
+  url.hostname = "127.0.0.1";
+  return url.href;
+}
 
 test.describe("public booking page in a host's iframe", () => {
   test("books inside the frame and sends exit links to a new tab", async ({
@@ -18,14 +22,12 @@ test.describe("public booking page in a host's iframe", () => {
     const { slotStart } = buildBookableSlot();
     await preparePublicBookingPage(page);
 
-    // The snippet from Copy inline embed, on another origin.
-    await page.route(HOST_SITE_URL, (route) =>
-      route.fulfill({
-        contentType: "text/html",
-        body: `<!doctype html><html><body><h1>My coaching site</h1><iframe src="${publicBookingAppUrl("/meet/tylerdane")}" title="Book a time" style="width:100%;min-height:720px;border:0"></iframe></body></html>`,
-      }),
+    // The snippet from Copy inline embed, pasted into another origin's page.
+    await page.goto(hostSiteUrl(), { waitUntil: "domcontentloaded" });
+    await page.setContent(
+      `<!doctype html><html><body><h1>My coaching site</h1><iframe src="${publicBookingAppUrl("/meet/tylerdane")}" title="Book a time" style="width:100%;min-height:720px;border:0"></iframe></body></html>`,
     );
-    await page.goto(HOST_SITE_URL, { waitUntil: "domcontentloaded" });
+    const hostUrl = page.url();
 
     const frame = page.getByTitle("Book a time").contentFrame();
     await expect(
@@ -48,6 +50,6 @@ test.describe("public booking page in a host's iframe", () => {
     await expect(
       frame.getByRole("link", { name: "Reschedule this meeting" }),
     ).toHaveAttribute("target", "_blank");
-    await expect(page).toHaveURL(HOST_SITE_URL);
+    expect(page.url()).toBe(hostUrl);
   });
 });
