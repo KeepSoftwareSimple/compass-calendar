@@ -58,6 +58,7 @@ import {
   type EmailProvider,
   type EmailSendInput,
 } from "@backend/email/providers/email.port";
+import { ReservedRecipientError } from "@backend/email/providers/reserved-recipient";
 import {
   REFLECTION_CONFIRMATION_STEP,
   reflectionConfirmationContent,
@@ -130,6 +131,10 @@ const resolveUnsubscribe = (
 const isInvalidRecipientError = (error: unknown): boolean => {
   if (!(error instanceof Error)) {
     return false;
+  }
+  // Refused before it reached the provider: a test or reserved address.
+  if (error instanceof ReservedRecipientError) {
+    return true;
   }
   // Only request-validation statuses mean the address itself is bad. A 401 or
   // 403 ("API key is invalid") is our misconfiguration and must retry toward

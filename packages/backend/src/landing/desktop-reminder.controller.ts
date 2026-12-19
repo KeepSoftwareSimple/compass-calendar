@@ -5,6 +5,7 @@ import { Logger } from "@core/logger/winston.logger";
 import { emailListIncludes } from "@core/util/email.util";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import { buildEmailProvider } from "@backend/email/providers/email.client";
+import { isReservedTestRecipient } from "@backend/email/providers/reserved-recipient";
 import { renderDesktopReminderEmail } from "@backend/landing/desktop-reminder.email";
 import { addKitSubscriber } from "@backend/landing/kit.client";
 import { createHash } from "node:crypto";
@@ -34,6 +35,11 @@ export async function requestDesktopReminder(
     return;
   }
   const { email, updates } = parsed.data;
+  // A reserved domain can only bounce, so treat it like a malformed address.
+  if (isReservedTestRecipient(email)) {
+    res.status(Status.BAD_REQUEST).json({ error: "invalid_email" });
+    return;
+  }
   const allowlist = CONFIG.EMAIL_ALLOWLIST;
   if (
     CONFIG.EMAIL_PROVIDER !== "resend" ||

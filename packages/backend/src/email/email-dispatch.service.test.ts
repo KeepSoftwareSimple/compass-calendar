@@ -12,6 +12,10 @@ import { EmailDispatchService } from "@backend/email/email-dispatch.service";
 import { type EmailSendRecord } from "@backend/email/email-send.record";
 import { emailSendRepository } from "@backend/email/email-send.repository";
 import * as emailClient from "@backend/email/providers/email.client";
+import {
+  RESERVED_TEST_RECIPIENT_REASON,
+  ReservedRecipientError,
+} from "@backend/email/providers/reserved-recipient";
 import * as welcomeContext from "@backend/email/welcome-sequence.context";
 import * as previewLoop from "@backend/email/welcome-sequence.preview-loop";
 import {
@@ -604,6 +608,36 @@ describe("EmailDispatchService", () => {
     await new EmailDispatchService().dispatchDue();
 
     expect(markSkipped).toHaveBeenCalledWith(row._id, message);
+    expect(recordFailure).not.toHaveBeenCalled();
+  });
+
+  it("skips the row when the guard refuses a test recipient", async () => {
+    CONFIG.EMAIL_PROVIDER = "log";
+    const row = baseRow();
+    spyOn(emailSendRepository, "claimDue").mockResolvedValue([row]);
+    spyOn(welcomeContext, "loadWelcomeSequenceUser").mockResolvedValue({
+      email: "bounced@resend.dev",
+      ownsEmail: true,
+      billing: undefined,
+    });
+    const recordFailure = spyOn(emailSendRepository, "recordFailure");
+    const markSkipped = spyOn(
+      emailSendRepository,
+      "markSkipped",
+    ).mockResolvedValue(row);
+    spyOn(emailClient, "buildEmailProvider").mockReturnValue({
+      send: mock(async () => {
+        throw new ReservedRecipientError();
+      }),
+      verifyWebhook: () => [],
+    });
+
+    await new EmailDispatchService().dispatchDue();
+
+    expect(markSkipped).toHaveBeenCalledWith(
+      row._id,
+      RESERVED_TEST_RECIPIENT_REASON,
+    );
     expect(recordFailure).not.toHaveBeenCalled();
   });
 
