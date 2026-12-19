@@ -70,9 +70,55 @@ async function request<T>(
   return data as T;
 }
 
+/**
+ * GETs started at boot, before React and the page's chunks have loaded, keyed
+ * by request URL. The first matching `get` takes the response instead of
+ * asking again, so a guest's page meta and first month of times are on their
+ * way while the app is still starting. Kept on globalThis because
+ * booking-web's code splitting can instantiate this module more than once.
+ */
+declare global {
+  var __compassBookingPrefetch:
+    | Map<string, { startedAt: number; response: Promise<unknown> }>
+    | undefined;
+}
+
+/** A boot fetch older than this is dropped rather than served. */
+export const PUBLIC_BOOKING_PREFETCH_MAX_AGE_MS = 10_000;
+
+const prefetchedRequests = () => {
+  globalThis.__compassBookingPrefetch ??= new Map();
+  return globalThis.__compassBookingPrefetch;
+};
+
+const takePrefetched = (url: string): Promise<unknown> | undefined => {
+  const store = globalThis.__compassBookingPrefetch;
+  const key = getRequestUrl(url);
+  const entry = store?.get(key);
+  if (!entry) return undefined;
+  store?.delete(key);
+  if (Date.now() - entry.startedAt > PUBLIC_BOOKING_PREFETCH_MAX_AGE_MS) {
+    return undefined;
+  }
+  return entry.response;
+};
+
 export const publicBookingHttp = {
   get<T>(url: string, signal?: AbortSignal) {
+    const prefetched = takePrefetched(url);
+    if (prefetched) return prefetched as Promise<T>;
     return request<T>("GET", url, undefined, signal);
+  },
+  /** Start a GET now for the next `get` of the same URL to take. */
+  prefetch(url: string) {
+    const response = request<unknown>("GET", url);
+    // Nobody may ever take it (the guest left, or the URL changed). A failure
+    // then stays quiet here; a taker still sees the rejection.
+    response.catch(() => {});
+    prefetchedRequests().set(getRequestUrl(url), {
+      startedAt: Date.now(),
+      response,
+    });
   },
   patch<T>(url: string, body: unknown) {
     return request<T>("PATCH", url, body);
