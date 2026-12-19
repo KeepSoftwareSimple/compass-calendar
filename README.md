@@ -1,6 +1,6 @@
 # Compass
 
-Scheduling apps for masters of time.
+A fast calendar and a free booking link, made by SIMPLE SOFTWARE LLC.
 
 - **[Compass Calendar](https://www.compasscalendar.com/calendar)**: the fast calendar.
 - **[Compass Calendar Meet](https://www.compasscalendar.com/meet)**: let people book time with you.
@@ -11,7 +11,7 @@ Plan your week without getting lost in menus.
 
 - Click a time to add an event. Drag it when plans change.
 - Use shortcuts when you want to go faster: type a time to start an event, then move it with the arrow keys.
-- Sync your Google and Microsoft calendars.
+- Sync Google Calendar, Outlook, and iCloud Calendar.
 
 The [life view](https://www.compasscalendar.com/life?utm_source=github&utm_medium=referral&utm_campaign=readme) shows your existence as a grid of dots. Seeing how few you have left may make you pause before scheduling more busy work. No AI here.
 
@@ -19,14 +19,14 @@ The [life view](https://www.compasscalendar.com/life?utm_source=github&utm_mediu
 
 ## Compass Calendar Meet
 
-A simple Calendly alternative. Share one link, guests pick an open time, and the meeting lands on your calendar.
+A simple Calendly alternative for people who book their own meetings. Share one free link with up to three meeting types. Guests pick an open time, and the meeting lands on your calendar. No card or trial.
 
 - Only free times show, checked against your calendar.
 - Guests book in their own time zone, no account needed.
 - Add buffers between meetings and a daily meeting limit.
-- Guests can cancel or reschedule.
+- Host and guest get email reminders. Guests can cancel or reschedule.
 
-[Set up your meeting page](https://www.compasscalendar.com/meet).
+[Set up your meeting page](https://www.compasscalendar.com/meet) or [see pricing](https://www.compasscalendar.com/pricing).
 
 ## Tech stack
 

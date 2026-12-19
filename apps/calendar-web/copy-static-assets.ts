@@ -24,6 +24,7 @@ import {
   FOR_INDEX_HTML,
   LANDING_ASSET_DIR,
   LANDING_HTML,
+  WORK_PERSONAL_GUIDE_HTML,
 } from "./landing-static-path";
 import path from "node:path";
 
@@ -219,6 +220,17 @@ async function copyForPages(
     ),
   );
   await copyCalendarProductAssets(outdir, landingDir);
+
+  await Bun.write(
+    path.join(outdir, WORK_PERSONAL_GUIDE_HTML),
+    withStatus(
+      injectMarketingChrome(
+        await Bun.file(path.join(landingDir, WORK_PERSONAL_GUIDE_HTML)).text(),
+        { masthead: CALENDAR_PRODUCT_MASTHEAD, campaign: "calendar_product" },
+      ),
+      statusOrigin,
+    ),
+  );
 
   const bujoDir = path.join(landingDir, "bujo");
   const bujoOutAssets = path.join(outdir, BUJO_LANDING_ASSET_DIR);
