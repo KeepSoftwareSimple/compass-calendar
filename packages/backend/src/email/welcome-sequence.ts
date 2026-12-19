@@ -42,7 +42,37 @@ export const WELCOME_SEQUENCE = [
       user.billing?.subscriptionStatus === "active" ||
       !user.billing?.stripeSubscriptionId,
   },
+  // Card-less trials (started at sign-up, email confirmation or Start trial).
+  // Starting the trial reschedules this row to two days before it ends, so a
+  // trial started late still gets it on time.
+  {
+    key: "trial-ending-cardless",
+    delayDays: 5,
+    skipIf: (user) => !isCardlessTrialEndingSoon(user.billing),
+  },
 ] as const satisfies readonly EmailStep[];
+
+const TRIAL_ENDING_NOTICE_MS = 2 * 24 * 60 * 60 * 1000;
+/** Slack so a row claimed a little early or late still sends. */
+const TRIAL_ENDING_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** When the card-less trial-ending email should go out for this trial end. */
+export function cardlessTrialEndingSendAt(trialEndsAt: Date): Date {
+  return new Date(trialEndsAt.getTime() - TRIAL_ENDING_NOTICE_MS);
+}
+
+/** A card-less trial that is still running and ends within three days. */
+export function isCardlessTrialEndingSoon(
+  billing: Schema_UserBilling | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (billing?.subscriptionStatus !== "trialing") return false;
+  if (billing.stripeSubscriptionId) return false;
+  const endsAt = billing.trialEndsAt?.getTime();
+  if (endsAt === undefined) return false;
+  const remaining = endsAt - now.getTime();
+  return remaining > 0 && remaining <= TRIAL_ENDING_WINDOW_MS;
+}
 
 export type WelcomeStepKey = (typeof WELCOME_SEQUENCE)[number]["key"];
 

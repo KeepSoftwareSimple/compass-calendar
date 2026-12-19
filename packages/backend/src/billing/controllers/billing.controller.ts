@@ -74,7 +74,7 @@ class BillingController {
     res: Response<BillingStatusResponse | { error: string }>,
   ) => {
     try {
-      const status = await billingService.getStatus(sessionUserId(req));
+      const status = await billingService.getStatusForApp(sessionUserId(req));
       res.status(Status.OK).json(status);
     } catch (e) {
       sendBillingError(res, e);

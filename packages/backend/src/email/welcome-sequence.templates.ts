@@ -13,6 +13,7 @@ export const WELCOME_STEP_TEMPLATE_ALIAS: Record<WelcomeStepKey, string> = {
   roundup: "44-roundup",
   "weekly-review": "54-weekly-review",
   "trial-ending": "compass-trial-ending",
+  "trial-ending-cardless": "compass-trial-ending-cardless",
 };
 
 export function getWelcomeStepTemplateAlias(

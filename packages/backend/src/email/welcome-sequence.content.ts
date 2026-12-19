@@ -110,6 +110,17 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
       href: billingSettingsHref(),
     },
   },
+  "trial-ending-cardless": {
+    subject: "Your Compass trial ends in two days",
+    paragraphs: [
+      "Your free Compass trial ends in about two days. After that, your calendar stays where it is, but you won't be able to make changes until you subscribe.",
+      "You can subscribe anytime from the settings menu or the link below.",
+    ],
+    cta: {
+      label: "Subscribe",
+      href: billingSettingsHref(),
+    },
+  },
 };
 
 export function getWelcomeEmailContent(

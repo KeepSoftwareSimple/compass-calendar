@@ -21,7 +21,12 @@ import {
   isStripeConfigured,
 } from "@backend/common/constants/config.util";
 import mongoService from "@backend/common/services/mongo.service";
-import { shouldBypassBillingStatusForSynthetic } from "@backend/user/synthetic-account.service";
+import { emailSendRepository } from "@backend/email/email-send.repository";
+import { cardlessTrialEndingSendAt } from "@backend/email/welcome-sequence";
+import {
+  isSyntheticAccount,
+  shouldBypassBillingStatusForSynthetic,
+} from "@backend/user/synthetic-account.service";
 
 /**
  * Pure status derivation. Writability is a total map over the status union
@@ -61,6 +66,8 @@ export const deriveBillingStatus = (
     cancelAtPeriodEnd: billing.cancelAtPeriodEnd === true,
   };
 };
+
+const CARDLESS_TRIAL_ENDING_STEP = "trial-ending-cardless";
 
 class BillingService {
   /** Starts once, including when multiple tabs submit at the same time. */
@@ -108,6 +115,25 @@ class BillingService {
    * authenticated route rather than the public `/api/config` payload, which
    * would leak the roster.
    */
+  /**
+   * The app's status read. Accounts created before trials started at sign-up
+   * (or a password account confirmed before then) never got one; they get it
+   * the next time they open Compass, so the 7 days start when they're back.
+   */
+  getStatusForApp = async (userId: string): Promise<BillingStatusResponse> => {
+    if (isBillingEnforced(CONFIG) && isStripeConfigured(CONFIG)) {
+      const _id = mongoService.objectId(userId);
+      const user = await mongoService.user.findOne(
+        { _id },
+        { projection: { email: 1, isSynthetic: 1 } },
+      );
+      if (user && !isSyntheticAccount(user.email, user.isSynthetic)) {
+        await stampCardlessTrial(_id);
+      }
+    }
+    return this.getStatus(userId);
+  };
+
   getStatus = async (userId: string): Promise<BillingStatusResponse> => {
     const user = await mongoService.user.findOne(
       { _id: mongoService.objectId(userId) },
@@ -153,7 +179,7 @@ async function stampCardlessTrial(
   const trialEndsAt = new Date(
     now.getTime() + BILLING_PLAN.TRIAL_LENGTH_DAYS * 86_400_000,
   );
-  await mongoService.user.updateOne(
+  const result = await mongoService.user.updateOne(
     {
       _id: userId,
       "billing.trialStartedAt": null,
@@ -172,6 +198,53 @@ async function stampCardlessTrial(
       },
     },
     { session },
+  );
+  if (result.modifiedCount === 1) {
+    await scheduleCardlessTrialEndingEmail(userId, trialEndsAt, now, session);
+  }
+}
+
+/**
+ * Points the card-less "trial ending" email at two days before this trial
+ * ends. The welcome enrollment queues the same row from sign-up; a trial that
+ * starts later (Start trial, a backfill) moves it here instead.
+ */
+async function scheduleCardlessTrialEndingEmail(
+  userId: ObjectId,
+  trialEndsAt: Date,
+  now: Date,
+  session?: ClientSession,
+): Promise<void> {
+  if (CONFIG.EMAIL_PROVIDER === undefined) return;
+  const sendAt = cardlessTrialEndingSendAt(trialEndsAt);
+  const rowId = `${userId.toHexString()}:${CARDLESS_TRIAL_ENDING_STEP}`;
+  await mongoService.emailSend.updateOne(
+    { _id: rowId, status: { $in: ["queued", "skipped"] } },
+    {
+      $set: {
+        status: "queued",
+        sendAt,
+        nextAttemptAt: sendAt,
+        attemptCount: 0,
+        lastError: null,
+        updatedAt: now,
+      },
+    },
+    { session },
+  );
+  await emailSendRepository.insertMany(
+    [
+      {
+        _id: rowId,
+        userId,
+        sequence: "welcome",
+        stepKey: CARDLESS_TRIAL_ENDING_STEP,
+        status: "queued",
+        sendAt,
+        nextAttemptAt: sendAt,
+      },
+    ],
+    session,
   );
 }
 

@@ -1,8 +1,10 @@
 import { ObjectId } from "mongodb";
 import {
   buildWelcomeEnrollmentRows,
+  cardlessTrialEndingSendAt,
   computeSendAt,
   findWelcomeStep,
+  isCardlessTrialEndingSoon,
   WELCOME_SEQUENCE,
 } from "@backend/email/welcome-sequence";
 import { describe, expect, it } from "bun:test";
@@ -92,5 +94,53 @@ describe("welcome sequence scheduling", () => {
         },
       }),
     ).toBe(true);
+  });
+  it("sends the card-less trial-ending email only in the last days of a card-less trial", () => {
+    const now = new Date("2026-01-06T12:00:00.000Z");
+    const endsIn = (days: number) =>
+      new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+    expect(
+      isCardlessTrialEndingSoon(
+        { subscriptionStatus: "trialing", trialEndsAt: endsIn(2) },
+        now,
+      ),
+    ).toBe(true);
+    expect(
+      isCardlessTrialEndingSoon(
+        { subscriptionStatus: "trialing", trialEndsAt: endsIn(5) },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      isCardlessTrialEndingSoon(
+        { subscriptionStatus: "trialing", trialEndsAt: endsIn(-1) },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      isCardlessTrialEndingSoon(
+        {
+          subscriptionStatus: "trialing",
+          stripeSubscriptionId: "sub_1",
+          trialEndsAt: endsIn(2),
+        },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      isCardlessTrialEndingSoon(
+        { subscriptionStatus: "awaiting_checkout" },
+        now,
+      ),
+    ).toBe(false);
+    expect(findWelcomeStep("trial-ending-cardless")?.skipIf?.({})).toBe(true);
+  });
+
+  it("schedules the card-less trial-ending email two days before the trial ends", () => {
+    expect(
+      cardlessTrialEndingSendAt(
+        new Date("2026-01-08T12:00:00.000Z"),
+      ).toISOString(),
+    ).toBe("2026-01-06T12:00:00.000Z");
   });
 });
