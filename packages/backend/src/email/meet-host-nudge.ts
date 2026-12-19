@@ -90,7 +90,10 @@ export async function deliverMeetHostNudge(
   },
   delivery: NudgeDelivery,
 ): Promise<boolean> {
-  if (policy.enabled !== true || !options.unsubscribeUrl.startsWith("https://")) {
+  if (
+    policy.enabled !== true ||
+    !options.unsubscribeUrl.startsWith("https://")
+  ) {
     return false;
   }
   const initial = await delivery.readHost();
