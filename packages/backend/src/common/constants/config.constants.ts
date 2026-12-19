@@ -68,6 +68,8 @@ const ConfigSchema = z
       .regex(/^pmc_[A-Za-z0-9]+$/)
       .optional(),
     MEET_STRIPE_NEW_CHECKOUTS: BooleanFromInput.default(false),
+    RESEND_UPDATES_API_KEY: z.string().nonempty().optional(),
+    RESEND_UPDATES_SEGMENT_ID: z.string().uuid().optional(),
     STRIPE_SECRET_KEY: z.string().nonempty().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().nonempty().optional(),
     STRIPE_PRICE_ID: z.string().nonempty().optional(),
@@ -287,6 +289,8 @@ export function parseRawConfig(config: CompassConfig): Config {
       config.meetPayments?.paymentMethodConfiguration,
     ),
     MEET_STRIPE_NEW_CHECKOUTS: config.meetPayments?.newCheckouts,
+    RESEND_UPDATES_API_KEY: nonEmpty(config.updates?.resendApiKey),
+    RESEND_UPDATES_SEGMENT_ID: nonEmpty(config.updates?.resendSegmentId),
     STRIPE_SECRET_KEY: nonEmpty(config.stripe?.secretKey),
     STRIPE_WEBHOOK_SECRET: nonEmpty(config.stripe?.webhookSecret),
     STRIPE_PRICE_ID: nonEmpty(config.stripe?.priceId),

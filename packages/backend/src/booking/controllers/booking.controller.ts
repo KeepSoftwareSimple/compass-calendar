@@ -10,6 +10,7 @@ import {
 } from "@backend/booking/booking.error";
 import { bookingLifecycleAnalytics } from "@backend/booking/booking-lifecycle.analytics";
 import { importFromCalendly } from "@backend/booking/calendly-import";
+import { bookingBrandingService } from "@backend/booking/services/booking-branding.service";
 import bookingPageService from "@backend/booking/services/booking-page.service";
 import hostGuestRsvpNoticeService from "@backend/booking/services/host-guest-rsvp-notice.service";
 import {
@@ -111,6 +112,28 @@ class BookingController {
       res.status(Status.OK).json({ ok: true });
     } catch (error) {
       respondBookingError(res, error, "cancel");
+    }
+  };
+
+  getBranding = async (req: SessionRequest, res: Response) => {
+    try {
+      const userId = zObjectId.parse(req.session?.getUserId());
+      res
+        .status(Status.OK)
+        .json(await bookingBrandingService.getBranding(userId));
+    } catch (error) {
+      respondBookingError(res, error);
+    }
+  };
+
+  putBranding = async (req: SessionRequest, res: Response) => {
+    try {
+      const userId = zObjectId.parse(req.session?.getUserId());
+      res
+        .status(Status.OK)
+        .json(await bookingBrandingService.putBranding(userId, req.body));
+    } catch (error) {
+      respondBookingError(res, error);
     }
   };
 

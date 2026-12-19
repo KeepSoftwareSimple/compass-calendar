@@ -43,6 +43,7 @@ import {
 } from "@web/auth/state/user-metadata.store";
 import { useAppAccess } from "@web/billing/useAppAccess";
 import { BookingBlockingCalendarsField } from "@web/booking/BookingBlockingCalendarsField";
+import { BookingBrandingSettings } from "@web/booking/BookingBrandingSettings";
 import { BookingCalendlyImport } from "@web/booking/BookingCalendlyImport";
 import { BookingCheckboxRow } from "@web/booking/BookingCheckboxRow";
 import { BookingConnectPrompt } from "@web/booking/BookingConnectPrompt";
@@ -1158,6 +1159,9 @@ export function BookingSettingsSection({
           onSubmit={() => submit(savedPage?.enabled ?? false)}
         />
       </fieldset>
+      {authenticated && !guestPreview && savedPage != null ? (
+        <BookingBrandingSettings />
+      ) : null}
       {(ENV_WEB.NODE_ENV === NodeEnv.Development ||
         ENV_WEB.NODE_ENV === NodeEnv.Staging) &&
       new URLSearchParams(window.location.search).get(

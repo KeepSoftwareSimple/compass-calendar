@@ -17,6 +17,11 @@ import {
   MeetHostPaymentsStatusSchema,
 } from "@core/types/booking.contracts";
 import {
+  type BookingBranding,
+  BookingBrandingSchema,
+  type PutBookingBrandingInput,
+} from "@core/types/booking-branding.contracts";
+import {
   type CalendlyImportResult,
   CalendlyImportResultSchema,
 } from "@core/types/calendly-import.contracts";
@@ -61,6 +66,19 @@ const BookingApi = {
   ): Promise<AdminGetBookingPageResult> {
     const response = await BaseApi.put<unknown>(`/booking/page`, input);
     return parseBookingPage(response.data);
+  },
+
+  async getBranding(): Promise<BookingBranding> {
+    const response = await BaseApi.get<unknown>(`/booking/page/branding`);
+    return BookingBrandingSchema.parse(response.data);
+  },
+
+  async putBranding(input: PutBookingBrandingInput): Promise<BookingBranding> {
+    const response = await BaseApi.put<unknown>(
+      `/booking/page/branding`,
+      input,
+    );
+    return BookingBrandingSchema.parse(response.data);
   },
 
   async createOneTimeLink(): Promise<CreateBookingOneTimeLinkResponse> {

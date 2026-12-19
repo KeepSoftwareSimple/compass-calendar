@@ -227,6 +227,7 @@ describe("PublicBookingPageSchema", () => {
       "conference",
       "guestQuestion",
       "meetingLocation",
+      "branding",
     ]);
   });
 

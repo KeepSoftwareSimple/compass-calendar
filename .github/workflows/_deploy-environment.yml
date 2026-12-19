@@ -173,6 +173,8 @@ jobs:
           # form. Bound directly, like Stripe below; the cloud-only gate is
           # in the shell that writes compass.yaml.
           KIT_API_SECRET: ${{ secrets.KIT_API_SECRET }}
+          RESEND_UPDATES_API_KEY: ${{ secrets.RESEND_UPDATES_API_KEY }}
+          RESEND_UPDATES_SEGMENT_ID: ${{ vars.RESEND_UPDATES_SEGMENT_ID }}
           # Bind Stripe secrets directly. Do not wrap them in
           # `condition && secrets.X || ''` — GitHub blanks secrets used in
           # boolean expressions, which left staging-cloud with no stripe:
@@ -383,6 +385,14 @@ jobs:
                 printf '%s\n' "  bypassEmails: [${bypass_seq}]"
                 echo "Billing config: ${BILLING_BYPASS_EMAILS} on the bypass allowlist" >&2
               fi
+            fi
+            # Enable separately from transactional mail, only in hosted environments.
+            if { [ "${{ inputs.environment }}" = "production" ] || [ "${{ inputs.environment }}" = "staging-cloud" ]; } &&
+              { [ -n "$RESEND_UPDATES_API_KEY" ] || [ -n "$RESEND_UPDATES_SEGMENT_ID" ]; }; then
+              printf '%s\n' \
+                'updates:' \
+                "  resendApiKey: \"${RESEND_UPDATES_API_KEY}\"" \
+                "  resendSegmentId: \"${RESEND_UPDATES_SEGMENT_ID}\""
             fi
             # Hosted cloud only. staging-selfhosted must omit this block even
             # when repo-level email secrets exist. Log to stderr — this group

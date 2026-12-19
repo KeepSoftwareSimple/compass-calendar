@@ -129,6 +129,13 @@ const CompassConfigSchema = z
         apiKey: optionalString,
       })
       .nullish(),
+    // Separate marketing credentials; never use the transactional sending key.
+    updates: z
+      .object({
+        resendApiKey: optionalString,
+        resendSegmentId: optionalString,
+      })
+      .nullish(),
     // Google Places API (New) key for location autocomplete in the web
     // event form. Ships to the browser, so restrict it to Places API (New)
     // and your web origins. Omit to keep the plain location input.

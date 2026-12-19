@@ -172,7 +172,11 @@ function PublicBookingPageContent() {
   const priceLabel = paymentPrice ? formatMeetPrice(paymentPrice) : undefined;
   const submitting = flow.createReservation.isPending || flow.startingCheckout;
   return (
-    <PublicBookingLayout wide isOwner={flow.isPageOwner === true}>
+    <PublicBookingLayout
+      wide
+      isOwner={flow.isPageOwner === true}
+      branding={page.branding}
+    >
       <PublicBookingSkipLink
         href={
           flow.showDetailsStep

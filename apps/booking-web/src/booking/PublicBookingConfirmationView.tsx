@@ -10,6 +10,7 @@ import { useBookingHeadingFocus } from "@booking-web/booking/use-booking-heading
 import { bookingExitLinkProps } from "@booking-web/common/embed/booking-frame";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
 import { type BookingConference } from "@core/types/booking.contracts";
+import { type BookingBranding } from "@core/types/booking-branding.contracts";
 import {
   BOOKING_CONFERENCE_INVITE_COPY,
   resolveBookingConference,
@@ -31,6 +32,7 @@ interface PublicBookingConfirmationViewProps {
   cancelUrl?: string;
   rescheduleUrl?: string;
   onEditDetails?: () => void;
+  branding?: BookingBranding | null;
 }
 
 export function PublicBookingConfirmationView({
@@ -49,11 +51,12 @@ export function PublicBookingConfirmationView({
   cancelUrl,
   rescheduleUrl,
   onEditDetails,
+  branding = null,
 }: PublicBookingConfirmationViewProps) {
   const headingRef = useBookingHeadingFocus(hostDisplayName);
 
   return (
-    <PublicBookingLayout>
+    <PublicBookingLayout branding={branding}>
       <section
         aria-labelledby="booking-confirmation-heading"
         className="flex flex-col gap-4"

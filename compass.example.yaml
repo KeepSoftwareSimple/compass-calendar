@@ -96,7 +96,11 @@ supertokens:
 
 # kit:
 #   apiKey: REPLACE_WITH_KIT_V4_API_KEY
-# Optional Kit subscriber list for homepage visitors who opt in to updates.
+# Optional Kit v4 key, retained for legacy unsubscribe checks during cutover.
+# updates:
+#   resendApiKey: REPLACE_WITH_RESEND_MARKETING_KEY
+#   resendSegmentId: REPLACE_WITH_RESEND_SEGMENT_ID
+# With updates configured, only explicit homepage opt-ins go to Resend.
 
 # billing:
 #   enforcement: false # operator pause switch — keep the app free for everyone

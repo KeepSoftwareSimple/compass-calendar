@@ -1,4 +1,5 @@
 import { type ObjectId } from "mongodb";
+import { type BookingBranding } from "@core/types/booking-branding.contracts";
 import {
   type BookingPageRecord,
   BookingPageRecordSchema,
@@ -145,6 +146,18 @@ class BookingPageRepository {
       { returnDocument: "after" },
     );
     return result !== null;
+  }
+
+  /** Save the host's color and logo. False when they have no page yet. */
+  async setBranding(
+    userId: ObjectId,
+    branding: BookingBranding,
+  ): Promise<boolean> {
+    const result = await mongoService.bookingPage.updateOne(
+      { userId },
+      { $set: { branding, updatedAt: new Date() } },
+    );
+    return result.matchedCount > 0;
   }
 
   /** Remember a new one-time link, keeping only the newest few. */
