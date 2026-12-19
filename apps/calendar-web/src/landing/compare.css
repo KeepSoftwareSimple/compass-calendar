@@ -1,0 +1,145 @@
+/* Shared by the /<competitor>-alternative comparison pages. */
+.compare-main {
+  flex: 1;
+  width: min(100% - 2 * var(--gutter), 52rem);
+  margin-inline: auto;
+  padding-block: clamp(28px, 7vw, 72px);
+  font:
+    17px / 1.6 "Rubik",
+    system-ui,
+    sans-serif;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.compare-main h1,
+.compare-main h2 {
+  margin: 0;
+  font: 400 clamp(2.5rem, 7vw, 3.75rem) / 0.95 var(--font);
+  color: var(--accent);
+}
+.compare-main h2 {
+  margin-bottom: 14px;
+  font-size: clamp(1.875rem, 5vw, 2.5rem);
+}
+.compare-main h3 {
+  margin: 0 0 6px;
+  font: 400 1.625rem / 1 var(--font);
+  color: var(--accent);
+}
+.compare-main p {
+  margin: 0 0 14px;
+}
+.compare-main a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+.compare-main .compare-crumb {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.compare-main .compare-lede {
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+.compare-section {
+  margin-top: clamp(40px, 7vw, 64px);
+}
+.compare-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 22px;
+}
+.compare-main .compare-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  box-shadow: 4px 4px 0 var(--border);
+  color: var(--on-accent);
+  font: 1.375rem / 1 var(--font);
+  text-decoration: none;
+}
+.compare-main .compare-cta:hover {
+  background: var(--accent-hover);
+}
+.compare-main .compare-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+.compare-cards {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 720px) {
+  .compare-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.compare-cards li {
+  padding: 18px 20px;
+  border: 1px solid var(--accent);
+  background: var(--background);
+  box-shadow: 4px 4px 0 var(--border);
+}
+.compare-cards p {
+  color: var(--muted);
+}
+.compare-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--accent);
+}
+.compare-table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.compare-table caption {
+  padding: 12px 14px 0;
+  color: var(--muted);
+  text-align: left;
+}
+.compare-table th,
+.compare-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.compare-table thead th {
+  color: var(--accent);
+  font: 400 1.375rem / 1 var(--font);
+}
+.compare-table tbody th {
+  font-weight: 500;
+}
+.compare-table tr:last-child th,
+.compare-table tr:last-child td {
+  border-bottom: 0;
+}
+.compare-list {
+  margin: 0;
+  padding-left: 1.25em;
+}
+.compare-list li + li {
+  margin-top: 0.5em;
+}
+.compare-faq dt {
+  margin-top: 18px;
+  color: var(--accent);
+  font: 1.375rem / 1.1 var(--font);
+}
+.compare-faq dd {
+  margin: 6px 0 0;
+}

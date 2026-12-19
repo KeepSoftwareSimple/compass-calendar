@@ -19,7 +19,11 @@ export const MARKETING_FOOTER_GROUPS: {
   },
   {
     title: "Compare",
-    links: [{ label: "Calendly alternative", href: "/meet#compare" }],
+    links: [
+      { label: "Calendly alternative", href: "/calendly-alternative" },
+      { label: "SavvyCal alternative", href: "/savvycal-alternative" },
+      { label: "TidyCal alternative", href: "/tidycal-alternative" },
+    ],
   },
   {
     title: "Resources",

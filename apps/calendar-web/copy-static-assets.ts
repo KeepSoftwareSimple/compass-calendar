@@ -8,6 +8,7 @@ import {
   BUJO_LANDING_MASTHEAD,
   CALENDAR_LANDING_MASTHEAD,
   CALENDAR_PRODUCT_MASTHEAD,
+  COMPARE_MASTHEAD,
   FOR_INDEX_MASTHEAD,
 } from "@web/landing/marketing/marketing-masthead.presets";
 import { injectMarketingChrome } from "@web/landing/marketing/render-marketing-chrome";
@@ -22,6 +23,7 @@ import {
   BUJO_LANDING_HTML,
   CALENDAR_PRODUCT_HTML,
   CALENDLY_SWITCH_HTML,
+  COMPARE_PAGES,
   FOR_INDEX_HTML,
   LANDING_ASSET_DIR,
   LANDING_HTML,
@@ -131,6 +133,7 @@ export async function copyStaticAssets(
   for (const asset of [
     "desktop.js",
     "desktop.css",
+    "compare.css",
     "service-status.js",
     "public-stats.js",
     "homepage-preview.png",
@@ -206,6 +209,29 @@ async function copyForPages(
       statusOrigin,
     ),
   );
+
+  // Comparison pages are ad landing pages, so they load analytics: the first
+  // pageview records the visitor's UTMs and ad click id (see
+  // docs/internal/ad-conversions.md). /start/analytics.js is built with the
+  // homepage before this runs.
+  for (const comparePage of Object.values(COMPARE_PAGES)) {
+    const html = withStatus(
+      injectMarketingChrome(
+        await Bun.file(path.join(landingDir, comparePage)).text(),
+        { masthead: COMPARE_MASTHEAD, campaign: "meet" },
+      ),
+      statusOrigin,
+    );
+    await Bun.write(
+      path.join(outdir, comparePage),
+      analyticsDefine
+        ? html.replace(
+            "</body>",
+            '<script type="module" src="/start/analytics.js"></script>\n  </body>',
+          )
+        : html,
+    );
+  }
 
   await Bun.write(
     path.join(outdir, ABOUT_HTML),
