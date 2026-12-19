@@ -319,7 +319,15 @@ export function MeetLandingPage() {
             </h2>
             <p className="meet-section-lede">{MEET_SWITCH_LEDE}</p>
             <p className="meet-small meet-switch-note">{MEET_SWITCH_NOTE}</p>
-            <div className="meet-actions">{setupCta("landing")}</div>
+            <div className="meet-actions">
+              {setupCta("landing")}
+              <a
+                className="meet-link c-focus-ring"
+                href="/for/switch-from-calendly"
+              >
+                Read the Calendly switch guide
+              </a>
+            </div>
           </div>
           <aside
             aria-labelledby="meet-founder-heading"
