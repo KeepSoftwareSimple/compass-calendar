@@ -407,6 +407,7 @@ export class EmailDispatchService {
       guestName: reservation.guestName,
       guestEmail: reservation.guestEmail,
       notes: reservation.notes,
+      answers: reservation.answers,
       cancelReason: reservation.cancelReason,
       durationMinutes: booking.durationMinutes,
       pageTimeZone: booking.page.timeZone,

@@ -14,6 +14,7 @@ import {
 } from "@core/types/booking.contracts";
 import { type Calendar } from "@core/types/calendar.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
+import { guestQuestionsError } from "@web/booking/booking-guest-questions.util";
 import { type BookingField } from "@web/booking/booking-sequence.fields";
 import { getLocalCalendar } from "@web/calendars/calendar.util";
 
@@ -235,6 +236,10 @@ export function validateBookingForm({
     resolveBookingMeetingTypes(form).some((type) => type.label.trim() === "")
   ) {
     return { field: "duration", message: "Name each meeting type." };
+  }
+  const questionsMessage = guestQuestionsError(form);
+  if (questionsMessage) {
+    return { field: "guest-questions", message: questionsMessage };
   }
   const afterBookingUrl = BookingAfterBookingUrlSchema.safeParse(
     form.afterBookingUrl ?? "",

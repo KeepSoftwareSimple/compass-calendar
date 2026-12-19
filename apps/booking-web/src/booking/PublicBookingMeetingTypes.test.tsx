@@ -256,4 +256,83 @@ describe("PublicBookingPage meeting types", () => {
       }),
     );
   });
+  it("asks the type's questions and sends the answers", async () => {
+    const user = userEvent.setup({ delay: null });
+    let postedBody: unknown;
+    server.use(
+      pageHandler({
+        meetingTypes: [
+          {
+            id: "default",
+            label: "Quick chat",
+            durationMinutes: 30,
+            questions: [
+              {
+                id: "company",
+                label: "Company",
+                kind: "short",
+                required: true,
+              },
+              {
+                id: "plan",
+                label: "Plan",
+                kind: "choice",
+                required: false,
+                options: ["Starter", "Pro"],
+              },
+            ],
+          },
+        ],
+      }),
+      slotsHandler([]),
+      reservationGetHandler(slot.slotStart),
+      http.post(
+        `${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/reservations`,
+        async ({ request }) => {
+          postedBody = await request.json();
+          return HttpResponse.json(
+            {
+              reservationId: "000000000000000000000099",
+              slotStart: slot.slotStart,
+              slotEnd: slot.slotEnd,
+              guestTimeZone: "UTC",
+              cancelUrl:
+                "https://compasscalendar.com/meet/cancel/000000000000000000000099?token=abc",
+              rescheduleUrl:
+                "https://compasscalendar.com/meet/reschedule/000000000000000000000099?token=abc",
+            },
+            { status: Status.OK },
+          );
+        },
+      ),
+    );
+    renderBookingRoute("/meet/tylerdane?tz=UTC");
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: formatBookingSlotTime(slot.slotStart, "UTC"),
+      }),
+    );
+    await user.type(screen.getByLabelText("Name"), "Guest User");
+    await user.type(screen.getByLabelText("Email"), "guest@example.com");
+    await user.click(screen.getByRole("button", { name: "Confirm meeting" }));
+
+    expect(await screen.findByText("Answer this question.")).toBeVisible();
+    expect(screen.getByLabelText("Company")).toHaveFocus();
+    expect(postedBody).toBeUndefined();
+
+    await user.type(screen.getByLabelText("Company"), "Acme");
+    await user.selectOptions(screen.getByLabelText("Plan (optional)"), "Pro");
+    await user.click(screen.getByRole("button", { name: "Confirm meeting" }));
+
+    await waitFor(() =>
+      expect(postedBody).toMatchObject({
+        meetingTypeId: "default",
+        answers: [
+          { questionId: "company", value: "Acme" },
+          { questionId: "plan", value: "Pro" },
+        ],
+      }),
+    );
+  });
 });

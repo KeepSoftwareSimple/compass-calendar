@@ -48,6 +48,7 @@ import { BookingCheckboxRow } from "@web/booking/BookingCheckboxRow";
 import { BookingConnectPrompt } from "@web/booking/BookingConnectPrompt";
 import { BookingDestinationCalendarField } from "@web/booking/BookingDestinationCalendarField";
 import { BookingFieldLabel } from "@web/booking/BookingFieldLabel";
+import { BookingGuestQuestionsField } from "@web/booking/BookingGuestQuestionsField";
 import { BookingMeetingLinkField } from "@web/booking/BookingMeetingLinkField";
 import { BookingMeetingTypesField } from "@web/booking/BookingMeetingTypesField";
 import { BookingMoreOptions } from "@web/booking/BookingMoreOptions";
@@ -137,6 +138,7 @@ const MORE_OPTIONS_FIELDS = new Set<BookingField>([
   "notice",
   "horizon",
   "after-booking",
+  "guest-questions",
 ]);
 
 interface BookingSettingsSectionProps {
@@ -1066,6 +1068,12 @@ export function BookingSettingsSection({
               value={form.guestQuestion ?? ""}
             />
           </div>
+
+          <BookingGuestQuestionsField
+            form={form}
+            invalid={saveError?.field === "guest-questions"}
+            onChange={updateForm}
+          />
 
           <div>
             <BookingFieldLabel htmlFor="booking-after-booking-url">

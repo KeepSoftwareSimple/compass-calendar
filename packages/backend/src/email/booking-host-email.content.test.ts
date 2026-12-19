@@ -55,6 +55,20 @@ describe("renderBookingHostEmail", () => {
     expect(booked.text).not.toContain("Reason:");
   });
 
+  it("lists the guest's answers, escaped in the html", () => {
+    const rendered = renderBookingHostEmail({
+      ...base,
+      kind: "booked",
+      answers: [
+        { question: "Company", answer: "Acme <b>Inc</b>" },
+        { question: "Plan", answer: "Pro" },
+      ],
+    });
+    expect(rendered.text).toContain("Company: Acme <b>Inc</b>");
+    expect(rendered.text).toContain("Plan: Pro");
+    expect(rendered.html).toContain("Company: Acme &lt;b&gt;Inc&lt;/b&gt;");
+  });
+
   it("puts a moved meeting's new time in the host's zone in the subject", () => {
     const rendered = renderBookingHostEmail({
       ...base,

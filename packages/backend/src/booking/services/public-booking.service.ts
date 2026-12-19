@@ -3,11 +3,13 @@ import {
   type ComputeBookingSlotsInput,
   computeBookingSlots,
 } from "@core/booking/compute-booking-slots";
+import { resolveGuestAnswers } from "@core/booking/guest-answers";
 import { occupiesBookingSlot } from "@core/booking/occupies-booking-slot";
 import { BaseError } from "@core/errors/errors.base";
 import { Logger } from "@core/logger/winston.logger";
 import {
   BookingDurationMinutesSchema,
+  type BookingGuestAnswers,
   BookingOneTimeTokenSchema,
   type BookingPageStatusResponse,
   BookingPageStatusResponseSchema,
@@ -384,16 +386,21 @@ const bookingEventDescription = (
   cancelUrl: string,
   rescheduleUrl: string,
   showAttribution: boolean,
+  answers: BookingGuestAnswers = [],
   zoomJoinUrl?: string | null,
 ): string => {
   const zoom = zoomJoinUrl
     ? `Join Zoom meeting: <a href="${escapeHtml(zoomJoinUrl)}">${escapeHtml(zoomJoinUrl)}</a><br><br>`
     : "";
   const links = `${zoom}<a href="${escapeHtml(cancelUrl)}">Cancel</a> | <a href="${escapeHtml(rescheduleUrl)}">Reschedule</a>`;
+  const answerBlocks = answers.map(
+    ({ question, answer }) =>
+      `<b>${escapeHtml(question)}</b><br>${escapeHtml(answer).replace(/\n/g, "<br>")}<br><br>`,
+  );
   const trimmed = notes?.trim();
-  const heading = trimmed
-    ? `${escapeHtml(trimmed).replace(/\n/g, "<br>")}<br><br>`
-    : "";
+  const heading = `${answerBlocks.join("")}${
+    trimmed ? `${escapeHtml(trimmed).replace(/\n/g, "<br>")}<br><br>` : ""
+  }`;
   const attribution = showAttribution
     ? `<br><br>Booked with <a href="${escapeHtml(BOOKING_ATTRIBUTION_URL)}">Compass Calendar Meet</a>`
     : "";
@@ -413,6 +420,11 @@ const meetingTypeSnapshot = (source: {
     ? { meetingTypeLabel: source.meetingTypeLabel }
     : {}),
 });
+
+/** Omitted when empty, so old and answer-less bookings look the same. */
+const answersSnapshot = (
+  answers: BookingGuestAnswers,
+): { answers?: BookingGuestAnswers } => (answers.length > 0 ? { answers } : {});
 
 const meetingTypeLabelFor = (reservation: BookingReservationRecord) =>
   reservation.meetingTypeLabel
@@ -893,6 +905,7 @@ export class PublicBookingService {
         slotEnd: DateTimeSchema.parse(reservation.slotEnd.toISOString()),
         durationMinutes: reservationDurationMinutes(reservation),
         ...meetingTypeLabelFor(reservation),
+        answers: reservation.answers ?? [],
         meetLink: reservation.calendarEventId
           ? (meetLinksByEventId.get(reservation.calendarEventId) ?? null)
           : null,
@@ -1136,6 +1149,13 @@ export class PublicBookingService {
     );
     if (!meetingType) throw slotNoLongerAvailable();
     assertPinnedDuration(input.durationMinutes, meetingType.durationMinutes);
+    const guestAnswers = resolveGuestAnswers(
+      meetingType.questions ?? [],
+      input.answers ?? [],
+    );
+    if (!guestAnswers.ok) {
+      throw bookingError("INVALID_INPUT", guestAnswers.message);
+    }
 
     const slotStart = new Date(input.slotStart);
     const slotEnd = slotEndForStart(slotStart, input.durationMinutes);
@@ -1200,6 +1220,7 @@ export class PublicBookingService {
       guestName: input.guestName,
       guestEmail: input.guestEmail,
       notes: input.notes?.trim() ?? null,
+      ...answersSnapshot(guestAnswers.answers),
       guestTimeZone: input.guestTimeZone,
       cancelToken,
       meetingTypeId: meetingType.id,
@@ -1602,6 +1623,7 @@ export class PublicBookingService {
                 cancelUrl,
                 rescheduleUrl,
                 await resolveBookingInviteAttribution(page),
+                reservation.answers,
                 reservation.zoomJoinUrl,
               ),
               location: bookingEventLocation(page, reservation.zoomJoinUrl),
@@ -1932,6 +1954,7 @@ export class PublicBookingService {
             cancelUrl,
             rescheduleUrl,
             await resolveBookingInviteAttribution(page),
+            current.answers,
             current.zoomJoinUrl,
           ),
           location: bookingEventLocation(page, current.zoomJoinUrl),
@@ -1964,6 +1987,7 @@ export class PublicBookingService {
           guestName: current.guestName,
           guestEmail: current.guestEmail,
           notes: current.notes,
+          ...answersSnapshot(current.answers ?? []),
           guestTimeZone: current.guestTimeZone,
           ...meetingTypeSnapshot(current),
           ...zoomMeetingSnapshot(current),

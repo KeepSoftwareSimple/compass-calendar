@@ -161,6 +161,18 @@ export function PublicBookingOwnerInboxRow({
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="break-words text-sm text-text">{guestLine}</p>
           <p className="text-sm text-text-muted">{scheduleLine}</p>
+          {booking.answers.length > 0 ? (
+            <dl className="pt-1 text-sm">
+              {booking.answers.map(({ question, answer }) => (
+                <div key={question}>
+                  <dt className="text-text-muted">{question}</dt>
+                  <dd className="whitespace-pre-line break-words text-text">
+                    {answer}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
           {meetHref ? (
             <a
               className="c-focus-ring inline-flex min-h-11 items-center pt-1 text-accent text-sm underline"

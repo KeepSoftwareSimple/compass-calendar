@@ -195,7 +195,8 @@ RSVP-aware grid cards below).
 The guest is unauthenticated. They open the public URL, pick a day on
 the **month grid** and a time from that day's list, shown in **their
 timezone** (browser default, overridable), enter name + email (optional
-notes, labelled with the host's question when one is set), and confirm. They do not need a Compass account.
+notes, labelled with the host's question when one is set), answer any
+extra questions the meeting type asks, and confirm. They do not need a Compass account.
 
 ```mermaid
 flowchart TD
@@ -331,6 +332,7 @@ One booking-page record per user.
 | Time off                | `timeOff`: up to 20 date ranges (`start`, `end`, inclusive) in the host booking timezone. Default none. No slot is offered or booked on those days. Ranges that already ended drop off when the host edits the list.                                                                                                                                                                                            |
 | Location                | `meetingLocation`: optional, up to 200 characters (an address, a phone number). Blank means none. When set, meetings skip the video link; the location shows on the public page (`Where: …`), the confirmation, the calendar event's location, and the guest reminder email. Changing it updates the page and confirmation at once; existing events pick it up on their next Edit details.                      |
 | Question for guests     | `guestQuestion`: optional, up to 120 characters. Blank means none. Replaces the **Notes** label on the guest form, confirmation, and Edit details; the answer is stored and delivered as `notes`.                                                                                                                                                                                                               |
+| More questions for guests | `meetingTypes[].questions`: up to 5 per meeting type. Each has a `label` (up to 120 characters), a `kind` (`short` up to 200 characters, `long` up to 2000, or `choice` with 2 to 10 `options`), and `required`. The guest form shows them above notes. Answers are checked on the server and saved on the reservation as `answers` (the question wording at booking time plus the answer). Only the host sees them: in the calendar event description, the host booking email, and the upcoming list on the meeting page. Guests cannot change them after booking. |
 | After booking link      | `afterBookingUrl`: optional `https://` link, up to 500 characters (an intake form, a payment link). Blank means none. The confirmation shows `{host} has one more step for you.` with a **Continue** button that opens the link in a new tab with `rel="noopener noreferrer"`, so the `?token=` permalink never reaches that site.                                                                              |
 | Guest emails            | `guestEmails`: default `false`. When on, Compass emails guests a thank-you afterward (see Booking emails).                                                                                                                                                                                                                                                                                               |
 
@@ -815,8 +817,8 @@ Authenticated (host session + writable billing, same as event writes):
 - Date overrides (custom hours on one date), a custom welcome message, and
   extra guests (removed on purpose in Booking v1.8 to keep the page simple).
   Whole days off are supported as time off.
-- More than one intake question, required answers, or answer types other
-  than free text
+- More than five extra questions per meeting type, file uploads, or
+  questions that change based on an earlier answer
 - More than one location, a guest-chosen location, or a location per
   meeting type (one free-text location for the whole page)
 - Paid booking

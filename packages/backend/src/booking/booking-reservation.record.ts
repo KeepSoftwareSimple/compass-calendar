@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 import {
   BOOKING_CANCEL_REASON_MAX_LENGTH,
+  BookingGuestAnswersSchema,
   BookingMeetingTypeIdSchema,
   BookingReservationStatusSchema,
 } from "@core/types/booking.contracts";
@@ -22,6 +23,8 @@ export const BookingReservationRecordSchema = z.strictObject({
   guestName: z.string().trim().min(1).max(256),
   guestEmail: z.string().trim().min(1).max(320),
   notes: z.string().trim().max(4000).nullable(),
+  // Answers to the meeting type's extra questions. Host-only.
+  answers: BookingGuestAnswersSchema.optional(),
   guestTimeZone: TimeZoneSchema,
   // Snapshot of the meeting type at booking time. Absent on reservations
   // made before meeting types; the slot length is the source of truth.
