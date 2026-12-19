@@ -1,5 +1,5 @@
-import { describe, expect, it } from "bun:test";
 import { forPageHtml } from "../../landing-static-path";
+import { describe, expect, it } from "bun:test";
 
 const route = "/guides/work-and-personal-calendars";
 const origin = "https://www.compasscalendar.com";
