@@ -172,6 +172,11 @@ describe("booking guest emails", () => {
     expect(guest?.text).toContain("Sat, Oct 24, 1:00 PM");
     expect(host?.subject).toBe("Reminder: meeting with Alex Rivera");
     expect(host?.text).toContain("Sat, Oct 24, 10:00 AM");
+    // Replies go to the other person in the meeting, not to Compass.
+    expect(guest?.replyTo).toBe("host@example.com");
+    expect(guest?.fromName).toBe("Sam Host via Compass");
+    expect(host?.replyTo).toBe("alex@example.com");
+    expect(host?.fromName).toBeUndefined();
     for (const email of [guest, host]) {
       expect(email?.text).toContain(`?token=${inviteToken}`);
       expect(email?.text).toContain("/meet/cancel/");

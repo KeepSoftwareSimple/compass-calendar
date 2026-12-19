@@ -48,7 +48,7 @@ test.describe("on a desktop", () => {
     await expect(meet).toBeVisible();
     await expect(
       meet.getByRole("link", { name: /Learn about Compass Meet/ }),
-    ).toHaveAttribute("href", /\/meet\?utm_source=landing/);
+    ).toHaveAttribute("href", /\/meet\?from=homepage/);
 
     await page.keyboard.press("Escape");
     await expect(meet).toBeHidden();
@@ -147,7 +147,7 @@ test.describe("on a desktop", () => {
 test("new guests open the actual calendar from the homepage without welcome or practice", async ({
   page,
 }) => {
-  await page.goto("/?utm_source=landing&utm_campaign=homepage");
+  await page.goto("/");
   await page.getByRole("link", { name: /Open calendar/i }).click();
   await expect(page).toHaveURL(/\/week\?from=homepage/);
   await expect(
@@ -166,7 +166,9 @@ test("the Calendar product page carries the fast-calendar pitch into guest entry
 }) => {
   await page.goto("/");
   await expect(
-    page.getByText("The fast calendar.", { exact: true }),
+    page
+      .getByRole("definition")
+      .getByText("The fast calendar.", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Open Calendar", exact: true })
@@ -174,7 +176,7 @@ test("the Calendar product page carries the fast-calendar pitch into guest entry
   await page
     .getByRole("link", { name: /Learn about Compass Calendar/ })
     .click();
-  await expect(page).toHaveURL(/\/calendar\?utm_source=landing/);
+  await expect(page).toHaveURL(/\/calendar\?from=homepage/);
   await expect(
     page.getByRole("heading", { name: "The fast calendar", level: 1 }),
   ).toBeVisible();
@@ -259,7 +261,7 @@ test.describe("on a phone", () => {
       page
         .getByRole("region", { name: "Notes" })
         .getByRole("link", { name: /Learn about Compass Meet/ }),
-    ).toHaveAttribute("href", /\/meet\?utm_source=landing/);
+    ).toHaveAttribute("href", /\/meet\?from=homepage/);
 
     const menuItem = page.getByRole("button", { name: "What is this?" });
     await menuItem.tap();
@@ -280,11 +282,11 @@ test.describe("on a phone", () => {
       .getByRole("region", { name: "Compass Meet" })
       .getByRole("link", { name: /Learn about Compass Meet/ })
       .tap();
-    await expect(page).toHaveURL(/\/meet\?utm_source=landing/);
+    await expect(page).toHaveURL(/\/meet\?from=homepage/);
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Let people book time with you",
+        name: "One free booking link for your business",
       }),
     ).toBeVisible();
   });

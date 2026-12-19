@@ -38,9 +38,7 @@ describe("bujo landing page", () => {
   it("points CTAs at the bujo campaign like the homepage pattern", async () => {
     const html = await Bun.file(BUJO_HTML).text();
 
-    expect(html).toContain(
-      'href="/week?from=bujo&amp;utm_source=landing&amp;utm_campaign=bujo"',
-    );
+    expect(html).toContain('href="/week?from=bujo"');
     expect(html).toContain("<!-- compass-marketing-footer -->");
   });
 

@@ -74,7 +74,7 @@ describe("welcome sequence Resend templates", () => {
 
   it("sets CTA_LABEL to the bare host while CTA_URL keeps utm params", () => {
     const url =
-      "https://staging.compasscalendar.com/?utm_source=email&utm_campaign=welcome&utm_content=cmd-k";
+      "https://staging.compasscalendar.com/?utm_source=email&utm_medium=email&utm_campaign=welcome&utm_content=cmd-k";
     const variables = buildWelcomeResendTemplateVariables({
       ctaUrl: url,
       unsubscribeUrl: "",

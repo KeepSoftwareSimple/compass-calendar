@@ -130,7 +130,7 @@ export const GameEndScreen: FC<{
             disabled={closing}
             onClick={onSignUp}
           >
-            Start your free trial to keep your calendar
+            Start your trial to keep your calendar
             <ShortcutHint className="shrink-0">Enter</ShortcutHint>
           </button>
         )}

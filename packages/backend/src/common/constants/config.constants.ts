@@ -96,6 +96,9 @@ const ConfigSchema = z
       .positive()
       .max(50)
       .optional(),
+    ZOOM_CLIENT_ID: z.string().nonempty().optional(),
+    ZOOM_CLIENT_SECRET: z.string().nonempty().optional(),
+    ZOOM_WEBHOOK_SECRET_TOKEN: z.string().nonempty().optional(),
     BOOKING_HOST_EMAIL_ENABLED: BooleanFromInput.default(true),
     REFLECTION_ENABLED: BooleanFromInput.default(true),
   })
@@ -127,6 +130,15 @@ const ConfigSchema = z
         path: hasMicrosoftClientId
           ? ["MICROSOFT_CLIENT_SECRET"]
           : ["MICROSOFT_CLIENT_ID"],
+      });
+    }
+
+    if (Boolean(env.ZOOM_CLIENT_ID) !== Boolean(env.ZOOM_CLIENT_SECRET)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        fatal: true,
+        message: "Zoom configuration requires both client ID and secret",
+        path: env.ZOOM_CLIENT_ID ? ["ZOOM_CLIENT_SECRET"] : ["ZOOM_CLIENT_ID"],
       });
     }
 
@@ -299,6 +311,9 @@ export function parseRawConfig(config: CompassConfig): Config {
       config.email?.previewLoop?.scheduleProfile,
     EMAIL_PREVIEW_LOOP_GAP_DAYS: config.email?.previewLoop?.gapDays,
     EMAIL_PREVIEW_LOOP_MAX_PER_DAY: config.email?.previewLoop?.maxEmailsPerDay,
+    ZOOM_CLIENT_ID: nonEmpty(config.zoom?.clientId),
+    ZOOM_CLIENT_SECRET: nonEmpty(config.zoom?.clientSecret),
+    ZOOM_WEBHOOK_SECRET_TOKEN: nonEmpty(config.zoom?.webhookSecretToken),
     BOOKING_HOST_EMAIL_ENABLED: config.email?.bookingHostEmailEnabled ?? true,
     REFLECTION_ENABLED: config.email?.reflection?.enabled,
   });
@@ -390,6 +405,9 @@ export function parseConfigFromEnv(
     EMAIL_PREVIEW_LOOP_MAX_PER_DAY: rawEnv["EMAIL_PREVIEW_LOOP_MAX_PER_DAY"]
       ? Number.parseInt(rawEnv["EMAIL_PREVIEW_LOOP_MAX_PER_DAY"], 10)
       : undefined,
+    ZOOM_CLIENT_ID: nonEmpty(rawEnv["ZOOM_CLIENT_ID"]),
+    ZOOM_CLIENT_SECRET: nonEmpty(rawEnv["ZOOM_CLIENT_SECRET"]),
+    ZOOM_WEBHOOK_SECRET_TOKEN: nonEmpty(rawEnv["ZOOM_WEBHOOK_SECRET_TOKEN"]),
     BOOKING_HOST_EMAIL_ENABLED: nonEmpty(rawEnv["BOOKING_HOST_EMAIL_ENABLED"]),
     REFLECTION_ENABLED: nonEmpty(rawEnv["REFLECTION_ENABLED"]),
   });

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "../utils/axe-assertion";
 import { publicBookingAppUrl } from "./booking-harness";
 
-const HEADING = "Let people book time with you";
+const HEADING = "One free booking link for your business";
 const DOCUMENT_TITLE = "Compass Meet: Free Calendly alternative - Compass";
 
 test.describe("meeting landing page", () => {
@@ -18,18 +18,18 @@ test.describe("meeting landing page", () => {
     ).toBeVisible();
     await expect(page).toHaveTitle(DOCUMENT_TITLE);
     await expect(
-      page.getByRole("link", { name: "Get started free" }).first(),
+      page.getByRole("link", { name: "Get a free booking link" }).first(),
     ).toHaveAttribute("href", "/?meetingSetup=1");
     await expect(page.getByRole("main")).toHaveCount(1);
     await expect(
       page.getByRole("link", { name: "Set up your own meeting page" }),
     ).toHaveCount(0);
     await expect(
-      page.getByText("One link, unlimited bookings. No card or trial."),
+      page.getByText("Unlimited bookings. No card or trial."),
     ).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Get started free" }).last(),
+      page.getByRole("link", { name: "Get a free booking link" }).last(),
     ).toHaveAttribute("href", "/?meetingSetup=1");
     await expect(page.getByText(/Already use Compass/i)).toHaveCount(0);
     await expectNoAxeViolations(page);
@@ -42,10 +42,10 @@ test.describe("meeting landing page", () => {
     await page.goto(publicBookingAppUrl("/meet"));
     await expect(page.getByRole("table")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Get started free" }).last(),
+      page.getByRole("link", { name: "Get a free booking link" }).last(),
     ).toHaveAttribute("href", "/?meetingSetup=1");
     await expect(
-      page.getByRole("link", { name: "Get started free" }).first(),
+      page.getByRole("link", { name: "Get a free booking link" }).first(),
     ).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -68,6 +68,8 @@ test.describe("meeting landing page", () => {
     page,
   }) => {
     await page.goto(publicBookingAppUrl("/meet"));
+    await page.getByRole("link", { name: "Try a guest demo" }).click();
+    await expect(page).toHaveURL(/#booking-example$/);
     const example = page.getByRole("region", { name: "What your guests see" });
     const time = example.getByRole("button", { name: "10:00 AM" });
 

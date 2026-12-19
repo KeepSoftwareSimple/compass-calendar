@@ -2,6 +2,7 @@ import "@booking-web/landing/meet-landing.css";
 import { useBookingDocumentTitle } from "@booking-web/booking/use-booking-document-title";
 import { MeetHeroScene } from "@booking-web/landing/MeetHeroScene";
 import { MeetLandingExample } from "@booking-web/landing/MeetLandingExample";
+import { MeetTestimonials } from "@booking-web/landing/MeetTestimonials";
 import {
   MEET_ABOUT_HREF,
   MEET_CLOSING_BODY,
@@ -33,6 +34,7 @@ import {
   MEET_SWITCH_HEADING,
   MEET_SWITCH_LEDE,
   MEET_SWITCH_NOTE,
+  MEET_TESTIMONIALS,
 } from "@booking-web/landing/meet-landing.copy";
 import { PixelIcon } from "@booking-web/landing/PixelIcon";
 import { useMeetLandingMotion } from "@booking-web/landing/use-meet-landing-motion";
@@ -51,6 +53,8 @@ const revealDelay = (index: number) =>
   ({ "--reveal-delay": `${index * 110}ms` }) as CSSProperties;
 
 const PRICING_ANCHOR = "#pricing";
+const EXAMPLE_ANCHOR = "#booking-example";
+const SWITCH_ANCHOR = "#switch-from-calendly";
 
 /** A comparison cell: Yes and Not included get a mark beside the words. */
 const comparisonCell = (value: string) => {
@@ -109,8 +113,11 @@ export function MeetLandingPage() {
             <p className="meet-lede">{MEET_LANDING_SUPPORTING}</p>
             <div className="meet-actions">
               {setupCta("landing")}
-              <a className="meet-link c-focus-ring" href={PRICING_ANCHOR}>
-                {MEET_LANDING_PRICING_CTA_LABEL}
+              <a className="meet-link c-focus-ring" href={EXAMPLE_ANCHOR}>
+                Try a guest demo
+              </a>
+              <a className="meet-link c-focus-ring" href={SWITCH_ANCHOR}>
+                Switch from Calendly
               </a>
             </div>
             <p className="meet-fine">
@@ -165,8 +172,12 @@ export function MeetLandingPage() {
           <div className="meet-reveal">
             <p className="meet-kicker">Try it</p>
             <h2 id="meet-try-heading" className="meet-h2">
-              Book a meeting the way your clients will
+              See what your clients see
             </h2>
+            <p className="meet-section-lede">
+              Pick a time and walk through a booking. No meeting is created and
+              no email is sent.
+            </p>
           </div>
           <div id="booking-example" className="meet-reveal">
             <MeetLandingExample />
@@ -297,6 +308,7 @@ export function MeetLandingPage() {
         </section>
 
         <section
+          id="switch-from-calendly"
           aria-labelledby="meet-switch-heading"
           className="meet-section meet-switch"
         >
@@ -307,6 +319,15 @@ export function MeetLandingPage() {
             </h2>
             <p className="meet-section-lede">{MEET_SWITCH_LEDE}</p>
             <p className="meet-small meet-switch-note">{MEET_SWITCH_NOTE}</p>
+            <div className="meet-actions">
+              {setupCta("landing")}
+              <a
+                className="meet-link c-focus-ring"
+                href="/for/switch-from-calendly"
+              >
+                Read the Calendly switch guide
+              </a>
+            </div>
           </div>
           <aside
             aria-labelledby="meet-founder-heading"
@@ -337,6 +358,8 @@ export function MeetLandingPage() {
             </div>
           </aside>
         </section>
+
+        <MeetTestimonials testimonials={MEET_TESTIMONIALS} />
 
         <section
           aria-labelledby="meet-faq-heading"

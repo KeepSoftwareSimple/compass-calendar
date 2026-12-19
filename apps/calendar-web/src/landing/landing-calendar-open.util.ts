@@ -63,7 +63,7 @@ export function applyLandingCalendarOpenHandoff(
   if (
     pathname === "/" &&
     search.get("auth") === "signup" &&
-    search.get("utm_campaign") === "homepage_plan"
+    search.get("from") === "homepage_plan"
   ) {
     sessionBrowserStore.set(
       STORAGE_KEYS.CALENDAR_ONBOARDING_SOURCE,

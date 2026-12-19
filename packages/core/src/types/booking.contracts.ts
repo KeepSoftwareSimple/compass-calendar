@@ -1,6 +1,5 @@
 import { z } from "zod/v4";
 import {
-  type CalendarConference,
   CalendarConferenceSchema,
   createsGoogleMeetFromConference,
 } from "@core/types/calendar.contracts";
@@ -234,6 +233,101 @@ export const MeetPaymentPriceSchema = z.strictObject({
 });
 export type MeetPaymentPrice = z.infer<typeof MeetPaymentPriceSchema>;
 
+/** A meeting type asks at most five extra questions at booking. */
+export const BOOKING_MAX_GUEST_QUESTIONS = 5;
+export const BOOKING_MAX_GUEST_QUESTION_OPTIONS = 10;
+export const BOOKING_GUEST_QUESTION_OPTION_MAX_LENGTH = 60;
+export const BOOKING_SHORT_ANSWER_MAX_LENGTH = 200;
+export const BOOKING_LONG_ANSWER_MAX_LENGTH = 2000;
+
+export const BookingGuestQuestionKindSchema = z.enum([
+  "short",
+  "long",
+  "choice",
+]);
+export type BookingGuestQuestionKind = z.infer<
+  typeof BookingGuestQuestionKindSchema
+>;
+
+export const BookingGuestQuestionIdSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9-]{1,32}$/, { message: "Invalid question id" });
+
+/**
+ * An extra question a meeting type asks its guests. Answers are saved with
+ * the booking and shown to the host only.
+ */
+export const BookingMeetingTypeQuestionSchema = z
+  .strictObject({
+    id: BookingGuestQuestionIdSchema,
+    label: z
+      .string()
+      .trim()
+      .min(1, { message: "Add a question" })
+      .max(BOOKING_GUEST_QUESTION_MAX_LENGTH, {
+        message: `Use ${BOOKING_GUEST_QUESTION_MAX_LENGTH} characters or fewer`,
+      }),
+    kind: BookingGuestQuestionKindSchema,
+    required: z.boolean(),
+    options: z
+      .array(
+        z
+          .string()
+          .trim()
+          .min(1, { message: "Remove empty choices" })
+          .max(BOOKING_GUEST_QUESTION_OPTION_MAX_LENGTH, {
+            message: `Use ${BOOKING_GUEST_QUESTION_OPTION_MAX_LENGTH} characters or fewer`,
+          }),
+      )
+      .max(BOOKING_MAX_GUEST_QUESTION_OPTIONS)
+      .readonly()
+      .optional(),
+  })
+  .superRefine((question, ctx) => {
+    const options = question.options ?? [];
+    if (question.kind === "choice") {
+      if (options.length < 2) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Add at least two choices",
+          path: ["options"],
+        });
+      }
+      if (new Set(options).size !== options.length) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Choices must be different",
+          path: ["options"],
+        });
+      }
+    } else if (options.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Only multiple choice questions have choices",
+        path: ["options"],
+      });
+    }
+  });
+export type BookingMeetingTypeQuestion = z.infer<
+  typeof BookingMeetingTypeQuestionSchema
+>;
+
+export const BookingMeetingTypeQuestionsSchema = z
+  .array(BookingMeetingTypeQuestionSchema)
+  .max(BOOKING_MAX_GUEST_QUESTIONS)
+  .readonly()
+  .refine(
+    (questions) =>
+      new Set(questions.map((q) => q.id)).size === questions.length,
+    {
+      message: "Question ids must be unique",
+    },
+  );
+export type BookingMeetingTypeQuestions = z.infer<
+  typeof BookingMeetingTypeQuestionsSchema
+>;
+
 export const BookingMeetingTypeSchema = z.strictObject({
   id: BookingMeetingTypeIdSchema,
   label: z
@@ -245,6 +339,9 @@ export const BookingMeetingTypeSchema = z.strictObject({
     }),
   durationMinutes: BookingDurationMinutesSchema,
   paymentPrice: MeetPaymentPriceSchema.optional(),
+
+  /** Extra questions for guests. Absent means none. */
+  questions: BookingMeetingTypeQuestionsSchema.optional(),
 });
 export type BookingMeetingType = z.infer<typeof BookingMeetingTypeSchema>;
 
@@ -419,6 +516,16 @@ export const DEFAULT_WEEKLY_AVAILABILITY = WeeklyAvailabilitySchema.parse(
   })),
 );
 
+/**
+ * The video link a booking gets: whatever the destination calendar mints
+ * (Meet, Teams), a Zoom meeting when the host connected Zoom, or none.
+ */
+export const BookingConferenceSchema = z.enum([
+  ...CalendarConferenceSchema.options,
+  "zoom",
+]);
+export type BookingConference = z.infer<typeof BookingConferenceSchema>;
+
 export const BookingPageSchema = z.strictObject({
   id: BookingPageIdSchema,
   slug: BookingSlugSchema,
@@ -462,7 +569,7 @@ export const PublicBookingPageSchema = z.strictObject({
   enabled: z.boolean(),
   maxHorizonDays: z.number().int().positive().max(BOOKING_MAX_HORIZON_DAYS),
   createsGoogleMeet: z.boolean().default(true),
-  conference: CalendarConferenceSchema.optional(),
+  conference: BookingConferenceSchema.optional(),
   guestQuestion: BookingGuestQuestionSchema.default(null),
   meetingLocation: BookingMeetingLocationSchema.default(null),
 });
@@ -477,7 +584,7 @@ export const toPublicBookingPage = (
       Pick<BookingPage, "meetingTypes" | "guestQuestion" | "meetingLocation">
     >,
   hostDisplayName: string,
-  conference: CalendarConference,
+  conference: BookingConference,
 ): PublicBookingPage =>
   PublicBookingPageSchema.parse({
     hostDisplayName,
@@ -571,11 +678,40 @@ export const GUEST_EMAIL_PATTERN = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,63}$/;
 export const isGuestEmail = (email: string): boolean =>
   email.length <= GUEST_EMAIL_MAX_LENGTH && GUEST_EMAIL_PATTERN.test(email);
 
+/** What a guest sent for one question, before the host's rules apply. */
+export const BookingGuestAnswerInputSchema = z.strictObject({
+  questionId: BookingGuestQuestionIdSchema,
+  value: z.string().max(BOOKING_LONG_ANSWER_MAX_LENGTH),
+});
+export type BookingGuestAnswerInput = z.infer<
+  typeof BookingGuestAnswerInputSchema
+>;
+
+/**
+ * One saved answer. The question's wording is copied in so a later edit to
+ * the question never changes what the guest was asked.
+ */
+export const BookingGuestAnswerSchema = z.strictObject({
+  question: z.string().trim().min(1).max(BOOKING_GUEST_QUESTION_MAX_LENGTH),
+  answer: z.string().trim().min(1).max(BOOKING_LONG_ANSWER_MAX_LENGTH),
+});
+export type BookingGuestAnswer = z.infer<typeof BookingGuestAnswerSchema>;
+
+export const BookingGuestAnswersSchema = z
+  .array(BookingGuestAnswerSchema)
+  .max(BOOKING_MAX_GUEST_QUESTIONS)
+  .readonly();
+export type BookingGuestAnswers = z.infer<typeof BookingGuestAnswersSchema>;
+
 export const CreateBookingReservationInputSchema = z.strictObject({
   slotStart: DateTimeSchema,
   guestName: z.string().trim().min(1).max(256),
   guestEmail: z.string().trim().min(1).max(320),
   notes: z.string().trim().max(4000).optional(),
+  answers: z
+    .array(BookingGuestAnswerInputSchema)
+    .max(BOOKING_MAX_GUEST_QUESTIONS)
+    .optional(),
   guestTimeZone: TimeZoneSchema,
   durationMinutes: BookingDurationMinutesSchema,
   /** Missing ids book type #1; unknown ids are rejected. */
@@ -643,7 +779,7 @@ export const PublicGetBookingReservationResponseSchema = z.strictObject({
   meetingLocation: BookingMeetingLocationSchema.default(null),
   afterBookingUrl: BookingAfterBookingUrlSchema.default(null),
   createsGoogleMeet: z.boolean().default(true),
-  conference: CalendarConferenceSchema.optional(),
+  conference: BookingConferenceSchema.optional(),
   /**
    * The event's video link once the provider has created it (Google adds
    * Meet a few seconds after insert). Null until then, or with no video.
@@ -686,6 +822,7 @@ export const HostUpcomingBookingReservationSchema = z.strictObject({
   slotEnd: DateTimeSchema,
   durationMinutes: BookingDurationMinutesSchema,
   meetingTypeLabel: z.string().trim().min(1).max(256).optional(),
+  answers: BookingGuestAnswersSchema.default([]),
   meetLink: z.url().nullable(),
 });
 export type HostUpcomingBookingReservation = z.infer<

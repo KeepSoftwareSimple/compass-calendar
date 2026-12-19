@@ -64,7 +64,7 @@ describe("POST /api/landing/desktop-reminder", () => {
 
   it("adds the visitor to Kit only when they opt in", async () => {
     const result = await post({
-      email: "  Visitor@Example.com ",
+      email: "  Visitor@Fastmail.com ",
       updates: true,
     });
 
@@ -81,7 +81,7 @@ describe("POST /api/landing/desktop-reminder", () => {
       "X-Kit-Api-Key": "kit-test-key",
     });
     expect(init?.body).toBe(
-      JSON.stringify({ email_address: "visitor@example.com" }),
+      JSON.stringify({ email_address: "visitor@fastmail.com" }),
     );
   });
 
@@ -95,8 +95,18 @@ describe("POST /api/landing/desktop-reminder", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("refuses reserved test domains without sending", async () => {
+    const result = await post({ email: "probe@compasscaltest.invalid" });
+
+    expect(result).toEqual({
+      status: Status.BAD_REQUEST,
+      body: { error: "invalid_email" },
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("sends the reminder without subscribing the visitor", async () => {
-    const result = await post({ email: "visitor@example.com" });
+    const result = await post({ email: "visitor@fastmail.com" });
 
     expect(result).toEqual({
       status: Status.OK,
@@ -109,7 +119,7 @@ describe("POST /api/landing/desktop-reminder", () => {
   it("sends the reminder when Kit is unconfigured", async () => {
     CONFIG.KIT_API_KEY = undefined;
 
-    const result = await post({ email: "visitor@example.com", updates: true });
+    const result = await post({ email: "visitor@fastmail.com", updates: true });
 
     expect(result).toEqual({
       status: Status.OK,
@@ -123,7 +133,7 @@ describe("POST /api/landing/desktop-reminder", () => {
       .mockResolvedValueOnce(Response.json({ id: "email-id" }))
       .mockResolvedValueOnce(new Response("{}", { status: 401 }));
 
-    const result = await post({ email: "visitor@example.com", updates: true });
+    const result = await post({ email: "visitor@fastmail.com", updates: true });
 
     expect(result).toEqual({
       status: Status.OK,
@@ -135,7 +145,7 @@ describe("POST /api/landing/desktop-reminder", () => {
   it("does not subscribe when sending the reminder fails", async () => {
     fetchSpy.mockResolvedValueOnce(new Response("{}", { status: 500 }));
 
-    const result = await post({ email: "visitor@example.com", updates: true });
+    const result = await post({ email: "visitor@fastmail.com", updates: true });
 
     expect(result.status).toBe(Status.BAD_GATEWAY);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
@@ -144,7 +154,7 @@ describe("POST /api/landing/desktop-reminder", () => {
   it("does not opt in or claim a reminder was sent when delivery is restricted", async () => {
     CONFIG.EMAIL_ALLOWLIST = ["team@example.com"];
 
-    const result = await post({ email: "visitor@example.com", updates: true });
+    const result = await post({ email: "visitor@fastmail.com", updates: true });
 
     expect(result.status).toBe(Status.SERVICE_UNAVAILABLE);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -159,10 +169,10 @@ describe("renderDesktopReminderEmail", () => {
 
     expect(email.subject).toBe("Your link to Compass Calendar");
     expect(email.text).toContain(
-      "Open Compass: https://www.compasscalendar.com/week?utm_source=email&utm_campaign=desktop-reminder",
+      "Open Compass: https://www.compasscalendar.com/week?utm_source=email&utm_medium=email&utm_campaign=desktop-reminder",
     );
     expect(email.html).toContain(
-      'href="https://www.compasscalendar.com/week?utm_source=email&amp;utm_campaign=desktop-reminder"',
+      'href="https://www.compasscalendar.com/week?utm_source=email&amp;utm_medium=email&amp;utm_campaign=desktop-reminder"',
     );
   });
 });

@@ -1,3 +1,4 @@
+import { injectModulePreloads } from "@web-build/inject-module-preloads";
 import { postcssPlugin } from "@web-build/plugins/postcss.plugin";
 import { copyStaticAssets } from "./copy-static-assets";
 import path from "node:path";
@@ -42,6 +43,7 @@ const result = await Bun.build({
   define,
   plugins: [postcssPlugin],
   publicPath: "/meet/",
+  metafile: true,
 });
 
 if (!result.success) {
@@ -53,5 +55,30 @@ if (!result.success) {
 }
 
 await copyStaticAssets(OUTDIR);
+
+/**
+ * Lazy route chunks that still run on a host's booking page load. BookingRoot
+ * is the root route's component, so every page renders it. PublicBookingPage
+ * is the page guests reach from a host's link (and from ads); preloading it
+ * saves the round trip the router would otherwise make for it after React
+ * boots. Cancel, reschedule, and confirmation pages share most of its
+ * closure, so the extra fetch there is small.
+ */
+const BOOKING_ALWAYS_BOOT_SOURCES = [
+  "src/components/BookingRoot.tsx",
+  "src/booking/PublicBookingPage.tsx",
+];
+
+// Only index.html (host pages and guest links) gets the preloads. The /meet
+// landing (meet-landing.html) loads a different route chunk and is already fast.
+const preloaded = await injectModulePreloads(
+  OUTDIR,
+  result.metafile,
+  BOOKING_ALWAYS_BOOT_SOURCES,
+  "/meet/",
+);
+console.log(
+  `[booking-web] ${preloaded.length} boot chunks modulepreloaded in index.html`,
+);
 
 console.log(`[booking-web] build complete → ${OUTDIR}`);

@@ -7,6 +7,10 @@ on:
         options: [staging-cloud, production]
         default: staging-cloud
         required: true
+      mobile:
+        description: Use a mobile guest browser (staging-cloud only)
+        type: boolean
+        default: false
   workflow_run:
     workflows: [Deploy staging, Deploy staging booking-web]
     branches: [main]
@@ -32,9 +36,15 @@ jobs:
       - name: Check heartbeat configuration before booking
         env:
           EVENT_NAME: ${{ github.event_name }}
+          TARGET_ENVIRONMENT: ${{ inputs.environment }}
+          MOBILE: ${{ inputs.mobile == true }}
           HEARTBEAT: ${{ secrets.UPTIME_BOOKING_JOURNEY_HEARTBEAT }}
         run: |
           set -eu
+          if [ "$MOBILE" = true ] && [ "$TARGET_ENVIRONMENT" != staging-cloud ]; then
+            echo "::error::The manual mobile journey runs in staging-cloud only."
+            exit 1
+          fi
           if [ "$EVENT_NAME" != workflow_dispatch ] && [ -z "$HEARTBEAT" ]; then
             echo "::error::Configure UPTIME_BOOKING_JOURNEY_HEARTBEAT before running automated fixture bookings."
             exit 1
@@ -50,6 +60,7 @@ jobs:
       - name: Book, move, and cancel a fixture meeting
         env:
           FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+          UPTIME_MOBILE: ${{ inputs.mobile == true }}
           UPTIME_MEET_SLUG: ${{ vars.UPTIME_MEET_SLUG }}
           UPTIME_GUEST_EMAIL: ${{ secrets.UPTIME_GUEST_EMAIL }}
           UPTIME_CALENDAR_ID: ${{ secrets.UPTIME_CALENDAR_ID }}
@@ -61,7 +72,7 @@ jobs:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: bun .github/scripts/booking-uptime.ts
       - name: Report journey result
-        if: always()
+        if: always() && inputs.mobile != true
         env:
           HEARTBEAT: ${{ secrets.UPTIME_BOOKING_JOURNEY_HEARTBEAT }}
           RESULT: ${{ job.status }}

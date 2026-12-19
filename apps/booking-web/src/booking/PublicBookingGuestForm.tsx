@@ -1,15 +1,22 @@
 import { guestNotesLabel } from "@booking-web/booking/guest-question";
+import { PublicBookingGuestQuestionField } from "@booking-web/booking/PublicBookingGuestQuestionField";
 import {
   trackBookingSubmitAttempted,
   trackBookingSubmitFailed,
 } from "@booking-web/telemetry/guest-booking-funnel";
 import { type FormEvent, useRef, useState } from "react";
-import { isGuestEmail } from "@core/types/booking.contracts";
+import { resolveGuestAnswers } from "@core/booking/guest-answers";
+import {
+  type BookingMeetingTypeQuestion,
+  isGuestEmail,
+} from "@core/types/booking.contracts";
 
 export interface PublicBookingGuestDetails {
   guestName: string;
   guestEmail: string;
   notes: string;
+  /** Answers to the meeting type's questions, by question id. */
+  answers: Record<string, string>;
 }
 
 export interface PublicBookingGuestFormValues
@@ -25,6 +32,7 @@ interface PublicBookingGuestFormProps {
   guestTimeZone: string;
   guestQuestion?: string | null;
   priceLabel?: string;
+  questions?: readonly BookingMeetingTypeQuestion[];
   values: PublicBookingGuestDetails;
   onChange: (values: PublicBookingGuestDetails) => void;
   onSubmit: (values: PublicBookingGuestFormValues) => void;
@@ -33,7 +41,12 @@ interface PublicBookingGuestFormProps {
 interface GuestFieldErrors {
   guestName?: string;
   guestEmail?: string;
+  question?: { id: string; message: string };
 }
+
+type QuestionFieldElement = HTMLInputElement &
+  HTMLTextAreaElement &
+  HTMLSelectElement;
 
 const validateGuestFields = (
   values: PublicBookingGuestDetails,
@@ -58,6 +71,7 @@ export function PublicBookingGuestForm({
   guestTimeZone,
   guestQuestion,
   priceLabel,
+  questions = [],
   values,
   onChange,
   onSubmit,
@@ -65,6 +79,7 @@ export function PublicBookingGuestForm({
   const [errors, setErrors] = useState<GuestFieldErrors>({});
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const questionRefs = useRef(new Map<string, QuestionFieldElement>());
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -75,8 +90,21 @@ export function PublicBookingGuestForm({
     // Validate the trimmed values: a whitespace-only name must be an inline
     // field error here, not a schema throw dressed up as a server failure.
     const nextErrors = validateGuestFields(values);
+    const answers = resolveGuestAnswers(
+      questions,
+      questions.map((question) => ({
+        questionId: question.id,
+        value: values.answers[question.id] ?? "",
+      })),
+    );
+    if (!answers.ok) {
+      nextErrors.question = {
+        id: answers.questionId,
+        message: `${answers.message}.`,
+      };
+    }
     setErrors(nextErrors);
-    if (nextErrors.guestName || nextErrors.guestEmail) {
+    if (nextErrors.guestName || nextErrors.guestEmail || nextErrors.question) {
       trackBookingSubmitFailed("validation", {
         duration_minutes: durationMinutes,
       });
@@ -84,13 +112,25 @@ export function PublicBookingGuestForm({
         nameRef.current?.focus();
         return;
       }
-      emailRef.current?.focus();
+      if (nextErrors.guestEmail) {
+        emailRef.current?.focus();
+        return;
+      }
+      if (nextErrors.question) {
+        questionRefs.current.get(nextErrors.question.id)?.focus();
+      }
       return;
     }
     onSubmit({
       guestName: values.guestName.trim(),
       guestEmail: values.guestEmail.trim(),
       notes: values.notes.trim(),
+      answers: Object.fromEntries(
+        questions.map((question) => [
+          question.id,
+          values.answers[question.id] ?? "",
+        ]),
+      ),
       guestTimeZone,
     });
   };
@@ -168,6 +208,34 @@ export function PublicBookingGuestForm({
           </span>
         ) : null}
       </label>
+      {questions.map((question) => (
+        <PublicBookingGuestQuestionField
+          key={question.id}
+          question={question}
+          value={values.answers[question.id] ?? ""}
+          error={
+            errors.question?.id === question.id
+              ? errors.question.message
+              : undefined
+          }
+          disabled={disabled}
+          fieldRef={(element) => {
+            if (element) questionRefs.current.set(question.id, element);
+            else questionRefs.current.delete(question.id);
+          }}
+          onChange={(value) => {
+            onChange({
+              ...values,
+              answers: { ...values.answers, [question.id]: value },
+            });
+            setErrors((current) =>
+              current.question?.id === question.id
+                ? { ...current, question: undefined }
+                : current,
+            );
+          }}
+        />
+      ))}
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-text-muted">
           {guestNotesLabel(guestQuestion)} (optional)

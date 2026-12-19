@@ -1,4 +1,4 @@
-import { type CalendarConference } from "@core/types/calendar.contracts";
+import { type BookingConference } from "@core/types/booking.contracts";
 import { type BookingReservationRecord } from "@backend/booking/booking-reservation.record";
 import {
   formatBookingEmailSlotRange,
@@ -15,6 +15,7 @@ export type BookingHostEmailContentInput = {
   guestName: string;
   guestEmail: string;
   notes: string | null;
+  answers?: readonly { question: string; answer: string }[];
   cancelReason?: string;
   durationMinutes: number;
   pageTimeZone: string;
@@ -22,12 +23,16 @@ export type BookingHostEmailContentInput = {
   slotStart: Date;
   slotEnd: Date;
   previousSlotStart?: Date;
-  conference: CalendarConference;
+  conference: BookingConference;
   openInCompassUrl: string;
   unsubscribe?: WelcomeEmailUnsubscribe;
+  hostFirstName?: string;
 };
 
-function conferenceLine(conference: CalendarConference): string | null {
+function conferenceLine(conference: BookingConference): string | null {
+  if (conference === "zoom") {
+    return "Video: Zoom (see the calendar event for the link)";
+  }
   if (conference === "meet") {
     return "Video: Google Meet (see the calendar event for the link)";
   }
@@ -38,15 +43,13 @@ function conferenceLine(conference: CalendarConference): string | null {
 }
 
 function buildSubject(input: BookingHostEmailContentInput): string {
-  const guestTimeWhen = formatBookingEmailWhen(
-    input.slotStart,
-    input.guestTimeZone,
-  );
+  // The host reads this, so the time is in the host's own zone.
+  const hostWhen = formatBookingEmailWhen(input.slotStart, input.pageTimeZone);
   switch (input.kind) {
     case "cancelled":
       return `${input.guestName} cancelled your meeting`;
     case "rescheduled":
-      return `${input.guestName} moved a meeting to ${guestTimeWhen}`;
+      return `${input.guestName} moved a meeting to ${hostWhen}`;
     default:
       return `${input.guestName} booked a ${input.durationMinutes}-minute meeting`;
   }
@@ -102,6 +105,10 @@ function buildBodyParagraphs(input: BookingHostEmailContentInput): string[] {
     lines.push(video);
   }
 
+  for (const { question, answer } of input.answers ?? []) {
+    lines.push(`${question}: ${answer}`);
+  }
+
   if (input.notes?.trim()) {
     lines.push(`Notes: ${input.notes.trim()}`);
   }
@@ -126,6 +133,7 @@ export function renderBookingHostEmail(input: BookingHostEmailContentInput): {
     subject,
     paragraphs: [`${heading}.`, ...paragraphs],
     cta: { label: "Open in Compass", href: input.openInCompassUrl },
+    firstName: input.hostFirstName,
     unsubscribe: input.unsubscribe && {
       httpsUrl: input.unsubscribe.httpsUrl,
       label: "Turn off booking alert emails",

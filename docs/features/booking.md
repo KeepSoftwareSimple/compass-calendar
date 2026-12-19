@@ -195,7 +195,8 @@ RSVP-aware grid cards below).
 The guest is unauthenticated. They open the public URL, pick a day on
 the **month grid** and a time from that day's list, shown in **their
 timezone** (browser default, overridable), enter name + email (optional
-notes, labelled with the host's question when one is set), and confirm. They do not need a Compass account.
+notes, labelled with the host's question when one is set), answer any
+extra questions the meeting type asks, and confirm. They do not need a Compass account.
 
 ```mermaid
 flowchart TD
@@ -331,6 +332,7 @@ One booking-page record per user.
 | Time off                | `timeOff`: up to 20 date ranges (`start`, `end`, inclusive) in the host booking timezone. Default none. No slot is offered or booked on those days. Ranges that already ended drop off when the host edits the list.                                                                                                                                                                                            |
 | Location                | `meetingLocation`: optional, up to 200 characters (an address, a phone number). Blank means none. When set, meetings skip the video link; the location shows on the public page (`Where: …`), the confirmation, the calendar event's location, and the guest reminder email. Changing it updates the page and confirmation at once; existing events pick it up on their next Edit details.                      |
 | Question for guests     | `guestQuestion`: optional, up to 120 characters. Blank means none. Replaces the **Notes** label on the guest form, confirmation, and Edit details; the answer is stored and delivered as `notes`.                                                                                                                                                                                                               |
+| More questions for guests | `meetingTypes[].questions`: up to 5 per meeting type. Each has a `label` (up to 120 characters), a `kind` (`short` up to 200 characters, `long` up to 2000, or `choice` with 2 to 10 `options`), and `required`. The guest form shows them above notes. Answers are checked on the server and saved on the reservation as `answers` (the question wording at booking time plus the answer). Only the host sees them: in the calendar event description, the host booking email, and the upcoming list on the meeting page. Guests cannot change them after booking. |
 | After booking link      | `afterBookingUrl`: optional `https://` link, up to 500 characters (an intake form, a payment link). Blank means none. The confirmation shows `{host} has one more step for you.` with a **Continue** button that opens the link in a new tab with `rel="noopener noreferrer"`, so the `?token=` permalink never reaches that site.                                                                              |
 | Guest emails            | `guestEmails`: default `false`. When on, Compass emails guests a thank-you afterward (see Booking emails).                                                                                                                                                                                                                                                                                               |
 
@@ -487,13 +489,38 @@ Only a hash of each token is stored, on the page record
 the booking's own links as usual. Two guests booking through the same link
 in the same second can both succeed; a link is meant for one person.
 
-## Website button
+## Website button and inline embed
 
-**Copy website button** in Settings > Meeting (shown while the page is
-live, on every plan) copies a small HTML snippet: a "Book a time" link
+Both are in Settings > Meeting behind **Add to your website** (a toggle
+next to Copy one-time link), shown while the page is live, on every plan.
+
+**Copy website button** copies a small HTML snippet: a "Book a time" link
 styled with inline CSS that opens the meeting page in a new tab. Hosts
-paste it into a site builder's HTML or embed block. It is a plain link, not
-an iframe, so the meeting page keeps `X-Frame-Options: SAMEORIGIN`.
+paste it into a site builder's HTML or embed block.
+
+**Copy inline embed** copies a plain iframe of the meeting page
+(`<iframe src="<booking URL>" title="Book a time" style="width:100%;min-height:720px;border:0" loading="lazy">`),
+no script. The page shows inline on the host's site and guests book
+without leaving it.
+
+Framing: the booking-web server (`self-host/serve-web.ts`) sends
+`Content-Security-Policy: frame-ancestors *` and no `X-Frame-Options` on
+the host's page (`/meet/<slug>`) and the confirmation page
+(`/meet/confirmed/<id>`), so any site can frame them
+(`isFrameableGuestBookingPath` in `apps/calendar-web/guest-meet-static-path.ts`).
+Everything else keeps `X-Frame-Options: SAMEORIGIN`: the `/meet` landing,
+cancel and reschedule pages, static assets, and the calendar app. Caddy
+adds no framing headers. The API's own headers do not matter here: the
+framed page calls it with `fetch`.
+
+Inside a frame (`window.self !== window.top`) the page tightens its top and
+bottom spacing and keeps its single inner scroll. Links that leave the
+booking flow open in a new tab: the "Set up your own meeting page" footer
+link (kept on every plan), cancel and reschedule on the confirmation, and
+the `/meet` link on not-found pages. `booking_page_viewed` carries
+`embedded: true` for framed views. A signed-in host viewing their page
+inside a frame on another site usually sees the guest view: browsers do
+not send Compass session cookies to a third-party frame.
 
 ## Import from Calendly
 
@@ -502,7 +529,9 @@ Calendly personal access token (Calendly: Integrations, then API and
 webhooks). `POST /api/booking/page/import/calendly` uses it for three reads
 (`/users/me`, the user's active event types, their availability schedules)
 and returns a draft. The token is never stored or logged. Nothing is saved:
-the draft fills the form and the host saves as usual.
+the draft fills the form and the host saves as usual. The
+`calendly_import_completed` analytics event counts a draft filled, not a
+saved setup or a completed switch.
 
 - Meeting types: the first three active one-on-one event types in Calendly's
   order (name cut to 40 characters, length rounded to the closest Compass
@@ -510,7 +539,10 @@ the draft fills the form and the host saves as usual.
   Imported types reuse the form's type ids in order, so `?type=` links keep
   working.
 - Weekly hours and time zone from the default availability schedule. Date
-  overrides are dropped; overlapping blocks are merged.
+  overrides are not copied; overlapping blocks are merged. Add days off in
+  Time off and review date-specific or per-type hours before replacing an
+  existing scheduling link. In the signed-out booking page, verify that a
+  blocked date shows no slots before sharing the link.
 - Buffer: the largest before or after buffer, rounded up to a Compass
   buffer (30 minutes at most).
 - Location and guest question from the first type: an address or a phone
@@ -785,8 +817,8 @@ Authenticated (host session + writable billing, same as event writes):
 - Date overrides (custom hours on one date), a custom welcome message, and
   extra guests (removed on purpose in Booking v1.8 to keep the page simple).
   Whole days off are supported as time off.
-- More than one intake question, required answers, or answer types other
-  than free text
+- More than five extra questions per meeting type, file uploads, or
+  questions that change based on an earlier answer
 - More than one location, a guest-chosen location, or a location per
   meeting type (one free-text location for the whole page)
 - Paid booking
@@ -902,7 +934,7 @@ address draft save). First-time go-live vs later re-enable is
 | `booking_setup_save_failed`    | `step` (`address` \| `live`), `reason` (`validation` \| `slug_taken` \| `destination_not_writable` \| `blocking_calendar_invalid` \| `availability_required` \| `timezone_required` \| `billing_required` \| `invalid_input` \| `transport`) | Wizard PUT fails, or address Continue fails client validation                                                                                                 | `booking_setup_step_viewed` for that step                                               |
 | `booking_page_enabled`         | `first_time`                                                                                                                                                                                                                                 | Turn-on save succeeds. `first_time` is true when the page had no `bookingUrl` before this save, or the host used wizard go live                               | `booking_settings_opened`                                                               |
 | `booking_link_copied`          | `source` (`button` \| `save`)                                                                                                                                                                                                                | Successful copy from Copy, or auto-copy after a successful turn-on / save                                                                                     | `booking_page_enabled`                                                                  |
-| `booking_page_viewed`          | `duration_minutes`                                                                                                                                                                                                                           | Public page query succeeds with `enabled: true`, once per slug in the page instance                                                                           | Unique anonymous guest sessions on an enabled page                                      |
+| `booking_page_viewed`          | `duration_minutes`, `embedded` (page is inside an iframe)                                                                                                                                                                                    | Public page query succeeds with `enabled: true`, once per slug in the page instance                                                                           | Unique anonymous guest sessions on an enabled page                                      |
 | `booking_slots_loaded`         | `outcome` (`available` \| `empty` \| `unbookable` \| `error`), `duration_minutes`                                                                                                                                                            | Slots query settles for the month in view                                                                                                                     | `booking_page_viewed`                                                                   |
 | `booking_slot_selected`        | `duration_minutes`, `timezone_differs`                                                                                                                                                                                                       | Guest has a `slotStart` (click or URL), once per slot identity                                                                                                | `booking_slots_loaded` where `outcome` is `available`                                   |
 | `booking_details_reached`      | `duration_minutes`, `timezone_differs`                                                                                                                                                                                                       | Details step is shown for that slot identity                                                                                                                  | `booking_slot_selected`                                                                 |

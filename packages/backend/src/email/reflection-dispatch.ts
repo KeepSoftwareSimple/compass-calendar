@@ -12,6 +12,7 @@ import {
   buildUnsubscribeUrls,
 } from "@backend/email/email-unsubscribe";
 import { type EmailProvider } from "@backend/email/providers/email.port";
+import { ReservedRecipientError } from "@backend/email/providers/reserved-recipient";
 import {
   prepareReflection,
   reflectionCalendarContext,
@@ -186,6 +187,10 @@ export async function dispatchReflection(
       properties: { sequence: row.sequence, cadence: edition.cadence },
     });
   } catch (error) {
+    if (error instanceof ReservedRecipientError) {
+      await cancel(error.message);
+      return;
+    }
     // Provider errors can contain submitted event titles. Do not retain/log
     // them: only known, title-free causes get a specific reason.
     const reason = failureReason(error);

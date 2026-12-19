@@ -1,10 +1,7 @@
-import {
-  buildEmailProvider,
-  EMAIL_SENDER_DISPLAY_NAME,
-  withSenderDisplayName,
-} from "@backend/email/providers/email.client";
+import { buildEmailProvider } from "@backend/email/providers/email.client";
 import { createLogEmailProvider } from "@backend/email/providers/log.provider";
-import { describe, expect, it } from "bun:test";
+import { ReservedRecipientError } from "@backend/email/providers/reserved-recipient";
+import { describe, expect, it, spyOn } from "bun:test";
 
 describe("email provider factory", () => {
   const resendEnv = {
@@ -33,6 +30,27 @@ describe("email provider factory", () => {
     expect(() => provider.verifyWebhook(Buffer.from("{}"), {})).toThrow(
       "Svix signature headers",
     );
+  });
+
+  it("refuses test recipients before calling Resend", async () => {
+    const fetchSpy = spyOn(globalThis, "fetch");
+    try {
+      const provider = buildEmailProvider(resendEnv);
+
+      await expect(
+        provider.send({
+          idempotencyKey: "email-confirmation:probe",
+          to: "bounced@resend.dev",
+          subject: "Hello",
+          html: "<p>Hi</p>",
+          text: "Hi",
+          headers: {},
+        }),
+      ).rejects.toBeInstanceOf(ReservedRecipientError);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });
 
@@ -64,22 +82,5 @@ describe("log email provider", () => {
     });
 
     expect(result.messageId).toMatch(/^log-/);
-  });
-});
-
-describe("withSenderDisplayName", () => {
-  it("replaces the display name and keeps the address", () => {
-    expect(
-      withSenderDisplayName(
-        "Compass <hello@mail.compasscalendar.com>",
-        EMAIL_SENDER_DISPLAY_NAME,
-      ),
-    ).toBe("Tyler from Compass <hello@mail.compasscalendar.com>");
-    expect(
-      withSenderDisplayName(
-        "hello@mail.compasscalendar.com",
-        "Tyler from Compass",
-      ),
-    ).toBe("Tyler from Compass <hello@mail.compasscalendar.com>");
   });
 });

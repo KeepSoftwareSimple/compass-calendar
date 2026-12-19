@@ -28,7 +28,7 @@ test("a verified staging fixture starts a trial without Stripe checkout", async 
     });
     await page.goto(new URL("/week?auth=trial", baseUrl).href);
     const dialog = page.getByRole("dialog", {
-      name: "Start your 7-day free trial",
+      name: "Start your 7-day trial",
     });
     await expect(dialog).toBeVisible({ timeout: 30_000 });
     await expect(dialog.getByText(/No card required/)).toBeVisible();
@@ -38,7 +38,7 @@ test("a verified staging fixture starts a trial without Stripe checkout", async 
         new URL(response.url()).pathname === "/api/billing/trial/start" &&
         response.request().method() === "POST",
     );
-    await dialog.getByRole("button", { name: "Start free trial" }).click();
+    await dialog.getByRole("button", { name: "Start trial" }).click();
     const response = await started;
     expect(response.ok()).toBe(true);
     expect(await response.json()).toMatchObject({

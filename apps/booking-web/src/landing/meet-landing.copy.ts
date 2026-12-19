@@ -11,10 +11,10 @@ export const MEET_LANDING_DOCUMENT_TITLE =
 /** Full HTML document title for static shell and crawlers. */
 export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass Calendar`;
 
-export const MEET_LANDING_HEADLINE = "Let people book time with you";
+export const MEET_LANDING_HEADLINE = "One free booking link for your business";
 
 export const MEET_LANDING_SUPPORTING =
-  "One free booking link for your business. Share it with clients, let them pick a time, and get it on the calendar.";
+  "Share one link for up to three meeting types. Clients pick a time, and you both get a reminder.";
 
 /** Feature cards. Only list features that ship (docs/features/booking.md). */
 export const MEET_LANDING_FEATURES = [
@@ -58,7 +58,7 @@ export const MEET_LANDING_PROOF = [
   "Open source",
 ] as const;
 
-export const MEET_LANDING_CTA_LABEL = "Get started free";
+export const MEET_LANDING_CTA_LABEL = "Get a free booking link";
 export const MEET_LANDING_PRICING_CTA_LABEL = "See pricing";
 
 const monthlyPrice = new Intl.NumberFormat("en-US", {
@@ -66,8 +66,7 @@ const monthlyPrice = new Intl.NumberFormat("en-US", {
   currency: BILLING_PLAN.DISPLAY_PRICE.currency.toUpperCase(),
 }).format(BILLING_PLAN.DISPLAY_PRICE.amount / 100);
 
-export const MEET_FREE_SUMMARY =
-  "One link, unlimited bookings. No card or trial.";
+export const MEET_FREE_SUMMARY = "Unlimited bookings. No card or trial.";
 
 export const MEET_COMPARE_HEADING = "The Calendly alternative";
 export const MEET_COMPARE_LEDE =
@@ -112,7 +111,7 @@ export const MEET_PRICING_PLANS = [
     name: "Compass",
     price: monthlyPrice,
     cadence: "per month",
-    summary: `Meet plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial.`,
+    summary: `Meet plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
     features: [
       "Everything in Meet Free",
       "One-time booking links",
@@ -131,7 +130,7 @@ export const MEET_SWITCH_HEADING = "Switch one link, not your whole business";
 export const MEET_SWITCH_LEDE =
   "Keep your existing Calendly bookings where they are. Set up your Compass link, book a test meeting with yourself, then swap the old link wherever you share it.";
 export const MEET_SWITCH_NOTE =
-  "Compass Meet can send guests to your payment link or intake form after they book, but it doesn’t route clients to a team yet. If you need that, keep Calendly for those links.";
+  "Keep Calendly active until you’ve checked your hours and seen a test booking land on the right calendar. Compass doesn’t move or manage existing Calendly appointments.";
 
 export const MEET_FOUNDER_HEADING = "Made by a calendar fanatic";
 export const MEET_FOUNDER_BODY =
@@ -140,6 +139,21 @@ export const MEET_FOUNDER_NAME = "Tyler Dane";
 export const MEET_FOUNDER_TITLE = "Founder, Compass Calendar";
 export const MEET_FOUNDER_PHOTO_URL = "/for/bujo/tyler-dane.jpg";
 export const MEET_ABOUT_HREF = "/about";
+
+export type MeetTestimonial = {
+  quote: string;
+  name: string;
+  /** What they do, e.g. "Career coach". */
+  role: string;
+};
+
+export const MEET_TESTIMONIALS_HEADING = "What hosts say";
+
+/**
+ * Real quotes from real hosts, used with their permission. The section stays
+ * hidden while this is empty; never add a made-up quote.
+ */
+export const MEET_TESTIMONIALS: readonly MeetTestimonial[] = [];
 
 export const MEET_FAQ_HEADING = "Questions, answered";
 
@@ -151,7 +165,7 @@ export const MEET_FAQS = [
   },
   {
     question: "What does the paid plan add?",
-    answer: `One-time booking links you can send to a single client, and the option to remove Compass branding from invites. It also includes Compass Calendar, our keyboard calendar. It’s ${monthlyPrice} a month with a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day free trial.`,
+    answer: `One-time booking links you can send to a single client, and the option to remove Compass branding from invites. It also includes Compass Calendar, our keyboard calendar. It’s ${monthlyPrice} a month with a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
   },
   {
     question: "Which calendars and video tools does it work with?",
@@ -191,7 +205,7 @@ export const MEET_FAQS = [
   {
     question: "Can I put it on my website?",
     answer:
-      "Yes. Settings has a Copy website button that gives you a Book a time button to paste into your site builder.",
+      "Yes. In Settings, Add to your website has two options: an inline embed that shows your meeting page right on your site, so guests book without leaving it, or a Book a time button that opens it in a new tab. Paste either into your site builder.",
   },
 ] as const;
 

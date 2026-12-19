@@ -3,11 +3,13 @@ import {
   type ComputeBookingSlotsInput,
   computeBookingSlots,
 } from "@core/booking/compute-booking-slots";
+import { resolveGuestAnswers } from "@core/booking/guest-answers";
 import { occupiesBookingSlot } from "@core/booking/occupies-booking-slot";
 import { BaseError } from "@core/errors/errors.base";
 import { Logger } from "@core/logger/winston.logger";
 import {
   BookingDurationMinutesSchema,
+  type BookingGuestAnswers,
   BookingOneTimeTokenSchema,
   type BookingPageStatusResponse,
   BookingPageStatusResponseSchema,
@@ -120,6 +122,7 @@ import { toSyncPrincipal } from "@backend/common/services/sync-service/sync-prin
 import { enqueueBookingGuestEmails } from "@backend/email/booking-guest-email";
 import { enqueueBookingHostEmail } from "@backend/email/booking-host-email.enrollment";
 import { EventMutationException } from "@backend/event/event.error";
+import { zoomService } from "@backend/zoom/zoom.service";
 
 const logger = Logger("app:booking.public");
 
@@ -397,14 +400,23 @@ const bookingEventDescription = (
   cancelUrl: string,
   rescheduleUrl: string,
   showAttribution: boolean,
+  answers: BookingGuestAnswers = [],
+  zoomJoinUrl?: string | null,
 ): string => {
-  const links = `<a href="${escapeHtml(cancelUrl)}">Cancel</a> | <a href="${escapeHtml(rescheduleUrl)}">Reschedule</a>`;
-  const trimmed = notes?.trim();
-  const heading = trimmed
-    ? `${escapeHtml(trimmed).replace(/\n/g, "<br>")}<br><br>`
+  const zoom = zoomJoinUrl
+    ? `Join Zoom meeting: <a href="${escapeHtml(zoomJoinUrl)}">${escapeHtml(zoomJoinUrl)}</a><br><br>`
     : "";
+  const links = `${zoom}<a href="${escapeHtml(cancelUrl)}">Cancel</a> | <a href="${escapeHtml(rescheduleUrl)}">Reschedule</a>`;
+  const answerBlocks = answers.map(
+    ({ question, answer }) =>
+      `<b>${escapeHtml(question)}</b><br>${escapeHtml(answer).replace(/\n/g, "<br>")}<br><br>`,
+  );
+  const trimmed = notes?.trim();
+  const heading = `${answerBlocks.join("")}${
+    trimmed ? `${escapeHtml(trimmed).replace(/\n/g, "<br>")}<br><br>` : ""
+  }`;
   const attribution = showAttribution
-    ? `<br><br>Booked with <a href="${BOOKING_ATTRIBUTION_URL}">Compass Calendar Meet</a>`
+    ? `<br><br>Booked with <a href="${escapeHtml(BOOKING_ATTRIBUTION_URL)}">Compass Calendar Meet</a>`
     : "";
   return `${heading}${links}${attribution}`;
 };
@@ -423,10 +435,78 @@ const meetingTypeSnapshot = (source: {
     : {}),
 });
 
+/** Omitted when empty, so old and answer-less bookings look the same. */
+const answersSnapshot = (
+  answers: BookingGuestAnswers,
+): { answers?: BookingGuestAnswers } => (answers.length > 0 ? { answers } : {});
+
 const meetingTypeLabelFor = (reservation: BookingReservationRecord) =>
   reservation.meetingTypeLabel
     ? { meetingTypeLabel: reservation.meetingTypeLabel }
     : {};
+
+/**
+ * The event's location: the host's address or phone when set, otherwise the
+ * booking's Zoom link so every calendar app shows it.
+ */
+const bookingEventLocation = (
+  page: BookingPageRecord,
+  zoomJoinUrl: string | null | undefined,
+): string | null => page.meetingLocation ?? zoomJoinUrl ?? null;
+
+const zoomMeetingSnapshot = (source: {
+  zoomMeetingId?: string;
+  zoomJoinUrl?: string;
+}): { zoomMeetingId?: string; zoomJoinUrl?: string } =>
+  source.zoomMeetingId && source.zoomJoinUrl
+    ? { zoomMeetingId: source.zoomMeetingId, zoomJoinUrl: source.zoomJoinUrl }
+    : {};
+
+const minutesBetween = (start: Date, end: Date) =>
+  Math.round((end.getTime() - start.getTime()) / 60_000);
+
+const logZoomFailure = (message: string, error: unknown) => {
+  logger.warn(message, {
+    message: error instanceof Error ? error.message : String(error),
+  });
+};
+
+/** Best effort: the calendar event is the source of truth for the time. */
+const moveZoomMeeting = async (
+  page: BookingPageRecord,
+  reservation: BookingReservationRecord,
+): Promise<void> => {
+  if (!reservation.zoomMeetingId) {
+    return;
+  }
+  try {
+    await zoomService.updateMeeting(page.userId, reservation.zoomMeetingId, {
+      start: reservation.slotStart,
+      durationMinutes: minutesBetween(
+        reservation.slotStart,
+        reservation.slotEnd,
+      ),
+      timeZone: page.timeZone,
+    });
+  } catch (error) {
+    logZoomFailure("Could not move the Zoom meeting for a booking", error);
+  }
+};
+
+/** Best effort: a leftover Zoom meeting is harmless once the event is gone. */
+const deleteZoomMeeting = async (
+  userId: ObjectId,
+  zoomMeetingId: string | undefined,
+): Promise<void> => {
+  if (!zoomMeetingId) {
+    return;
+  }
+  try {
+    await zoomService.deleteMeeting(userId, zoomMeetingId);
+  } catch (error) {
+    logZoomFailure("Could not delete the Zoom meeting for a booking", error);
+  }
+};
 
 const durationMinutesForReservation = (
   reservation: BookingReservationRecord,
@@ -520,7 +600,9 @@ const presentReservation = async (
   page: BookingPageRecord & { bookingSlug: string },
   hostDisplayName: string,
 ): Promise<PublicGetBookingReservationResponse> => {
-  const conference = await resolveBookingDestinationConference(page);
+  const conference = reservation.zoomJoinUrl
+    ? "zoom"
+    : await resolveBookingDestinationConference(page);
   return PublicGetBookingReservationResponseSchema.parse({
     slotStart: reservation.slotStart.toISOString(),
     guestTimeZone: reservation.guestTimeZone,
@@ -844,6 +926,7 @@ export class PublicBookingService {
         slotEnd: DateTimeSchema.parse(reservation.slotEnd.toISOString()),
         durationMinutes: reservationDurationMinutes(reservation),
         ...meetingTypeLabelFor(reservation),
+        answers: reservation.answers ?? [],
         meetLink: reservation.calendarEventId
           ? (meetLinksByEventId.get(reservation.calendarEventId) ?? null)
           : null,
@@ -1143,6 +1226,13 @@ export class PublicBookingService {
     let op =
       await bookingOperationRepository.findByPaymentTokenHash(statusTokenHash);
     if (!op) {
+      const guestAnswers = resolveGuestAnswers(
+        type.questions ?? [],
+        input.answers ?? [],
+      );
+      if (!guestAnswers.ok) {
+        throw bookingError("INVALID_INPUT", guestAnswers.message);
+      }
       // Stripe requires at least 30 minutes. Allow time for network/clock
       // differences and do not charge if the meeting is about to start.
       const expiresAt = new Date(
@@ -1172,6 +1262,7 @@ export class PublicBookingService {
         guestName: input.guestName,
         guestEmail: input.guestEmail,
         notes: input.notes?.trim() ?? null,
+        ...answersSnapshot(guestAnswers.answers),
         guestTimeZone: input.guestTimeZone,
         cancelToken: generateCancelToken(),
         meetingTypeId: type.id,
@@ -1311,6 +1402,13 @@ export class PublicBookingService {
       throw bookingError("PAYMENT_REQUIRED", "Pay to confirm this meeting.");
     }
     assertPinnedDuration(input.durationMinutes, meetingType.durationMinutes);
+    const guestAnswers = resolveGuestAnswers(
+      meetingType.questions ?? [],
+      input.answers ?? [],
+    );
+    if (!guestAnswers.ok) {
+      throw bookingError("INVALID_INPUT", guestAnswers.message);
+    }
 
     const slotStart = new Date(input.slotStart);
     const slotEnd = slotEndForStart(slotStart, input.durationMinutes);
@@ -1387,6 +1485,7 @@ export class PublicBookingService {
       guestName: input.guestName,
       guestEmail: input.guestEmail,
       notes: input.notes?.trim() ?? null,
+      ...answersSnapshot(guestAnswers.answers),
       guestTimeZone: input.guestTimeZone,
       cancelToken,
       meetingTypeId: meetingType.id,
@@ -1596,6 +1695,10 @@ export class PublicBookingService {
     }
     await bookingReservationRepository.markCancelled(reservation._id);
     await bookingReservationRepository.clearCalendarEventId(reservation._id);
+    const page = await bookingPageRepository.findById(reservation.pageId);
+    if (page) {
+      await deleteZoomMeeting(page.userId, reservation.zoomMeetingId);
+    }
   }
 
   async recoverDueOperations(): Promise<void> {
@@ -1807,8 +1910,10 @@ export class PublicBookingService {
                 cancelUrl,
                 rescheduleUrl,
                 await resolveBookingInviteAttribution(page),
+                reservation.answers,
+                reservation.zoomJoinUrl,
               ),
-              location: page.meetingLocation ?? null,
+              location: bookingEventLocation(page, reservation.zoomJoinUrl),
               timeZone: page.timeZone,
               guest: {
                 email: reservation.guestEmail,
@@ -1951,6 +2056,7 @@ export class PublicBookingService {
         throw reservationConflict();
       }
       await bookingOperationRepository.markStatus(current._id, "confirmed");
+      await moveZoomMeeting(page, updated);
       await notifyByEmail(page, updated._id);
       return presentRescheduled(updated, page, hostDisplayName);
     } catch (error) {
@@ -2139,18 +2245,35 @@ export class PublicBookingService {
         current.reservationId.toString(),
         current.cancelToken,
       );
+      const title = `${current.guestName} and ${hostDisplayName}`;
       try {
+        if (conference === "zoom" && !current.zoomJoinUrl) {
+          const meeting = await zoomService.createMeeting(page.userId, {
+            topic: title,
+            start: current.slotStart,
+            durationMinutes: minutesBetween(current.slotStart, current.slotEnd),
+            timeZone: page.timeZone,
+          });
+          const zoom = {
+            zoomMeetingId: meeting.meetingId,
+            zoomJoinUrl: meeting.joinUrl,
+          };
+          await bookingOperationRepository.setZoomMeeting(current._id, zoom);
+          current = { ...current, ...zoom };
+        }
         await this.calendarBooking.createBookingEvent(page.userId.toString(), {
           calendarId: page.destinationCalendarId,
           eventId: current.eventId as EventId,
-          title: `${current.guestName} and ${hostDisplayName}`,
+          title,
           description: bookingEventDescription(
             current.notes,
             cancelUrl,
             rescheduleUrl,
             await resolveBookingInviteAttribution(page),
+            current.answers,
+            current.zoomJoinUrl,
           ),
-          location: page.meetingLocation ?? null,
+          location: bookingEventLocation(page, current.zoomJoinUrl),
           start: DateTimeSchema.parse(current.slotStart.toISOString()),
           end: DateTimeSchema.parse(current.slotEnd.toISOString()),
           timeZone: page.timeZone,
@@ -2158,7 +2281,7 @@ export class PublicBookingService {
             email: current.guestEmail,
             displayName: current.guestName,
           },
-          createConference: conference !== "none",
+          createConference: conference === "meet" || conference === "teams",
         });
       } catch (error) {
         await scheduleOperationRetry(current, error);
@@ -2180,8 +2303,10 @@ export class PublicBookingService {
           guestName: current.guestName,
           guestEmail: current.guestEmail,
           notes: current.notes,
+          ...answersSnapshot(current.answers ?? []),
           guestTimeZone: current.guestTimeZone,
           ...meetingTypeSnapshot(current),
+          ...zoomMeetingSnapshot(current),
           status: "confirmed",
           calendarEventId: current.eventId,
           cancelTokenHash: hashCancelToken(current.cancelToken),
@@ -2227,6 +2352,7 @@ export class PublicBookingService {
         operation.userId.toString(),
         { eventId: operation.eventId as EventId },
       );
+      await deleteZoomMeeting(operation.userId, operation.zoomMeetingId);
       await bookingOperationRepository.markStatus(operation._id, "compensated");
     } catch (compensationError: unknown) {
       publicBookingCompensationLog.failed(compensationError, {
@@ -2316,6 +2442,7 @@ export class PublicBookingService {
       announceGuestCancel: true,
     });
     await bookingReservationRepository.clearCalendarEventId(reservation._id);
+    await deleteZoomMeeting(page.userId, latest.zoomMeetingId);
     await bookingOperationRepository.markStatus(operation._id, "confirmed");
     await notifyByEmail(page, reservation._id);
   }

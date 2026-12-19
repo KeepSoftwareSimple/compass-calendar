@@ -14,7 +14,7 @@ export function renderDesktopReminderEmail(frontendUrl: string): {
     ],
     cta: {
       label: "Open Compass",
-      href: `${frontendUrl.replace(/\/+$/, "")}/week?utm_source=email&utm_campaign=desktop-reminder`,
+      href: `${frontendUrl.replace(/\/+$/, "")}/week?utm_source=email&utm_medium=email&utm_campaign=desktop-reminder`,
     },
   });
 }

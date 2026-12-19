@@ -14,12 +14,16 @@ export const MARKETING_FOOTER_GROUPS: {
       { label: "Compass Calendar", href: "/calendar" },
       { label: "Compass Meet", href: "/meet" },
       { label: "Pricing", href: "/pricing" },
-      { label: "Changelog", href: "https://changelog.compasscalendar.com" },
+      { label: "Changelog", href: "/changelog" },
     ],
   },
   {
     title: "Compare",
-    links: [{ label: "Calendly alternative", href: "/meet#compare" }],
+    links: [
+      { label: "Calendly alternative", href: "/calendly-alternative" },
+      { label: "SavvyCal alternative", href: "/savvycal-alternative" },
+      { label: "TidyCal alternative", href: "/tidycal-alternative" },
+    ],
   },
   {
     title: "Resources",

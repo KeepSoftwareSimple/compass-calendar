@@ -16,6 +16,7 @@ export const BOOKING_FIELDS = [
   "daily-limit",
   "location",
   "question",
+  "guest-questions",
   "after-booking",
   "blocking",
   "link",

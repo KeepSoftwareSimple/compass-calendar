@@ -3,6 +3,7 @@ import {
   type EmailProvider,
   type EmailWebhookEvent,
 } from "@backend/email/providers/email.port";
+import { withSenderDisplayName } from "@backend/email/providers/sender-name.util";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { type IncomingHttpHeaders } from "node:http";
 
@@ -89,12 +90,15 @@ export function createResendEmailProvider(options: {
       };
 
       const body: ResendSendBody = {
-        from: options.from,
+        from: input.fromName
+          ? withSenderDisplayName(options.from, input.fromName)
+          : options.from,
         to: input.to,
         headers: input.headers,
       };
-      if (options.replyTo) {
-        body.reply_to = options.replyTo;
+      const replyTo = input.replyTo ?? options.replyTo;
+      if (replyTo) {
+        body.reply_to = replyTo;
       }
       if (input.attachments?.length)
         body.attachments = input.attachments.map((attachment) => ({

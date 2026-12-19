@@ -6,6 +6,7 @@ import {
 import { PUBLIC_BOOKING_TEXT_LINK_CLASS } from "@booking-web/booking/PublicBookingLayout";
 import { PublicBookingSlotSummary } from "@booking-web/booking/PublicBookingSlotSummary";
 import { type Ref } from "react";
+import { type BookingMeetingTypeQuestion } from "@core/types/booking.contracts";
 
 interface PublicBookingDetailsStepProps {
   headingRef: Ref<HTMLHeadingElement>;
@@ -14,6 +15,7 @@ interface PublicBookingDetailsStepProps {
   timeZone: string;
   guestQuestion: string | null;
   priceLabel?: string;
+  questions?: readonly BookingMeetingTypeQuestion[];
   disabled: boolean;
   values: PublicBookingGuestDetails;
   onChange: (values: PublicBookingGuestDetails) => void;
@@ -28,6 +30,7 @@ export function PublicBookingDetailsStep({
   timeZone,
   guestQuestion,
   priceLabel,
+  questions,
   disabled,
   values,
   onChange,
@@ -67,6 +70,7 @@ export function PublicBookingDetailsStep({
         guestTimeZone={timeZone}
         priceLabel={priceLabel}
         guestQuestion={guestQuestion}
+        questions={questions}
         values={values}
         onChange={onChange}
         onSubmit={onSubmit}

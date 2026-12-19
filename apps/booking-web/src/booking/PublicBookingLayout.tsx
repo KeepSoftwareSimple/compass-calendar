@@ -1,4 +1,5 @@
 import { PublicBookingFooter } from "@booking-web/booking/PublicBookingFooter";
+import { isBookingPageFramed } from "@booking-web/common/embed/booking-frame";
 import { type PropsWithChildren } from "react";
 
 /**
@@ -40,18 +41,23 @@ export function PublicBookingLayout({
   showFooter = true,
   isOwner = false,
 }: PublicBookingLayoutProps) {
+  // Inside a host's iframe the frame is the viewport: same single
+  // scrollport, less top space.
+  const framed = isBookingPageFramed();
   return (
     <div
       data-document-scroll
       className="relative flex h-dvh flex-col overflow-hidden bg-background text-text"
     >
       <main
-        className={`mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pt-10 ${
-          showFooter ? "" : "pb-10"
+        className={`mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 ${framed ? "pt-4" : "pt-10"} ${
+          showFooter ? "" : framed ? "pb-4" : "pb-10"
         } ${wide ? "max-w-3xl" : "max-w-lg"}`}
       >
         {children}
-        {showFooter ? <PublicBookingFooter isOwner={isOwner} /> : null}
+        {showFooter ? (
+          <PublicBookingFooter isOwner={isOwner} framed={framed} />
+        ) : null}
       </main>
     </div>
   );

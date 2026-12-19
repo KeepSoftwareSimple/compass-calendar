@@ -21,6 +21,9 @@ export const reflectionSettingsHref = (): string =>
 
 const billingSettingsHref = (): string => `${appUrl()}/?settings=billing`;
 
+/** Compass Meet's own app (link, meeting types, hours, calendars). */
+const meetingsHref = (): string => `${appUrl()}/meetings`;
+
 // TODO(copy): replace placeholder welcome drip copy before launch.
 /**
  * Placeholder copy for the welcome drip. Real copy replaces this file only.
@@ -99,6 +102,51 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
       href: reflectionSettingsHref(),
     },
   },
+  "meet-share": {
+    subject: "Your booking link is live. Here's where to put it",
+    paragraphs: [
+      "Your Compass Meet page is on, so anyone with the link can book time with you.",
+      "It does the most work where clients already look: your email signature, your website, your social bios, and any message where you'd usually trade times back and forth.",
+      "To show it right on your website, open your meeting page and use Add to your website. If you're coming from Calendly, swap the old link wherever it lives.",
+    ],
+    cta: {
+      label: "Open your meeting page",
+      href: meetingsHref(),
+    },
+  },
+  "meet-turn-on": {
+    subject: "Your booking page is saved but not on yet",
+    paragraphs: [
+      "You set up your Compass Meet page, but it isn't on yet, so the link can't take bookings.",
+      "Your hours, meeting length and calendar are already saved. Turning it on takes one click.",
+    ],
+    cta: {
+      label: "Turn it on",
+      href: meetingsHref(),
+    },
+  },
+  "meet-no-bookings": {
+    subject: "No bookings yet? Try this",
+    paragraphs: [
+      "Your booking page is on, but nobody has booked yet. That's normal in the first few days.",
+      "Two things help: book a test meeting with yourself to see what your clients see, then send the link to one client you'd normally email about times.",
+    ],
+    cta: {
+      label: "Open your meeting page",
+      href: meetingsHref(),
+    },
+  },
+  "meet-check-in": {
+    subject: "How's Compass Meet working for you?",
+    paragraphs: [
+      "You've had your booking page for about a week, and I'd love to hear how it's going.",
+      "What's working, what's missing, and did anything get in your way? Just hit reply. I read every email.",
+    ],
+    cta: {
+      label: "Open your meeting page",
+      href: meetingsHref(),
+    },
+  },
   "trial-ending": {
     subject: "Your trial is ending soon",
     paragraphs: [
@@ -107,6 +155,18 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
     ],
     cta: {
       label: "View billing",
+      href: billingSettingsHref(),
+    },
+  },
+  "trial-ending-cardless": {
+    subject: "Your Compass trial ends in two days",
+    paragraphs: [
+      "Your Compass trial ends in about two days. After that, your calendar stays where it is, but you can't make changes in it until you subscribe for $7.99 a month or $79.99 a year.",
+      "If you use Compass Meet, your booking page keeps taking bookings on the free plan either way.",
+      "You can subscribe anytime from the settings menu or the link below.",
+    ],
+    cta: {
+      label: "Subscribe",
       href: billingSettingsHref(),
     },
   },

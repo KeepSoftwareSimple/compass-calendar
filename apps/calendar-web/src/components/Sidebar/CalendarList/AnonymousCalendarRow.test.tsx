@@ -97,16 +97,16 @@ describe("AnonymousCalendarRow", () => {
 
     expect(screen.getByText("On this device only")).toBeInTheDocument();
     expect(ANONYMOUS_CALENDAR_ROW_TRIAL_MESSAGE).toBe(
-      "Start your free trial to sync",
+      "Start your trial to sync",
     );
     screen
       .getByRole("button", {
-        name: "On this device only. Start your free trial to save this calendar",
+        name: "On this device only. Start your trial to save this calendar",
       })
       .focus();
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Start free trial" }),
+        screen.getByRole("button", { name: "Start trial" }),
       ).toBeInTheDocument();
     });
   });
@@ -126,7 +126,7 @@ describe("AnonymousCalendarRow", () => {
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
     expect(
-      screen.queryByRole("button", { name: "Start free trial" }),
+      screen.queryByRole("button", { name: "Start trial" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(ANONYMOUS_CALENDAR_ROW_TRIAL_MESSAGE),
@@ -165,7 +165,7 @@ describe("AnonymousCalendarRow", () => {
 
     screen
       .getByRole("button", {
-        name: "On this device only. Start your free trial to save this calendar",
+        name: "On this device only. Start your trial to save this calendar",
       })
       .focus();
     await waitFor(() => {
@@ -180,7 +180,7 @@ describe("AnonymousCalendarRow", () => {
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
     const button = screen.getByRole("button", {
-      name: "On this device only. Start your free trial to save this calendar",
+      name: "On this device only. Start your trial to save this calendar",
     });
     await user.click(button);
 
@@ -195,15 +195,15 @@ describe("AnonymousCalendarRow", () => {
 
     screen
       .getByRole("button", {
-        name: "On this device only. Start your free trial to save this calendar",
+        name: "On this device only. Start your trial to save this calendar",
       })
       .focus();
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Start free trial" }),
+        screen.getByRole("button", { name: "Start trial" }),
       ).toBeInTheDocument();
     });
-    await user.click(screen.getByRole("button", { name: "Start free trial" }));
+    await user.click(screen.getByRole("button", { name: "Start trial" }));
 
     expect(mockTrackSignupStartedAtClick).toHaveBeenCalledWith("anon_nudge");
     expect(mockOpenModal).toHaveBeenCalledWith("signUp");
@@ -214,7 +214,7 @@ describe("AnonymousCalendarRow", () => {
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
     const button = screen.getByRole("button", {
-      name: "On this device only. Start your free trial to save this calendar",
+      name: "On this device only. Start your trial to save this calendar",
     });
     button.focus();
     await user.keyboard("{Enter}");
@@ -228,7 +228,7 @@ describe("AnonymousCalendarRow", () => {
 
     const dot = screen
       .getByRole("button", {
-        name: "On this device only. Start your free trial to save this calendar",
+        name: "On this device only. Start your trial to save this calendar",
       })
       .querySelector("span[aria-hidden]");
 

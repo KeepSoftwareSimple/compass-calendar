@@ -66,9 +66,9 @@ export const ANONYMOUS_TRIAL_CONNECT_CALENDAR_LABEL: Record<
   ProviderKind,
   string
 > = {
-  google: "Start your free trial to connect Google",
-  microsoft: "Start your free trial to connect Microsoft",
-  apple: "Start your free trial to connect Apple",
+  google: "Start your trial to connect Google",
+  microsoft: "Start your trial to connect Microsoft",
+  apple: "Start your trial to connect Apple",
 };
 
 export const RECONNECT_CALENDAR_LABEL: Record<ProviderKind, string> = {

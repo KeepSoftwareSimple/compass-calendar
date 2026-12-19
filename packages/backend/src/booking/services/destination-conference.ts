@@ -1,16 +1,15 @@
 import { type ObjectId } from "mongodb";
-import {
-  type CalendarConference,
-  conferenceForDestination,
-} from "@core/types/calendar.contracts";
+import { type BookingConference } from "@core/types/booking.contracts";
+import { conferenceForDestination } from "@core/types/calendar.contracts";
 import calendarService from "@backend/calendar/services/calendar.service";
 import { toSyncPrincipal } from "@backend/common/services/sync-service/sync-principal";
 import { getSyncServiceClient } from "@backend/common/services/sync-service/sync-service.factory";
+import { zoomService } from "@backend/zoom/zoom.service";
 
 /**
  * Conference kind for a booking page: none when the host set a location
- * (in person or by phone), otherwise what the destination can mint (local,
- * Meet, or Teams).
+ * (in person or by phone), Zoom when the host connected Zoom, otherwise what
+ * the destination can mint (local, Meet, or Teams).
  */
 export async function resolveBookingDestinationConference({
   userId,
@@ -20,9 +19,12 @@ export async function resolveBookingDestinationConference({
   userId: ObjectId;
   destinationCalendarId: string;
   meetingLocation?: string | null;
-}): Promise<CalendarConference> {
+}): Promise<BookingConference> {
   if (meetingLocation) {
     return "none";
+  }
+  if (await zoomService.usesZoom(userId)) {
+    return "zoom";
   }
   const local = await calendarService.getLocalCalendar(userId);
   if (local && local._id.toHexString() === destinationCalendarId) {

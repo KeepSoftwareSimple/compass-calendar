@@ -53,6 +53,7 @@ import * as syncServiceFactory from "@backend/common/services/sync-service/sync-
 import eventController from "@backend/event/controllers/event.controller";
 import { eventMutationError } from "@backend/event/event.error";
 import userService from "@backend/user/services/user.service";
+import { zoomService } from "@backend/zoom/zoom.service";
 import {
   afterAll,
   afterEach,
@@ -528,11 +529,19 @@ describe("PublicBookingService", () => {
               label: "Paid consultation",
               durationMinutes: 30,
               paymentPrice: price,
+              questions: [
+                {
+                  id: "company",
+                  label: "Company",
+                  kind: "short",
+                  required: true,
+                },
+              ],
             },
           ],
         });
         const token = generateCancelToken();
-        await service.beginPaidCheckout(slug, {
+        const paidInput = {
           slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
           guestName: "Ada Lovelace",
           guestEmail: "ada@example.com",
@@ -541,11 +550,30 @@ describe("PublicBookingService", () => {
           meetingTypeId: "default",
           token,
           expectedPrice: price,
+        };
+        await expect(
+          service.beginPaidCheckout(slug, paidInput),
+        ).rejects.toMatchObject({
+          bookingCode: "INVALID_INPUT",
         });
+        expect(
+          await bookingOperationRepository.findByPaymentTokenHash(
+            hashCancelToken(token),
+          ),
+        ).toBeNull();
+        expect(attemptId).toBe("");
+        const answers = [
+          { questionId: "company", value: "Analytical Engines" },
+        ];
+        await service.beginPaidCheckout(slug, { ...paidInput, answers });
         const hold = await bookingOperationRepository.findByPaymentTokenHash(
           hashCancelToken(token),
         );
         if (!hold) throw new Error("Expected a persisted payment hold");
+        const expectedAnswers = [
+          { question: "Company", answer: "Analytical Engines" },
+        ];
+        expect(hold.answers).toEqual(expectedAnswers);
         const reservation = () =>
           bookingReservationRepository.findById(hold.reservationId);
         await service.recoverDueOperations();
@@ -585,6 +613,7 @@ describe("PublicBookingService", () => {
               meetingTypeId: "default",
               token: generateCancelToken(),
               expectedPrice: price,
+              answers,
             }),
           ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
         }
@@ -616,7 +645,10 @@ describe("PublicBookingService", () => {
             "pi_CompassFixture",
           );
         } else {
-          expect((await reservation())?.status).toBe("confirmed");
+          expect(await reservation()).toMatchObject({
+            status: "confirmed",
+            answers: expectedAnswers,
+          });
           expect(createBookingEvent).toHaveBeenCalledTimes(1);
           expect((await service.getCheckoutStatus(token)).state).toBe("booked");
           await service.cancelReservationForHostDeletedEvent(hold.eventId);
@@ -1476,6 +1508,78 @@ describe("PublicBookingService", () => {
       guestReadToken(created.cancelUrl),
     );
     expect(publicReservation.conference).toBe("teams");
+  });
+
+  it("gives each booking its own Zoom meeting when the host connected Zoom", async () => {
+    const userId = await createNamedUser("Zoom Host");
+    const calendar = writableCalendar();
+    mockHealthySync([calendar]);
+    spyOn(billingGuard, "assertBillingAllowsWrites").mockResolvedValue(
+      undefined,
+    );
+    const page = await bookingPageService.putAdminPage(
+      userId,
+      samplePutInput({
+        destinationCalendarId: calendar.id,
+        blockingCalendarIds: [calendar.id],
+      }),
+    );
+    const slug = "slug" in page ? page.slug : "";
+    const joinUrl = "https://us02web.zoom.us/j/123456789";
+    const usesZoom = spyOn(zoomService, "usesZoom").mockResolvedValue(true);
+    const createMeeting = spyOn(zoomService, "createMeeting").mockResolvedValue(
+      { meetingId: "123456789", joinUrl },
+    );
+    const deleteMeeting = spyOn(zoomService, "deleteMeeting").mockResolvedValue(
+      undefined,
+    );
+    syncSpies.push(usesZoom, createMeeting, deleteMeeting);
+
+    const publicPage = await service.getPublicPage(slug);
+    expect(publicPage.conference).toBe("zoom");
+
+    const submitCommand = mock(async () => confirmedCommandSubmit());
+    spyOn(calendarService, "getLocalCalendar").mockResolvedValue(null);
+    const bookingService = new PublicBookingService(
+      new CalendarBookingService({
+        queryBusyAvailability: mock(async () => ({
+          ok: true as const,
+          value: busyResponse(true),
+        })),
+        submitCommand,
+      } as unknown as SyncServiceClient),
+    );
+
+    const created = await bookingService.createReservation(slug, {
+      slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "Europe/London",
+      durationMinutes: 30,
+    });
+
+    expect(createMeeting).toHaveBeenCalledTimes(1);
+    expect(createMeeting.mock.calls[0]?.[1]).toMatchObject({
+      durationMinutes: 30,
+      start: new Date(`${BOOKING_MONDAY}T10:00:00.000Z`),
+    });
+    const input = createInputFrom(submitCommand);
+    expect(input.createConference).toBe(false);
+    expect(input.content.location).toBe(joinUrl);
+    expect(input.content.description).toContain(joinUrl);
+
+    const reservationId = new ObjectId(created.reservationId);
+    const publicReservation = await bookingService.getPublicReservation(
+      reservationId,
+      guestReadToken(created.cancelUrl),
+    );
+    expect(publicReservation.conference).toBe("zoom");
+    expect(publicReservation.meetLink).toBe(joinUrl);
+
+    await bookingService.cancelReservation(reservationId, {
+      token: new URL(created.cancelUrl).searchParams.get("token"),
+    });
+    expect(deleteMeeting).toHaveBeenCalledWith(userId, "123456789");
   });
 
   it("books through a Microsoft destination without Teams conferencing", async () => {
@@ -2629,8 +2733,91 @@ describe("PublicBookingService", () => {
       description: string;
     };
     expect(eventInput.description).toBe(
-      `bring coffee<br><br><a href="${created.cancelUrl.replace(/&/g, "&amp;")}">Cancel</a> | <a href="${created.rescheduleUrl.replace(/&/g, "&amp;")}">Reschedule</a><br><br>Booked with <a href="https://www.compasscalendar.com/meet">Compass Calendar Meet</a>`,
+      `bring coffee<br><br><a href="${created.cancelUrl.replace(/&/g, "&amp;")}">Cancel</a> | <a href="${created.rescheduleUrl.replace(/&/g, "&amp;")}">Reschedule</a><br><br>Booked with <a href="https://www.compasscalendar.com/meet?utm_source=compass_meet&amp;utm_medium=invite&amp;utm_campaign=booked_with">Compass Calendar Meet</a>`,
     );
+  });
+
+  it("saves guest answers and shows them, escaped, in the event description", async () => {
+    const { slug, userId } = await enableBookingPage("Host User", {
+      meetingTypes: [
+        {
+          id: "intro",
+          label: "Intro call",
+          durationMinutes: 30,
+          questions: [
+            { id: "company", label: "Company", kind: "short", required: true },
+            {
+              id: "plan",
+              label: "Plan",
+              kind: "choice",
+              required: false,
+              options: ["Starter", "Pro"],
+            },
+            { id: "goals", label: "Goals", kind: "long", required: false },
+          ],
+        },
+      ],
+    });
+
+    const created = await service.createReservation(slug, {
+      slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "Europe/London",
+      durationMinutes: 30,
+      meetingTypeId: "intro",
+      answers: [
+        { questionId: "company", value: "<b>Acme</b>" },
+        { questionId: "plan", value: "Pro" },
+        { questionId: "goals", value: "  " },
+      ],
+    });
+
+    const eventInput = (
+      createBookingEvent.mock.calls as unknown[][]
+    )[0]![1] as { description: string };
+    expect(
+      eventInput.description.startsWith(
+        "<b>Company</b><br>&lt;b&gt;Acme&lt;/b&gt;<br><br><b>Plan</b><br>Pro<br><br><a href=",
+      ),
+    ).toBe(true);
+
+    const saved = await bookingReservationRepository.findById(
+      new ObjectId(created.reservationId),
+    );
+    expect(saved?.answers).toEqual([
+      { question: "Company", answer: "<b>Acme</b>" },
+      { question: "Plan", answer: "Pro" },
+    ]);
+    const upcoming = await service.listHostUpcomingReservations(userId, slug);
+    expect(upcoming.reservations[0]?.answers).toEqual(saved?.answers ?? []);
+  });
+
+  it("refuses a booking that skips a required question", async () => {
+    const { slug } = await enableBookingPage("Host User", {
+      meetingTypes: [
+        {
+          id: "intro",
+          label: "Intro call",
+          durationMinutes: 30,
+          questions: [
+            { id: "company", label: "Company", kind: "short", required: true },
+          ],
+        },
+      ],
+    });
+
+    await expect(
+      service.createReservation(slug, {
+        slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+        guestName: "Ada Lovelace",
+        guestEmail: "ada@example.com",
+        guestTimeZone: "Europe/London",
+        durationMinutes: 30,
+        meetingTypeId: "intro",
+      }),
+    ).rejects.toMatchObject({ bookingCode: "INVALID_INPUT" });
+    expect(createBookingEvent).not.toHaveBeenCalled();
   });
 
   it("escapes guest notes and keeps their line breaks in the description", async () => {
@@ -2730,7 +2917,7 @@ describe("PublicBookingService", () => {
       }
     ).description;
     expect(description).toMatch(
-      /^bring tea<br><br><a href=".+">Cancel<\/a> \| <a href=".+">Reschedule<\/a><br><br>Booked with <a href="https:\/\/www\.compasscalendar\.com\/meet">Compass Calendar Meet<\/a>$/,
+      /^bring tea<br><br><a href=".+">Cancel<\/a> \| <a href=".+">Reschedule<\/a><br><br>Booked with <a href="https:\/\/www\.compasscalendar\.com\/meet\?utm_source=compass_meet&amp;utm_medium=invite&amp;utm_campaign=booked_with">Compass Calendar Meet<\/a>$/,
     );
     const stored = await bookingReservationRepository.findById(reservationId);
     expect(stored?.guestName).toBe("Grace Hopper");

@@ -7,8 +7,9 @@ import { PublicBookingNextStep } from "@booking-web/booking/PublicBookingNextSte
 import { PublicBookingSlotSummary } from "@booking-web/booking/PublicBookingSlotSummary";
 import { PUBLIC_BOOKING_HEADING_CLASS } from "@booking-web/booking/PublicBookingStatusMessage";
 import { useBookingHeadingFocus } from "@booking-web/booking/use-booking-heading-focus";
+import { bookingExitLinkProps } from "@booking-web/common/embed/booking-frame";
 import { CheckCircleIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
-import { type CalendarConference } from "@core/types/calendar.contracts";
+import { type BookingConference } from "@core/types/booking.contracts";
 import {
   BOOKING_CONFERENCE_INVITE_COPY,
   resolveBookingConference,
@@ -25,7 +26,7 @@ interface PublicBookingConfirmationViewProps {
   durationMinutes: number;
   slotStart: string;
   timeZone: string;
-  conference?: CalendarConference;
+  conference?: BookingConference;
   createsGoogleMeet?: boolean;
   cancelUrl?: string;
   rescheduleUrl?: string;
@@ -138,7 +139,11 @@ export function PublicBookingConfirmationView({
             aria-label="Meeting actions"
           >
             {cancelUrl ? (
-              <a href={cancelUrl} className={PUBLIC_BOOKING_TEXT_LINK_CLASS}>
+              <a
+                href={cancelUrl}
+                className={PUBLIC_BOOKING_TEXT_LINK_CLASS}
+                {...bookingExitLinkProps()}
+              >
                 Cancel this meeting
               </a>
             ) : null}
@@ -146,6 +151,7 @@ export function PublicBookingConfirmationView({
               <a
                 href={rescheduleUrl}
                 className={PUBLIC_BOOKING_TEXT_LINK_CLASS}
+                {...bookingExitLinkProps()}
               >
                 Reschedule this meeting
               </a>

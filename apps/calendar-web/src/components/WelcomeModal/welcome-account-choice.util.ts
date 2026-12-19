@@ -13,5 +13,5 @@ export function welcomeTrialPrimaryProvider(
 export function welcomeTrialCardTermsLine(
   trialLengthDays: number = BILLING_PLAN.TRIAL_LENGTH_DAYS,
 ): string {
-  return `${trialLengthDays}-day free trial. No card required.`;
+  return `${trialLengthDays}-day trial. No card required.`;
 }

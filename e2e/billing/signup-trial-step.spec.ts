@@ -139,23 +139,23 @@ test("awaiting checkout can explore the calendar and opt into the trial step", a
   });
 
   await expect(
-    page.getByText("Start your 7-day free trial to plan your week."),
+    page.getByText("Start your 7-day trial to plan your week."),
   ).toBeVisible({ timeout: 15000 });
   await expect(
-    page.getByRole("dialog", { name: "Start your 7-day free trial" }),
+    page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("dialog", { name: "Finish starting your trial" }),
   ).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Start free trial" }).click();
+  await page.getByRole("button", { name: "Start trial" }).click();
 
   await expect(
-    page.getByRole("dialog", { name: "Start your 7-day free trial" }),
+    page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toBeVisible({ timeout: 15000 });
 
   const dialog = page.getByRole("dialog", {
-    name: "Start your 7-day free trial",
+    name: "Start your 7-day trial",
   });
   await expect(dialog.getByText(TRIAL_CHARGE_LINE)).toBeVisible();
 
@@ -165,10 +165,10 @@ test("awaiting checkout can explore the calendar and opt into the trial step", a
     });
   }
 
-  await dialog.getByRole("button", { name: "Start free trial" }).click();
+  await dialog.getByRole("button", { name: "Start trial" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
-    page.getByText("Start your 7-day free trial to plan your week."),
+    page.getByText("Start your 7-day trial to plan your week."),
   ).toHaveCount(0);
   expect(started).toBe(true);
   expect(checkoutCalls).toBe(0);

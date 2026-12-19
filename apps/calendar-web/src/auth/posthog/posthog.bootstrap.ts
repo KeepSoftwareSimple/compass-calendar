@@ -5,6 +5,7 @@ import { type PostHog } from "posthog-js";
 // catch) was never reported.
 import "posthog-js/dist/exception-autocapture";
 import { isNonHumanUserAgent } from "@core/analytics/posthog-audience.util";
+import { captureAdClickProperties } from "@web/auth/posthog/ad-click.util";
 import * as posthogUtil from "@web/auth/posthog/posthog.util";
 import {
   filterPosthogAudience,
@@ -144,6 +145,12 @@ export function initPosthog(): PostHog | undefined {
     environment: resolvePosthogEnvironment(),
     version: APP_VERSION,
   });
+  // Every later event, sign-ups and Meet pages turned on included, carries
+  // the ad click that brought this browser here (see docs/internal/ad-conversions.md).
+  if (typeof window !== "undefined") {
+    const adClick = captureAdClickProperties(window.location.search);
+    if (Object.keys(adClick).length > 0) posthog.register(adClick);
+  }
   if (shouldRegisterInternalOrTestUserFromBrowser()) {
     posthog.register(posthogInternalOrTestUserRegistration());
   }

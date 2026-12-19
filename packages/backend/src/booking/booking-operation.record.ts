@@ -1,5 +1,8 @@
 import { z } from "zod/v4";
-import { BookingMeetingTypeIdSchema } from "@core/types/booking.contracts";
+import {
+  BookingGuestAnswersSchema,
+  BookingMeetingTypeIdSchema,
+} from "@core/types/booking.contracts";
 import { TimeZoneSchema } from "@core/types/domain-primitives";
 import { zObjectId } from "@core/types/object-id.schema";
 
@@ -70,11 +73,16 @@ export const CreateBookingOperationRecordSchema =
     guestName: z.string().trim().min(1).max(256),
     guestEmail: z.string().trim().min(1).max(320),
     notes: z.string().trim().max(4000).nullable(),
+    answers: BookingGuestAnswersSchema.optional(),
     guestTimeZone: TimeZoneSchema,
     cancelToken: z.string().trim().min(1).max(256),
     payment: BookingHoldPaymentSchema.optional(),
     meetingTypeId: BookingMeetingTypeIdSchema.optional(),
     meetingTypeLabel: z.string().trim().min(1).max(256).optional(),
+    // Saved before the calendar write so a retry reuses the Zoom meeting
+    // instead of creating a second one.
+    zoomMeetingId: z.string().trim().min(1).max(64).optional(),
+    zoomJoinUrl: z.url().max(2048).optional(),
   });
 export type CreateBookingOperationRecord = z.infer<
   typeof CreateBookingOperationRecordSchema

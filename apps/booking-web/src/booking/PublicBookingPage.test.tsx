@@ -301,6 +301,7 @@ describe("PublicBookingPage", () => {
     ).toBeInTheDocument();
     expect(mockTrack).toHaveBeenCalledWith("booking_page_viewed", {
       duration_minutes: 30,
+      embedded: false,
     });
     await waitFor(() => {
       expect(mockTrack).toHaveBeenCalledWith("booking_slots_loaded", {

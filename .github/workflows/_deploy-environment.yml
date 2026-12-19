@@ -200,6 +200,10 @@ jobs:
           EMAIL_API_KEY: ${{ secrets.EMAIL_API_KEY }}
           EMAIL_WEBHOOK_SECRET: ${{ secrets.EMAIL_WEBHOOK_SECRET }}
           EMAIL_UNSUBSCRIBE_SECRET: ${{ secrets.EMAIL_UNSUBSCRIBE_SECRET }}
+          # Zoom links for Meet bookings (optional; omit -> Zoom stays hidden).
+          ZOOM_CLIENT_ID: ${{ vars.ZOOM_CLIENT_ID }}
+          ZOOM_CLIENT_SECRET: ${{ secrets.ZOOM_CLIENT_SECRET }}
+          ZOOM_WEBHOOK_SECRET_TOKEN: ${{ secrets.ZOOM_WEBHOOK_SECRET_TOKEN }}
         run: |
           echo "Deploying Compass ${RELEASE_TAG} (image version: ${IMAGE_VERSION}) to ${{ inputs.environment }}"
           # Only "production" ever runs the production runtime.nodeEnv; every
@@ -350,6 +354,16 @@ jobs:
                 "  paymentMethodConfiguration: \"${MEET_STRIPE_PAYMENT_CONFIGURATION}\""
               if [ "$MEET_STRIPE_NEW_CHECKOUTS" = "true" ]; then
                 printf '%s\n' '  newCheckouts: true'
+              fi
+            fi
+            if [ -n "$ZOOM_CLIENT_ID" ] && [ -n "$ZOOM_CLIENT_SECRET" ]; then
+              echo "Zoom config: writing zoom block" >&2
+              printf '%s\n' \
+                'zoom:' \
+                "  clientId: \"${ZOOM_CLIENT_ID}\"" \
+                "  clientSecret: \"${ZOOM_CLIENT_SECRET}\""
+              if [ -n "$ZOOM_WEBHOOK_SECRET_TOKEN" ]; then
+                printf '%s\n' "  webhookSecretToken: \"${ZOOM_WEBHOOK_SECRET_TOKEN}\""
               fi
             fi
             # Billing operator knobs (both optional; omit → schema defaults of

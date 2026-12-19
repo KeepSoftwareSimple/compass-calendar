@@ -16,12 +16,12 @@
     "@tanstack/react-hotkeys": "0.34.0",
     "@tanstack/react-query": "^5",
     "@tanstack/react-router": "1.170.45",
-    "@tiptap/core": "^3.35.1",
-    "@tiptap/extension-link": "^3.35.1",
-    "@tiptap/extension-placeholder": "^3.35.1",
-    "@tiptap/pm": "^3.35.1",
-    "@tiptap/react": "^3.35.1",
-    "@tiptap/starter-kit": "^3.35.1",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-link": "^3.35.2",
+    "@tiptap/extension-placeholder": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/react": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
     "bson": "^7.3.4",
     "classnames": "^2.3.1",
     "date-fns": "^4.4.0",
@@ -39,7 +39,7 @@
     "supertokens-website": "^20.1.5",
     "tinycolor2": "^1.6.0",
     "zod": "^4.6.7",
-    "zustand": "^5.0.15"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.5.0",

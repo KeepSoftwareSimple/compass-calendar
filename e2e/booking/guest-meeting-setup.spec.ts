@@ -192,7 +192,7 @@ test.describe("on a phone", () => {
       await dispatchClick(publish);
 
       await expect(
-        page.getByRole("dialog", { name: /Start your 7-day free trial/ }),
+        page.getByRole("dialog", { name: /Start your 7-day trial/ }),
       ).toHaveCount(0);
       await expect(
         page.getByRole("dialog", { name: /Subscribe to keep using Compass/ }),

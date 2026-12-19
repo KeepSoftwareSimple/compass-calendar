@@ -1,7 +1,7 @@
 import { type AppAccess } from "@web/billing/useAppAccess";
 
 /**
- * True for surfaces that should offer "Start free trial" (anonymous explore,
+ * True for surfaces that should offer "Start trial" (anonymous explore,
  * or a signed-in account that still needs checkout). Paying, trialing, and
  * past_due subscribers never see trial signup prompts.
  */

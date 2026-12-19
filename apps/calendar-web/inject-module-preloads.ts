@@ -144,6 +144,10 @@ export async function injectModulePreloads(
   outdir: string,
   metafile: string | object | undefined,
   alwaysBootSources: string[] = ALWAYS_BOOT_SOURCES,
+  // The URL prefix the bundle is served under. booking-web serves its chunks
+  // from /meet/ (its Bun.build publicPath) while its index.html sits at the
+  // build root.
+  publicPath = "/",
 ): Promise<string[]> {
   const keys = collectBootOutputKeys(metafile, alwaysBootSources);
   // Preload tags omit the entry: the page already loads it via <script type=module>.
@@ -152,7 +156,7 @@ export async function injectModulePreloads(
   const htmlPath = path.join(outdir, "index.html");
   const html = await Bun.file(htmlPath).text();
   const links = `${names
-    .map((name) => `  <link rel="modulepreload" href="/${name}" />`)
+    .map((name) => `  <link rel="modulepreload" href="${publicPath}${name}" />`)
     .join("\n")}\n`;
   let sawHead = false;
   const rewritten = new HTMLRewriter()

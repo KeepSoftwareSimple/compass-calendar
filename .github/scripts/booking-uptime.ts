@@ -1,6 +1,6 @@
 // Standalone scheduled journey. Never run it against a personal booking page.
 
-import { chromium, expect } from "@playwright/test";
+import { chromium, devices, expect } from "@playwright/test";
 import {
   createGuestInboxAccess,
   parseGuestInboxProvider,
@@ -19,6 +19,9 @@ const runName = `Compass uptime ${crypto.randomUUID()}`;
 // Used to reconcile a partial run in the dedicated host inbox.
 process.stdout.write(`Booking fixture: ${runName}\n`);
 const base = new URL(origin).origin;
+const mobile = process.env.UPTIME_MOBILE === "true";
+if (mobile && base !== "https://staging.compasscalendar.com")
+  throw new Error("Mobile fixture requires the staging-cloud origin");
 if (
   ![
     "https://www.compasscalendar.com",
@@ -84,7 +87,11 @@ async function matchingEvents() {
 }
 await matchingEvents();
 const browser = await chromium.launch();
-const page = await browser.newPage({ timezoneId: "UTC", locale: "en-US" });
+const page = await browser.newPage({
+  ...(mobile ? devices["Pixel 7"] : {}),
+  timezoneId: "UTC",
+  locale: "en-US",
+});
 page.setDefaultTimeout(20_000);
 await page.route("https://c.compasscalendar.com/**", (route) => route.abort());
 const poll = { timeout: 90_000, intervals: [1000, 3000, 5000] };

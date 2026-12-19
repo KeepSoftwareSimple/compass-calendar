@@ -48,18 +48,19 @@ import { BookingCheckboxRow } from "@web/booking/BookingCheckboxRow";
 import { BookingConnectPrompt } from "@web/booking/BookingConnectPrompt";
 import { BookingDestinationCalendarField } from "@web/booking/BookingDestinationCalendarField";
 import { BookingFieldLabel } from "@web/booking/BookingFieldLabel";
+import { BookingGuestQuestionsField } from "@web/booking/BookingGuestQuestionsField";
 import { BookingMeetingLinkField } from "@web/booking/BookingMeetingLinkField";
 import { BookingMeetingTypesField } from "@web/booking/BookingMeetingTypesField";
 import { BookingMoreOptions } from "@web/booking/BookingMoreOptions";
 import { BookingNumberField } from "@web/booking/BookingNumberField";
-import { BookingOneTimeLinkButton } from "@web/booking/BookingOneTimeLinkButton";
 import { BookingSaveBar } from "@web/booking/BookingSaveBar";
 import { BookingSelectField } from "@web/booking/BookingSelectField";
+import { BookingShareActions } from "@web/booking/BookingShareActions";
 import { BookingStatusHeader } from "@web/booking/BookingStatusHeader";
 import { BookingTimeOffField } from "@web/booking/BookingTimeOffField";
 import { BookingTimezoneField } from "@web/booking/BookingTimezoneField";
-import { BookingWebsiteButtonCopy } from "@web/booking/BookingWebsiteButtonCopy";
 import { BookingWeeklyHoursEditor } from "@web/booking/BookingWeeklyHoursEditor";
+import { BookingZoomField } from "@web/booking/BookingZoomField";
 import {
   bookingSaveErrorInline,
   useBookingPageQuery,
@@ -138,6 +139,7 @@ const MORE_OPTIONS_FIELDS = new Set<BookingField>([
   "notice",
   "horizon",
   "after-booking",
+  "guest-questions",
 ]);
 
 interface BookingSettingsSectionProps {
@@ -494,11 +496,17 @@ export function BookingSettingsSection({
     // Just after sign-up the cache still holds the anonymous local calendar
     // until useCalendarsQuery refetches. Picking a destination from it sticks.
     if (isSentinelCalendarList(calendars)) return;
+    // Wait for the account's page so a kept random guest address can be
+    // swapped for one based on the host's name.
+    if (isPending) return;
     guestResumeHydratedRef.current = true;
     const hydrated = guestDraftForAuthenticatedHost(
       draft,
       writableCalendars,
       availabilityCalendars,
+      serverPage && "suggestedSlug" in serverPage
+        ? serverPage.suggestedSlug
+        : null,
     );
     setForm(hydrated);
     setMinNoticeText(String(hydrated.minNoticeHours));
@@ -511,6 +519,8 @@ export function BookingSettingsSection({
     calendars,
     calendarsPending,
     guestMeetingSetupActive,
+    isPending,
+    serverPage,
     waitingForHostCalendars,
     writableCalendars,
   ]);
@@ -862,7 +872,7 @@ export function BookingSettingsSection({
         access.isCardlessTrial &&
         access.trialEndsAt ? (
           <p className="text-sm text-text-muted">
-            Your free trial ends{" "}
+            Your trial ends{" "}
             {new Date(access.trialEndsAt).toLocaleDateString(undefined, {
               month: "short",
               day: "numeric",
@@ -882,12 +892,10 @@ export function BookingSettingsSection({
         ) : null}
         {savedSlug != null &&
         ((isLive && savedPage?.bookingUrl) || !isFreeMeet) ? (
-          <div className="flex flex-wrap gap-2">
-            {isLive && savedPage?.bookingUrl ? (
-              <BookingWebsiteButtonCopy bookingUrl={savedPage.bookingUrl} />
-            ) : null}
-            {isFreeMeet ? null : <BookingOneTimeLinkButton />}
-          </div>
+          <BookingShareActions
+            bookingUrl={isLive ? (savedPage?.bookingUrl ?? null) : null}
+            showOneTimeLink={!isFreeMeet}
+          />
         ) : null}
 
         {authenticated && !guestPreview ? (
@@ -1050,6 +1058,8 @@ export function BookingSettingsSection({
             </p>
           </div>
 
+          {authenticated ? <BookingZoomField /> : null}
+
           <div>
             <BookingFieldLabel htmlFor="booking-guest-question">
               Question for guests
@@ -1067,6 +1077,12 @@ export function BookingSettingsSection({
               value={form.guestQuestion ?? ""}
             />
           </div>
+
+          <BookingGuestQuestionsField
+            form={form}
+            invalid={saveError?.field === "guest-questions"}
+            onChange={updateForm}
+          />
 
           <div>
             <BookingFieldLabel htmlFor="booking-after-booking-url">

@@ -6,6 +6,8 @@ import {
 import { mockEnv } from "@backend/__tests__/helpers/mock.setup";
 import billingService from "@backend/billing/services/billing.service";
 import mongoService from "@backend/common/services/mongo.service";
+import { confirmEmail } from "@backend/email/email-confirmation";
+import userService from "@backend/user/services/user.service";
 import {
   afterAll,
   beforeAll,
@@ -82,6 +84,136 @@ describe("BillingService (db)", () => {
     expect(
       (await mongoService.user.findOne({ _id }))?.billing?.subscriptionStatus,
     ).toBe("expired");
+  });
+
+  it("starts the trial at sign-up for a verified login and at confirmation for a password account", async () => {
+    using _env = mockEnv(stripeEnforcing);
+    const googleUserId = mongoService.objectId();
+    await userService.upsertUserFromAuth({
+      userId: googleUserId.toString(),
+      email: "google-signup@example.com",
+      name: "Google Signup",
+      google: { googleId: "google-signup-sub", picture: "" },
+    });
+    expect(
+      await billingService.getStatus(googleUserId.toString()),
+    ).toMatchObject({
+      subscriptionStatus: "trialing",
+      isReadOnly: false,
+      isCardlessTrial: true,
+    });
+
+    const passwordUserId = mongoService.objectId();
+    await userService.upsertUserFromAuth({
+      userId: passwordUserId.toString(),
+      email: "password-signup@example.com",
+      name: "Password Signup",
+    });
+    expect(
+      await billingService.getStatus(passwordUserId.toString()),
+    ).toMatchObject({
+      subscriptionStatus: "awaiting_checkout",
+      isReadOnly: true,
+    });
+
+    await confirmEmail(passwordUserId);
+    expect(
+      await billingService.getStatus(passwordUserId.toString()),
+    ).toMatchObject({
+      subscriptionStatus: "trialing",
+      isReadOnly: false,
+      isCardlessTrial: true,
+    });
+  });
+
+  it("queues the card-less trial-ending email two days before a late-started trial ends", async () => {
+    using _env = mockEnv({ ...stripeEnforcing, EMAIL_PROVIDER: "log" });
+    const _id = mongoService.objectId();
+    await mongoService.user.insertOne({
+      _id,
+      email: "late-trial@example.com",
+      name: "Late Trial",
+      firstName: "Late",
+      lastName: "Trial",
+      locale: "en",
+      emailConfirmedAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
+    const rowId = `${_id.toHexString()}:trial-ending-cardless`;
+    const signupSendAt = new Date("2026-01-06T00:00:00.000Z");
+    await mongoService.emailSend.insertOne({
+      _id: rowId,
+      userId: _id,
+      sequence: "welcome",
+      stepKey: "trial-ending-cardless",
+      status: "skipped",
+      sendAt: signupSendAt,
+      nextAttemptAt: signupSendAt,
+      attemptCount: 1,
+      lastError: "Step skipped by skipIf",
+      providerMessageId: null,
+      sentAt: null,
+      deliveredAt: null,
+      createdAt: signupSendAt,
+      updatedAt: signupSendAt,
+    });
+
+    await billingService.startTrial(_id.toString());
+
+    const user = await mongoService.user.findOne({ _id });
+    const row = await mongoService.emailSend.findOne({ _id: rowId });
+    expect(row?.status).toBe("queued");
+    expect(row?.sendAt.getTime()).toBe(
+      user!.billing!.trialEndsAt!.getTime() - 2 * 86_400_000,
+    );
+  });
+
+  it("starts a never-trialed verified account's trial when it next opens the app", async () => {
+    using _env = mockEnv(stripeEnforcing);
+    const verifiedId = mongoService.objectId();
+    const unverifiedId = mongoService.objectId();
+    await mongoService.user.insertMany([
+      {
+        _id: verifiedId,
+        email: "returning-google@example.com",
+        name: "Returning Google",
+        firstName: "Returning",
+        lastName: "Google",
+        locale: "en",
+        google: { googleId: "returning-google-sub", picture: "" },
+      },
+      {
+        _id: unverifiedId,
+        email: "returning-password@example.com",
+        name: "Returning Password",
+        firstName: "Returning",
+        lastName: "Password",
+        locale: "en",
+      },
+    ]);
+
+    expect(
+      await billingService.getStatusForApp(verifiedId.toString()),
+    ).toMatchObject({ subscriptionStatus: "trialing", isReadOnly: false });
+    expect(
+      await billingService.getStatusForApp(unverifiedId.toString()),
+    ).toMatchObject({
+      subscriptionStatus: "awaiting_checkout",
+      isReadOnly: true,
+    });
+  });
+
+  it("does not start a trial at sign-up when billing is not enforced", async () => {
+    using _env = mockEnv({ ...stripeEnforcing, BILLING_ENFORCEMENT: false });
+    const userId = mongoService.objectId();
+    await userService.upsertUserFromAuth({
+      userId: userId.toString(),
+      email: "unenforced-signup@example.com",
+      name: "Unenforced Signup",
+      google: { googleId: "unenforced-sub", picture: "" },
+    });
+    expect(
+      (await mongoService.user.findOne({ _id: userId }))?.billing,
+    ).toBeUndefined();
   });
 
   it("does not replace a Stripe trial or paid account", async () => {

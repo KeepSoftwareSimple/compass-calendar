@@ -82,6 +82,34 @@ describe("injectModulePreloads", () => {
 `);
   });
 
+  it("prefixes preload hrefs with the bundle's public path", async () => {
+    await writeHtml(HTML);
+    const metafile = {
+      outputs: {
+        "./index.js": {
+          entryPoint: "src/index.tsx",
+          imports: [
+            staticImport("./chunk-a.js"),
+            dynamicImport("./chunk-b.js"),
+          ],
+        },
+        "./chunk-a.js": { imports: [] },
+        "./chunk-b.js": { imports: [] },
+      },
+    };
+
+    await injectModulePreloads(outdir, metafile, [], "/meet/");
+
+    const html = await readHtml();
+    expect(html).toContain(
+      '<link rel="modulepreload" href="/meet/chunk-a.js" />',
+    );
+    expect(html).toContain(
+      '<link rel="modulepreload" href="/meet/chunk-b.js" />',
+    );
+    expect(html).not.toContain('href="/chunk-');
+  });
+
   it("visits shared chunks once and accepts a JSON-string metafile", async () => {
     await writeHtml(HTML);
     const metafile = JSON.stringify({

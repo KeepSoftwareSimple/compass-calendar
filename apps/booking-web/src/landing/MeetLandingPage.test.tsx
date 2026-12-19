@@ -51,8 +51,16 @@ describe("MeetLandingPage", () => {
     ).not.toBeNull();
     expect(document.querySelector(".meet-landing-shell")).toBeNull();
     expect(
-      screen.getAllByRole("link", { name: "See pricing" })[0],
-    ).toHaveAttribute("href", "#pricing");
+      screen.getByRole("link", { name: "Try a guest demo" }),
+    ).toHaveAttribute("href", "#booking-example");
+    expect(document.getElementById("booking-example")).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Switch from Calendly" }),
+    ).toHaveAttribute("href", "#switch-from-calendly");
+    expect(document.getElementById("switch-from-calendly")).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Read the Calendly switch guide" }),
+    ).toHaveAttribute("href", "/for/switch-from-calendly");
     expect(
       screen.getByRole("heading", {
         level: 2,
@@ -64,7 +72,7 @@ describe("MeetLandingPage", () => {
       screen.queryByRole("link", { name: "Set up your own meeting page" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText("One link, unlimited bookings. No card or trial."),
+      screen.getByText("Unlimited bookings. No card or trial."),
     ).toBeInTheDocument();
     expect(screen.getByRole("table")).toHaveAccessibleName(
       "Compass Meet Free and Calendly Free comparison",

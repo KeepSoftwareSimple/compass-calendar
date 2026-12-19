@@ -35,7 +35,7 @@ const signUpSyntheticAccount = async (page: Page) => {
     .waitFor({ state: "visible", timeout: 60_000 });
 
   const trialBanner = page.getByRole("status").filter({
-    hasText: "Start your 7-day free trial to plan your week.",
+    hasText: "Start your 7-day trial to plan your week.",
   });
   if (await trialBanner.isVisible().catch(() => false)) {
     await trialBanner.getByRole("button", { name: "Dismiss" }).click();
@@ -44,7 +44,7 @@ const signUpSyntheticAccount = async (page: Page) => {
 
 const dismissTrialBanner = async (page: Page) => {
   const trialBanner = page.getByRole("status").filter({
-    hasText: "Start your 7-day free trial to plan your week.",
+    hasText: "Start your 7-day trial to plan your week.",
   });
   if (await trialBanner.isVisible().catch(() => false)) {
     await trialBanner.getByRole("button", { name: "Dismiss" }).click();

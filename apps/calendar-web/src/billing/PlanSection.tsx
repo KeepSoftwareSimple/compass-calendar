@@ -92,7 +92,7 @@ export const PlanSection: FC<PlanSectionProps> = ({
   const isTrialCheckoutOpen = useCheckoutPanelStore(selectCheckoutPanelOpen);
   const trialLengthDays =
     configQuery.data?.billing.trialLengthDays ?? BILLING_PLAN.TRIAL_LENGTH_DAYS;
-  const trialPriceLine = `${trialLengthDays}-day free trial. No card required.`;
+  const trialPriceLine = `${trialLengthDays}-day trial. No card required.`;
   const showPlanLoading = subscriptionQuery.isPending && !isAwaitingCheckout;
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -394,7 +394,7 @@ export const PlanSection: FC<PlanSectionProps> = ({
       {trialAskOpen ? (
         <OverlayPanel
           align="center"
-          ariaLabel="Start your free trial"
+          ariaLabel="Start your trial"
           backdropClassName={
             isTrialCheckoutOpen ? "overflow-y-auto" : undefined
           }
@@ -407,7 +407,7 @@ export const PlanSection: FC<PlanSectionProps> = ({
           <TrialStartAsk
             onTrialStarted={closeTrialAsk}
             showTitle
-            title="Start your free trial"
+            title="Start your trial"
           />
         </OverlayPanel>
       ) : null}

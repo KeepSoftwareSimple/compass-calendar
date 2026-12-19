@@ -61,6 +61,15 @@ const EMPTY_GUEST_DETAILS: PublicBookingGuestDetails = {
   guestName: "",
   guestEmail: "",
   notes: "",
+  answers: {},
+};
+
+/** Sends only answered questions, and nothing at all when there are none. */
+const guestAnswersInput = (answers: Record<string, string>) => {
+  const filled = Object.entries(answers)
+    .filter(([, value]) => value.trim() !== "")
+    .map(([questionId, value]) => ({ questionId, value }));
+  return filled.length > 0 ? { answers: filled } : {};
 };
 
 const trackOnce = (
@@ -298,6 +307,7 @@ export function usePublicBookingFlow() {
         guestName: values.guestName,
         guestEmail: values.guestEmail,
         notes: values.notes || undefined,
+        ...guestAnswersInput(values.answers),
         guestTimeZone: values.guestTimeZone,
         durationMinutes,
         meetingTypeId: selection.selected.id,

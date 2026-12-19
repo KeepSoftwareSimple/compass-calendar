@@ -793,9 +793,7 @@ describe("WelcomeModal", () => {
         name: "Continue with Google",
       });
       expect(trialPrimary).toHaveFocus();
-      expect(
-        screen.getByText("7-day free trial. No card required."),
-      ).toBeTruthy();
+      expect(screen.getByText("7-day trial. No card required.")).toBeTruthy();
       expect(within(trialPrimary).getByText("Enter")).toBeTruthy();
       const explore = screen.getByRole("button", {
         name: "Continue as guest",

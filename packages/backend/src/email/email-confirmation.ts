@@ -5,11 +5,13 @@ import {
   verifiedSignupCountFilter,
 } from "@core/user/verified-signup.util";
 import { emailListIncludes } from "@core/util/email.util";
+import { startTrialForNewAccount } from "@backend/billing/services/billing.service";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import mongoService from "@backend/common/services/mongo.service";
 import { renderPlainEmail } from "@backend/email/email-layout";
 import { buildUnsubscribeTokenForUser } from "@backend/email/email-unsubscribe";
 import { buildEmailProvider } from "@backend/email/providers/email.client";
+import { isReservedTestRecipient } from "@backend/email/providers/reserved-recipient";
 import { enrollWelcomeSequenceForNewUser } from "@backend/email/welcome-sequence.enrollment";
 import { isSyntheticAccount } from "@backend/user/synthetic-account.service";
 import { randomUUID } from "node:crypto";
@@ -26,6 +28,11 @@ export function emailConfirmationDeliveryAllowed(
   const allowlist = CONFIG.EMAIL_ALLOWLIST;
   if (CONFIG.EMAIL_PROVIDER === undefined) return false;
   if (isSyntheticAccount(email, isSynthetic)) return false;
+  // Probe and journey signups (`@compasscaltest.invalid`, Resend test
+  // inboxes) would only bounce off the shared sending domain.
+  if (CONFIG.EMAIL_PROVIDER === "resend" && isReservedTestRecipient(email)) {
+    return false;
+  }
   if (allowlist.length > 0 && !emailListIncludes(allowlist, email)) {
     return false;
   }
@@ -119,6 +126,8 @@ export async function confirmEmail(
     );
     return exists ? "already_confirmed" : "not_found";
   }
+  // Password accounts start their trial here, the moment they own the address.
+  await startTrialForNewAccount(userId, now);
   // The drip counts from confirmation, not signup, so a late click doesn't
   // send every overdue step at once.
   await enrollWelcomeSequenceForNewUser(userId, now, true);

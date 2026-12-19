@@ -71,14 +71,30 @@ const withOneTimeToken = (slug: string, params: URLSearchParams) => {
   return params;
 };
 
+const pagePath = (slug: string): string => {
+  const params = withOneTimeToken(slug, new URLSearchParams()).toString();
+  const query = params ? `?${params}` : "";
+  return `/booking/pages/${encodeURIComponent(slug)}${query}`;
+};
+
+const slotsPath = (slug: string, query: BookingSlotsQuery): string => {
+  const parsed = BookingSlotsQuerySchema.parse(query);
+  const params = new URLSearchParams({
+    start: parsed.start,
+    end: parsed.end,
+    timeZone: parsed.timeZone,
+  });
+  if (parsed.meetingTypeId) {
+    params.set("meetingTypeId", parsed.meetingTypeId);
+  }
+  withOneTimeToken(slug, params);
+  return `/booking/pages/${encodeURIComponent(slug)}/slots?${params.toString()}`;
+};
+
 const PublicBookingApi = {
   async getPage(slug: string): Promise<PublicGetBookingPageResponse> {
-    const params = withOneTimeToken(slug, new URLSearchParams()).toString();
-    const query = params ? `?${params}` : "";
     const data = await rejectNotFound(
-      publicBookingHttp.get<unknown>(
-        `/booking/pages/${encodeURIComponent(slug)}${query}`,
-      ),
+      publicBookingHttp.get<unknown>(pagePath(slug)),
     );
     return PublicGetBookingPageResponseSchema.parse(data);
   },
@@ -88,21 +104,21 @@ const PublicBookingApi = {
     query: BookingSlotsQuery,
     signal?: AbortSignal,
   ): Promise<BookingSlotsResponse> {
-    const parsed = BookingSlotsQuerySchema.parse(query);
-    const params = new URLSearchParams({
-      start: parsed.start,
-      end: parsed.end,
-      timeZone: parsed.timeZone,
-    });
-    if (parsed.meetingTypeId) {
-      params.set("meetingTypeId", parsed.meetingTypeId);
-    }
-    withOneTimeToken(slug, params);
     const data = await publicBookingHttp.get<unknown>(
-      `/booking/pages/${encodeURIComponent(slug)}/slots?${params.toString()}`,
+      slotsPath(slug, query),
       signal,
     );
     return BookingSlotsResponseSchema.parse(data);
+  },
+
+  /** Start the page meta request early; the next `getPage` takes it. */
+  prefetchPage(slug: string): void {
+    publicBookingHttp.prefetch(pagePath(slug));
+  },
+
+  /** Start a slots request early; the next `getSlots` with this query takes it. */
+  prefetchSlots(slug: string, query: BookingSlotsQuery): void {
+    publicBookingHttp.prefetch(slotsPath(slug, query));
   },
 
   async getOwnerUpcoming(
