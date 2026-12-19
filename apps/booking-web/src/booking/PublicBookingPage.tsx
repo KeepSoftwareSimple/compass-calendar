@@ -135,7 +135,11 @@ export function PublicBookingPage() {
     flow.meetingType?.selected.durationMinutes ?? page.durationMinutes;
 
   return (
-    <PublicBookingLayout wide isOwner={flow.isPageOwner === true}>
+    <PublicBookingLayout
+      wide
+      isOwner={flow.isPageOwner === true}
+      branding={page.branding}
+    >
       <PublicBookingSkipLink
         href={
           flow.showDetailsStep

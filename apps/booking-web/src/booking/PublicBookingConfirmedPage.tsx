@@ -192,6 +192,7 @@ export function PublicBookingConfirmedPage() {
       timeZone={reservation.guestTimeZone}
       conference={reservation.conference}
       createsGoogleMeet={reservation.createsGoogleMeet}
+      branding={reservation.branding}
       cancelUrl={cancelUrl}
       rescheduleUrl={rescheduleUrl}
       onEditDetails={

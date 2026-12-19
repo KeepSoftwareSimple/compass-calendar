@@ -13,6 +13,7 @@ import {
   BookingTimeOffSchema,
   WeeklyAvailabilitySchema,
 } from "@core/types/booking.contracts";
+import { BookingBrandingSchema } from "@core/types/booking-branding.contracts";
 import {
   CalendarIdSchema,
   TimeZoneSchema,
@@ -63,6 +64,9 @@ export const BookingPageRecordSchema = z.object({
   afterBookingUrl: BookingAfterBookingUrlSchema.optional(),
   guestEmails: z.boolean().optional(),
   hideInviteAttribution: z.boolean().optional(),
+  // The host's color and logo on guest pages. Saved on its own route, so a
+  // settings save never touches it.
+  branding: BookingBrandingSchema.optional(),
   // Newest last, capped by the repository. Only hashes are stored.
   oneTimeLinks: z
     .array(

@@ -522,6 +522,28 @@ the `/meet` link on not-found pages. `booking_page_viewed` carries
 inside a frame on another site usually sees the guest view: browsers do
 not send Compass session cookies to a third-party frame.
 
+## Branding
+
+Under **Your brand** in Meeting settings, a host with a saved page can pick
+an accent color and upload a logo or photo. Both save on their own, apart
+from the settings form, and show on the guest booking page, the
+confirmation, cancel and reschedule pages, and the website embed. The
+"Set up your own meeting page" footer link stays.
+
+- The color drives buttons, selected days, borders and links. When it reads
+  below 4.5:1 on the guest's background (light or dark theme), guests see a
+  deeper or lighter shade of the same hue, and button text is black or white,
+  whichever reads better. Settings say so when the light theme needs a
+  deeper shade.
+- The browser shrinks the upload to a small PNG or WebP (256px on the long
+  side) before saving, so SVG and GIF uploads are stored as raster. The
+  server stores it on the booking page as a data URL and accepts PNG, JPEG
+  and WebP only, up to 120,000 characters.
+- `GET` and `PUT /api/booking/page/branding` (session) read and replace
+  `{ accentColor, logo }`; `null` means the Compass default. `PUT` is `404`
+  until the host has saved a page. Public page and reservation responses
+  carry `branding` only when the host set something.
+
 ## Import from Calendly
 
 **Import from Calendly** in Settings > Meeting (signed-in hosts) asks for a

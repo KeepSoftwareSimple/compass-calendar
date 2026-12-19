@@ -97,6 +97,8 @@ const adminNewMeetingsClaimLimiter = adminLimiter("booking:admin-claim", 20);
 const adminGuestRsvpClaimLimiter = adminLimiter("booking:guest-rsvp-claim", 20);
 const adminOwnerUpcomingLimiter = adminLimiter("booking:owner-upcoming", 60);
 const adminOwnerCancelLimiter = adminLimiter("booking:owner-cancel", 20);
+const adminBrandingGetLimiter = adminLimiter("booking:admin-branding-get", 60);
+const adminBrandingPutLimiter = adminLimiter("booking:admin-branding-put", 20);
 const adminOneTimeLinkLimiter = adminLimiter("booking:one-time-link", 20);
 const adminCalendlyImportLimiter = adminLimiter("booking:calendly-import", 10);
 
@@ -125,6 +127,12 @@ export class BookingRoutes extends CommonRoutesConfig {
         adminGuestRsvpClaimLimiter,
         bookingController.claimGuestRsvpReplies,
       );
+
+    this.app
+      .route(`/api/booking/page/branding`)
+      .all(verifySession())
+      .get(adminBrandingGetLimiter, bookingController.getBranding)
+      .put(adminBrandingPutLimiter, bookingController.putBranding);
 
     this.app
       .route(`/api/booking/page/one-time-links`)

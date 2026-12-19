@@ -62,4 +62,40 @@ describe("PublicBookingLayout", () => {
       }),
     ).toBeNull();
   });
+  it("shows the host's logo and color when they set them", () => {
+    render(
+      <PublicBookingLayout
+        branding={{
+          accentColor: "#1d4ed8",
+          logo: "data:image/png;base64,iVBORw0KGgo=",
+        }}
+      >
+        <h1>Meet with Ada</h1>
+      </PublicBookingLayout>,
+    );
+
+    const main = screen.getByRole("main");
+    expect(within(main).getByRole("img", { hidden: true })).toHaveAttribute(
+      "src",
+      "data:image/png;base64,iVBORw0KGgo=",
+    );
+    expect(main.parentElement?.style.getPropertyValue("--accent")).toBe(
+      "#1d4ed8",
+    );
+    expect(main.parentElement?.style.getPropertyValue("--on-accent")).toBe(
+      "#ffffff",
+    );
+  });
+
+  it("keeps the Compass look without branding", () => {
+    render(
+      <PublicBookingLayout>
+        <p>Booking content</p>
+      </PublicBookingLayout>,
+    );
+
+    const main = screen.getByRole("main");
+    expect(within(main).queryByRole("img", { hidden: true })).toBeNull();
+    expect(main.parentElement?.style.getPropertyValue("--accent")).toBe("");
+  });
 });
