@@ -1,4 +1,7 @@
-import { type AdminPutBookingPageInput } from "@core/types/booking.contracts";
+import {
+  type AdminPutBookingPageInput,
+  BOOKING_MAX_MEETING_TYPES,
+} from "@core/types/booking.contracts";
 import { type CalendlyImportResult } from "@core/types/calendly-import.contracts";
 import {
   formMeetingTypes,
@@ -96,7 +99,7 @@ export function calendlyImportPatch(
   }
   if (result.skippedEventTypes.length > 0) {
     summary.push(
-      `Not imported: ${result.skippedEventTypes.join(", ")}. Compass Meet offers up to 3 one-on-one meeting types.`,
+      `Not imported: ${result.skippedEventTypes.join(", ")}. Compass Meet offers up to ${BOOKING_MAX_MEETING_TYPES} one-on-one meeting types.`,
     );
   }
   return { patch, summary };

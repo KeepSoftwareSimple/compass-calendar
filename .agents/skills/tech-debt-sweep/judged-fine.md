@@ -11,6 +11,88 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-19
+
+One finding, one PR: #5633's Calendly skip summary hardcodes the meeting-type
+cap that the import itself reads from `BOOKING_MAX_MEETING_TYPES`. The window
+after #5632 (that sweep's own output, excluded) is 15 merges: #5629, #5633,
+#5634, #5635, #5636, #5637, #5639, #5641, #5643, #5642, #5640, #5644, #5645,
+#5646 and #5648. Gate step 1 was clean on all three detectors before the
+finding: `bun knip` reports no unused files or exports (the same three
+standing config hints), `bun lint` passes every rule, `bun type-check`
+passes. History is 5199 commits, not shallow.
+
+**The finding.** `mapCalendlyImport` slices one-on-one types with
+`BOOKING_MAX_MEETING_TYPES`. `calendlyImportPatch` then tells the host why
+the rest were skipped with a literal `3`. Changing the constant updates the
+slice and the schema max; the host-facing sentence and its test stay on 3
+and go green. Same class as yesterday's homepage plan pin and the 2026-11-09
+`WEEKS_PER_ROW` finding: one owner, a parallel literal in the same result,
+no test that would catch the split. Closed by interpolating the constant
+into that sentence and the util test. Values, not marketing prose. Behavior
+preserving.
+
+**Examined and left alone.**
+
+- **Homepage and Meet landing `up to 3 meeting types` / `15 minutes to 2
+  hours`.** Marketing prose, not second owners of
+  `BOOKING_MAX_MEETING_TYPES` / `BOOKING_DURATION_MINUTES`. Same keep as
+  2026-12-13 #5520, 2026-12-17, and 2026-12-18. #5635 trimmed homepage copy;
+  Meet still interpolates `BILLING_PLAN` for price and trial. Do not fold.
+
+- **Homepage billed terms after #5635.** Still pinned by
+  `landing-pricing-copy.test.ts` (#5632). Annual `$79.99` still has no owner.
+  File off limits under the churn guard.
+
+- **#5629 search previews.** Calendar, Meet, and the homepage were given
+  distinct titles and descriptions on purpose. `MEET_LANDING_OG_TITLE` is
+  not a second owner of `MEET_LANDING_HTML_TITLE`. Do not fold.
+
+- **Signed-in redirect script on `/meet` vs the homepage and bujo.** Same
+  `hasAuthenticated` / legacy `isGoogleAuthenticated` check, different
+  destination (`ROOT_ROUTES.MEETINGS` vs `/week`). Static HTML cannot import
+  the Meet renderer. `copy-static-assets.ts` is off limits (#5513). Leave
+  both.
+
+- **#5634 `MICROSOFT_OIDC_SCOPES` literals.** `"openid"` / `"profile"` /
+  `"email"` / `"offline_access"` are the protocol's names, and the set is
+  "what Microsoft omits from the token `scope`", which can diverge from
+  `MICROSOFT_SCOPES` when Compass adds a Graph scope. Not a Compass-owned
+  number. `PROVIDER_AUTH_SCOPES_REQUIRED.microsoft: []` is load-bearing:
+  Microsoft's authorize response has no `scope`.
+
+- **#5641 time-off.** Form helpers in `booking-time-off.ts` vs slot blocking
+  in `compute-booking-slots.ts` share dates, not intent. `booking.contracts.ts`
+  is off limits (#5495).
+
+- **#5643 Meet app.** `MeetAppView` replaced `MobileMeetView`.
+  `isMeetingsPathname` is the `/meetings` check against `ROOT_ROUTES.MEETINGS`.
+  Leftover `MOBILE_MEET_*` export names are renaming, not a defect.
+
+- **#5640 / #5644 pointer scheduling.** New grid pointer path restoring
+  mouse create/move/resize and drag-to-page. Load-bearing interaction, still
+  under fix. Do not tidy.
+
+- **Month view (#5637, #5642, and the 2026-12-18 cluster).** Active product
+  iteration. Churn guard. `attach-date-jump-keys.ts` is the month jump
+  capture helper, not a second owner of week keys.
+
+- **#5645 Calendly import errors.** Status-bearing API messages vs the
+  no-status fallback. Not a silent split.
+
+- **#5646 / #5648 / #5639 Meet landing polish.** CSS and footer copy.
+  Iteration, not debt.
+
+- **#5636 getting started for guests only.** Small header fix. Leave.
+
+- **Churn-guarded files.** `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  (#5487 / #5632). Dead `<!-- footer-pirate -->` still waits until
+  2027-01-12.
+
+- **Card-less trial-ending email.** Escalated 2026-12-17. Not a sweep fix.
+
 ## 2026-12-18
 
 One finding, one PR: #5613 put billed terms on the visible homepage plan, and
