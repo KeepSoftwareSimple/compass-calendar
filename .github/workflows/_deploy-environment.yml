@@ -32,6 +32,37 @@ jobs:
       queue: max
 
     steps:
+      # Temporary rollout diagnostic. Remove after the first staging result.
+      - name: Check staging Stripe Connect read access
+        if: inputs.environment == 'staging-cloud' && github.ref == 'refs/heads/main'
+        env:
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+        shell: bash
+        run: |
+          key="${STRIPE_SECRET_KEY:-}"
+          unset STRIPE_SECRET_KEY
+          if [[ -z "$key" ]]; then
+            echo "Stripe key mode: missing; Connect read not attempted"
+          elif [[ "$key" =~ ^(sk|rk)_live_ ]]; then
+            echo "Stripe key mode: live; Connect read not attempted"
+          elif [[ "$key" =~ ^(sk|rk)_test_[[:alnum:]]+$ ]]; then
+            if status="$(printf 'header = "Authorization: Bearer %s"\n' "$key" |
+              curl --disable --config - --silent --output /dev/null --write-out '%{http_code}' \
+                --proto '=https' --max-time 10 --header 'Stripe-Version: 2026-09-30.endive' \
+                'https://api.stripe.com/v2/core/accounts?limit=1')"; then
+              case "$status" in
+                200) echo "Stripe key mode: test; Connect read allowed" ;;
+                401) echo "Stripe key mode: test; authentication rejected" ;;
+                403) echo "Stripe key mode: test; Connect read denied" ;;
+                *) echo "Stripe key mode: test; unexpected HTTP status" ;;
+              esac
+            else
+              echo "Stripe key mode: test; Connect read could not reach Stripe"
+            fi
+          else
+            echo "Stripe key mode: unrecognized; Connect read not attempted"
+          fi
+
       - name: Derive image version
         id: version
         run: |
