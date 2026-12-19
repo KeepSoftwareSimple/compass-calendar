@@ -14,6 +14,7 @@ interface PublicBookingDetailsStepProps {
   durationMinutes: number;
   timeZone: string;
   guestQuestion: string | null;
+  priceLabel?: string;
   questions?: readonly BookingMeetingTypeQuestion[];
   disabled: boolean;
   values: PublicBookingGuestDetails;
@@ -28,6 +29,7 @@ export function PublicBookingDetailsStep({
   durationMinutes,
   timeZone,
   guestQuestion,
+  priceLabel,
   questions,
   disabled,
   values,
@@ -66,6 +68,7 @@ export function PublicBookingDetailsStep({
         showHeading={false}
         durationMinutes={durationMinutes}
         guestTimeZone={timeZone}
+        priceLabel={priceLabel}
         guestQuestion={guestQuestion}
         questions={questions}
         values={values}

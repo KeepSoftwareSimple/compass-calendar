@@ -1,4 +1,9 @@
+import { PublicBookingApi } from "@booking-web/api/public-booking.api";
 import { getErrorStatus } from "@booking-web/api/public-booking-http";
+import {
+  MEET_PAYMENT_STORAGE_KEY,
+  makeMeetCheckoutToken,
+} from "@booking-web/booking/meet-checkout.util";
 import {
   type PublicBookingGuestDetails,
   type PublicBookingGuestFormValues,
@@ -123,6 +128,8 @@ export function usePublicBookingFlow() {
   // the slot stays in the URL and only this local flag flips the view.
   const [changingTime, setChangingTime] = useState(false);
   const detailsHeadingRef = useRef<HTMLHeadingElement>(null);
+  const [startingCheckout, setStartingCheckout] = useState(false);
+  const checkoutAttempt = useRef<{ key: string; token: string } | null>(null);
   const submitInFlightRef = useRef(false);
   const slotsOutcomeKeyRef = useRef<string | null>(null);
   const selectedSlotTrackedRef = useRef<string | null>(null);
@@ -295,20 +302,36 @@ export function usePublicBookingFlow() {
     const durationMinutes = selection.selected.durationMinutes;
 
     try {
-      const result = await createReservation.mutateAsync(
-        CreateBookingReservationInputSchema.parse({
-          slotStart: selectedSlotStart,
-          guestName: values.guestName,
-          guestEmail: values.guestEmail,
-          notes: values.notes || undefined,
-          ...guestAnswersInput(values.answers),
-          guestTimeZone: values.guestTimeZone,
-          durationMinutes,
-          // Always name the type, #1 included, so the reservation records
-          // which meeting the guest picked.
-          meetingTypeId: selection.selected.id,
-        }),
-      );
+      const input = CreateBookingReservationInputSchema.parse({
+        slotStart: selectedSlotStart,
+        guestName: values.guestName,
+        guestEmail: values.guestEmail,
+        notes: values.notes || undefined,
+        ...guestAnswersInput(values.answers),
+        guestTimeZone: values.guestTimeZone,
+        durationMinutes,
+        meetingTypeId: selection.selected.id,
+      });
+      const price = selection.selected.paymentPrice;
+      if (price) {
+        setStartingCheckout(true);
+        const key = JSON.stringify([slug, input, price.amountMinor]);
+        const saved = checkoutAttempt.current;
+        const token =
+          saved?.key === key ? saved.token : makeMeetCheckoutToken();
+        checkoutAttempt.current = { key, token };
+        // Abort before payment if this tab cannot persist its return state.
+        sessionStorage.setItem(MEET_PAYMENT_STORAGE_KEY, token);
+        const url = await PublicBookingApi.beginCheckout(
+          slug,
+          input,
+          token,
+          price,
+        );
+        window.location.assign(url);
+        return;
+      }
+      const result = await createReservation.mutateAsync(input);
       track("booking_reservation_created", {
         duration_minutes: durationMinutes,
       });
@@ -330,6 +353,16 @@ export function usePublicBookingFlow() {
       trackBookingSubmitFailed(bookingSubmitFailureReason(error), {
         duration_minutes: durationMinutes,
       });
+      if (selection.selected.paymentPrice) {
+        if (isPublicBookingConflictError(error)) {
+          await pageQuery.refetch();
+          await slotsQuery.refetch();
+        }
+        setAlertMessage(
+          "Could not open checkout. Check the meeting price and time, then try again.",
+        );
+        return;
+      }
       if (isPublicBookingConflictError(error)) {
         setAlertMessage(PUBLIC_BOOKING_SLOT_CONFLICT);
         setChangingTime(false);
@@ -347,6 +380,7 @@ export function usePublicBookingFlow() {
       setAlertMessage("Could not confirm this meeting. Please try again.");
     } finally {
       submitInFlightRef.current = false;
+      setStartingCheckout(false);
     }
   };
 
@@ -354,6 +388,7 @@ export function usePublicBookingFlow() {
     pageQuery,
     slotsQuery,
     createReservation,
+    startingCheckout,
     guestTimeZone,
     meetingType,
     unavailableType: Boolean(

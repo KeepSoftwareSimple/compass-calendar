@@ -28,6 +28,13 @@ class BookingPageRepository {
     return BookingPageRecordSchema.parse(record);
   }
 
+  async linkStripeMerchant(userId: ObjectId, accountId: string): Promise<void> {
+    await mongoService.bookingPage.updateOne(
+      { userId, stripeMerchantId: { $exists: false } },
+      { $set: { stripeMerchantId: accountId, updatedAt: new Date() } },
+    );
+  }
+
   async listTakenSlugs(): Promise<Set<string>> {
     const rows = await mongoService.bookingPage
       .find({

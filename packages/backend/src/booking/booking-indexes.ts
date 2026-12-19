@@ -136,6 +136,26 @@ export async function ensureBookingIndexes(): Promise<void> {
     },
   );
 
+  await mongoService.bookingOperation.createIndex(
+    { "payment.statusTokenHash": 1 },
+    { name: "booking_payment_token_unique", unique: true, sparse: true },
+  );
+  await mongoService.bookingOperation.createIndex(
+    { status: 1, nextAttemptAt: 1, pageId: 1, slotStart: 1 },
+    {
+      name: "booking_payment_recovery",
+      partialFilterExpression: { payment: { $exists: true } },
+    },
+  );
+
+  await mongoService.bookingOperation.createIndex(
+    { pageId: 1, slotStart: 1, slotEnd: 1 },
+    {
+      name: "booking_payment_hold_overlap",
+      partialFilterExpression: { kind: "create", status: "awaiting_payment" },
+    },
+  );
+
   await mongoService.hostGuestRsvpNoticeState.createIndex(
     { userId: 1 },
     { name: "host_guest_rsvp_notice_user_id_unique", unique: true },

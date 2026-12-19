@@ -90,6 +90,9 @@ const publicReservationPatchLimiter = reservationLimiter(
   "booking:reservation-patch",
   10,
 );
+const publicCheckoutLimiter = slugLimiter("booking:checkout", 4);
+const publicCheckoutStatusLimiter = slugLimiter("booking:checkout-status", 30);
+const hostPaymentLimiter = adminLimiter("booking:payment-host", 10);
 const adminPageGetLimiter = adminLimiter("booking:admin-get", 60);
 const adminPageStatusGetLimiter = adminLimiter("booking:admin-status", 60);
 const adminPagePutLimiter = adminLimiter("booking:admin-put", 20);
@@ -154,6 +157,24 @@ export class BookingRoutes extends CommonRoutesConfig {
       .all(verifySession())
       .get(adminPageGetLimiter, bookingController.getPage)
       .put(adminPagePutLimiter, bookingController.putPage);
+
+    this.app
+      .route("/api/booking/page/payments")
+      .all(verifySession())
+      .get(hostPaymentLimiter, bookingController.getHostPaymentsStatus)
+      .post(hostPaymentLimiter, bookingController.onboardHostPayments);
+
+    this.app
+      .route("/api/booking/pages/:slug/payment")
+      .post(publicCheckoutLimiter, bookingController.beginPaidCheckout);
+
+    this.app
+      .route("/api/booking/payment-status")
+      .post(publicCheckoutStatusLimiter, bookingController.getCheckoutStatus);
+
+    this.app
+      .route("/api/booking/payment-cancel")
+      .post(publicCheckoutLimiter, bookingController.cancelUnpaidCheckout);
 
     this.app
       .route(`/api/booking/pages/:slug`)

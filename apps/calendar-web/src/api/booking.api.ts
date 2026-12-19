@@ -13,6 +13,8 @@ import {
   type CreateBookingOneTimeLinkResponse,
   CreateBookingOneTimeLinkResponseSchema,
   isSavedBookingPage,
+  MeetHostOnboardingResponseSchema,
+  MeetHostPaymentsStatusSchema,
 } from "@core/types/booking.contracts";
 import {
   type BookingBranding,
@@ -31,6 +33,24 @@ const parseBookingPage = (data: unknown): AdminGetBookingPageResult =>
     : AdminGetBookingPageSetupResponseSchema.parse(data);
 
 const BookingApi = {
+  async getPaymentsStatus() {
+    const response = await BaseApi.get<unknown>("/booking/page/payments");
+    return MeetHostPaymentsStatusSchema.parse(response.data);
+  },
+
+  async startPaymentsOnboarding(): Promise<string> {
+    const response = await BaseApi.post<unknown>("/booking/page/payments");
+    const { url } = MeetHostOnboardingResponseSchema.parse(response.data);
+    const target = new URL(url);
+    if (
+      target.protocol !== "https:" ||
+      target.hostname !== "connect.stripe.com"
+    ) {
+      throw new Error("Invalid Stripe onboarding URL");
+    }
+    return target.href;
+  },
+
   async getPage(): Promise<AdminGetBookingPageResult> {
     const response = await BaseApi.get<unknown>(`/booking/page`);
     return parseBookingPage(response.data);

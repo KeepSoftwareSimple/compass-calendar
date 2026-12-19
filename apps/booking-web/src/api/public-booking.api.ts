@@ -18,6 +18,10 @@ import {
   CreateBookingReservationResponseSchema,
   type HostUpcomingBookingReservationsResponse,
   HostUpcomingBookingReservationsResponseSchema,
+  MeetCheckoutInputSchema,
+  MeetCheckoutResponseSchema,
+  MeetCheckoutStatusSchema,
+  type MeetPaymentPrice,
   type PatchBookingReservationInput,
   PatchBookingReservationInputSchema,
   type PublicGetBookingPageResponse,
@@ -148,6 +152,48 @@ const PublicBookingApi = {
       parsed,
     );
     return CreateBookingReservationResponseSchema.parse(data);
+  },
+
+  async beginCheckout(
+    slug: string,
+    input: CreateBookingReservationInput,
+    token: string,
+    expectedPrice: MeetPaymentPrice,
+  ) {
+    const oneTimeToken = oneTimeTokenFor(slug);
+    const body = MeetCheckoutInputSchema.parse({
+      ...input,
+      oneTimeToken,
+      token,
+      expectedPrice,
+    });
+    const result = MeetCheckoutResponseSchema.parse(
+      await publicBookingHttp.post<unknown>(
+        `/booking/pages/${encodeURIComponent(slug)}/payment`,
+        body,
+      ),
+    );
+    const url = new URL(result.checkoutUrl);
+    if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com") {
+      throw new Error("Invalid Stripe Checkout URL");
+    }
+    return url.href;
+  },
+
+  async getPaymentStatus(token: string) {
+    return MeetCheckoutStatusSchema.parse(
+      await publicBookingHttp.post<unknown>("/booking/payment-status", {
+        token,
+      }),
+    );
+  },
+
+  async cancelUnpaidCheckout(token: string) {
+    return MeetCheckoutStatusSchema.parse(
+      await publicBookingHttp.post<unknown>("/booking/payment-cancel", {
+        token,
+      }),
+    );
   },
 
   async getReservation(

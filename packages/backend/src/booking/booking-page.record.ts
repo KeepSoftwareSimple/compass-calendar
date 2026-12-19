@@ -41,6 +41,10 @@ export const BookingPageRecordSchema = z.object({
   // them through `resolveBookingMeetingTypes`.
   durationMinutes: BookingDurationMinutesSchema,
   meetingTypes: BookingMeetingTypesSchema.optional(),
+  stripeMerchantId: z
+    .string()
+    .regex(/^acct_[A-Za-z0-9]+$/)
+    .optional(),
   destinationCalendarId: CalendarIdSchema,
   blockingCalendarIds: z.array(CalendarIdSchema).min(1).readonly(),
   // Calendars the host explicitly removed from blockers. Discovery will not

@@ -147,6 +147,14 @@ const CompassConfigSchema = z
     // Hosted Stripe billing. All-four-or-none is enforced when this is
     // mapped into backend CONFIG (see config.constants superRefine). Omit
     // the whole block for self-host — billing enforcement then stays off.
+    meetPayments: z
+      .object({
+        secretKey: optionalString,
+        webhookSecret: optionalString,
+        paymentMethodConfiguration: optionalString,
+        newCheckouts: z.boolean().optional(),
+      })
+      .nullish(),
     stripe: z
       .object({
         secretKey: optionalString,

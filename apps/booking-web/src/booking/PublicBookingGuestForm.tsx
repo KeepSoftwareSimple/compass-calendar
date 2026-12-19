@@ -31,6 +31,7 @@ interface PublicBookingGuestFormProps {
   durationMinutes: number;
   guestTimeZone: string;
   guestQuestion?: string | null;
+  priceLabel?: string;
   questions?: readonly BookingMeetingTypeQuestion[];
   values: PublicBookingGuestDetails;
   onChange: (values: PublicBookingGuestDetails) => void;
@@ -69,6 +70,7 @@ export function PublicBookingGuestForm({
   durationMinutes,
   guestTimeZone,
   guestQuestion,
+  priceLabel,
   questions = [],
   values,
   onChange,
@@ -248,13 +250,25 @@ export function PublicBookingGuestForm({
           className="c-field"
         />
       </label>
+      {priceLabel ? (
+        <p className="text-sm text-text-muted">
+          Stripe handles payment. Your meeting is confirmed after payment.
+          Contact the host about refunds if you cancel.
+        </p>
+      ) : null}
       <button
         type="submit"
         disabled={disabled || submitDisabled}
         aria-busy={disabled || undefined}
         className="c-button c-button-primary"
       >
-        {disabled ? "Confirming..." : "Confirm meeting"}
+        {priceLabel
+          ? disabled
+            ? "Opening Stripe…"
+            : `Pay ${priceLabel} with Stripe`
+          : disabled
+            ? "Confirming..."
+            : "Confirm meeting"}
       </button>
     </form>
   );

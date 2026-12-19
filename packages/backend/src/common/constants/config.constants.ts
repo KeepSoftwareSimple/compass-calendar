@@ -61,6 +61,13 @@ const ConfigSchema = z
     POSTHOG_KEY: z.string().nonempty().optional(),
     POSTHOG_HOST: z.string().url().optional(),
     KIT_API_KEY: z.string().nonempty().optional(),
+    MEET_STRIPE_SECRET_KEY: z.string().nonempty().optional(),
+    MEET_STRIPE_WEBHOOK_SECRET: z.string().nonempty().optional(),
+    MEET_STRIPE_PAYMENT_CONFIGURATION: z
+      .string()
+      .regex(/^pmc_[A-Za-z0-9]+$/)
+      .optional(),
+    MEET_STRIPE_NEW_CHECKOUTS: BooleanFromInput.default(false),
     RESEND_UPDATES_API_KEY: z.string().nonempty().optional(),
     RESEND_UPDATES_SEGMENT_ID: z.string().uuid().optional(),
     STRIPE_SECRET_KEY: z.string().nonempty().optional(),
@@ -276,6 +283,12 @@ export function parseRawConfig(config: CompassConfig): Config {
     POSTHOG_KEY: nonEmpty(config.posthog?.key),
     POSTHOG_HOST: nonEmpty(config.posthog?.host) || DEFAULT_POSTHOG_HOST,
     KIT_API_KEY: nonEmpty(config.kit?.apiKey),
+    MEET_STRIPE_SECRET_KEY: nonEmpty(config.meetPayments?.secretKey),
+    MEET_STRIPE_WEBHOOK_SECRET: nonEmpty(config.meetPayments?.webhookSecret),
+    MEET_STRIPE_PAYMENT_CONFIGURATION: nonEmpty(
+      config.meetPayments?.paymentMethodConfiguration,
+    ),
+    MEET_STRIPE_NEW_CHECKOUTS: config.meetPayments?.newCheckouts,
     RESEND_UPDATES_API_KEY: nonEmpty(config.updates?.resendApiKey),
     RESEND_UPDATES_SEGMENT_ID: nonEmpty(config.updates?.resendSegmentId),
     STRIPE_SECRET_KEY: nonEmpty(config.stripe?.secretKey),
@@ -351,6 +364,12 @@ export function parseConfigFromEnv(
     SYNC_EXECUTION: nonEmpty(rawEnv["SYNC_EXECUTION"]),
     POSTHOG_KEY: rawEnv["POSTHOG_KEY"],
     POSTHOG_HOST: rawEnv["POSTHOG_HOST"] || DEFAULT_POSTHOG_HOST,
+    MEET_STRIPE_SECRET_KEY: nonEmpty(rawEnv["MEET_STRIPE_SECRET_KEY"]),
+    MEET_STRIPE_WEBHOOK_SECRET: nonEmpty(rawEnv["MEET_STRIPE_WEBHOOK_SECRET"]),
+    MEET_STRIPE_PAYMENT_CONFIGURATION: nonEmpty(
+      rawEnv["MEET_STRIPE_PAYMENT_CONFIGURATION"],
+    ),
+    MEET_STRIPE_NEW_CHECKOUTS: nonEmpty(rawEnv["MEET_STRIPE_NEW_CHECKOUTS"]),
     STRIPE_SECRET_KEY: nonEmpty(rawEnv["STRIPE_SECRET_KEY"]),
     STRIPE_WEBHOOK_SECRET: nonEmpty(rawEnv["STRIPE_WEBHOOK_SECRET"]),
     STRIPE_PRICE_ID: nonEmpty(rawEnv["STRIPE_PRICE_ID"]),

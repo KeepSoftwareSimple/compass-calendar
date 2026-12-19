@@ -179,6 +179,10 @@ jobs:
           # `condition && secrets.X || ''` — GitHub blanks secrets used in
           # boolean expressions, which left staging-cloud with no stripe:
           # block even when Environment secrets were set.
+          MEET_STRIPE_SECRET_KEY: ${{ secrets.MEET_STRIPE_SECRET_KEY }}
+          MEET_STRIPE_WEBHOOK_SECRET: ${{ secrets.MEET_STRIPE_WEBHOOK_SECRET }}
+          MEET_STRIPE_PAYMENT_CONFIGURATION: ${{ vars.MEET_STRIPE_PAYMENT_CONFIGURATION }}
+          MEET_STRIPE_NEW_CHECKOUTS: ${{ vars.MEET_STRIPE_NEW_CHECKOUTS }}
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
           STRIPE_PRICE_ID: ${{ secrets.STRIPE_PRICE_ID }}
@@ -340,6 +344,19 @@ jobs:
               write_stripe_synthetic_journey_discount
             else
               echo "Stripe config: omitting stripe block (environment=${{ inputs.environment }}; secretKey=$([ -n "$STRIPE_SECRET_KEY" ] && echo present || echo empty); webhookSecret=$([ -n "$STRIPE_WEBHOOK_SECRET" ] && echo present || echo empty); priceId=$([ -n "$STRIPE_PRICE_ID" ] && echo present || echo empty); publishableKey=$([ -n "$STRIPE_PUBLISHABLE_KEY" ] && echo present || echo empty))" >&2
+            fi
+            # Separate from Stripe subscription billing. Keep the keys
+            # installed when the new-checkout switch is off so refunds settle.
+            if { [ "${{ inputs.environment }}" = "production" ] || [ "${{ inputs.environment }}" = "staging-cloud" ]; } &&
+              [ -n "$MEET_STRIPE_SECRET_KEY" ] && [ -n "$MEET_STRIPE_WEBHOOK_SECRET" ]; then
+              printf '%s\n' \
+                'meetPayments:' \
+                "  secretKey: \"${MEET_STRIPE_SECRET_KEY}\"" \
+                "  webhookSecret: \"${MEET_STRIPE_WEBHOOK_SECRET}\"" \
+                "  paymentMethodConfiguration: \"${MEET_STRIPE_PAYMENT_CONFIGURATION}\""
+              if [ "$MEET_STRIPE_NEW_CHECKOUTS" = "true" ]; then
+                printf '%s\n' '  newCheckouts: true'
+              fi
             fi
             if [ -n "$ZOOM_CLIENT_ID" ] && [ -n "$ZOOM_CLIENT_SECRET" ]; then
               echo "Zoom config: writing zoom block" >&2
