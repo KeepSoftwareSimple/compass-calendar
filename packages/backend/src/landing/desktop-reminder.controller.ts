@@ -4,10 +4,13 @@ import { Status } from "@core/errors/status.codes";
 import { Logger } from "@core/logger/winston.logger";
 import { emailListIncludes } from "@core/util/email.util";
 import { CONFIG } from "@backend/common/constants/config.constants";
+import mongoService from "@backend/common/services/mongo.service";
+import { isEmailSequenceStopped } from "@backend/email/email-unsubscribe";
 import { buildEmailProvider } from "@backend/email/providers/email.client";
 import { isReservedTestRecipient } from "@backend/email/providers/reserved-recipient";
 import { renderDesktopReminderEmail } from "@backend/landing/desktop-reminder.email";
 import { addKitSubscriber } from "@backend/landing/kit.client";
+import { subscribeToResendUpdates } from "@backend/landing/resend-updates.client";
 import { createHash } from "node:crypto";
 
 const logger = Logger("app:landing.desktop-reminder");
@@ -66,10 +69,32 @@ export async function requestDesktopReminder(
   }
 
   let updatesSubscribed = false;
-  if (updates && CONFIG.KIT_API_KEY) {
+  if (updates) {
     try {
-      await addKitSubscriber(email, CONFIG.KIT_API_KEY);
-      updatesSubscribed = true;
+      const {
+        KIT_API_KEY: kitApiKey,
+        RESEND_UPDATES_API_KEY: resendApiKey,
+        RESEND_UPDATES_SEGMENT_ID: segmentId,
+      } = CONFIG;
+      if (resendApiKey || segmentId) {
+        if (!kitApiKey || !resendApiKey || !segmentId) {
+          throw new Error("Incomplete Resend updates configuration");
+        }
+        const user = await mongoService.user.findOne(
+          { email },
+          { projection: { _id: 0, emailPreferences: 1 } },
+        );
+        if (!isEmailSequenceStopped(user?.emailPreferences)) {
+          updatesSubscribed = await subscribeToResendUpdates(email, {
+            kitApiKey,
+            resendApiKey,
+            segmentId,
+          });
+        }
+      } else if (kitApiKey) {
+        await addKitSubscriber(email, kitApiKey);
+        updatesSubscribed = true;
+      }
     } catch (error) {
       logger.error("Desktop reminder updates opt-in failed", {
         error: error instanceof Error ? error.name : "unknown",

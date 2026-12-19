@@ -31,6 +31,8 @@ const post = async (body: unknown) => {
 
 describe("POST /api/landing/desktop-reminder", () => {
   const originalKey = CONFIG.KIT_API_KEY;
+  const originalMarketingKey = CONFIG.RESEND_UPDATES_API_KEY;
+  const originalMarketingSegment = CONFIG.RESEND_UPDATES_SEGMENT_ID;
   const originalAllowlist = CONFIG.EMAIL_ALLOWLIST;
   const originalProvider = CONFIG.EMAIL_PROVIDER;
   const originalApiKey = CONFIG.EMAIL_API_KEY;
@@ -40,6 +42,8 @@ describe("POST /api/landing/desktop-reminder", () => {
 
   beforeEach(() => {
     CONFIG.KIT_API_KEY = "kit-test-key";
+    CONFIG.RESEND_UPDATES_API_KEY = undefined;
+    CONFIG.RESEND_UPDATES_SEGMENT_ID = undefined;
     CONFIG.EMAIL_ALLOWLIST = [];
     CONFIG.EMAIL_PROVIDER = "resend";
     CONFIG.EMAIL_API_KEY = "reminder-test-key";
@@ -54,6 +58,8 @@ describe("POST /api/landing/desktop-reminder", () => {
 
   afterEach(() => {
     CONFIG.KIT_API_KEY = originalKey;
+    CONFIG.RESEND_UPDATES_API_KEY = originalMarketingKey;
+    CONFIG.RESEND_UPDATES_SEGMENT_ID = originalMarketingSegment;
     CONFIG.EMAIL_ALLOWLIST = originalAllowlist;
     CONFIG.EMAIL_PROVIDER = originalProvider;
     CONFIG.EMAIL_API_KEY = originalApiKey;
@@ -122,6 +128,29 @@ describe("POST /api/landing/desktop-reminder", () => {
     const result = await post({ email: "visitor@fastmail.com", updates: true });
 
     expect(result).toEqual({
+      status: Status.OK,
+      body: { ok: true, updatesSubscribed: false },
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not call either marketing provider without an explicit opt-in", async () => {
+    CONFIG.RESEND_UPDATES_API_KEY = "resend-marketing-key";
+    CONFIG.RESEND_UPDATES_SEGMENT_ID = "d331f973-7a9a-45f6-807d-74da321ee603";
+    expect(
+      await post({ email: "visitor@fastmail.com", updates: false }),
+    ).toEqual({
+      status: Status.OK,
+      body: { ok: true, updatesSubscribed: false },
+    });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not fall back to writing to Kit when the cutover is misconfigured", async () => {
+    CONFIG.RESEND_UPDATES_API_KEY = "resend-marketing-key";
+    expect(
+      await post({ email: "visitor@fastmail.com", updates: true }),
+    ).toEqual({
       status: Status.OK,
       body: { ok: true, updatesSubscribed: false },
     });
