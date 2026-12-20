@@ -11,6 +11,48 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-20 (second sweep)
+
+No finding, no PR beyond this record. The routine fired again at 11:00 UTC,
+eight hours after the 02:42 sweep that shipped #5682. The window after #5682
+(that sweep's own output, excluded) is 3 merges: #5684, #5683 and #5681,
+39 changed lines in all. `HEAD` equals `origin/main` at 44bc974, so nothing
+later was waiting. Gate step 1 clean on all three detectors: `bun knip`
+reports no unused files or exports (the same three standing config hints),
+`bun lint` passes every rule, `bun type-check` passes.
+
+**Examined and left alone.**
+
+- **#5684 month weekday header clock pin.** Installs
+  `MONTH_REFERENCE_CLOCK` (already imported by this spec) so seeded sample
+  events cannot raise a banner above the January 2027 grid, and re-reads the
+  scroller's top after measuring the header so both reads share one layout.
+  A test-determinism fix that removes a real flake source, not a hack. The
+  two `grid.evaluate` calls look like one call split in two, but folding
+  them back is exactly what the commit undid: the split is the fix.
+
+- **#5683 paid-plan description.** Copy only. `MEET_PRICING_PLANS` and
+  `MEET_FAQS` both say "fast calendar" now, and the FAQ still interpolates
+  `monthlyPrice` and `BILLING_PLAN.TRIAL_LENGTH_DAYS`, so the terms keep
+  their single owner. The new negative assertion on `/Tasks and your/` pins
+  the removal rather than a sentence, which is the seam this file already
+  uses.
+
+- **#5681 savvycal branding row.** Checked the claim rather than the wording:
+  `BookingBrandingSchema` stores `accentColor` and `logo` per booking page,
+  `booking-page.repository.ts` saves them on their own route, and no
+  subscription or plan check gates either. "Your color and logo, on the free
+  plan" is accurate, so this is not an expired condition or a drifted copy.
+  Static marketing prose beside the terms `compare-pages.test.ts` now pins.
+
+**Pattern worth naming.** Four sweeps have run in the 34 hours from
+2026-12-19 01:26 to 2026-12-20 11:00, two of them outside the 11:00 slot.
+Two found something, two found nothing. Merge traffic has not kept pace with
+that cadence: this window held 3 commits and 39 lines, all copy and test.
+Sweeping faster than code lands does not surface more debt, it only raises
+the pressure to lower the bar, which is the 2026-11-02 failure mode. Suggest
+the routine run daily at most.
+
 ## 2026-12-20
 
 One finding, one PR: #5674's comparison pages hardcode `$7.99` / `7-day` while
