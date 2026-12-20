@@ -5,6 +5,7 @@ import {
 } from "@booking-web/booking/PublicBookingLayout";
 import { bookingDayButtonId } from "@booking-web/booking/PublicBookingMonthGrid";
 import { PublicBookingPicker } from "@booking-web/booking/PublicBookingPicker";
+import { PublicBookingReportProblemLink } from "@booking-web/booking/PublicBookingReportProblemLink";
 import { PublicBookingSkipLink } from "@booking-web/booking/PublicBookingSkipLink";
 import { PublicBookingSlotSummary } from "@booking-web/booking/PublicBookingSlotSummary";
 import {
@@ -68,7 +69,11 @@ export function PublicBookingReschedulePage() {
           pageView.retry &&
           { page: pageQuery, slots: slotsQuery }[pageView.retry]
         }
-      />
+      >
+        {pageView.retry ? (
+          <PublicBookingReportProblemLink lead="Still not working?" />
+        ) : null}
+      </PublicBookingStatusMessage>
     );
   }
 

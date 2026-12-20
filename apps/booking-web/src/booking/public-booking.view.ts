@@ -16,9 +16,9 @@ export interface PublicBookingStatusCopy {
 }
 
 export const PUBLIC_BOOKING_UNBOOKABLE: PublicBookingStatusCopy = {
-  title: "Meeting temporarily unavailable",
+  title: "Open times are paused",
   description:
-    "Online booking is paused. Try again in a few minutes, or contact the host to arrange a time.",
+    "The host’s calendar can’t take new bookings at the moment. This page checks again on its own and shows open times as soon as they’re back.",
 };
 
 /**
@@ -34,7 +34,8 @@ export const PUBLIC_BOOKING_LINK_USED: PublicBookingStatusCopy = {
 
 export const PUBLIC_BOOKING_LOAD_FAILED: PublicBookingStatusCopy = {
   title: "Could not load meeting",
-  description: "Please refresh and try again.",
+  description:
+    "We tried a few times and couldn’t reach Compass. Check your connection, then try again.",
 };
 
 export const PUBLIC_BOOKING_CANCELLED: PublicBookingStatusCopy = {

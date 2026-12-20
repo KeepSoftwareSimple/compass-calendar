@@ -77,11 +77,29 @@ export type NextAvailableDate =
   | null
   | undefined;
 
-/** A page or reservation that is gone stays gone; retry once for anything else. */
+/**
+ * Network errors, 5xx and 429 usually clear within a second or two (a deploy
+ * swapping containers, a dropped connection), so retry those twice before a
+ * guest sees an error. Any other 4xx is an answer, not a hiccup.
+ */
+const TRANSIENT_RETRIES = 2;
+const isTransientError = (error: Error): boolean => {
+  const status = getErrorStatus(error);
+  return status === undefined || status >= 500 || status === 429;
+};
+const retryTransient = (failureCount: number, error: Error): boolean =>
+  failureCount < TRANSIENT_RETRIES && isTransientError(error);
+const transientRetryDelay = (attempt: number): number =>
+  Math.min(500 * 2 ** attempt, 2_000);
+
+/** A page or reservation that is gone stays gone. */
 const retryUnlessNotFound = (failureCount: number, error: Error): boolean =>
   !(error instanceof PublicBookingNotFoundError) &&
   !(error instanceof PublicBookingLinkUsedError) &&
-  failureCount < 1;
+  retryTransient(failureCount, error);
+
+/** While a host's page can't take bookings, check back on its own. */
+export const PUBLIC_BOOKING_UNBOOKABLE_RECHECK_MS = 20_000;
 
 function publicBookingPageQueryOptions(slug: string) {
   return queryOptions({
@@ -89,6 +107,7 @@ function publicBookingPageQueryOptions(slug: string) {
     queryFn: () => PublicBookingApi.getPage(slug),
     staleTime: PUBLIC_BOOKING_PAGE_STALE_TIME_MS,
     retry: retryUnlessNotFound,
+    retryDelay: transientRetryDelay,
   });
 }
 
@@ -108,6 +127,7 @@ function publicBookingReservationQueryOptions(
     queryFn: () => PublicBookingApi.getReservation(reservationId, token),
     staleTime: PUBLIC_BOOKING_PAGE_STALE_TIME_MS,
     retry: retryUnlessNotFound,
+    retryDelay: transientRetryDelay,
     enabled: Boolean(reservationId && token),
     refetchInterval: (query) =>
       awaitsMeetLink(query.state.data) &&
@@ -559,7 +579,12 @@ function publicBookingMonthSlotsQueryOptions(
     },
     staleTime: (query) =>
       query.state.data?.bookable ? PUBLIC_BOOKING_SLOTS_STALE_TIME_MS : 0,
-    retry: false,
+    refetchInterval: (query) =>
+      query.state.data?.bookable === false
+        ? PUBLIC_BOOKING_UNBOOKABLE_RECHECK_MS
+        : false,
+    retry: retryTransient,
+    retryDelay: transientRetryDelay,
   });
 }
 

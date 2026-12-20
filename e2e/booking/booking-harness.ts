@@ -713,7 +713,7 @@ export async function preparePublicBookingPage(
   }
   if (options.bookable === false) {
     await expect(
-      page.getByRole("heading", { name: "Meeting temporarily unavailable" }),
+      page.getByRole("heading", { name: "Open times are paused" }),
     ).toBeVisible({ timeout: 15000 });
     return captured;
   }
@@ -1100,7 +1100,7 @@ export async function preparePublicBookingReschedulePage(
 
   if (options.bookable === false) {
     await expect(
-      page.getByRole("heading", { name: "Meeting temporarily unavailable" }),
+      page.getByRole("heading", { name: "Open times are paused" }),
     ).toBeVisible({ timeout: 15000 });
   }
 
