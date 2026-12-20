@@ -81,7 +81,7 @@ describe("CalendarBookingService", () => {
 
   it("covers Google reconcile lag so quiet calendars stay bookable", () => {
     const reconcileStaleAfterMs = 15 * 60_000;
-    const reconcileSweepIntervalMs = 10 * 60_000;
+    const reconcileSweepIntervalMs = 5 * 60_000;
     expect(BOOKING_CONFIRMATION_MAX_AGE_MS).toBeGreaterThanOrEqual(
       reconcileStaleAfterMs + reconcileSweepIntervalMs,
     );
@@ -188,6 +188,114 @@ describe("CalendarBookingService", () => {
     });
 
     expect(result.bookable).toBe(false);
+  });
+
+  describe("when only stale calendars block booking", () => {
+    const staleResponse = {
+      ...busyResponse,
+      complete: false,
+      bookable: false,
+      issues: [{ calendarId: calendarId(), reason: "stale" as const }],
+      connections: [
+        {
+          connectionId: faker.database.mongodbObjectId(),
+          state: "healthy" as const,
+          lastSyncedAt: null,
+          lastHealthyAt: null,
+        },
+      ],
+    };
+    const input = () => ({
+      calendarIds: [calendarId() as CalendarId],
+      start: "2026-09-01T12:00:00.000Z" as DateTime,
+      end: "2026-09-02T12:00:00.000Z" as DateTime,
+    });
+    const instantRefresh = {
+      waitMs: 3_000,
+      pollMs: 1_000,
+      sleep: async () => {},
+    };
+
+    it("asks Sync to pull now and returns the fresh answer", async () => {
+      const responses = [staleResponse, staleResponse, busyResponse];
+      const queryBusyAvailability = mock(async () => ({
+        ok: true as const,
+        value: responses.shift() ?? busyResponse,
+      }));
+      const refreshConnection = mock(async () => ({
+        ok: true as const,
+        value: {},
+      }));
+      const service = new CalendarBookingService(
+        {
+          queryBusyAvailability,
+          refreshConnection,
+          submitCommand: dummySubmit(),
+        } as unknown as SyncServiceClient,
+        instantRefresh,
+      );
+
+      const result = await service.getAvailability(userId(), input());
+
+      expect(result.bookable).toBe(true);
+      expect(refreshConnection).toHaveBeenCalledTimes(1);
+      expect(queryBusyAvailability).toHaveBeenCalledTimes(3);
+    });
+
+    it("gives up after the wait and returns the stale answer", async () => {
+      const queryBusyAvailability = mock(async () => ({
+        ok: true as const,
+        value: staleResponse,
+      }));
+      const service = new CalendarBookingService(
+        {
+          queryBusyAvailability,
+          refreshConnection: mock(async () => {
+            throw new Error("sync down");
+          }),
+          submitCommand: dummySubmit(),
+        } as unknown as SyncServiceClient,
+        instantRefresh,
+      );
+
+      const result = await service.getAvailability(userId(), input());
+
+      expect(result.bookable).toBe(false);
+      expect(queryBusyAvailability).toHaveBeenCalledTimes(4);
+    });
+
+    it("does not wait when a connection needs the host", async () => {
+      const queryBusyAvailability = mock(async () => ({
+        ok: true as const,
+        value: {
+          ...staleResponse,
+          connections: [
+            {
+              ...staleResponse.connections[0],
+              state: "actionRequired" as const,
+            },
+          ],
+        },
+      }));
+      const refreshConnection = mock(async () => ({
+        ok: true as const,
+        value: {},
+      }));
+      const service = new CalendarBookingService(
+        {
+          queryBusyAvailability,
+          refreshConnection,
+          submitCommand: dummySubmit(),
+        } as unknown as SyncServiceClient,
+        instantRefresh,
+      );
+
+      const result = await service.getAvailability(userId(), input());
+
+      expect(result.bookable).toBe(false);
+      expect(refreshConnection).not.toHaveBeenCalled();
+      expect(queryBusyAvailability).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("submits a booking create with conference and guest attendee", async () => {

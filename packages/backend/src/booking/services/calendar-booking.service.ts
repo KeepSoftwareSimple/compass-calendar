@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 import { type EventId, EventIdSchema } from "@core/types/domain-primitives";
+import { type BusyAvailabilityResponse } from "@core/types/sync/availability.contracts";
 import { CommandSubmitRequestSchema } from "@core/types/sync/command.contracts";
 import {
   ClientEventIdSchema,
@@ -21,6 +22,26 @@ import { toSyncPrincipal } from "@backend/common/services/sync-service/sync-prin
 import { throwSyncProxyFailure } from "@backend/common/services/sync-service/sync-proxy-error";
 import { type SyncServiceClient } from "@backend/common/services/sync-service/sync-service.client";
 import { getSyncServiceClient } from "@backend/common/services/sync-service/sync-service.factory";
+
+// When the only thing standing between a guest and open times is a calendar
+// that hasn't been re-pulled lately, and every connection can still pull, ask
+// Sync to pull now and check again for a few seconds instead of telling the
+// guest the page is unavailable. Missing calendars and broken connections
+// still fail closed straight away: waiting wouldn't fix them.
+const STALE_REFRESH_WAIT_MS = 6_000;
+const STALE_REFRESH_POLL_MS = 1_000;
+
+const isOnlyStale = (availability: BusyAvailabilityResponse): boolean =>
+  !availability.bookable &&
+  availability.issues.length > 0 &&
+  availability.issues.every((issue) => issue.reason === "stale") &&
+  availability.connections.every(
+    (connection) =>
+      connection.state === "healthy" || connection.state === "catchingUp",
+  );
+
+const defaultSleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const mintEventId = (): EventId =>
   EventIdSchema.parse(new ObjectId().toHexString());
@@ -129,12 +150,45 @@ const toBookingUpdateSubmitRequest = (
 export class CalendarBookingService implements CalendarBookingPort {
   constructor(
     private readonly client: SyncServiceClient = getSyncServiceClient(),
+    private readonly staleRefresh: {
+      waitMs: number;
+      pollMs: number;
+      sleep: (ms: number) => Promise<void>;
+    } = {
+      waitMs: STALE_REFRESH_WAIT_MS,
+      pollMs: STALE_REFRESH_POLL_MS,
+      sleep: defaultSleep,
+    },
   ) {}
 
   async getAvailability(
     userId: string,
     input: CalendarBookingGetAvailabilityInput,
-  ) {
+  ): Promise<BusyAvailabilityResponse> {
+    let availability = await this.queryAvailability(userId, input);
+    if (!isOnlyStale(availability)) return availability;
+
+    // Best effort: if the refresh can't be queued, the reconcile sweep still
+    // catches the calendar up and the guest sees the usual answer.
+    await this.client
+      .refreshConnection(toSyncPrincipal(userId))
+      .catch(() => undefined);
+    for (
+      let waited = 0;
+      waited < this.staleRefresh.waitMs;
+      waited += this.staleRefresh.pollMs
+    ) {
+      await this.staleRefresh.sleep(this.staleRefresh.pollMs);
+      availability = await this.queryAvailability(userId, input);
+      if (!isOnlyStale(availability)) return availability;
+    }
+    return availability;
+  }
+
+  private async queryAvailability(
+    userId: string,
+    input: CalendarBookingGetAvailabilityInput,
+  ): Promise<BusyAvailabilityResponse> {
     const localCalendar = await calendarService.getLocalCalendar(userId);
     const localId = localCalendar?._id.toHexString();
     const unbackedCalendarIds =
