@@ -90,7 +90,7 @@ describe("meet page owner edit control", () => {
 
     renderBookingRoute("/meet/tylerdane");
     const editLink = await screen.findByRole("link", { name: /Edit page/i });
-    expect(editLink).toHaveAttribute("href", "/?meetingSetup=1");
+    expect(editLink).toHaveAttribute("href", "/meetings?meetingSetup=1");
   });
 
   it("links the owner to settings when guests cannot book", async () => {
@@ -107,7 +107,7 @@ describe("meet page owner edit control", () => {
       await screen.findByRole("link", {
         name: "Review your meeting page settings",
       }),
-    ).toHaveAttribute("href", "/?meetingSetup=1");
+    ).toHaveAttribute("href", "/meetings?meetingSetup=1");
   });
 
   it("shows owner copy when the page has no weekly booking hours", async () => {

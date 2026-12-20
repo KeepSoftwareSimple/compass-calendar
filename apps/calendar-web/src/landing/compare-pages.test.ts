@@ -36,7 +36,7 @@ describe("comparison pages", () => {
       expect(html).toContain(`rel="canonical" href="${origin}${pathname}"`);
       expect(html).toContain('data-landing="compare"');
       expect(html).toContain("checked December 19, 2026");
-      expect(html).toContain('href="/?meetingSetup=1"');
+      expect(html).toContain('href="/meetings?meetingSetup=1"');
       expect(html).toContain("<!-- compass-marketing-footer -->");
       expect(html).not.toContain("—");
     });

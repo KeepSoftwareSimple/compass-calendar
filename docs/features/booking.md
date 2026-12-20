@@ -71,11 +71,11 @@ Reserved slugs (never allocated): `week`, `day`, `life`, `auth`, `api`,
 
 Bare `/meet` (and `/meet/`) is the landing page for the Meeting feature,
 rendered by `apps/booking-web/src/landing/MeetLandingPage.tsx`. It explains
-meeting pages and points every call to action at `/?meetingSetup=1`, the
-same guest setup hand-off the footer uses (see "Guest setup"), so a visitor
+meeting pages and points every call to action at `/meetings?meetingSetup=1`,
+the same guest setup hand-off the footer uses (see "Guest setup"), so a visitor
 who never wants the keyboard calendar can still go from search result to a
-live page without a second entry point. Signed-in hosts get Settings >
-Meeting from the same link. The page has no auth awareness and calls no
+live page without a second entry point. Signed-in hosts get their
+meeting settings from the same link. The page has no auth awareness and calls no
 API. Not-found states (unknown `/meet/*` paths, unknown or disabled slugs)
 link back to `/meet`. Bare `/book` stays not-found.
 
@@ -128,9 +128,12 @@ Settings, not a broken public page.
 
 ### Guest setup
 
-A signed-out visitor can start the guided meeting setup from a public
-`/meet` page footer (`/?meetingSetup=1`). The wizard runs locally in
-Settings: each step writes a draft to browser local storage. On the
+A signed-out visitor can start the guided meeting setup from any
+"Get a free booking link" or "Set up your meeting page" link
+(`/meetings?meetingSetup=1`). The wizard runs full screen in
+`MeetAppView`, with no calendar behind it. The older `/?meetingSetup=1`
+still works and runs the same wizard in Settings over the calendar. Each
+step writes a draft to browser local storage. On the
 go-live step, **Sign up to go live** closes Settings and opens sign-up
 while keeping the draft. After sign-up (email or OAuth), Compass
 reopens Meeting settings on the go-live step with the draft restored
@@ -148,12 +151,13 @@ homepage sends signed-in visitors to `/week` (an inline script in the
 Log in link also opens `/meetings`. On a computer the header has a
 Calendar link and the footer a line that opens Compass Calendar, so a
 Meet user never has to set the calendar up to use Meet. Signed-out
-visitors at `/meetings` see a Log in prompt; the landing page stays the
-page for everyone else.
+visitors at `/meetings` see a Log in prompt and a **Get a free booking
+link** button that starts the guest wizard, so a reload mid-setup is not a
+dead end. The tab title there is "Compass Meet".
 
 On a phone the calendar is not available, so `MeetAppView` also shows in
 place of the mobile gate for anyone signed in and for a visitor who
-followed a `/?meetingSetup=1` link. The same wizard, sign-up hand-off and
+followed a `meetingSetup=1` link. The same wizard, sign-up hand-off and
 live settings run there; Settings does not open its modal for Meeting on a
 phone or on `/meetings`. A short footer line points to the full calendar
 on a computer.
@@ -964,7 +968,7 @@ address draft save). First-time go-live vs later re-enable is
 | `booking_submit_failed`        | `reason` (`validation` \| `conflict` \| `unavailable` \| `rate_limited` \| `transport`), `duration_minutes`                                                                                                                                  | Confirm fails client validation or the mutation errors                                                                                                        | `booking_submit_attempted`                                                              |
 | `booking_reservation_created`  | `duration_minutes`                                                                                                                                                                                                                           | Guest confirm mutation succeeds (browser-observed, not server completion)                                                                                     | `booking_submit_attempted`                                                              |
 | `booking_landing_viewed`       | (none)                                                                                                                                                                                                                                       | Bare `/meet` landing page mounts, once per page instance                                                                                                      | Unique visitors on `/meet`                                                              |
-| `booking_setup_cta_clicked`    | `source` (`landing` \| `landing_bottom` \| `footer`)                                                                                                                                                                                                             | A "Set up" link to `/?meetingSetup=1` is clicked: the landing hero (`landing`), bottom offer (`landing_bottom`), or shared footer on any public page (`footer`) | `booking_landing_viewed` for either landing CTA; `$pageview` with a `booking_route` for `footer` |
+| `booking_setup_cta_clicked`    | `source` (`landing` \| `landing_bottom` \| `footer`)                                                                                                                                                                                                             | A "Set up" link to `/meetings?meetingSetup=1` is clicked: the landing hero (`landing`), bottom offer (`landing_bottom`), or shared footer on any public page (`footer`) | `booking_landing_viewed` for either landing CTA; `$pageview` with a `booking_route` for `footer` |
 
 Do not send scheduled timestamps, IANA zone names, slugs, or guest
 identifiers on these events. `timezone_differs` is true when the guest

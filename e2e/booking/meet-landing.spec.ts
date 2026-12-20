@@ -19,7 +19,7 @@ test.describe("meeting landing page", () => {
     await expect(page).toHaveTitle(DOCUMENT_TITLE);
     await expect(
       page.getByRole("link", { name: "Get a free booking link" }).first(),
-    ).toHaveAttribute("href", "/?meetingSetup=1");
+    ).toHaveAttribute("href", "/meetings?meetingSetup=1");
     await expect(page.getByRole("main")).toHaveCount(1);
     await expect(
       page.getByRole("link", { name: "Set up your own meeting page" }),
@@ -30,7 +30,7 @@ test.describe("meeting landing page", () => {
     await expect(page.getByRole("table")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Get a free booking link" }).last(),
-    ).toHaveAttribute("href", "/?meetingSetup=1");
+    ).toHaveAttribute("href", "/meetings?meetingSetup=1");
     await expect(page.getByText(/Already use Compass/i)).toHaveCount(0);
     await expectNoAxeViolations(page);
   });
@@ -43,7 +43,7 @@ test.describe("meeting landing page", () => {
     await expect(page.getByRole("table")).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Get a free booking link" }).last(),
-    ).toHaveAttribute("href", "/?meetingSetup=1");
+    ).toHaveAttribute("href", "/meetings?meetingSetup=1");
     await expect(
       page.getByRole("link", { name: "Get a free booking link" }).first(),
     ).toBeVisible();

@@ -4,16 +4,20 @@ import {
 } from "@web/common/utils/parse/search-flag.util";
 
 /**
- * The public meeting page's footer CTA (`/?meetingSetup=1`) lands on the
- * calendar and opens Meeting settings. The param lives here rather than
+ * Every "get a booking link" CTA (`/meetings?meetingSetup=1`) lands on the
+ * Meet app and starts the setup wizard there, with no calendar around it. The param lives here rather than
  * beside the draft store so booking-web's guest bundle can link to it
  * without pulling the host-side draft code in.
  */
 export const MEETING_SETUP_SEARCH_PARAM = "meetingSetup";
 
-/** Same-origin href the public /meet footer and landing both use. */
+/**
+ * Same-origin href the public /meet footer, landing and comparison pages use.
+ * It opens /meetings, not the calendar: a visitor who came for a booking link
+ * should not land in an empty week grid behind a Settings dialog.
+ */
 export function meetingSetupRootHref(): string {
-  return `/?${MEETING_SETUP_SEARCH_PARAM}=1`;
+  return `/meetings?${MEETING_SETUP_SEARCH_PARAM}=1`;
 }
 
 /**

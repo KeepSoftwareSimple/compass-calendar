@@ -15,7 +15,7 @@ describe("PublicBookingPageOwnerEditButton", () => {
     );
 
     const editLink = screen.getByRole("link", { name: "Edit page" });
-    expect(editLink).toHaveAttribute("href", "/?meetingSetup=1");
+    expect(editLink).toHaveAttribute("href", "/meetings?meetingSetup=1");
     expect(editLink.parentElement?.parentElement).toContainElement(
       document.querySelector(".c-keycap"),
     );
@@ -40,7 +40,7 @@ describe("PublicBookingPageOwnerEditButton", () => {
     const user = userEvent.setup({ delay: null });
     await user.keyboard("e");
 
-    expect(assignSpy).toHaveBeenCalledWith("/?meetingSetup=1");
+    expect(assignSpy).toHaveBeenCalledWith("/meetings?meetingSetup=1");
     assignSpy.mockRestore();
   });
 

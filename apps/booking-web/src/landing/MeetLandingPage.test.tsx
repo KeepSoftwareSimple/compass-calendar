@@ -119,7 +119,7 @@ describe("MeetLandingPage", () => {
     const ctas = screen.getAllByRole("link", { name: MEET_LANDING_CTA_LABEL });
     expect(ctas.length).toBeGreaterThan(1);
     for (const cta of ctas) {
-      expect(cta).toHaveAttribute("href", "/?meetingSetup=1");
+      expect(cta).toHaveAttribute("href", "/meetings?meetingSetup=1");
     }
   });
 });

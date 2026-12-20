@@ -42,7 +42,7 @@ describe("PublicBookingLayout", () => {
       within(footer).getByRole("link", {
         name: "Set up your own meeting page",
       }),
-    ).toHaveAttribute("href", "/?meetingSetup=1");
+    ).toHaveAttribute("href", "/meetings?meetingSetup=1");
   });
 
   it("links the page owner back to their calendar instead of setup", () => {
