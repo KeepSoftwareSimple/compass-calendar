@@ -6,6 +6,7 @@ import {
   RECONCILE_STALE_AFTER_MS_APPLE_DEFAULT,
   RECONCILE_STALE_AFTER_MS_DEFAULT,
   RECONCILE_SWEEP_INTERVAL_MS_APPLE_DEFAULT,
+  RECONCILE_SWEEP_INTERVAL_MS_PUSH_DEFAULT,
   RECONCILE_SWEEP_LIMIT_APPLE_DEFAULT,
   RECONCILE_SWEEP_LIMIT_DEFAULT,
   SyncConfigSchema,
@@ -63,10 +64,23 @@ describe("buildReconcileSweepRows", () => {
       {
         name: "reconcile",
         windowMs: -RECONCILE_STALE_AFTER_MS_DEFAULT,
+        intervalMs: RECONCILE_SWEEP_INTERVAL_MS_PUSH_DEFAULT,
         limit: RECONCILE_SWEEP_LIMIT_DEFAULT,
         listOptions: {},
       },
     ]);
+  });
+
+  it("keeps a quiet push calendar fresher than booking's 30-minute limit", () => {
+    const registry = fakeRegistry({
+      google: ["readEvents", "changeNotifications"],
+    });
+    const [row] = buildReconcileSweepRows(registry, baseConfig);
+    // Worst case: the resource turns stale just after a sweep, waits one
+    // full jittered lap (+20%), and the pull itself needs a little time.
+    const worstAgeMs =
+      -(row?.windowMs ?? 0) + (row?.intervalMs ?? 600_000) * 1.2 + 60_000;
+    expect(worstAgeMs).toBeLessThan(30 * 60_000);
   });
 
   it("splits poll-only providers into dedicated rows with Apple defaults", () => {
@@ -151,7 +165,7 @@ describe("buildReconcileSweepRows", () => {
       RECONCILE_SWEEP_LIMIT_APPLE_DEFAULT,
     ]);
     expect(rows.map((row) => row.intervalMs ?? 600_000)).toEqual([
-      600_000,
+      RECONCILE_SWEEP_INTERVAL_MS_PUSH_DEFAULT,
       RECONCILE_SWEEP_INTERVAL_MS_APPLE_DEFAULT,
     ]);
   });

@@ -1,5 +1,6 @@
 import { type ProviderKind } from "@core/types/sync/identity.contracts";
 import {
+  RECONCILE_SWEEP_INTERVAL_MS_PUSH_DEFAULT,
   RECONCILE_SWEEP_LIMIT_DEFAULT,
   reconcileStaleAfterMsFor,
   reconcileSweepIntervalMsFor,
@@ -40,6 +41,7 @@ export function buildReconcileSweepRows(
     {
       name: "reconcile",
       windowMs: -config.RECONCILE_STALE_AFTER_MS,
+      intervalMs: RECONCILE_SWEEP_INTERVAL_MS_PUSH_DEFAULT,
       limit: RECONCILE_SWEEP_LIMIT_DEFAULT,
       listOptions: pollOnly.length > 0 ? { excludeProviders: pollOnly } : {},
     },

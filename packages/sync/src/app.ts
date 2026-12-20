@@ -747,7 +747,13 @@ function buildSchedulers(
           () => new Date(),
           row.limit,
         );
-        if (enqueued > 0) {
+        if (enqueued >= row.limit) {
+          // A full sweep means the lap is longer than the stale window, so
+          // quiet calendars age past booking freshness. Raise the limit.
+          logger.warn(
+            `Sync ${row.name} sweep hit its limit of ${row.limit}; calendars may fall behind`,
+          );
+        } else if (enqueued > 0) {
           logger.info(`Sync ${row.name} sweep enqueued ${enqueued} pull(s)`);
         }
         if (row.name === "reconcile") {

@@ -19,7 +19,13 @@ export const RECONCILE_STALE_AFTER_MS_DEFAULT = 15 * 60_000;
 export const RECONCILE_STALE_AFTER_MS_APPLE_DEFAULT = 60_000;
 const RECONCILE_SWEEP_INTERVAL_MS_DEFAULT = 10 * 60_000;
 export const RECONCILE_SWEEP_INTERVAL_MS_APPLE_DEFAULT = 30_000;
-export const RECONCILE_SWEEP_LIMIT_DEFAULT = 100;
+// The push-provider reconcile sweep is the only thing that advances freshness
+// on a quiet calendar, and booking pages refuse calendars older than 30
+// minutes. At 100 per 10-minute lap, 540 healthy Google calendars cycled in
+// about 55 minutes and guests saw "unavailable" (2026-12-20). 500 every 5
+// minutes keeps a quiet calendar under ~20 minutes with room to grow.
+export const RECONCILE_SWEEP_INTERVAL_MS_PUSH_DEFAULT = 5 * 60_000;
+export const RECONCILE_SWEEP_LIMIT_DEFAULT = 500;
 export const RECONCILE_SWEEP_LIMIT_APPLE_DEFAULT = 500;
 
 const PROVIDER_KINDS = [
