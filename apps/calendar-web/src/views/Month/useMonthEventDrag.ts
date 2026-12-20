@@ -15,7 +15,10 @@ import { type GridEvent } from "@web/common/types/web.event.types";
 import { refocusEventElement } from "@web/common/utils/event/event.util";
 import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
 import { recurrenceScopeOpportunityActions } from "@web/events/recurrence/recurrence-scope-opportunity.store";
-import { GRID_POINTER_GRIP } from "@web/grid/interaction/grid-pointer-geometry";
+import {
+  GRID_POINTER_CURSOR,
+  GRID_POINTER_GRIP,
+} from "@web/grid/interaction/grid-pointer-geometry";
 import {
   type PointerResizeEdge,
   pointerEventSchedule,
@@ -100,6 +103,7 @@ export function useMonthEventDrag({
   const [isPointerSession, setIsPointerSession] = useState(false);
 
   const resetDragUi = useCallback(() => {
+    document.documentElement.removeAttribute(GRID_POINTER_CURSOR);
     setDragDateRange(undefined);
     setDropTargetDate(null);
     setPreview(null);
@@ -261,6 +265,11 @@ export function useMonthEventDrag({
       if (!session.didMove) {
         if (distance < MONTH_EVENT_DRAG_THRESHOLD_PX) return;
         session.didMove = true;
+        if (session.event)
+          document.documentElement.setAttribute(
+            GRID_POINTER_CURSOR,
+            session.edge ? "ew-resize" : "grabbing",
+          );
         setIsDragging(true);
         setDragSourceId(session.eventId);
         try {
@@ -422,6 +431,7 @@ export function useMonthEventDrag({
       window.removeEventListener("blur", onBlur);
       detachWindowTracking();
       detachWindowTrackingRef.current = null;
+      document.documentElement.removeAttribute(GRID_POINTER_CURSOR);
       const session = sessionRef.current;
       if (session) releaseCapture(session.pointerId);
       sessionRef.current = null;

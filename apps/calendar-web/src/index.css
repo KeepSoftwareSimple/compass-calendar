@@ -1655,3 +1655,20 @@
     border-color: #000;
   }
 }
+
+/* Live grid drag (use-grid-pointer-gestures): one cursor for the whole page.
+   Unlayered, so it outranks the Tailwind cursor utilities on cards and grips. */
+html[data-grid-pointer-cursor="grabbing"],
+html[data-grid-pointer-cursor="grabbing"] * {
+  cursor: grabbing;
+}
+
+html[data-grid-pointer-cursor="ns-resize"],
+html[data-grid-pointer-cursor="ns-resize"] * {
+  cursor: ns-resize;
+}
+
+html[data-grid-pointer-cursor="ew-resize"],
+html[data-grid-pointer-cursor="ew-resize"] * {
+  cursor: ew-resize;
+}

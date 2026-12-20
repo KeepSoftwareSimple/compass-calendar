@@ -20,6 +20,9 @@ import {
 } from "@web/grid/interaction/pointer-schedule";
 
 export const GRID_POINTER_GRIP = "data-grid-pointer-grip";
+// Read by index.css: the whole page shows a live drag's cursor, so it doesn't
+// flicker back to an arrow once the pointer leaves the grip or the card.
+export const GRID_POINTER_CURSOR = "data-grid-pointer-cursor";
 export type Point = { x: number; y: number };
 type Column = { date: string; key: string; rect: DOMRect };
 
@@ -139,6 +142,17 @@ export function gridPointerGeometry(root: HTMLElement) {
       height: bottom - top,
     };
   };
+  // Nothing sits below the timed grid, so a pointer past its bottom keeps
+  // aiming at the last visible minute. A gesture pinned to one column
+  // (create, resize) also keeps its column and the grid's top edge.
+  const pinToTimed = (point: Point, columnKey?: string): Point => {
+    if (!timedRect) return point;
+    const column = columnKey
+      ? timedColumns.find(({ key }) => key === columnKey)
+      : undefined;
+    return pinPointToTimedGrid(point, timedRect, column?.rect);
+  };
+
   const pageDirection = (point: Point, zone: number): 1 | -1 | null => {
     const row = [allDayRect, timedRect].find(
       (rect) => rect && point.y >= rect.top && point.y < rect.bottom,
@@ -155,5 +169,20 @@ export function gridPointerGeometry(root: HTMLElement) {
     return point.x >= gridRect.right - zone ? 1 : null;
   };
 
-  return { pageDirection, position, slotAt, timed, timedRect };
+  return { pageDirection, pinToTimed, position, slotAt, timed, timedRect };
+}
+
+type Box = Pick<DOMRect, "top" | "bottom" | "left" | "right">;
+
+export function pinPointToTimedGrid(
+  point: Point,
+  timedRect: Box,
+  column?: Box,
+): Point {
+  const bottom = timedRect.bottom - 1;
+  if (!column) return { x: point.x, y: Math.min(point.y, bottom) };
+  return {
+    x: Math.max(column.left, Math.min(point.x, column.right - 1)),
+    y: Math.max(timedRect.top, Math.min(point.y, bottom)),
+  };
 }
