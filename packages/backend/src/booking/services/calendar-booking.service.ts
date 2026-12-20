@@ -1,11 +1,15 @@
 import { ObjectId } from "mongodb";
 import { type EventId, EventIdSchema } from "@core/types/domain-primitives";
+import { type BusyAvailabilityResponse } from "@core/types/sync/availability.contracts";
 import { CommandSubmitRequestSchema } from "@core/types/sync/command.contracts";
 import {
   ClientEventIdSchema,
   SyncEventCalendarIdSchema,
 } from "@core/types/sync/event.contracts";
-import { IdempotencyKeySchema } from "@core/types/sync/identity.contracts";
+import {
+  IdempotencyKeySchema,
+  PrincipalIdSchema,
+} from "@core/types/sync/identity.contracts";
 import { bookingError } from "@backend/booking/booking.error";
 import {
   BOOKING_CONFIRMATION_MAX_AGE_MS,
@@ -21,6 +25,18 @@ import { toSyncPrincipal } from "@backend/common/services/sync-service/sync-prin
 import { throwSyncProxyFailure } from "@backend/common/services/sync-service/sync-proxy-error";
 import { type SyncServiceClient } from "@backend/common/services/sync-service/sync-service.client";
 import { getSyncServiceClient } from "@backend/common/services/sync-service/sync-service.factory";
+
+// About 7 seconds in all: long enough for a user-priority incremental pull,
+// short enough that a guest still sees the loading state, not a dead page.
+const STALE_REFRESH_WAITS_MS = [1000, 1500, 2000, 2500] as const;
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const isOnlyStale = (availability: BusyAvailabilityResponse): boolean =>
+  !availability.bookable &&
+  availability.issues.length > 0 &&
+  availability.issues.every((issue) => issue.reason === "stale");
 
 const mintEventId = (): EventId =>
   EventIdSchema.parse(new ObjectId().toHexString());
@@ -129,9 +145,35 @@ const toBookingUpdateSubmitRequest = (
 export class CalendarBookingService implements CalendarBookingPort {
   constructor(
     private readonly client: SyncServiceClient = getSyncServiceClient(),
+    private readonly staleRefreshWaitsMs: readonly number[] = STALE_REFRESH_WAITS_MS,
   ) {}
 
+  // A host who is away from Compass has no open tab driving foreground
+  // refreshes, so on a quiet day their calendars can age past the booking
+  // maxAge while every connection is healthy. Their page then read "temporarily
+  // unavailable" to every guest. When staleness is the only problem, ask Sync
+  // to pull the host's calendars now and wait briefly for fresh data.
   async getAvailability(
+    userId: string,
+    input: CalendarBookingGetAvailabilityInput,
+  ) {
+    let availability = await this.queryAvailability(userId, input);
+    if (!isOnlyStale(availability)) return availability;
+
+    const refresh = await this.client.refreshForegroundConnections([
+      PrincipalIdSchema.parse(userId),
+    ]);
+    if (!refresh.ok) return availability;
+
+    for (const waitMs of this.staleRefreshWaitsMs) {
+      await sleep(waitMs);
+      availability = await this.queryAvailability(userId, input);
+      if (!isOnlyStale(availability)) return availability;
+    }
+    return availability;
+  }
+
+  private async queryAvailability(
     userId: string,
     input: CalendarBookingGetAvailabilityInput,
   ) {

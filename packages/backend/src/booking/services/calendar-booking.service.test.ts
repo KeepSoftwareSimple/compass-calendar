@@ -544,3 +544,104 @@ describe("CalendarBookingService", () => {
     expect(request.idempotencyKey.startsWith(`create:${eventId}`)).toBe(true);
   });
 });
+
+describe("CalendarBookingService stale host calendars", () => {
+  const input = () => ({
+    calendarIds: [calendarId() as CalendarId],
+    start: "2026-09-01T12:00:00.000Z" as DateTime,
+    end: "2026-09-02T12:00:00.000Z" as DateTime,
+  });
+  const staleResponse = (reason: "stale" | "notImported" = "stale") => ({
+    ...busyResponse,
+    complete: false,
+    bookable: false,
+    issues: [{ calendarId: calendarId(), reason }],
+  });
+  const serviceWith = (
+    responses: Array<typeof busyResponse>,
+    refreshOk = true,
+  ) => {
+    const queryBusyAvailability = mock(async () => ({
+      ok: true as const,
+      value: responses.shift() ?? busyResponse,
+    }));
+    const refreshForegroundConnections = mock(async () =>
+      refreshOk
+        ? {
+            ok: true as const,
+            value: {
+              resources: 1,
+              created: 0,
+              boosted: 1,
+              requeuedFailed: 0,
+              inFlight: 0,
+            },
+          }
+        : { ok: false as const, error: { kind: "unavailable" } },
+    );
+    const service = new CalendarBookingService(
+      {
+        queryBusyAvailability,
+        refreshForegroundConnections,
+        submitCommand: dummySubmit(),
+      } as unknown as SyncServiceClient,
+      [0, 0],
+    );
+    return { service, queryBusyAvailability, refreshForegroundConnections };
+  };
+
+  beforeEach(() => {
+    spyOn(calendarService, "getLocalCalendar").mockResolvedValue(null);
+  });
+  afterEach(() => {
+    mock.restore();
+  });
+
+  it("pulls the host's calendars and books once they are fresh", async () => {
+    const host = userId();
+    const { service, queryBusyAvailability, refreshForegroundConnections } =
+      serviceWith([staleResponse(), staleResponse(), busyResponse]);
+
+    const result = await service.getAvailability(host, input());
+
+    expect(result.bookable).toBe(true);
+    expect(refreshForegroundConnections).toHaveBeenCalledWith([host]);
+    expect(queryBusyAvailability).toHaveBeenCalledTimes(3);
+  });
+
+  it("stays unbookable when the calendars never catch up", async () => {
+    const { service, queryBusyAvailability } = serviceWith([
+      staleResponse(),
+      staleResponse(),
+      staleResponse(),
+    ]);
+
+    const result = await service.getAvailability(userId(), input());
+
+    expect(result.bookable).toBe(false);
+    expect(queryBusyAvailability).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not wait when the refresh request fails", async () => {
+    const { service, queryBusyAvailability } = serviceWith(
+      [staleResponse()],
+      false,
+    );
+
+    const result = await service.getAvailability(userId(), input());
+
+    expect(result.bookable).toBe(false);
+    expect(queryBusyAvailability).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves other unbookable reasons alone", async () => {
+    const { service, refreshForegroundConnections } = serviceWith([
+      staleResponse("notImported"),
+    ]);
+
+    const result = await service.getAvailability(userId(), input());
+
+    expect(result.bookable).toBe(false);
+    expect(refreshForegroundConnections).not.toHaveBeenCalled();
+  });
+});
