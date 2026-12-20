@@ -104,7 +104,7 @@ describe("PublicBookingPage meeting types", () => {
     expect(
       await screen.findByRole("button", { name: /Deep dive/ }),
     ).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("1 hour Google Meet")).toBeInTheDocument();
+    expect(screen.getByText("1 hour")).toBeInTheDocument();
     await waitFor(() => expect(seen).toContain("type-deep"));
   });
 
@@ -146,7 +146,7 @@ describe("PublicBookingPage meeting types", () => {
       "true",
     );
     expect(router.state.location.search).toMatchObject({ type: "type-short" });
-    expect(screen.getByText("15 minutes Google Meet")).toBeInTheDocument();
+    expect(screen.getByText("15 minutes")).toBeInTheDocument();
     await waitFor(() => expect(seen).toContain("type-short"));
 
     await user.keyboard("1");

@@ -3,6 +3,8 @@ import {
   isBookingMonthAvailable,
   shiftBookingMonthKey,
 } from "@booking-web/booking/public-booking.format";
+import { CaretLeftIcon } from "@phosphor-icons/react/dist/csr/CaretLeft";
+import { CaretRightIcon } from "@phosphor-icons/react/dist/csr/CaretRight";
 import dayjs from "@core/util/date/dayjs";
 
 interface PublicBookingMonthNavProps {
@@ -43,7 +45,7 @@ export function PublicBookingMonthNav({
     }
   };
   const monthNavButtonClass =
-    "c-focus-ring min-h-11 rounded-md px-3 py-2 font-medium text-sm text-text transition-colors hover:bg-surface-panel disabled:cursor-not-allowed disabled:opacity-40";
+    "c-focus-ring inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 py-2 font-medium text-sm text-text transition-colors hover:bg-surface-panel disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
     <nav
@@ -59,7 +61,7 @@ export function PublicBookingMonthNav({
         onFocus={() => prefetchIfEnabled(canGoPrevious, previousMonthKey)}
         className={monthNavButtonClass}
       >
-        Previous
+        <CaretLeftIcon aria-hidden size={18} />
       </button>
       <h2
         id="booking-month-heading"
@@ -76,7 +78,7 @@ export function PublicBookingMonthNav({
         onFocus={() => prefetchIfEnabled(canGoNext, nextMonthKey)}
         className={monthNavButtonClass}
       >
-        Next
+        <CaretRightIcon aria-hidden size={18} />
       </button>
     </nav>
   );
