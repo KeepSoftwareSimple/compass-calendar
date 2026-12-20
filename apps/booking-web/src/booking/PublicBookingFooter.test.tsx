@@ -18,7 +18,7 @@ describe("PublicBookingFooter", () => {
     const link = screen.getByRole("link", {
       name: "Set up your own meeting page",
     });
-    expect(link).toHaveAttribute("href", "/?meetingSetup=1");
+    expect(link).toHaveAttribute("href", "/meetings?meetingSetup=1");
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener");
   });

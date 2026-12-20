@@ -23,7 +23,7 @@ describe("Calendly migration guide", () => {
     expect(guide).toContain("private browser window");
     expect(guide).toContain("Calendly links won't redirect to Compass");
     expect(guide).toContain(
-      'href="/?meetingSetup=1&amp;utm_source=calendly_switch_guide"',
+      'href="/meetings?meetingSetup=1&amp;utm_source=calendly_switch_guide"',
     );
   });
 });

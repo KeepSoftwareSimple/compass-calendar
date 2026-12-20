@@ -1,6 +1,6 @@
 import { CalendarIcon } from "@phosphor-icons/react/dist/csr/Calendar";
 import { Link, useSearch } from "@tanstack/react-router";
-import { Suspense, useMemo, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useMemo, useSyncExternalStore } from "react";
 import {
   readSessionResolved,
   subscribeSessionResolved,
@@ -17,6 +17,7 @@ import {
 import { useLogoutConfirmation } from "@web/components/LogoutConfirmation/hooks/useLogoutConfirmation";
 import {
   selectGuestMeetingSetupActive,
+  settingsActions,
   useSettingsStore,
 } from "@web/settings/settings.store";
 import { useAppLockReason } from "@web/shortcuts/app-lock";
@@ -33,6 +34,11 @@ export const MEET_APP_CALENDAR_NUDGE =
   "Your account also works in Compass Calendar, a fast calendar for planning your week. Same login, nothing to set up.";
 
 export const MEET_APP_SIGNED_OUT = "Log in to see your meeting page.";
+
+/** Same words as the landing and comparison page CTAs that lead here. */
+export const MEET_APP_START_SETUP = "Get a free booking link";
+
+export const MEET_APP_DOCUMENT_TITLE = "Compass Meet";
 
 const LOADING = (
   <p className="text-sm text-text-muted">Loading meeting settings…</p>
@@ -60,6 +66,14 @@ export function MeetAppView() {
   // The calendar is keyboard-first and does not run on a phone.
   const isMobile = useMemo(() => isMobileOS(), []);
   useAppLockReason("mobileMeet", true);
+
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = MEET_APP_DOCUMENT_TITLE;
+    return () => {
+      document.title = previousTitle;
+    };
+  }, []);
 
   const showSettings = authenticated || guestMeetingSetupActive;
   // A setup link starts the guest wizard a moment after load; until then the
@@ -114,27 +128,44 @@ export function MeetAppView() {
               </Suspense>
             </>
           ) : showSignedOut ? (
-            <p className="text-sm text-text-muted">{MEET_APP_SIGNED_OUT}</p>
+            <>
+              <p className="text-sm text-text-muted">{MEET_APP_SIGNED_OUT}</p>
+              {/* A visitor who reloads mid-setup, or opens /meetings from a
+                  bookmark, can still start without an account. */}
+              <div>
+                <button
+                  className="c-focus-ring min-h-11 rounded bg-accent px-4 font-medium text-on-accent text-sm hover:bg-accent-hover"
+                  onClick={() => settingsActions.beginGuestMeetingSetup()}
+                  type="button"
+                >
+                  {MEET_APP_START_SETUP}
+                </button>
+              </div>
+            </>
           ) : (
             LOADING
           )}
         </section>
 
-        <footer className="border-border border-t pt-4 text-sm text-text-muted">
-          {isMobile ? (
-            MOBILE_MEET_CALENDAR_NUDGE
-          ) : (
-            <p>
-              {MEET_APP_CALENDAR_NUDGE}{" "}
-              <Link
-                className="c-focus-ring rounded text-text underline"
-                to={DEFAULT_CALENDAR_ROUTE}
-              >
-                {MEET_APP_CALENDAR_LINK_LABEL}
-              </Link>
-            </p>
-          )}
-        </footer>
+        {/* The computer footer says "your account", which a guest mid-setup
+            does not have yet; they came for a booking link. */}
+        {isMobile || authenticated || !guestMeetingSetupActive ? (
+          <footer className="border-border border-t pt-4 text-sm text-text-muted">
+            {isMobile ? (
+              MOBILE_MEET_CALENDAR_NUDGE
+            ) : (
+              <p>
+                {MEET_APP_CALENDAR_NUDGE}{" "}
+                <Link
+                  className="c-focus-ring rounded text-text underline"
+                  to={DEFAULT_CALENDAR_ROUTE}
+                >
+                  {MEET_APP_CALENDAR_LINK_LABEL}
+                </Link>
+              </p>
+            )}
+          </footer>
+        ) : null}
       </div>
     </main>
   );

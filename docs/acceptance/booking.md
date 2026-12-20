@@ -34,6 +34,9 @@ bun test:web apps/calendar-web/src/booking/useGuestMeetingSetupEntry.test.tsx ap
 
 Pass when both files are green. On a computer, opening `/?meetingSetup=1`
 shows Settings on the meeting wizard with `meetingSetup` cleared from the URL.
+Public calls to action link to `/meetings?meetingSetup=1` instead, which runs
+the same wizard full screen with no calendar behind it
+(`apps/calendar-web/src/booking/MeetAppView.test.tsx`).
 
 ---
 
@@ -164,7 +167,7 @@ Pass when that test is green.
 
 `/meet` and `/meet/` on booking-web render the Meeting landing page with one
 page shell (one `main`, one footer), the tab title "Meeting pages - Compass",
-and a **Set up your meeting page** link to `/?meetingSetup=1`. An unknown
+and a **Set up your meeting page** link to `/meetings?meetingSetup=1`. An unknown
 `/meet/*` path still says "Page not found" with one footer and links to
 `/meet`. Clicking the CTA in a fresh browser profile opens Settings > Meeting
 on the setup wizard; signed in, it opens Settings > Meeting.

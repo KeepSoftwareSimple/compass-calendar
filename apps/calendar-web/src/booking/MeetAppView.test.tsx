@@ -20,7 +20,9 @@ import {
 import {
   MEET_APP_CALENDAR_LINK_LABEL,
   MEET_APP_CALENDAR_NUDGE,
+  MEET_APP_DOCUMENT_TITLE,
   MEET_APP_SIGNED_OUT,
+  MEET_APP_START_SETUP,
   MeetAppView,
   MOBILE_MEET_CALENDAR_NUDGE,
   MOBILE_MEET_GUEST_INTRO,
@@ -179,5 +181,32 @@ describe("MeetAppView on a computer", () => {
       screen.getAllByRole("link", { name: MEET_APP_CALENDAR_LINK_LABEL }),
     ).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Log in" })).toBeInTheDocument();
+  });
+
+  it("lets a signed-out visitor start the setup without an account", async () => {
+    setSessionResolved(true);
+    await renderGuestView();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: MEET_APP_START_SETUP }),
+    );
+
+    expect(selectGuestMeetingSetupActive(useSettingsStore.getState())).toBe(
+      true,
+    );
+    expect(
+      await screen.findByText(MOBILE_MEET_GUEST_INTRO),
+    ).toBeInTheDocument();
+    // No "your account" line while they have no account yet.
+    expect(
+      screen.queryByText(MEET_APP_CALENDAR_NUDGE, { exact: false }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("names the tab Compass Meet", async () => {
+    setSessionResolved(true);
+    await renderGuestView();
+
+    expect(document.title).toBe(MEET_APP_DOCUMENT_TITLE);
   });
 });

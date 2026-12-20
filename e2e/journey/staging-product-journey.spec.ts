@@ -73,7 +73,7 @@ test("Meet pricing and bottom action fit a narrow phone", async ({ page }) => {
   await expect(page.getByRole("table")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Get a free booking link" }).last(),
-  ).toHaveAttribute("href", "/?meetingSetup=1");
+  ).toHaveAttribute("href", "/meetings?meetingSetup=1");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
