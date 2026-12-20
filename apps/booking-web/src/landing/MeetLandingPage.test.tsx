@@ -47,6 +47,9 @@ describe("MeetLandingPage", () => {
     }
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
     expect(
+      screen.getByRole("heading", { name: "Your booking page stays up" }),
+    ).toBeInTheDocument();
+    expect(
       document.querySelector(".site[data-document-scroll]"),
     ).not.toBeNull();
     expect(document.querySelector(".meet-landing-shell")).toBeNull();

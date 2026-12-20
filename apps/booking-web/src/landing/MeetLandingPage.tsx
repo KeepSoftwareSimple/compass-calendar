@@ -2,6 +2,7 @@ import "@booking-web/landing/meet-landing.css";
 import { useBookingDocumentTitle } from "@booking-web/booking/use-booking-document-title";
 import { MeetHeroScene } from "@booking-web/landing/MeetHeroScene";
 import { MeetLandingExample } from "@booking-web/landing/MeetLandingExample";
+import { MeetReliability } from "@booking-web/landing/MeetReliability";
 import { MeetTestimonials } from "@booking-web/landing/MeetTestimonials";
 import {
   MEET_ABOUT_HREF,
@@ -251,6 +252,8 @@ export function MeetLandingPage() {
             </table>
           </div>
         </section>
+
+        <MeetReliability />
 
         <section
           id="pricing"

@@ -1194,3 +1194,24 @@
 .meet-band .meet-link-inverse {
   color: var(--on-accent);
 }
+
+.meet-reliability {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text);
+  font-size: 1.0625rem;
+}
+
+.meet-reliability li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.meet-reliability-figure {
+  color: var(--accent);
+  font-weight: 600;
+}
