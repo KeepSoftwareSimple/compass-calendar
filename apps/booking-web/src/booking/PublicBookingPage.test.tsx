@@ -902,7 +902,7 @@ describe("PublicBookingPage", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Meeting temporarily unavailable",
+        name: "Open times are paused",
       }),
     ).toBeInTheDocument();
     expect(screen.queryByText(/week/i)).not.toBeInTheDocument();
@@ -1457,6 +1457,37 @@ describe("PublicBookingPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("rides out a proxy error page without showing an error", async () => {
+    let failures = 1;
+    server.use(
+      pageHandler({}, "blipshost"),
+      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/blipshost/slots`, () => {
+        if (failures > 0) {
+          failures -= 1;
+          return new HttpResponse("<html>502 Bad Gateway</html>", {
+            status: 502,
+            headers: { "Content-Type": "text/html" },
+          });
+        }
+        return HttpResponse.json(
+          { bookable: true, slots: [currentSlot] },
+          { status: Status.OK },
+        );
+      }),
+    );
+
+    renderBookingRoute("/meet/blipshost");
+
+    expect(
+      await screen.findByRole(
+        "heading",
+        { name: "Pick a time" },
+        { timeout: 4_000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
   it("retries a failed slots request without leaving the page", async () => {
     const user = userEvent.setup({ delay: null });
     const slotFailGate = { fail: true };
@@ -1479,8 +1510,9 @@ describe("PublicBookingPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Meet with Tyler Dane" }),
     ).toBeInTheDocument();
+    // Two quiet retries run first, so a passing blip never shows an error.
     expect(
-      await screen.findByRole("button", { name: "Retry" }),
+      await screen.findByRole("button", { name: "Retry" }, { timeout: 4_000 }),
     ).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
       "Could not load times",

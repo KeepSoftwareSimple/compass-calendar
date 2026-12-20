@@ -12,6 +12,7 @@ import { PublicBookingMeetingTypePicker } from "@booking-web/booking/PublicBooki
 import { PublicBookingOwnerInbox } from "@booking-web/booking/PublicBookingOwnerInbox";
 import { PublicBookingPageOwnerEditButton } from "@booking-web/booking/PublicBookingPageOwnerEditButton";
 import { PublicBookingPicker } from "@booking-web/booking/PublicBookingPicker";
+import { PublicBookingReportProblemLink } from "@booking-web/booking/PublicBookingReportProblemLink";
 import { PublicBookingSkipLink } from "@booking-web/booking/PublicBookingSkipLink";
 import {
   PUBLIC_BOOKING_HEADING_CLASS,
@@ -147,6 +148,12 @@ function PublicBookingPageContent() {
           { page: pageQuery, slots: slotsQuery }[pageView.retry]
         }
       >
+        {pageView.retry === "page" ? (
+          <PublicBookingReportProblemLink lead="Still not working?" />
+        ) : null}
+        {pageView.retry === "slots" && !flow.isPageOwner ? (
+          <PublicBookingReportProblemLink lead="Need a time sooner? Contact the host directly, or let Compass know." />
+        ) : null}
         {pageView.retry === "slots" && flow.isPageOwner && (
           <p className="mt-3 text-sm text-text">
             <a

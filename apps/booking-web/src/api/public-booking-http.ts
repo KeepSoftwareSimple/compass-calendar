@@ -60,14 +60,15 @@ async function request<T>(
     signal,
   });
 
-  const text = await response.text();
-  const data = text.length > 0 ? JSON.parse(text) : undefined;
-
+  // Check the status before parsing: a proxy's 502 during a deploy answers
+  // with an HTML page, and parsing it first threw a SyntaxError with no
+  // status, so the retry policy could not tell it was worth retrying.
   if (!response.ok) {
     throw createApiError(method, url, response.status);
   }
 
-  return data as T;
+  const text = await response.text();
+  return (text.length > 0 ? JSON.parse(text) : undefined) as T;
 }
 
 /**

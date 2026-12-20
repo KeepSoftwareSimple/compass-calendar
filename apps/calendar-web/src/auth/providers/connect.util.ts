@@ -100,7 +100,7 @@ export const SSE_DEGRADED_STATUS: SyncStatus = {
 // freshly clicked Refresh does not invent its own warning.
 export const CATCHING_UP_NOTICE_AFTER_MS = 2 * 60 * 1000;
 
-const SUPPORT_EMAIL = "tyler@switchback.tech";
+export const SUPPORT_EMAIL = "tyler@switchback.tech";
 export const googleSyncSupportMailto = `mailto:${SUPPORT_EMAIL}`;
 
 /** Short relative label for Sync connection `lastSyncedAt` (ISO). */
