@@ -11,6 +11,94 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-20
+
+One finding, one PR: #5674's comparison pages hardcode `$7.99` / `7-day` while
+`BILLING_PLAN` owns `DISPLAY_PRICE` and `TRIAL_LENGTH_DAYS`. The window after
+#5654 (that sweep's own output, excluded) is 25 merges: #5655, #5656, #5657,
+#5659, #5660, #5664, #5662, #5665, #5667, #5668, #5669, #5666, #5670, #5647,
+#5661, #5672, #5674, #5673, #5675, #5676, #5678, #5677, #5679, #5680 and
+#5638. Skipped dep bumps 5592-5596, 5658. Gate step 1 was clean on all three
+detectors before the finding: `bun knip` reports no unused files or exports
+(the same three standing config hints), `bun lint` passes every rule, `bun
+type-check` passes.
+
+**The finding.** `BILLING_PLAN.DISPLAY_PRICE` (`amount: 799`, `interval:
+"month"`) and `TRIAL_LENGTH_DAYS` (`7`) own the billed terms. Meet landing
+interpolates them (`meet-landing.copy.ts`). Homepage and bujo are pinned by
+`landing-pricing-copy.test.ts` and `landing-bujo.test.ts`. #5674 added three
+static comparison pages that re-implement the same terms as literals:
+
+- `calendly-alternative.html`: meta, "A lower price" card, paid-plan cell, FAQ
+- `savvycal-alternative.html`: meta, "A lower price" card, monthly cell, trial cell
+- `tidycal-alternative.html`: paid-plan cell, FAQ
+
+`compare-pages.test.ts` said "honest about prices" and only checked the
+"checked December 19, 2026" stamp. Verified by setting `amount: 899` and
+`TRIAL_LENGTH_DAYS: 14`: homepage and bujo pins failed; comparison pages
+stayed green. Closed by pinning monthly price, interval, and trial length on
+`compare-pages.test.ts` (same seam as bujo, not a rework of
+`landing-pricing-copy.test.ts`). Values, not sentences. Behavior preserving.
+
+**Examined and left alone.**
+
+- **Annual `$79.99`.** No yearly amount exists on `BILLING_PLAN`. Same keep
+  as homepage and bujo.
+
+- **`up to 3 meeting types` / `15 minutes to 2 hours`.** Marketing prose, not
+  second owners of `BOOKING_MAX_MEETING_TYPES` / `BOOKING_DURATION_MINUTES`.
+  Same keep as 2026-12-13 / 12-17 / 12-18 / 12-19.
+
+- **`delayDays: 5` vs `TRIAL_LENGTH_DAYS`.** Already refused 2026-12-17: it
+  would pin a relationship the Stripe-subscription step does not have.
+  Card-less path now reschedules from `trialEndsAt`. Do not fold.
+
+- **#5638 paid checkout.** `MeetPaymentPriceSchema.min(50)` and
+  `BookingHoldPaymentSchema` share bounds because a hold copies the type
+  price; stored holds must still parse if the host-facing min rises. Shared
+  shape, not shared intent. The `$0.50` error string in
+  `MeetPaymentPriceField` is one message; extracting a named min for it is a
+  fix larger than the problem.
+
+- **#5675 guest questions.** Host editor and guest form import
+  `BOOKING_MAX_GUEST_QUESTIONS`, `BOOKING_GUEST_QUESTION_MAX_LENGTH`, and
+  `guestAnswerMaxLength`. No parallel literals.
+
+- **#5676 Zoom.** `CONFERENCE_KIND_LABEL` has no `zoom`; booking copy adds it
+  on purpose. Marketing and Meet landing still say Zoom is not supported:
+  hosted Compass has no Zoom credentials, and `docs/features/booking.md` does
+  not advertise it. Not an expired condition.
+
+- **#5677 branding.** Logo util imports `BOOKING_LOGO_MAX_LENGTH`; color
+  schema owns the hex rule. `PICKER_DEFAULT_COLOR` is the picker fallback,
+  not a second owner of a stored default.
+
+- **#5666 embed.** One HTML builder (`bookingInlineEmbedHtml`);
+  `isFrameableGuestBookingPath` is imported by `serve-web.ts`.
+  `GUEST_ACTION_SEGMENTS` is the frameable-path subset, not a copy of
+  `BOOKING_RESERVED_SLUGS`.
+
+- **#5664 reserved recipients.** One list in `reserved-recipient.ts`;
+  confirmation, dispatch, and the desktop reminder call it. Not a second
+  owner.
+
+- **#5678 Resend updates.** Kit lookup then Resend segment; no reserved-list
+  copy.
+
+- **#5656 trial at sign-up.** Reads `BILLING_PLAN.TRIAL_LENGTH_DAYS`. The `7
+  days` in a comment is the comment, not a second owner.
+
+- **#5660 name-based slug, #5665 prefetch, #5667 `from=`, #5647 Calendly
+  days off, #5661 Meet pitch, #5672 Meet drip / ad clicks, #5673 switch-guide
+  link, #5679 scroll, #5680 guides hub, #5655 publish-on-signup line, #5662
+  staging uptime, #5668 trailing-dot trim.** New behavior or copy, not drift.
+
+- **Churn-guarded files.** `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495),
+  `landing-calendar-open.util.ts` (#5532). `landing-pricing-copy.test.ts`
+  (#5487 / #5632) is the prior homepage seam; this PR did not rework it.
+  Dead `<!-- footer-pirate -->` still waits until 2027-01-12.
+
 ## 2026-12-19 (second sweep)
 
 No finding, no PR beyond this record. The routine fired again at 11:00 UTC,
