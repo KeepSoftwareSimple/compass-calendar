@@ -52,7 +52,9 @@ test("homepage → Calendar product → usable guest week", async ({ page }) => 
   ).toBeVisible();
 });
 
-test("Meet bottom CTA opens the no-card setup wizard", async ({ page }) => {
+test("Meet bottom CTA reaches account signup without asking for a card", async ({
+  page,
+}) => {
   await page.goto("/meet");
   await expect(
     page.getByText("Unlimited bookings. No card or trial."),
@@ -62,9 +64,34 @@ test("Meet bottom CTA opens the no-card setup wizard", async ({ page }) => {
     .last()
     .click();
 
-  const setup = page.getByRole("dialog", { name: "Settings" });
-  await expect(setup.getByText(/^Step 1 of \d+$/)).toBeVisible();
+  await expect(page).toHaveURL(/\/meetings\?meetingSetup=1$/);
+  const setup = page.getByRole("main");
+  await expect(
+    setup.getByRole("heading", { name: "Pick your address" }),
+  ).toBeVisible();
   await expect(setup.getByLabel("Page address")).toHaveValue(/^[a-z0-9-]+$/);
+
+  await setup.getByRole("button", { name: "Use this address" }).click();
+  await expect(
+    setup.getByRole("heading", { name: "When can people meet with you?" }),
+  ).toBeVisible();
+  await setup.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(
+    setup.getByRole("heading", { name: "How long is a meeting?" }),
+  ).toBeVisible();
+  await setup.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(
+    setup.getByText("One free booking link. No card required."),
+  ).toBeVisible();
+
+  await setup.getByRole("button", { name: "Publish your meeting page" }).click();
+  const signup = page.getByRole("dialog", { name: "Nice to meet you" });
+  await expect(
+    signup.getByText(
+      "Sign up to publish your meeting page. Your settings are saved.",
+    ),
+  ).toBeVisible();
+  await expect(signup.getByRole("textbox", { name: "Email" })).toBeVisible();
 });
 
 test("Meet pricing and bottom action fit a narrow phone", async ({ page }) => {
