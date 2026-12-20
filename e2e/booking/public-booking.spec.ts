@@ -39,8 +39,10 @@ test.describe("public booking page", () => {
       createsGoogleMeet: microsoftBookingCalendar.createsGoogleMeet,
     });
 
-    await expect(page.getByText("30 minutes Microsoft Teams")).toBeVisible();
-    await expect(page.getByText("30 minutes Google Meet")).toHaveCount(0);
+    await expect(
+      page.getByText("Microsoft Teams", { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText("Google Meet", { exact: true })).toHaveCount(0);
 
     await page
       .getByRole("button", { name: formatSlotButtonLabel(slotStart) })
@@ -67,8 +69,10 @@ test.describe("public booking page", () => {
     });
 
     await expect(page.getByText("30 minutes")).toBeVisible();
-    await expect(page.getByText("30 minutes Google Meet")).toHaveCount(0);
-    await expect(page.getByText("30 minutes Microsoft Teams")).toHaveCount(0);
+    await expect(page.getByText("Google Meet", { exact: true })).toHaveCount(0);
+    await expect(
+      page.getByText("Microsoft Teams", { exact: true }),
+    ).toHaveCount(0);
 
     await page
       .getByRole("button", { name: formatSlotButtonLabel(slotStart) })
@@ -128,7 +132,7 @@ test.describe("public booking page", () => {
     await expect(
       page.getByRole("heading", { name: "Meet with Tyler Dane" }),
     ).toBeVisible();
-    await expect(page.getByText("30 minutes Google Meet")).toBeVisible();
+    await expect(page.getByText("Google Meet", { exact: true })).toBeVisible();
     await expect(page.getByText(/Times shown in your timezone/)).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Pick a time" }),

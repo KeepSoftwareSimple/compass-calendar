@@ -2,9 +2,9 @@ import { type Calendar } from "@core/types/calendar.contracts";
 import {
   BOOKING_APPLE_DESTINATION_HINT,
   BOOKING_CONFERENCE_INVITE_COPY,
+  bookingConferenceLabel,
   bookingDestinationConferenceHint,
   formatBookingDestinationOptionLabel,
-  formatBookingDurationWithConference,
   resolveBookingConference,
 } from "@web/booking/booking-conference.copy";
 import { describe, expect, it } from "bun:test";
@@ -35,19 +35,13 @@ const calendar = (overrides: Partial<Calendar> = {}): Calendar =>
   }) as Calendar;
 
 describe("booking conference copy", () => {
-  it("formats duration without a conference suffix for none", () => {
-    expect(formatBookingDurationWithConference("30 minutes", "none")).toBe(
-      "30 minutes",
-    );
+  it("names no video tool for none", () => {
+    expect(bookingConferenceLabel("none")).toBeNull();
   });
 
-  it("formats duration with the product name for Meet and Teams", () => {
-    expect(formatBookingDurationWithConference("30 minutes", "meet")).toBe(
-      "30 minutes Google Meet",
-    );
-    expect(formatBookingDurationWithConference("30 minutes", "teams")).toBe(
-      "30 minutes Microsoft Teams",
-    );
+  it("names the video tool for Meet and Teams", () => {
+    expect(bookingConferenceLabel("meet")).toBe("Google Meet");
+    expect(bookingConferenceLabel("teams")).toBe("Microsoft Teams");
   });
 
   it("labels an Apple destination with No video link in the chooser", () => {

@@ -8,6 +8,7 @@ import { PublicBookingAlert } from "@booking-web/booking/PublicBookingAlert";
 import { PublicBookingDetailsStep } from "@booking-web/booking/PublicBookingDetailsStep";
 import { PublicBookingGuestForm } from "@booking-web/booking/PublicBookingGuestForm";
 import { PublicBookingLayout } from "@booking-web/booking/PublicBookingLayout";
+import { PublicBookingMeetingDetails } from "@booking-web/booking/PublicBookingMeetingDetails";
 import { PublicBookingMeetingTypePicker } from "@booking-web/booking/PublicBookingMeetingTypePicker";
 import { PublicBookingOwnerInbox } from "@booking-web/booking/PublicBookingOwnerInbox";
 import { PublicBookingPageOwnerEditButton } from "@booking-web/booking/PublicBookingPageOwnerEditButton";
@@ -37,7 +38,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { track } from "@web/auth/posthog/track";
 import {
-  formatBookingDurationWithConference,
+  bookingConferenceLabel,
   resolveBookingConference,
 } from "@web/booking/booking-conference.copy";
 import { meetingSetupRootHref } from "@web/booking/meeting-setup.search";
@@ -200,17 +201,13 @@ function PublicBookingPageContent() {
             <PublicBookingPageOwnerEditButton enabled={!flow.showDetailsStep} />
           ) : null}
         </div>
-        <p className="text-sm text-text-muted">
-          {formatBookingDurationWithConference(
-            formatDurationMinutes(durationMinutes),
+        <PublicBookingMeetingDetails
+          durationLabel={formatDurationMinutes(durationMinutes)}
+          conferenceLabel={bookingConferenceLabel(
             resolveBookingConference(page.conference, page.createsGoogleMeet),
           )}
-        </p>
-        {page.meetingLocation ? (
-          <p className="text-sm text-text-muted">
-            Where: {page.meetingLocation}
-          </p>
-        ) : null}
+          location={page.meetingLocation}
+        />
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-text-muted">
           <p>Times shown in your timezone</p>
           <PublicBookingTimezoneControl

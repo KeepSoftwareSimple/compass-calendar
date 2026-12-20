@@ -370,7 +370,7 @@ describe("PublicBookingPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Meet with Tyler Dane" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("30 minutes Google Meet")).toBeInTheDocument();
+    expect(screen.getByText("Google Meet")).toBeInTheDocument();
     expect(
       screen.queryByText("30 minutes to talk through Compass Calendar."),
     ).not.toBeInTheDocument();
@@ -500,7 +500,7 @@ describe("PublicBookingPage", () => {
 
     renderBookingRoute("/meet/tylerdane");
 
-    expect(await screen.findByText("Where: 12 Main St")).toBeInTheDocument();
+    expect(await screen.findByText("12 Main St")).toBeInTheDocument();
   });
 
   it("names Teams on the duration line when the destination conference is teams", async () => {
@@ -514,7 +514,7 @@ describe("PublicBookingPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Meet with Tyler Dane" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("30 minutes Microsoft Teams")).toBeInTheDocument();
+    expect(screen.getByText("Microsoft Teams")).toBeInTheDocument();
     expect(screen.queryByText(/Google Meet/)).not.toBeInTheDocument();
   });
 
@@ -568,7 +568,7 @@ describe("PublicBookingPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Meet with Tyler Dane" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("30 minutes Google Meet")).toBeInTheDocument();
+    expect(screen.getByText("Google Meet")).toBeInTheDocument();
     expect(screen.getByRole("main").parentElement).toHaveAttribute(
       "data-document-scroll",
     );

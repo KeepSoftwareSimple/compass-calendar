@@ -36,14 +36,11 @@ export const BOOKING_NO_CONFERENCE_WARNING: Record<CalendarProvider, string> = {
   apple: BOOKING_NO_VIDEO_LINK_WARNING,
 };
 
-const conferenceDurationSuffix = (conference: BookingConference): string =>
-  conference === "none" ? "" : ` ${BOOKING_CONFERENCE_LABEL[conference]}`;
-
-export function formatBookingDurationWithConference(
-  durationLabel: string,
+/** The video tool a guest will join on, or null when there is none. */
+export function bookingConferenceLabel(
   conference: BookingConference,
-): string {
-  return `${durationLabel}${conferenceDurationSuffix(conference)}`;
+): string | null {
+  return conference === "none" ? null : BOOKING_CONFERENCE_LABEL[conference];
 }
 
 export function resolveBookingConference<T extends BookingConference>(
