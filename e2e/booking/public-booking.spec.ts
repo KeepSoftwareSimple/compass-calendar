@@ -95,14 +95,14 @@ test.describe("public booking page", () => {
     await preparePublicBookingPage(page, availability);
 
     const heading = page.getByRole("heading", {
-      name: "Meeting temporarily unavailable",
+      name: "Open times are paused",
     });
     await expect(heading).toBeVisible();
     await expect(heading).toBeFocused();
     await expect(heading).toHaveAttribute("id", "booking-status-heading");
     await expect(
       page.getByText(
-        "Online booking is paused. Try again in a few minutes, or contact the host to arrange a time.",
+        "The host’s calendar can’t take new bookings at the moment. This page checks again on its own and shows open times as soon as they’re back.",
       ),
     ).toBeVisible();
     await expect(

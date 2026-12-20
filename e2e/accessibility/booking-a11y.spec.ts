@@ -182,7 +182,7 @@ test("the unbookable public page has no automatically detectable accessibility v
 }) => {
   await preparePublicBookingPage(page, { bookable: false });
   await expect(
-    page.getByRole("heading", { name: "Meeting temporarily unavailable" }),
+    page.getByRole("heading", { name: "Open times are paused" }),
   ).toBeVisible();
   await expectNoAxeViolations(page, {
     checkpoint: "public booking unbookable",
@@ -194,7 +194,7 @@ test("the unbookable reschedule page has no automatically detectable accessibili
 }) => {
   await preparePublicBookingReschedulePage(page, { bookable: false });
   await expect(
-    page.getByRole("heading", { name: "Meeting temporarily unavailable" }),
+    page.getByRole("heading", { name: "Open times are paused" }),
   ).toBeVisible();
   await expectNoAxeViolations(page, {
     checkpoint: "public booking reschedule unbookable",
@@ -223,7 +223,7 @@ test("the public booking unbookable state has no automatically detectable access
 }) => {
   await preparePublicBookingPage(page, { bookable: false });
   await expect(
-    page.getByRole("heading", { name: "Meeting temporarily unavailable" }),
+    page.getByRole("heading", { name: "Open times are paused" }),
   ).toBeVisible();
   await expectNoAxeViolations(page, {
     checkpoint: "public booking unbookable",
