@@ -202,26 +202,30 @@ test.describe("Month calendar", () => {
   test("keeps weekday labels visible when a short Month grid scrolls", async ({
     page,
   }) => {
+    // Pin today far from January 2027: sample events seeded around the real
+    // date would otherwise show a banner above the grid on some days.
+    await page.clock.install({ time: MONTH_REFERENCE_CLOCK });
     await page.setViewportSize({ width: 1080, height: 460 });
     await page.goto("/month/2027-01-30", { waitUntil: "domcontentloaded" });
     const grid = page.getByRole("grid", { name: "January 2027 calendar" });
     await expect(
       grid.getByRole("gridcell", { name: /January 30, 2027/ }),
     ).toBeFocused();
-    const viewport = await grid.evaluate((table) => {
+    const scroll = await grid.evaluate((table) => {
       const scroller = table.parentElement!;
       scroller.scrollTop = scroller.scrollHeight;
-      return {
-        top: scroller.getBoundingClientRect().top,
-        scroll: scroller.scrollTop,
-      };
+      return scroller.scrollTop;
     });
-    expect(viewport.scroll).toBeGreaterThan(0);
+    expect(scroll).toBeGreaterThan(0);
     const weekday = await grid
       .getByRole("columnheader", { name: "Saturday" })
       .boundingBox();
-    expect(weekday!.y).toBeGreaterThanOrEqual(viewport.top);
-    expect(weekday!.y + weekday!.height).toBeLessThanOrEqual(viewport.top + 32);
+    // Read the scroller's top after the header, so both share one layout.
+    const top = await grid.evaluate(
+      (table) => table.parentElement!.getBoundingClientRect().top,
+    );
+    expect(weekday!.y).toBeGreaterThanOrEqual(top);
+    expect(weekday!.y + weekday!.height).toBeLessThanOrEqual(top + 32);
   });
 
   test("starts timed and all-day drafts from an empty day agenda", async ({
