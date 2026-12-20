@@ -25,6 +25,8 @@ const define: Record<string, string> = {
     POSTHOG_KEY: process.env.POSTHOG_KEY ?? "",
     POSTHOG_HOST: process.env.POSTHOG_HOST ?? "",
     PORT: process.env.PORT ?? "3000",
+    // Public status page for the uptime record on /meet; empty hides it.
+    COMPASS_STATUS_PAGE_URL: process.env.COMPASS_STATUS_PAGE_URL ?? "",
   }),
   BUILD_VERSION: JSON.stringify(process.env.BUILD_VERSION ?? "production"),
 };

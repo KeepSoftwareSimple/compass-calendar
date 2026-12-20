@@ -119,6 +119,7 @@ jobs:
             POSTHOG_KEY=${{ (inputs.environment == 'production' || inputs.environment == 'staging-cloud') && vars.POSTHOG_KEY || '' }}
             POSTHOG_HOST=${{ (inputs.environment == 'production' || inputs.environment == 'staging-cloud') && vars.POSTHOG_HOST || '' }}
             BUILD_VERSION=${{ steps.version.outputs.image_version }}
+            COMPASS_STATUS_PAGE_URL=${{ vars.COMPASS_STATUS_PAGE_URL || (inputs.environment == 'production' && 'https://compass-calendar.betteruptime.com') || '' }}
           tags: switchbacktech/compass-booking-web:${{ inputs.environment }}-${{ steps.version.outputs.image_version }}
 
       - name: Deploy release to ${{ inputs.environment }}
