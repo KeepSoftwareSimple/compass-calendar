@@ -1,7 +1,24 @@
+import { BILLING_PLAN } from "@core/constants/billing.constants";
+import { formatBillingMoney } from "@web/billing/billing-display";
 import { COMPARE_PAGES, forPageHtml } from "../../landing-static-path";
 import { describe, expect, it } from "bun:test";
 
 const origin = "https://www.compasscalendar.com";
+
+/**
+ * Comparison pages are static HTML, copied into the build verbatim, so they
+ * cannot import `BILLING_PLAN` the way Meet landing does. These assertions
+ * are the seam: they read the monthly price, interval, and trial length back
+ * out of the copy. The annual "$79.99" line is not pinned: that yearly
+ * figure has no owner in `BILLING_PLAN`.
+ */
+
+function displayPrice(): string {
+  return formatBillingMoney(
+    BILLING_PLAN.DISPLAY_PRICE.amount,
+    BILLING_PLAN.DISPLAY_PRICE.currency,
+  );
+}
 
 describe("comparison pages", () => {
   for (const [pathname, file] of Object.entries(COMPARE_PAGES)) {
@@ -14,7 +31,7 @@ describe("comparison pages", () => {
       ).toBe(file);
     });
 
-    it(`${pathname} is canonical, tracked and honest about prices`, async () => {
+    it(`${pathname} is canonical, tracked, and dated`, async () => {
       const html = await Bun.file(`${import.meta.dir}/${file}`).text();
       expect(html).toContain(`rel="canonical" href="${origin}${pathname}"`);
       expect(html).toContain('data-landing="compare"');
@@ -22,6 +39,15 @@ describe("comparison pages", () => {
       expect(html).toContain('href="/?meetingSetup=1"');
       expect(html).toContain("<!-- compass-marketing-footer -->");
       expect(html).not.toContain("—");
+    });
+
+    it(`${pathname} quotes the monthly price and trial from the billing plan`, async () => {
+      const html = await Bun.file(`${import.meta.dir}/${file}`).text();
+
+      expect(html).toContain(
+        `${displayPrice()} a ${BILLING_PLAN.DISPLAY_PRICE.interval}`,
+      );
+      expect(html).toContain(`${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day`);
     });
   }
 
