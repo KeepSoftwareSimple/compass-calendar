@@ -84,7 +84,9 @@ test("Meet bottom CTA reaches account signup without asking for a card", async (
     setup.getByText("One free booking link. No card required."),
   ).toBeVisible();
 
-  await setup.getByRole("button", { name: "Publish your meeting page" }).click();
+  await setup
+    .getByRole("button", { name: "Publish your meeting page" })
+    .click();
   const signup = page.getByRole("dialog", { name: "Nice to meet you" });
   await expect(
     signup.getByText(
