@@ -7,6 +7,8 @@ import { type TimeZone } from "@core/types/domain-primitives";
 import { formatBookingTimezoneLabel } from "@web/booking/BookingTimezoneField";
 import { bookingAddressPrefix } from "@web/booking/booking-address.util";
 import { formatBookingDestinationOptionLabel } from "@web/booking/booking-conference.copy";
+import { GUEST_ADDRESS_LINK_LABEL } from "@web/booking/setup/setup-steps";
+import { suggestGuestMeetingSetupSlug } from "@web/booking/suggest-meeting-setup-slug.util";
 import { summarizeAvailability } from "@web/booking/weekly-hours";
 
 export const GUEST_DESTINATION_LABEL = "Your connected calendar, after sign-up";
@@ -43,8 +45,14 @@ export function BookingSetupGoLiveStep({
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm text-text">
       <dt className="text-text-muted">Link</dt>
       <dd className="break-all">
-        {prefix}
-        {slug}
+        {guest && slug === suggestGuestMeetingSetupSlug() ? (
+          GUEST_ADDRESS_LINK_LABEL
+        ) : (
+          <>
+            {prefix}
+            {slug}
+          </>
+        )}
       </dd>
       <dt className="text-text-muted">Hours</dt>
       <dd>{hoursSummary}</dd>

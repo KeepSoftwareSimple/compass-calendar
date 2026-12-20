@@ -14,6 +14,7 @@ import { BookingSetupDurationStep } from "@web/booking/setup/BookingSetupDuratio
 import { BookingSetupGoLiveStep } from "@web/booking/setup/BookingSetupGoLiveStep";
 import { BookingSetupHoursStep } from "@web/booking/setup/BookingSetupHoursStep";
 import {
+  GUEST_ADDRESS_SENTENCE,
   GUEST_GO_LIVE_SENTENCE,
   type SetupStepId,
   setupStepDefinition,
@@ -113,7 +114,9 @@ export function BookingSetupWizard({
   const stepSentence =
     setupStep === "live" && guestGoLive
       ? GUEST_GO_LIVE_SENTENCE
-      : setupStepSentence(setupStep, writableCalendarCount);
+      : setupStep === "address" && guestGoLive
+        ? GUEST_ADDRESS_SENTENCE
+        : setupStepSentence(setupStep, writableCalendarCount);
   const { current, total } = setupStepProgress(
     setupStep,
     writableCalendarCount,
