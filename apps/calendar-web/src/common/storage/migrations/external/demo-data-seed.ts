@@ -318,7 +318,7 @@ export function generateDemoData(
   ];
 
   const weeklySyncDescription =
-    "Fixture recurring series for native scope tests.";
+    "A repeating meeting. Drag one to a new time, then choose whether the rest of the series follows.";
   const weeklySyncSeries = record({
     id: DEMO_EVENT_IDS.weeklySync,
     title: "Weekly sync",

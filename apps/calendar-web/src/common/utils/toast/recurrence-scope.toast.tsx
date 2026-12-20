@@ -65,7 +65,9 @@ function ScopeToastContent({
       <p title={eventName}>
         {verb} “{eventName}”
       </p>
-      <p className="mt-1 text-sm text-text-muted">Apply to series?</p>
+      <p className="mt-1 text-sm text-text-muted">
+        Only this one so far. Apply to series?
+      </p>
       <div className="mt-2 grid min-w-40 gap-1.5">
         {SCOPE_OPTIONS.map(({ scope, label, key }) => (
           <button
