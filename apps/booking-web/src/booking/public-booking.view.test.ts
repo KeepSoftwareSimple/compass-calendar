@@ -47,6 +47,7 @@ describe("resolvePublicBookingPageView", () => {
 
     expect(view).toEqual({
       kind: "status",
+      loading: true,
       title: "Loading meeting page",
       description: "One moment while we load available times.",
     });

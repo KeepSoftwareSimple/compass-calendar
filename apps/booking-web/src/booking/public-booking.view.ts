@@ -129,6 +129,7 @@ export const resolvePublicBookingReservationView = (
 export type PublicBookingPageView =
   | ({
       kind: "status";
+      loading?: boolean;
       notFound?: boolean;
       retry?: "page" | "slots";
     } & PublicBookingStatusCopy)
@@ -146,7 +147,7 @@ export const resolvePublicBookingPageView = (
   notFound: PublicBookingStatusCopy,
 ): PublicBookingPageView => {
   if (pageQuery.isLoading) {
-    return { kind: "status", ...PUBLIC_BOOKING_PAGE_LOADING };
+    return { kind: "status", loading: true, ...PUBLIC_BOOKING_PAGE_LOADING };
   }
   if (pageQuery.error instanceof PublicBookingNotFoundError) {
     return { kind: "status", notFound: true, ...notFound };

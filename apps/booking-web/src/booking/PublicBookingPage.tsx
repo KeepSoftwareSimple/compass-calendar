@@ -12,6 +12,7 @@ import { PublicBookingMeetingDetails } from "@booking-web/booking/PublicBookingM
 import { PublicBookingMeetingTypePicker } from "@booking-web/booking/PublicBookingMeetingTypePicker";
 import { PublicBookingOwnerInbox } from "@booking-web/booking/PublicBookingOwnerInbox";
 import { PublicBookingPageOwnerEditButton } from "@booking-web/booking/PublicBookingPageOwnerEditButton";
+import { PublicBookingPageSkeleton } from "@booking-web/booking/PublicBookingPageSkeleton";
 import { PublicBookingPicker } from "@booking-web/booking/PublicBookingPicker";
 import { PublicBookingReportProblemLink } from "@booking-web/booking/PublicBookingReportProblemLink";
 import { PublicBookingSkipLink } from "@booking-web/booking/PublicBookingSkipLink";
@@ -136,6 +137,17 @@ function PublicBookingPageContent() {
           See other meeting types
         </Link>
       </PublicBookingStatusMessage>
+    );
+  }
+
+  if (pageView.kind === "status" && pageView.loading) {
+    return (
+      <PublicBookingPageSkeleton
+        title={pageView.title}
+        description={pageView.description}
+        monthKey={flow.monthKey}
+        timeZone={flow.guestTimeZone}
+      />
     );
   }
 
