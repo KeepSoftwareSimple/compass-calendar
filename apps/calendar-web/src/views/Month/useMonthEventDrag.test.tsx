@@ -195,6 +195,20 @@ describe("useMonthEventDrag", () => {
     settle.mockRestore();
   });
 
+  it("shows a grab cursor on the page only while a move is live", async () => {
+    const { button } = setup();
+    const cursor = () =>
+      document.documentElement.getAttribute("data-grid-pointer-cursor");
+
+    pointer(button, "pointerdown", 10, 5);
+    expect(cursor()).toBeNull();
+    pointer(window, "pointermove", 30, 5);
+    expect(cursor()).toBe("grabbing");
+    pointer(window, "pointerup", 30, 5);
+    await settleAsync();
+    expect(cursor()).toBeNull();
+  });
+
   it("cancels an active drag on Escape without mutating and drops its listeners", async () => {
     const listeners = trackWindowListeners();
     const { button, hook, cachedStart } = setup();

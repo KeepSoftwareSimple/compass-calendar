@@ -16,6 +16,7 @@ import { recurrenceScopeOpportunityActions } from "@web/events/recurrence/recurr
 import { useEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
 import { useDraftStore } from "@web/events/stores/draft.store";
 import {
+  GRID_POINTER_CURSOR,
   GRID_POINTER_GRIP,
   gridPointerGeometry,
   type Point,
@@ -42,6 +43,20 @@ const SCROLL_ZONE = 38;
 const PAGE_ZONE = 24;
 const PAGE_DWELL_MS = 550;
 const pointOf = (e: MouseEvent): Point => ({ x: e.clientX, y: e.clientY });
+
+export function gesturePointerCursor(gesture: {
+  edge?: PointerResizeEdge;
+  from: Pick<GridPointerSlot, "row">;
+  source?: unknown;
+}): "grabbing" | "ns-resize" | "ew-resize" | null {
+  if (gesture.edge)
+    return gesture.from.row === "all-day" ? "ew-resize" : "ns-resize";
+  return gesture.source ? "grabbing" : null;
+}
+
+// Create and resize stay in their start column and the timed grid.
+const isPinned = (gesture: Gesture) =>
+  gesture.from.row === "timed" && Boolean(gesture.edge || !gesture.source);
 
 type Gesture = {
   pointerId: number;
@@ -124,12 +139,15 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
     const candidate = (point: Point) => {
       if (!active || pagingPending()) return null;
       const geometry = gridPointerGeometry(root);
-      let to = geometry.slotAt(point);
-      if (!to) return null;
       const { edge, from, source } = active;
       // A timed range is confined to its start column. A resize only changes
-      // the edge; drifting sideways must not retarget the event.
-      if (from.row === "timed" && to.row === "timed" && (edge || !source)) {
+      // the edge; drifting sideways or past the grid must not drop it.
+      const pinned = isPinned(active);
+      let to = geometry.slotAt(
+        geometry.pinToTimed(point, pinned ? from.key : undefined),
+      );
+      if (!to) return null;
+      if (pinned && to.row === "timed") {
         to = { ...from, minute: to.minute };
       }
       const { resolveCalendar } = latest.current;
@@ -224,19 +242,23 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
       }
       let didScroll = false;
       const r = geometry.timedRect;
+      const pinned = isPinned(active);
       if (
         r &&
         geometry.timed &&
-        lastPoint.x >= r.left &&
-        lastPoint.x < r.right &&
-        lastPoint.y >= r.top &&
-        lastPoint.y < r.bottom
+        (pinned || (lastPoint.x >= r.left && lastPoint.x < r.right))
       ) {
-        const up = r.top + SCROLL_ZONE - lastPoint.y;
+        // Keep scrolling past the edge, like other calendars. A move stops
+        // at the top: the all-day row above it is a drop target.
+        const up =
+          pinned || lastPoint.y >= r.top
+            ? r.top + SCROLL_ZONE - lastPoint.y
+            : 0;
         const down = lastPoint.y - (r.bottom - SCROLL_ZONE);
         if (up > 0 || down > 0) {
           const before = geometry.timed.scrollTop;
-          geometry.timed.scrollTop += Math.round(up > 0 ? -up / 4 : down / 4);
+          const speed = Math.min(up > 0 ? up : down, SCROLL_ZONE * 2) / 4;
+          geometry.timed.scrollTop += Math.round(up > 0 ? -speed : speed);
           if (geometry.timed.scrollTop !== before) {
             paint(lastPoint);
             didScroll = true;
@@ -260,6 +282,7 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
       if (previous?.sourceElement)
         previous.sourceElement.removeAttribute("data-grid-pointer-source");
       root.removeAttribute("data-grid-pointer-active");
+      document.documentElement.removeAttribute(GRID_POINTER_CURSOR);
     };
 
     const down = (e: PointerEvent) => {
@@ -344,6 +367,9 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
           return;
         active.moved = true;
         root.setAttribute("data-grid-pointer-active", "");
+        const cursor = gesturePointerCursor(active);
+        if (cursor)
+          document.documentElement.setAttribute(GRID_POINTER_CURSOR, cursor);
         active.sourceElement?.setAttribute("data-grid-pointer-source", "");
         window.getSelection()?.removeAllRanges();
       }

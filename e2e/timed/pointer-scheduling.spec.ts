@@ -137,6 +137,50 @@ for (const path of ["/week", "/day"]) {
   });
 }
 
+test("Week: a resize past the top of the grid stops at the first hour", async ({
+  page,
+}) => {
+  await prepare(page, "/week");
+  const grid = page.getByRole("region", { name: "Timed events grid" });
+  await grid.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const title = "Pointer edge test";
+  await drag(
+    page,
+    await timedPoint(page, 0, 180),
+    await timedPoint(page, 0, 255),
+  );
+  await fillTitleAndSaveEventForm(page, title);
+  const saved = () => getSavedEventsByTitle(page, title);
+  const clock = (rows: Awaited<ReturnType<typeof saved>>) =>
+    rows.map(({ startDate, endDate }) => [
+      startDate.slice(11, 16),
+      endDate.slice(11, 16),
+    ]);
+  await expect
+    .poll(async () => clock(await saved()))
+    .toEqual([["03:00", "04:15"]]);
+
+  const card = page.getByRole("button", { name: `Timed event: ${title}` });
+  const handle = await card
+    .locator('[data-grid-pointer-grip="start"]')
+    .boundingBox();
+  const allDay = await page
+    .getByRole("region", { name: "All-day events" })
+    .boundingBox();
+  if (!handle || !allDay) throw new Error("Missing grip or all-day row");
+  const x = handle.x + handle.width / 2;
+  await page.mouse.move(x, handle.y + handle.height / 2);
+  await page.mouse.down();
+  // Overshoot into the all-day row, as a hand does while reaching for 1 AM.
+  await page.mouse.move(x, allDay.y + allDay.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => clock(await saved()))
+    .toEqual([["01:00", "04:15"]]);
+});
+
 for (const { name, width, direction, cancel } of [
   { name: "next week", width: 1440, direction: 1, cancel: false },
   { name: "previous window", width: 900, direction: -1, cancel: false },
