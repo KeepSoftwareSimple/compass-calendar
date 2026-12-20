@@ -127,6 +127,26 @@ it("opens an empty day when clicking the cell background", async () => {
   expect(onOpenDate.mock.calls).toEqual([["2026-07-31"]]);
 });
 
+it("opens a busy day when clicking blank space beside its events", async () => {
+  const user = userEvent.setup();
+  const onOpenDate = mock();
+  const onOpenEvent = mock();
+  render(
+    <MonthGrid
+      {...basicProps}
+      occurrences={new Map([["2026-07-31", [item("one")]]])}
+      onOpenDate={onOpenDate}
+      onOpenEvent={onOpenEvent}
+    />,
+  );
+  const cell = screen.getByRole("gridcell", {
+    name: /Friday, July 31, 2026, 1 event/,
+  });
+  await user.click(cell);
+  expect(onOpenDate.mock.calls).toEqual([["2026-07-31"]]);
+  expect(onOpenEvent).not.toHaveBeenCalled();
+});
+
 it("opens an empty day by clicking its date without adding tab stops", async () => {
   const user = userEvent.setup();
   const onOpenDate = mock();

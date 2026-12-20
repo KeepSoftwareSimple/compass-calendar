@@ -166,7 +166,9 @@ export const MonthGridCell = memo(function MonthGridCell({
       onClick={(event) => {
         event.currentTarget.focus();
         onSelectDate(date);
-        if (isPickingAllDayRange || layout.count > 0) return;
+        // Blank space opens the day, busy or not: its agenda lists the
+        // events and offers New event, so a click never does nothing.
+        if (isPickingAllDayRange) return;
         const target = event.target as HTMLElement;
         if (target.closest("button")) return;
         onOpenDate(date);

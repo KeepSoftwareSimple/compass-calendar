@@ -501,7 +501,7 @@
         "content": {
           "kind": "details",
           "title": "Weekly sync",
-          "description": "Fixture recurring series for native scope tests."
+          "description": "A repeating meeting. Drag one to a new time, then choose whether the rest of the series follows."
         },
         "schedule": {
           "kind": "timed",
@@ -527,7 +527,7 @@
         "content": {
           "kind": "details",
           "title": "Weekly sync",
-          "description": "Fixture recurring series for native scope tests."
+          "description": "A repeating meeting. Drag one to a new time, then choose whether the rest of the series follows."
         },
         "schedule": {
           "kind": "timed",
@@ -553,7 +553,7 @@
         "content": {
           "kind": "details",
           "title": "Weekly sync",
-          "description": "Fixture recurring series for native scope tests."
+          "description": "A repeating meeting. Drag one to a new time, then choose whether the rest of the series follows."
         },
         "schedule": {
           "kind": "timed",
@@ -579,7 +579,7 @@
         "content": {
           "kind": "details",
           "title": "Weekly sync",
-          "description": "Fixture recurring series for native scope tests."
+          "description": "A repeating meeting. Drag one to a new time, then choose whether the rest of the series follows."
         },
         "schedule": {
           "kind": "timed",

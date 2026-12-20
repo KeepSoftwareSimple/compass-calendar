@@ -64,7 +64,9 @@ describe("showRecurrenceScopeToast", () => {
     expect(
       screen.getByText("Deleted “Drive home with kids for 50…”"),
     ).toBeVisible();
-    expect(screen.getByText("Apply to series?")).toBeVisible();
+    expect(
+      screen.getByText("Only this one so far. Apply to series?"),
+    ).toBeVisible();
     expect(screen.getByRole("button", { name: "Following" })).toBeVisible();
     expect(screen.getByRole("button", { name: "All" })).toBeVisible();
 
