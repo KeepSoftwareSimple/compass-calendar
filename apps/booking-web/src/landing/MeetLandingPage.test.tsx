@@ -74,6 +74,10 @@ describe("MeetLandingPage", () => {
     expect(
       screen.getByText("Unlimited bookings. No card or trial."),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("Compass Calendar, the fast calendar"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Tasks and your/)).not.toBeInTheDocument();
     expect(screen.getByRole("table")).toHaveAccessibleName(
       "Compass Meet Free and Calendly Free comparison",
     );

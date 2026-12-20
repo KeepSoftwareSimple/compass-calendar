@@ -116,8 +116,7 @@ export const MEET_PRICING_PLANS = [
       "Everything in Meet Free",
       "One-time booking links",
       "Remove Compass branding from invites",
-      "Compass Calendar, the keyboard calendar",
-      "Tasks and your Google or Microsoft calendars in one place",
+      "Compass Calendar, the fast calendar",
     ],
     featured: true,
   },
@@ -165,7 +164,7 @@ export const MEET_FAQS = [
   },
   {
     question: "What does the paid plan add?",
-    answer: `One-time booking links you can send to a single client, and the option to remove Compass branding from invites. It also includes Compass Calendar, our keyboard calendar. It’s ${monthlyPrice} a month with a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
+    answer: `One-time booking links you can send to a single client, and the option to remove Compass branding from invites. It also includes Compass Calendar, our fast calendar. It’s ${monthlyPrice} a month with a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
   },
   {
     question: "Which calendars and video tools does it work with?",
@@ -190,7 +189,7 @@ export const MEET_FAQS = [
   {
     question: "What happens if I stop paying?",
     answer:
-      "Your booking page and its meeting types keep working on the free plan, and every meeting already booked stays on your calendar.",
+      "Your free booking link and its meeting types keep working, and existing meetings stay on your calendar. You can’t create new one-time links on the free plan.",
   },
   {
     question: "What if Compass goes away?",
