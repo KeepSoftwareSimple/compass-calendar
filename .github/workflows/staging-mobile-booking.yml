@@ -73,6 +73,7 @@ jobs:
           UPTIME_MEET_SLUG: ${{ vars.UPTIME_MEET_SLUG }}
           UPTIME_GUEST_PROVIDER: resend
           UPTIME_GUEST_EMAIL: ${{ secrets.UPTIME_MOBILE_GUEST_EMAIL }}
+          UPTIME_MOBILE_HOST_EMAIL: ${{ secrets.UPTIME_MOBILE_HOST_EMAIL }}
           UPTIME_RESEND_API_KEY: ${{ secrets.UPTIME_MOBILE_RESEND_API_KEY }}
         run: |
           set -eu
