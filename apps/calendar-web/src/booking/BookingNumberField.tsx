@@ -40,7 +40,7 @@ export function BookingNumberField({
     <div>
       <BookingFieldLabel htmlFor={id}>{label}</BookingFieldLabel>
       <NumberInput
-        className="h-9 w-full"
+        className="h-8 w-full"
         id={id}
         inputProps={{
           ...bookingFieldAttrs(field),

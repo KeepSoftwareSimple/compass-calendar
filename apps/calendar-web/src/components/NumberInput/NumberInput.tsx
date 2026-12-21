@@ -23,7 +23,7 @@ interface NumberInputProps {
 }
 
 const STEP_BUTTON_CLASS_NAME =
-  "flex min-h-0 flex-1 items-center justify-center text-text-muted transition-colors hover:bg-surface-panel hover:text-text focus-visible:z-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent focus-visible:ring-inset";
+  "flex w-8 shrink-0 items-center justify-center border-border-strong border-l text-text-muted transition-colors hover:bg-surface-panel hover:text-text focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent focus-visible:ring-inset";
 
 /**
  * A number field with its own + and - buttons in place of the browser's
@@ -69,27 +69,22 @@ export function NumberInput({
         type="number"
         value={value}
       />
-      <div className="flex w-7 shrink-0 flex-col border-border-strong border-l">
-        <button
-          aria-label="Increase value"
-          className={STEP_BUTTON_CLASS_NAME}
-          onClick={() => adjustValue(1)}
-          type="button"
-        >
-          <PlusIcon aria-hidden="true" size={12} weight="bold" />
-        </button>
-        <button
-          aria-label="Decrease value"
-          className={classNames(
-            STEP_BUTTON_CLASS_NAME,
-            "border-border-strong border-t",
-          )}
-          onClick={() => adjustValue(-1)}
-          type="button"
-        >
-          <MinusIcon aria-hidden="true" size={12} weight="bold" />
-        </button>
-      </div>
+      <button
+        aria-label="Decrease value"
+        className={STEP_BUTTON_CLASS_NAME}
+        onClick={() => adjustValue(-1)}
+        type="button"
+      >
+        <MinusIcon aria-hidden="true" size={12} weight="bold" />
+      </button>
+      <button
+        aria-label="Increase value"
+        className={STEP_BUTTON_CLASS_NAME}
+        onClick={() => adjustValue(1)}
+        type="button"
+      >
+        <PlusIcon aria-hidden="true" size={12} weight="bold" />
+      </button>
     </div>
   );
 }
