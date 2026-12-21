@@ -2,11 +2,14 @@ import {
   countResendInvitationMessages,
   googleInvitationInboxUrl,
   parseGuestInboxProvider,
+  parseMobileHostInbox,
   resendEmailMatchesInvitation,
+  resendInvitationBodyMatches,
   resendInvitationSearchStartDate,
   resendReceivedEmailsListUrl,
+  verifyResendReceivedInvitation,
 } from "@scripts/commands/booking-uptime-guest-inbox";
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 describe("parseGuestInboxProvider", () => {
   it("defaults to google", () => {
@@ -116,5 +119,113 @@ describe("resend invitation search", () => {
         runName,
       ),
     ).toBe(2);
+  });
+});
+
+describe("mobile Resend invite details", () => {
+  const guest = "uptime-guest@mail.compasscalendar.com";
+  const runName = "Compass uptime synthetic-marker";
+  const invite = {
+    id: "cafe1234-4a2b-5b3c-8d3a-0123456789ab",
+    subject: `Invitation: ${runName}`,
+    to: [guest],
+    attachments: [{ filename: "invite.ics" }],
+  };
+
+  it("requires the run marker in the received body, not in attributes or metadata only", () => {
+    expect(resendInvitationBodyMatches(invite, guest, runName)).toBe(false);
+    expect(
+      resendInvitationBodyMatches(
+        { ...invite, text: `Meet with ${runName}` },
+        guest,
+        runName,
+      ),
+    ).toBe(true);
+    expect(
+      resendInvitationBodyMatches(
+        {
+          ...invite,
+          html: `<p>Meet with Compass&nbsp;<strong>uptime</strong> synthetic-marker</p>`,
+        },
+        guest,
+        runName,
+      ),
+    ).toBe(true);
+    expect(
+      resendInvitationBodyMatches(
+        {
+          ...invite,
+          html: `<p title="${runName}">Unrelated</p><style>/* ${runName} */</style>`,
+        },
+        guest,
+        runName,
+      ),
+    ).toBe(false);
+    expect(
+      resendInvitationBodyMatches(
+        { ...invite, text: runName, to: ["other@mail.compasscalendar.com"] },
+        guest,
+        runName,
+      ),
+    ).toBe(false);
+  });
+
+  it("reads only the selected receipt and rechecks its identity", async () => {
+    const fetch = spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json({ ...invite, text: runName }),
+    );
+    try {
+      expect(
+        await verifyResendReceivedInvitation(
+          { ...invite, id: ".." },
+          "re_fixture",
+          guest,
+          runName,
+        ),
+      ).toBe(false);
+      expect(
+        await verifyResendReceivedInvitation(
+          { ...invite, subject: "Different event" },
+          "re_fixture",
+          guest,
+          runName,
+        ),
+      ).toBe(false);
+      expect(fetch).not.toHaveBeenCalled();
+      expect(
+        await verifyResendReceivedInvitation(
+          invite,
+          "re_fixture",
+          guest,
+          runName,
+        ),
+      ).toBe(true);
+      expect(String(fetch.mock.calls[0][0])).toBe(
+        `https://api.resend.com/emails/receiving/${invite.id}?html_format=cid`,
+      );
+      fetch.mockResolvedValue(
+        Response.json({ ...invite, id: "another", text: runName }),
+      );
+      expect(
+        await verifyResendReceivedInvitation(
+          invite,
+          "re_fixture",
+          guest,
+          runName,
+        ),
+      ).toBe(false);
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
+  it("only accepts a separate fixture host alias", () => {
+    expect(parseMobileHostInbox(undefined, guest)).toBeUndefined();
+    expect(parseMobileHostInbox(" ", guest)).toBeUndefined();
+    expect(parseMobileHostInbox(" host@mail.compasscalendar.com ", guest)).toBe(
+      "host@mail.compasscalendar.com",
+    );
+    expect(() => parseMobileHostInbox(guest.toUpperCase(), guest)).toThrow();
+    expect(() => parseMobileHostInbox("host@example.com", guest)).toThrow();
   });
 });
