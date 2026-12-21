@@ -14,6 +14,7 @@ import { SendInvitationsDialog } from "@web/views/Forms/EventForm/SendInvitation
 import { EventFormPanel } from "@web/views/Forms/EventFormPanel/EventFormPanel";
 import { useCloseEventForm } from "@web/views/Forms/hooks/useCloseEventForm";
 import { useDeleteEvent } from "@web/views/Forms/hooks/useDeleteEvent";
+import { useDiscardDraftOnOutsideClick } from "@web/views/Forms/hooks/useDiscardDraftOnOutsideClick";
 import { useDuplicateEvent } from "@web/views/Forms/hooks/useDuplicateEvent";
 import { useSaveEventForm } from "@web/views/Forms/hooks/useSaveEventForm";
 
@@ -34,6 +35,7 @@ export function SidebarEventDetails() {
   const onDelete = useDeleteEvent(_id as string);
   const onDuplicate = useDuplicateEvent(_id as string);
   const onClose = useCloseEventForm();
+  useDiscardDraftOnOutsideClick();
   const existingEvent = useEventById(_id);
   const existing = Boolean(existingEvent);
   const isRecurring = isExistingEventRecurring(existingEvent);

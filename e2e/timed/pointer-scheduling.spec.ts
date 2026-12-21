@@ -137,6 +137,30 @@ for (const path of ["/week", "/day"]) {
   });
 }
 
+for (const path of ["/week", "/day"]) {
+  test(`${path}: a click outside a new draft discards it`, async ({ page }) => {
+    await prepare(page, path);
+    const grid = page.getByRole("region", { name: "Timed events grid" });
+    await grid.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    const slot = await timedPoint(page, 0, 180);
+    await page.mouse.click(slot.x, slot.y);
+    const title = page
+      .getByRole("form")
+      .getByRole("textbox", { name: "Title" });
+    await expect(title).toBeVisible();
+
+    // The dismissing click only dismisses: it must not start another draft.
+    const elsewhere = await timedPoint(page, 0, 420);
+    await page.mouse.click(elsewhere.x, elsewhere.y);
+    await expect(page.getByRole("form")).toHaveCount(0);
+
+    await page.mouse.click(slot.x, slot.y);
+    await expect(title).toBeVisible();
+  });
+}
+
 test("Week: a resize past the top of the grid stops at the first hour", async ({
   page,
 }) => {
