@@ -95,7 +95,7 @@ export function LifeViewIntroModal({
           />
         ) : (
           <button
-            className="c-button c-button-primary c-button-elevated inline-flex h-10 w-full items-center justify-center rounded-full"
+            className="c-button c-button-primary c-button-elevated inline-flex h-10 w-full items-center justify-center rounded-xs"
             onClick={() => dismiss("primary")}
             ref={primaryRef}
             type="button"

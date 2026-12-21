@@ -63,14 +63,14 @@ export function WelcomeGuideModal() {
                   shortcutShowcaseActions.replay();
                 })
               }
-              className="c-button c-button-secondary rounded-full px-5"
+              className="c-button c-button-secondary rounded-xs px-5"
             >
               Try a practice round
             </button>
             <button
               type="button"
               onClick={dismiss}
-              className="c-button c-button-primary c-button-elevated inline-flex items-center justify-center rounded-full px-10"
+              className="c-button c-button-primary c-button-elevated inline-flex items-center justify-center rounded-xs px-10"
             >
               Close
               <ShortcutHint className="ml-2">Esc</ShortcutHint>

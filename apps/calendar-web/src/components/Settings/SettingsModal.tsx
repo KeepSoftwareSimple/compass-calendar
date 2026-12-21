@@ -229,7 +229,7 @@ export const SettingsModal: FC = () => {
         </OverlayPanelActionButton>
       }
       variant="modal"
-      widthClassName="w-[640px]"
+      widthClassName="w-[880px]"
     >
       <div className="flex w-full gap-6">
         {guestMeetingPreview ? null : (

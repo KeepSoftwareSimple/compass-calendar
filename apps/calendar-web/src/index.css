@@ -127,6 +127,11 @@
 
   --color-overlay-backdrop: var(--overlay-backdrop);
   --color-shadow-default: var(--shadow-default);
+
+  /* Hard offset shadows from the landing pages (the retro desk): a flat
+     block of border ink set down and right, no blur. */
+  --shadow-retro-sm: 2px 2px 0 var(--border-strong);
+  --shadow-retro: 4px 4px 0 var(--border-strong);
 }
 
 @theme {
@@ -465,43 +470,43 @@
 }
 
 @utility c-button {
-  @apply c-focus-ring inline-flex h-11 items-center px-4 font-medium text-sm transition-[background-color,border-color,box-shadow,filter,transform] duration-150 ease-out disabled:pointer-events-none disabled:opacity-60;
+  @apply c-focus-ring inline-flex h-11 items-center rounded-xs px-4 font-medium text-sm transition-[background-color,border-color,box-shadow,filter,transform] duration-150 ease-out disabled:pointer-events-none disabled:opacity-60;
 
-  box-shadow:
-    0 10px 18px -10px var(--color-shadow-default),
-    0 4px 8px -6px var(--color-shadow-default);
+  /* The landing pages' button: a hard ink shadow that grows as the button
+     lifts on hover and disappears as it presses into the page. */
+  box-shadow: 2px 2px 0 var(--border-strong);
 
   &:hover {
-    box-shadow:
-      0 16px 24px -12px var(--color-shadow-default),
-      0 8px 12px -8px var(--color-shadow-default);
-    transform: translateY(-1px);
+    box-shadow: 3px 3px 0 var(--border-strong);
+    transform: translate(-1px, -1px);
   }
 
   &:active {
-    box-shadow:
-      0 6px 12px -10px var(--color-shadow-default),
-      0 2px 6px -6px var(--color-shadow-default);
-    transform: translateY(0);
+    box-shadow: none;
+    transform: translate(2px, 2px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover,
+    &:active {
+      transform: none;
+    }
   }
 }
 
 @utility c-button-elevated {
-  box-shadow:
-    0 3px 0 0 var(--elevated-shadow-color, var(--color-accent-strong)),
-    0 6px 14px -6px var(--color-shadow-default);
+  /* A keycap's flat ink underside, like the landing pages' keys. */
+  box-shadow: 0 3px 0 0 var(--elevated-shadow-color, var(--color-accent-strong));
 
   &:hover {
-    box-shadow:
-      0 4px 0 0 var(--elevated-shadow-color, var(--color-accent-strong)),
-      0 10px 18px -6px var(--color-shadow-default);
+    box-shadow: 0 4px 0 0
+      var(--elevated-shadow-color, var(--color-accent-strong));
     transform: translateY(-1px);
   }
 
   &:active {
-    box-shadow:
-      0 1px 0 0 var(--elevated-shadow-color, var(--color-accent-strong)),
-      0 2px 6px -4px var(--color-shadow-default);
+    box-shadow: 0 1px 0 0
+      var(--elevated-shadow-color, var(--color-accent-strong));
     transform: translateY(2px);
   }
 }
@@ -516,7 +521,7 @@
 }
 
 @utility c-button-secondary {
-  @apply border border-border bg-surface-overlay text-text hover:bg-surface-panel;
+  @apply border border-border-strong bg-surface text-text hover:bg-surface-panel;
 }
 
 /* Compact rows (sidebar, welcome pills): same color/hover as c-button-primary,
@@ -738,8 +743,10 @@
 @utility c-keycap {
   /* text-text, not muted: 11px keycap glyphs fail WCAG AA when muted ink
      anti-aliases on surface-panel (axe 3.92:1 on the Enter chip). */
-  @apply inline-flex min-h-4.5 items-center justify-center rounded border border-border bg-surface-panel px-1.5 py-0.5 font-medium text-text leading-none;
+  @apply inline-flex min-h-4.5 items-center justify-center rounded-xs border border-border-strong bg-surface-panel px-1.5 py-0.5 font-medium text-text leading-none;
 
+  /* The landing pages' keycap: a flat ink underside instead of a blur. */
+  box-shadow: 0 1px 0 var(--border-strong);
   font-size: var(--font-size-s);
 
   & svg {

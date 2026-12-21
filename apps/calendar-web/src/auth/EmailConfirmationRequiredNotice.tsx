@@ -54,7 +54,7 @@ export const EmailConfirmationRequiredNotice: FC<
       <p className="text-sm text-text">{message}</p>
       <button
         ref={buttonRef}
-        className="c-button c-button-secondary w-fit rounded-full px-4 py-1.5 text-sm"
+        className="c-button c-button-secondary w-fit rounded-xs px-4 py-1.5 text-sm"
         disabled={resend.isPending}
         onClick={() => {
           setStatusText(null);

@@ -278,7 +278,7 @@ const CommandPaletteContent = ({
             input on open via the focusInputOnMount callback ref above. */}
         <div
           ref={refs.setFloating}
-          className="mt-[15vh] h-fit w-[640px] max-w-[90vw] scale-100 starting:scale-95 overflow-hidden rounded-xl border border-border bg-surface opacity-100 starting:opacity-0 shadow-[0_16px_48px_var(--color-shadow-default)] transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none"
+          className="mt-[15vh] h-fit w-[760px] max-w-[90vw] scale-100 starting:scale-95 overflow-hidden rounded-md border border-border-strong bg-surface opacity-100 starting:opacity-0 shadow-retro transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none"
         >
           <input
             {...getReferenceProps({

@@ -173,12 +173,12 @@ export const OverlayPanel = ({
     variant === "modal" && [
       widthClassName,
       scrollChildrenOnly && "min-h-0",
-      "max-h-[90vh] max-w-[90vw] overflow-hidden rounded-xl outline-none will-change-transform",
+      "max-h-[90vh] max-w-[90vw] overflow-hidden rounded-md outline-none will-change-transform",
       closeToSolid
         ? "transition-[transform,opacity] duration-400 ease-out data-closing:scale-105 data-closing:opacity-0 motion-reduce:transition-none"
         : "transition-transform duration-400 ease-out data-closing:scale-105 motion-reduce:transition-none",
       panelClassName ??
-        "gap-6 bg-surface-panel shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1),0_10px_10px_-5px_rgba(0,0,0,0.04)]",
+        "gap-6 border border-border-strong bg-surface-panel shadow-retro",
     ],
     variant === "status" &&
       "max-w-sm gap-3 rounded-lg border border-border bg-surface/90 px-6 py-5 shadow-lg",
@@ -376,13 +376,15 @@ export const OverlayPanelActionButton = forwardRef<
         "inline-flex items-center justify-center rounded text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface-panel disabled:pointer-events-none disabled:opacity-50",
         // The ghost variant skips the button box entirely so it reads as a
         // quiet link next to the real actions.
-        variant !== "ghost" && "h-11 px-4",
+        // The landing pages' buttons: a hard ink shadow that presses away.
+        variant !== "ghost" &&
+          "h-11 rounded-xs px-4 shadow-retro-sm transition-[background-color,box-shadow,filter,transform] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:active:translate-none",
         variant === "primary" &&
-          "bg-accent font-medium text-on-accent transition hover:brightness-110",
+          "bg-accent font-medium text-on-accent hover:bg-accent-hover",
         variant === "destructive" &&
-          "bg-error text-on-accent transition hover:brightness-110",
+          "bg-error text-on-accent hover:brightness-110",
         variant === "secondary" &&
-          "border border-border bg-surface-overlay text-text transition-colors hover:bg-surface-panel",
+          "border border-border-strong bg-surface text-text hover:bg-surface-raised",
         variant === "ghost" &&
           "text-text-muted underline-offset-4 transition-colors hover:text-text hover:underline",
         className,
