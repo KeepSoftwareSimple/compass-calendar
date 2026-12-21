@@ -27,6 +27,7 @@ import {
   type MonthGridOccurrence,
   type visibleMonthDay,
 } from "@web/views/Month/month-grid-layout";
+import { monthLinkedHoverHandlers } from "@web/views/Month/month-linked-hover";
 
 type Props = {
   calendarLookup?: ReadonlyMap<CalendarId, Calendar>;
@@ -131,6 +132,7 @@ export const MonthGridCell = memo(function MonthGridCell({
     return {
       "data-month-interaction-event-id": item.id,
       ...(readOnly ? { [GRID_EVENT_READ_ONLY_ATTRIBUTE]: "true" } : {}),
+      ...monthLinkedHoverHandlers,
       onClick: (event: MouseEvent<HTMLButtonElement>) => {
         if (isPickingAllDayRange) return;
         event.stopPropagation();
@@ -235,7 +237,7 @@ export const MonthGridCell = memo(function MonthGridCell({
           return (
             <button
               className={cn(
-                "absolute flex h-6 min-w-6 items-center gap-1 overflow-hidden border-border px-1 text-left text-text text-xs hover:brightness-110 focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1",
+                "absolute flex h-6 min-w-6 items-center gap-1 overflow-hidden border-border px-1 text-left text-text text-xs hover:brightness-110 focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1 data-month-linked-hover:brightness-110",
                 dragSourceId === item.id && "opacity-40",
                 joinsLeft
                   ? "-left-2 rounded-l-none"
@@ -296,7 +298,7 @@ export const MonthGridCell = memo(function MonthGridCell({
         return (
           <button
             className={cn(
-              "c-focus-ring flex h-6 w-full min-w-6 items-center gap-1 overflow-hidden px-0.5 text-left text-text text-xs hover:bg-surface",
+              "c-focus-ring flex h-6 w-full min-w-6 items-center gap-1 overflow-hidden px-0.5 text-left text-text text-xs hover:bg-surface data-month-linked-hover:bg-surface",
               dragSourceId === item.id && "opacity-40",
             )}
             key={item.id}
