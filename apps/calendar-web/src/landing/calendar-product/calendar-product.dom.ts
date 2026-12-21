@@ -30,6 +30,17 @@ const TIME_KEY = /^[0-9:apm]$/i;
 const MAX_TYPED = 8;
 const HINT = "11a";
 
+/** What each key reads on the page's keycaps and buttons. */
+const KEY_LABELS: Record<string, readonly string[]> = {
+  ArrowUp: ["↑"],
+  ArrowDown: ["↓"],
+  ArrowLeft: ["←"],
+  ArrowRight: ["→"],
+  Enter: ["Enter"],
+  Escape: ["Esc", "Clear"],
+  Shift: ["Shift"],
+};
+
 const isEditable = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
@@ -84,6 +95,39 @@ export function wirePracticeWeek(root: HTMLElement): () => void {
       void listen?.offsetWidth;
       listen?.classList.add("is-pressed");
     }
+  };
+
+  /** Light every keycap on the page that reads like the key being held. */
+  const keycaps = [...root.querySelectorAll<HTMLElement>(".cal-key")];
+  const light = (key: string, on: boolean) => {
+    const labels = KEY_LABELS[key];
+    if (!labels) return;
+    for (const cap of keycaps) {
+      if (labels.includes(cap.textContent?.trim() ?? "")) {
+        cap.classList.toggle("is-lit", on);
+      }
+    }
+  };
+  const unlightAll = () => {
+    for (const cap of keycaps) cap.classList.remove("is-lit");
+  };
+
+  /** Show a combo like Shift ↓ where typed times appear, as it is pressed. */
+  const showCombo = (key: string, shift: boolean) => {
+    const label = KEY_LABELS[key]?.[0];
+    if (!typedEl || !label) return;
+    typedEl.replaceChildren(
+      ...[...(shift && key !== "Shift" ? ["Shift"] : []), label].map((text) => {
+        const cap = document.createElement("kbd");
+        cap.className = "cal-key cal-key-sm";
+        cap.textContent = text;
+        return cap;
+      }),
+    );
+    typedEl.classList.remove("is-hint");
+    listen?.classList.remove("is-pressed");
+    void listen?.offsetWidth;
+    listen?.classList.add("is-pressed");
   };
 
   const complete = (step: Step) => {
@@ -160,6 +204,16 @@ export function wirePracticeWeek(root: HTMLElement): () => void {
   const onKey = (event: KeyboardEvent) => {
     if (!inView || event.defaultPrevented || isEditable(event.target)) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // Plain arrows scroll the page; only Shift + arrows move the draft.
+    if (ARROWS.has(event.key) && !event.shiftKey) return;
+    light(event.key, true);
+    if (event.key === "Shift") {
+      if (!typed) showCombo("Shift", false);
+      return;
+    }
+    if (KEY_LABELS[event.key] && !typed && event.key !== "Enter") {
+      showCombo(event.key, event.shiftKey);
+    }
     if (event.shiftKey && ARROWS.has(event.key)) {
       event.preventDefault();
       move(event.key as Arrow);
@@ -181,6 +235,7 @@ export function wirePracticeWeek(root: HTMLElement): () => void {
       event.preventDefault();
       if (typed) create(typed);
       else save();
+      showCombo("Enter", false);
       return;
     }
     if (TIME_KEY.test(event.key) && typed.length < MAX_TYPED) {
@@ -189,8 +244,13 @@ export function wirePracticeWeek(root: HTMLElement): () => void {
     }
   };
 
+  const onKeyUp = (event: KeyboardEvent) => light(event.key, false);
+
   const doc = root.ownerDocument;
+  const win = doc.defaultView;
   doc.addEventListener("keydown", onKey);
+  doc.addEventListener("keyup", onKeyUp);
+  win?.addEventListener("blur", unlightAll);
 
   listen?.classList.toggle("is-listening", inView);
   let observer: IntersectionObserver | undefined;
@@ -216,6 +276,8 @@ export function wirePracticeWeek(root: HTMLElement): () => void {
   showTyped();
   return () => {
     doc.removeEventListener("keydown", onKey);
+    doc.removeEventListener("keyup", onKeyUp);
+    win?.removeEventListener("blur", unlightAll);
     observer?.disconnect();
   };
 }

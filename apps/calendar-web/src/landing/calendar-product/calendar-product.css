@@ -767,6 +767,162 @@
   font: 400 1.625rem / 1 var(--font);
 }
 
+/* One place: every connected calendar account in one week */
+.cal-chip-logos {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.cal-sources-body {
+  display: grid;
+  gap: 16px;
+  align-items: center;
+  padding: 20px;
+}
+
+@media (min-width: 560px) {
+  .cal-sources-body {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+}
+
+.cal-source-list,
+.cal-sources-events {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-source {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  background: var(--on-accent);
+  box-shadow: 3px 3px 0 var(--accent);
+  color: var(--accent);
+}
+
+.cal-source-logo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+.cal-source-name {
+  display: block;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.cal-source-note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.cal-sources-arrow {
+  justify-self: center;
+  color: var(--accent);
+  font: 2rem / 1 var(--font);
+}
+
+@media (max-width: 559px) {
+  .cal-sources-arrow {
+    transform: rotate(90deg);
+  }
+}
+
+.cal-sources-week {
+  padding: 12px;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+}
+
+.cal-sources-day {
+  margin-bottom: 10px;
+  color: var(--muted);
+  font: 1.125rem / 1 var(--font);
+}
+
+.cal-sources-events li {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--accent);
+  background: var(--background);
+  font-size: 0.9375rem;
+}
+
+.cal-sources-time {
+  color: var(--muted);
+  font: 1.125rem / 1 var(--font);
+}
+
+.cal-source-tag {
+  display: inline-grid;
+  place-items: center;
+  color: var(--accent);
+}
+
+/* Founder */
+.cal-founder {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  max-width: 48rem;
+  padding: 24px;
+}
+
+.cal-founder img {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--accent);
+  object-fit: cover;
+}
+
+.cal-founder-text {
+  display: grid;
+  gap: 10px;
+}
+
+.cal-founder-name {
+  font-weight: 500;
+}
+
+.cal-founder-title {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+@media (max-width: 540px) {
+  .cal-founder {
+    flex-direction: column;
+  }
+}
+
+/* Demo keys light up as the visitor presses them */
+.cal-play .cal-key {
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    background-color 0.08s ease,
+    color 0.08s ease;
+}
+
+.cal-play .cal-key.is-lit {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+  transform: translateY(2px);
+}
+
 /* Look back */
 .cal-reflect-list {
   display: grid;
