@@ -182,3 +182,42 @@ it("uses the date label to extend an active range instead of opening the agenda"
   expect(onSelectDate.mock.calls).toEqual([["2026-07-31"]]);
   expect(onOpenDate).not.toHaveBeenCalled();
 });
+
+it("highlights every day of a multi-day event while one day is hovered", async () => {
+  const user = userEvent.setup();
+  const trip = (continuesBefore: boolean, continuesAfter: boolean) => ({
+    id: "trip",
+    event: { isAllDay: true, isBusy: false, title: "MPLS" } as GridEvent,
+    startMinute: 0,
+    endMinute: 1440,
+    continuesBefore,
+    continuesAfter,
+  });
+  render(
+    <MonthGrid
+      {...basicProps}
+      occurrences={
+        new Map([
+          ["2026-07-27", [trip(false, true)]],
+          ["2026-07-28", [trip(true, true)]],
+          ["2026-07-29", [trip(true, false)]],
+          ["2026-07-30", [item("other")]],
+        ])
+      }
+    />,
+  );
+  const segments = screen.getAllByRole("button", { name: /^All-day:\s*MPLS/ });
+  expect(segments).toHaveLength(3);
+  const other = screen.getByRole("button", { name: /Internal meeting title/ });
+
+  await user.hover(segments[1]);
+  for (const segment of segments) {
+    expect(segment).toHaveAttribute("data-month-linked-hover");
+  }
+  expect(other).not.toHaveAttribute("data-month-linked-hover");
+
+  await user.unhover(segments[1]);
+  for (const segment of segments) {
+    expect(segment).not.toHaveAttribute("data-month-linked-hover");
+  }
+});
