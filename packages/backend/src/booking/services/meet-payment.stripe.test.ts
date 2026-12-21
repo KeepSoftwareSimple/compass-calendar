@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { MeetHostOnboardingResponseSchema } from "@core/types/booking.contracts";
 import {
   createMeetStripeGateway,
   decideMeetCheckout,
@@ -6,7 +7,7 @@ import {
   type MeetCheckoutExpectation,
   makeMeetCheckoutParams,
 } from "@backend/booking/services/meet-payment.stripe";
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 
 const expected: MeetCheckoutExpectation = {
   attemptId: "attempt",
@@ -170,4 +171,23 @@ test("verifies Stripe's signature before any webhook can affect a booking", asyn
       secret,
     ),
   ).rejects.toThrow();
+});
+
+test("only returns the onboarding URL from Stripe's expanded response", async () => {
+  const stripe = new Stripe("unused-test-key");
+  const gateway = createMeetStripeGateway(stripe);
+  const url = "https://connect.stripe.com/setup/s/fixture";
+  const urls = {
+    refresh: "https://example.com/meetings",
+    return: "https://example.com/meetings",
+  };
+  const link = spyOn(stripe.v2.core.accountLinks, "create");
+  link.mockResolvedValue({
+    object: "v2.core.account_link",
+    account: "acct_host",
+    url,
+  } as Awaited<ReturnType<typeof stripe.v2.core.accountLinks.create>>);
+
+  const response = await gateway.createHostOnboardingLink("acct_host", urls);
+  expect(MeetHostOnboardingResponseSchema.parse(response)).toEqual({ url });
 });

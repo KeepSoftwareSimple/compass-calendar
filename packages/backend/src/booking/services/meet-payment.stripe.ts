@@ -162,11 +162,11 @@ export function createMeetStripeGateway(stripe: Stripe) {
           "active"
       );
     },
-    createHostOnboardingLink: (
+    async createHostOnboardingLink(
       accountId: string,
       urls: { refresh: string; return: string },
-    ) =>
-      stripe.v2.core.accountLinks.create({
+    ): Promise<{ url: string }> {
+      const { url } = await stripe.v2.core.accountLinks.create({
         account: accountId,
         use_case: {
           type: "account_onboarding",
@@ -175,7 +175,9 @@ export function createMeetStripeGateway(stripe: Stripe) {
             return_url: urls.return,
           },
         },
-      }),
+      });
+      return { url };
+    },
     createCheckout: (accountId: string, input: MakeMeetCheckoutParams) =>
       stripe.checkout.sessions.create(makeMeetCheckoutParams(input), {
         stripeAccount: accountId,
