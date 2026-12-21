@@ -22,8 +22,6 @@ describe("Calendly migration guide", () => {
     expect(guide).toContain("Existing appointments aren't copied");
     expect(guide).toContain("private browser window");
     expect(guide).toContain("Calendly links won't redirect to Compass");
-    expect(guide).toContain(
-      'href="/meetings?meetingSetup=1&amp;utm_source=calendly_switch_guide"',
-    );
+    expect(guide).toContain('href="/meetings?meetingSetup=1"');
   });
 });
