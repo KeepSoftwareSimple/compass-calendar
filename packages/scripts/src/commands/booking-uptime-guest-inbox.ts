@@ -10,6 +10,8 @@ const RESEND_RECEIVING_URL = "https://api.resend.com/emails/receiving";
 const RESEND_SEARCH_DAYS = 2;
 const RESEND_PAGE_LIMIT = 100;
 const RESEND_MAX_PAGES = 10;
+const RESEND_MAX_BODY_READS = 5;
+const RESEND_FIXTURE_ADDRESS = /^[a-z0-9._+-]+@mail\.compasscalendar\.com$/i;
 
 export function parseGuestInboxProvider(
   raw: string | undefined,
@@ -17,6 +19,18 @@ export function parseGuestInboxProvider(
   if (raw === undefined || raw === "" || raw === "google") return "google";
   if (raw === "resend") return "resend";
   throw new Error(`Invalid UPTIME_GUEST_PROVIDER: ${raw}`);
+}
+
+export function parseMobileHostInbox(
+  raw: string | undefined,
+  guest: string,
+): string | undefined {
+  if (!raw?.trim()) return;
+  const host = raw.trim().toLowerCase();
+  if (!RESEND_FIXTURE_ADDRESS.test(host) || host === guest.toLowerCase()) {
+    throw new Error("Use a distinct Compass inbound test address for the host");
+  }
+  return host;
 }
 
 function requiredEnv(key: string): string {
@@ -130,6 +144,47 @@ export function countResendInvitationMessages(
   ).length;
 }
 
+interface ResendReceivedInvitation extends ResendReceivedEmail {
+  text?: string | null;
+  html?: string | null;
+}
+
+export function resendInvitationBodyMatches(
+  email: ResendReceivedInvitation,
+  guestEmail: string,
+  runName: string,
+): boolean {
+  if (!resendEmailMatchesInvitation(email, guestEmail, runName)) return false;
+  const htmlText = email.html
+    ?.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;|&#160;/gi, " ");
+  return [email.text, htmlText].some((body) =>
+    body?.replace(/\s+/g, " ").includes(runName),
+  );
+}
+
+export async function verifyResendReceivedInvitation(
+  email: ResendReceivedEmail,
+  apiKey: string,
+  guestEmail: string,
+  runName: string,
+): Promise<boolean> {
+  if (
+    !resendEmailMatchesInvitation(email, guestEmail, runName) ||
+    !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(email.id)
+  ) {
+    return false;
+  }
+  const url = new URL(`${RESEND_RECEIVING_URL}/${email.id}`);
+  url.searchParams.set("html_format", "cid");
+  const detail = await authorizedGet<ResendReceivedInvitation>(url, apiKey);
+  return (
+    detail.id === email.id &&
+    resendInvitationBodyMatches(detail, guestEmail, runName)
+  );
+}
+
 export interface GuestInboxAccess {
   readonly verifyMailbox: (expectedEmail: string) => Promise<void>;
   readonly countInvitationMessages: (runName: string) => Promise<number>;
@@ -139,6 +194,7 @@ async function resendListInvitationMessages(
   apiKey: string,
   guestEmail: string,
   runName: string,
+  verifyBody: boolean,
 ): Promise<number> {
   const startDate = resendInvitationSearchStartDate();
   const matches: ResendReceivedEmail[] = [];
@@ -170,11 +226,21 @@ async function resendListInvitationMessages(
     if (!lastId || lastId === after) break;
     after = lastId;
   }
-  return matches.length;
+  if (!verifyBody) return matches.length;
+  let count = 0;
+  for (const email of matches.slice(0, RESEND_MAX_BODY_READS)) {
+    if (
+      await verifyResendReceivedInvitation(email, apiKey, guestEmail, runName)
+    ) {
+      count += 1;
+    }
+  }
+  return count;
 }
 
 export async function createGuestInboxAccess(
   provider: GuestInboxProvider,
+  options: { verifyResendBody?: boolean } = {},
 ): Promise<GuestInboxAccess> {
   if (provider === "google") {
     const token = await googleAccessToken("UPTIME_GUEST_REFRESH_TOKEN");
@@ -221,6 +287,7 @@ export async function createGuestInboxAccess(
         apiKey,
         requiredEnv("UPTIME_GUEST_EMAIL"),
         runName,
+        options.verifyResendBody === true,
       );
     },
   };
