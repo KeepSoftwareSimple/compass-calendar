@@ -150,6 +150,23 @@ describe("useDiscardDraftOnOutsideClick", () => {
     expect(onGridClick).toHaveBeenCalledTimes(1);
   });
 
+  it("treats an emptied description as untouched", async () => {
+    const { user } = setup();
+    const draft = createGridEventDraft(
+      allDayGridSchedule("2026-12-21", "2026-12-22"),
+      draftId,
+    );
+    if (draft.kind !== "create") throw new Error("expected a create draft");
+    draftActions.startGridDraft({
+      activity: "gridClick",
+      draft: { ...draft, values: { ...draft.values, description: "<p></p>" } },
+    });
+
+    await user.click(screen.getByText("Empty slot"));
+
+    expect(useDraftStore.getState().gridDraft).toBeNull();
+  });
+
   it("leaves an open existing event alone", async () => {
     const { onGridClick, user } = setup();
     startClickDraft();

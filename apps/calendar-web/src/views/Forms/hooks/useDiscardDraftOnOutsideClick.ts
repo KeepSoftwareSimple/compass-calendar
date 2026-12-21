@@ -27,6 +27,15 @@ const INSIDE_DRAFT_SELECTOR = [
 const CONTROL_SELECTOR =
   "a, button, input, select, textarea, [role=button], [role=link], [role=tab], [contenteditable=true]";
 
+/** True when a description (possibly editor HTML like `<p></p>`) reads as text. */
+const hasText = (html: string) =>
+  Boolean(
+    html.trim() &&
+      new DOMParser()
+        .parseFromString(html, "text/html")
+        .body.textContent?.trim(),
+  );
+
 /**
  * A new draft the user hasn't written anything into yet. Typed details stay:
  * a stray click must not throw away a title, and leaving the view with them
@@ -38,7 +47,7 @@ const isUntouchedCreateDraft = (draft: GridEventDraft | null) => {
   return (
     !title.trim() &&
     !location.trim() &&
-    !description.replace(/<[^>]*>/g, "").trim() &&
+    !hasText(description) &&
     !attendees?.length
   );
 };
