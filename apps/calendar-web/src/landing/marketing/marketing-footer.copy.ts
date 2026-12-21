@@ -1,5 +1,9 @@
 export type MarketingFooterLink = { label: string; href: string };
 
+/** Compass's public uptime page (docs/internal/service-uptime.md). */
+export const MARKETING_STATUS_PAGE_URL =
+  "https://compass-calendar.betteruptime.com/";
+
 export const MARKETING_FOOTER_TAGLINE = "Scheduling apps for masters of time.";
 
 export const MARKETING_FOOTER_COMPANY = "SIMPLE SOFTWARE LLC";
@@ -42,6 +46,7 @@ export const MARKETING_FOOTER_GROUPS: {
         label: "Source code",
         href: "https://github.com/KeepSoftwareSimple/compass-calendar",
       },
+      { label: "System status", href: MARKETING_STATUS_PAGE_URL },
     ],
   },
 ];

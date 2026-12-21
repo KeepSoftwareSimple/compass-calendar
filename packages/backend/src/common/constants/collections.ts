@@ -23,6 +23,7 @@ export const Collections = {
   EMAIL_SEND: IS_DEV ? "_dev.emailSend" : "emailSend",
   EMAIL_EVENT: IS_DEV ? "_dev.emailEvent" : "emailEvent",
   HIDDEN_EVENT: IS_DEV ? "_dev.hiddenEvent" : "hiddenEvent",
+  PUBLIC_STAT: IS_DEV ? "_dev.publicStat" : "publicStat",
   USER: IS_DEV ? "_dev.user" : "user",
   ZOOM_CONNECTION: IS_DEV ? "_dev.zoomConnection" : "zoomConnection",
 };

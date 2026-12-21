@@ -13,6 +13,7 @@ import {
   type Schema_UserIdentity,
   type UserProfile,
 } from "@core/types/user.types";
+import { ownsEmail } from "@core/user/verified-signup.util";
 import { normalizeEmail } from "@core/util/email.util";
 import { canReuseCompassUserByEmail } from "@backend/auth/services/account-linking.util";
 import compassAuthService from "@backend/auth/services/compass/compass.auth.service";
@@ -295,6 +296,21 @@ class UserService {
         // delete user
         const userDel = await mongoService.user.deleteOne({ _id }, { session });
         summary.user = userDel.deletedCount;
+
+        // The public signup count reads live users, so it remembers the ones
+        // who leave. Same transaction: a retried deletion counts them once.
+        if (
+          userDel.deletedCount &&
+          user &&
+          ownsEmail(user) &&
+          !user.isSynthetic
+        ) {
+          await mongoService.publicStat.updateOne(
+            { _id: "deletedSignups" },
+            { $inc: { count: 1 } },
+            { upsert: true, session },
+          );
+        }
       });
     } finally {
       await session.endSession();

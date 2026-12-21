@@ -3,11 +3,15 @@ import { afterEach, describe, expect, it, jest, mock } from "bun:test";
 
 const userCountDocuments = mock(() => Promise.resolve(0));
 const eventEstimatedDocumentCount = mock(() => Promise.resolve(0));
+const publicStatFindOne = mock(
+  (): Promise<{ count: number } | null> => Promise.resolve(null),
+);
 
 mock.module("@backend/common/services/mongo.service", () => ({
   default: {
     user: { countDocuments: userCountDocuments },
     event: { estimatedDocumentCount: eventEstimatedDocumentCount },
+    publicStat: { findOne: publicStatFindOne },
   },
 }));
 
@@ -18,6 +22,7 @@ const {
   startPublicLandingStatsBackgroundRefresh,
   stopPublicLandingStatsBackgroundRefresh,
   PUBLIC_LANDING_STATS_REFRESH_MS,
+  SIGNUPS_DELETED_BEFORE_COUNTER,
 } = await import("@backend/landing/public-stats.service");
 
 describe("public-stats.service", () => {
@@ -29,6 +34,21 @@ describe("public-stats.service", () => {
     eventEstimatedDocumentCount.mockReset();
     userCountDocuments.mockImplementation(() => Promise.resolve(0));
     eventEstimatedDocumentCount.mockImplementation(() => Promise.resolve(0));
+    publicStatFindOne.mockReset();
+    publicStatFindOne.mockImplementation(() => Promise.resolve(null));
+  });
+
+  it("counts deleted accounts as signups", async () => {
+    userCountDocuments.mockResolvedValue(900);
+    publicStatFindOne.mockResolvedValue({ count: 12 });
+    await warmPublicLandingStatsCache();
+    expect((await getPublicLandingStats()).signups).toBe(
+      912 + SIGNUPS_DELETED_BEFORE_COUNTER,
+    );
+    expect(publicStatFindOne).toHaveBeenCalledWith(
+      { _id: "deletedSignups" },
+      { maxTimeMS: 60_000 },
+    );
   });
 
   it("uses exact user countDocuments and estimated event count", async () => {
@@ -36,7 +56,7 @@ describe("public-stats.service", () => {
     eventEstimatedDocumentCount.mockResolvedValue(500_000);
     await warmPublicLandingStatsCache();
     expect(await getPublicLandingStats()).toEqual({
-      signups: 1073,
+      signups: 1073 + SIGNUPS_DELETED_BEFORE_COUNTER,
       events: 500_000,
     });
     expect(userCountDocuments).toHaveBeenCalledWith(
@@ -56,8 +76,14 @@ describe("public-stats.service", () => {
     userCountDocuments.mockResolvedValue(7);
     eventEstimatedDocumentCount.mockResolvedValue(11);
     await warmPublicLandingStatsCache();
-    expect(await getPublicLandingStats()).toEqual({ signups: 7, events: 11 });
-    expect(await getPublicLandingStats()).toEqual({ signups: 7, events: 11 });
+    expect(await getPublicLandingStats()).toEqual({
+      signups: 7 + SIGNUPS_DELETED_BEFORE_COUNTER,
+      events: 11,
+    });
+    expect(await getPublicLandingStats()).toEqual({
+      signups: 7 + SIGNUPS_DELETED_BEFORE_COUNTER,
+      events: 11,
+    });
     expect(userCountDocuments).toHaveBeenCalledTimes(1);
     expect(eventEstimatedDocumentCount).toHaveBeenCalledTimes(1);
   });
@@ -73,7 +99,10 @@ describe("public-stats.service", () => {
     jest.advanceTimersByTime(PUBLIC_LANDING_STATS_REFRESH_MS);
     await Promise.resolve();
     await Promise.resolve();
-    expect(await getPublicLandingStats()).toEqual({ signups: 9, events: 10 });
+    expect(await getPublicLandingStats()).toEqual({
+      signups: 9 + SIGNUPS_DELETED_BEFORE_COUNTER,
+      events: 10,
+    });
     expect(userCountDocuments).toHaveBeenCalledTimes(2);
     expect(eventEstimatedDocumentCount).toHaveBeenCalledTimes(2);
   });

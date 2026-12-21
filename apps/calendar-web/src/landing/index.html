@@ -140,7 +140,7 @@
                       <h1>COMPASS</h1>
                       <p class="tagline">Scheduling apps for masters of time.</p>
                       <dl class="apps"><dt>Calendar</dt><dd>The fast calendar.</dd><dt>Meet</dt><dd>A simple yet mighty booking page.</dd></dl>
-                      <p class="hero-plan"><a href="#plan">Both apps on one plan. Free to start, $7.99/mo for everything ↓</a></p>
+                      <p class="hero-plan"><a href="#plan">Both apps for $7.99/mo ↓</a></p>
                     </div>
                   </div>
                   <div id="menu">
@@ -324,6 +324,26 @@ END:VEVENT</pre>
             </article>
           </div>
 
+          <div class="quotes">
+            <div class="quotes-head">
+              <h2 id="quotes-title">What people say</h2>
+              <div class="quotes-controls" data-quotes-controls hidden>
+                <button type="button" data-quotes-pause>Pause</button>
+                <button type="button" data-quotes-prev aria-label="Previous quote">‹</button>
+                <button type="button" data-quotes-next aria-label="Next quote">›</button>
+              </div>
+            </div>
+            <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: the row scrolls sideways, so keyboard users need to be able to reach it. -->
+            <div class="quotes-track" id="quotes" tabindex="0" aria-live="polite">
+              <figure class="quote"><blockquote><p>“I really like its simplicity. It forces you to focus on a few things, nothing else.”</p></blockquote><figcaption>Reinaldo</figcaption></figure>
+              <figure class="quote"><blockquote><p>“I am very satisfied with the app and its features, and see myself using it for a long time to come!”</p></blockquote><figcaption>Michael</figcaption></figure>
+              <figure class="quote"><blockquote><p>“I can see myself using Compass as the main tool to plan, do and reflect.”</p></blockquote><figcaption>Cris</figcaption></figure>
+              <figure class="quote"><blockquote><p>“I like the keyboard shortcuts a lot. This is very useful!”</p></blockquote><figcaption>Amanda, Founder</figcaption></figure>
+              <figure class="quote"><blockquote><p>“It was really cool! Love the terminal style UI.”</p></blockquote><figcaption>Shagun</figcaption></figure>
+              <figure class="quote"><blockquote><p>“I’m happy I’ve been able to watch Compass grow and evolve over the years. It gets better with every iteration!”</p></blockquote><figcaption>Spencer, Founding Engineer</figcaption></figure>
+            </div>
+          </div>
+
           <div class="plan-tiers">
             <article class="plan-tier">
               <h3>Free</h3>
@@ -403,5 +423,6 @@ END:VEVENT</pre>
     <script defer src="/start/config.js"></script>
     <script defer src="/start/life-quotes.js"></script>
     <script type="module" src="/start/desktop.js"></script>
+    <script type="module" src="/start/quotes.js"></script>
   </body>
 </html>
