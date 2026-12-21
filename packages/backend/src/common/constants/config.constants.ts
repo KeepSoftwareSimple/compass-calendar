@@ -101,6 +101,7 @@ const ConfigSchema = z
     ZOOM_CLIENT_ID: z.string().nonempty().optional(),
     ZOOM_CLIENT_SECRET: z.string().nonempty().optional(),
     ZOOM_WEBHOOK_SECRET_TOKEN: z.string().nonempty().optional(),
+    ZOOM_HOST_EMAILS: z.array(z.string()).default([]),
     BOOKING_HOST_EMAIL_ENABLED: BooleanFromInput.default(true),
     REFLECTION_ENABLED: BooleanFromInput.default(true),
   })
@@ -318,6 +319,7 @@ export function parseRawConfig(config: CompassConfig): Config {
     ZOOM_CLIENT_ID: nonEmpty(config.zoom?.clientId),
     ZOOM_CLIENT_SECRET: nonEmpty(config.zoom?.clientSecret),
     ZOOM_WEBHOOK_SECRET_TOKEN: nonEmpty(config.zoom?.webhookSecretToken),
+    ZOOM_HOST_EMAILS: toEmailList(config.zoom?.hostEmails),
     BOOKING_HOST_EMAIL_ENABLED: config.email?.bookingHostEmailEnabled ?? true,
     REFLECTION_ENABLED: config.email?.reflection?.enabled,
   });
@@ -412,6 +414,7 @@ export function parseConfigFromEnv(
     ZOOM_CLIENT_ID: nonEmpty(rawEnv["ZOOM_CLIENT_ID"]),
     ZOOM_CLIENT_SECRET: nonEmpty(rawEnv["ZOOM_CLIENT_SECRET"]),
     ZOOM_WEBHOOK_SECRET_TOKEN: nonEmpty(rawEnv["ZOOM_WEBHOOK_SECRET_TOKEN"]),
+    ZOOM_HOST_EMAILS: toEmailList(rawEnv["ZOOM_HOST_EMAILS"]?.split(",")),
     BOOKING_HOST_EMAIL_ENABLED: nonEmpty(rawEnv["BOOKING_HOST_EMAIL_ENABLED"]),
     REFLECTION_ENABLED: nonEmpty(rawEnv["REFLECTION_ENABLED"]),
   });

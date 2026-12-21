@@ -7,7 +7,7 @@ import {
   type ZoomResult,
 } from "@core/types/zoom.contracts";
 import { CONFIG } from "@backend/common/constants/config.constants";
-import { isZoomAvailable, zoomService } from "@backend/zoom/zoom.service";
+import { zoomService } from "@backend/zoom/zoom.service";
 import {
   verifyZoomWebhook,
   ZoomWebhookEventSchema,
@@ -33,12 +33,13 @@ class ZoomController {
     res.json(await zoomService.getStatus(sessionUserId(req)));
   };
 
-  connect = (req: SessionRequest, res: Response) => {
-    if (!isZoomAvailable()) {
+  connect = async (req: SessionRequest, res: Response) => {
+    const url = await zoomService.connectUrl(sessionUserId(req));
+    if (!url) {
       res.status(404).json({ message: "Zoom is not available" });
       return;
     }
-    res.json({ url: zoomService.connectUrl(sessionUserId(req)) });
+    res.json({ url });
   };
 
   callback = async (req: Request, res: Response) => {

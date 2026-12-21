@@ -19,9 +19,10 @@ The Zoom row stays hidden until the deployment has a Zoom app.
    the OAuth allow list.
 3. Under **Scopes**, add `user:read:user`, `meeting:write:meeting`,
    `meeting:update:meeting` and `meeting:delete:meeting`.
-4. Under **Features > Access**, turn on **Event Subscription**, set the event
-   notification endpoint URL to `<backend.apiUrl>/zoom/webhook`, and subscribe
-   to **App Deauthorized**. Copy the **Secret Token**.
+4. Under **Features > Access**, copy the **Secret Token**. Set the
+   deauthorization notification endpoint URL to
+   `<backend.apiUrl>/zoom/webhook`. Zoom signs those notifications with the
+   Secret Token.
 5. Copy the app's **Client ID** and **Client Secret**.
 
 Hosts outside your own Zoom account can connect only after Zoom approves the
@@ -34,9 +35,16 @@ zoom:
   clientId: REPLACE_WITH_ZOOM_CLIENT_ID
   clientSecret: REPLACE_WITH_ZOOM_CLIENT_SECRET
   webhookSecretToken: REPLACE_WITH_ZOOM_WEBHOOK_SECRET_TOKEN
+  hostEmails: ["*"]
 ```
+
+`hostEmails` sets which hosts see Zoom in Meeting settings, by account email.
+Use `"*"` for every host. Leave it empty to hide Zoom. Until Zoom approves the
+app, only users in the app's own Zoom account can connect, so list just them.
+A host who already connected keeps Zoom either way.
 
 Zoom also needs `sync.credentialEncryptionKey`, which seals the Zoom tokens
 at rest. The hosted deploy writes this block from the `ZOOM_CLIENT_ID`
-variable and the `ZOOM_CLIENT_SECRET` and `ZOOM_WEBHOOK_SECRET_TOKEN` secrets
-of each GitHub Environment.
+and `ZOOM_HOST_EMAILS` (comma-separated) variables and the
+`ZOOM_CLIENT_SECRET` and `ZOOM_WEBHOOK_SECRET_TOKEN` secrets of each GitHub
+Environment.
