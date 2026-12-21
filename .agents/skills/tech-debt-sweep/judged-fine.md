@@ -11,6 +11,80 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-21 (second sweep)
+
+One finding, one PR: #5699's `zoomOpenToEmail` hand-rolls the email fold that
+`@core/util/email.util` declares it owns. The routine fired again at 11:00 UTC,
+eight hours after the 02:4x sweep that shipped #5698. The window after #5698
+(that sweep's own output, excluded) is 3 merges: #5701, #5699 and #5700, 151
+added lines in all. `HEAD` equals `origin/main` at a5ef23c, so nothing later
+was waiting. Gate step 1 clean on all three detectors: `bun knip` reports no
+unused files or exports (the same three standing config hints), `bun lint`
+passes every rule, `bun type-check` passes.
+
+**The finding.** `email.util.ts` states the invariant in prose: `normalizeEmail`
+is "the one way an email address is folded before it is compared or stored",
+because "every comparison has to agree on the same fold or the same person
+looks like two", and `emailListIncludes` is the list form of it. The API keys
+users by that fold. Five sites import it, and core's own
+`synthetic-account.util.ts` routes every address through it. #5699 added a
+sixth operator email list (`ZOOM_HOST_EMAILS`) and re-implemented the fold
+inline as `entry.trim().toLowerCase() === wanted`. `config.util.ts`
+`isBillingBypassed` carries the same hand-rolled copy, and its comment restates
+the guarantee by hand rather than citing the owner.
+
+Verified by adding a plus-tag rule to `normalizeEmail` and running
+`bun test:backend:fast`: the owner's consumer (the PostHog synthetic-account
+test) failed, while `zoom.hosts.test.ts` and the `BILLING_BYPASS_EMAILS` config
+tests stayed green as both copies silently stopped matching the same address,
+845 pass / 3 fail against a probe. After routing both through
+`normalizeEmailOrNull` + `emailListIncludes`: 847 pass / 1 fail, the one being
+the legitimate consumer. Closed at both sites. Behavior preserving: the folds
+are byte-identical today, including the whitespace-only and absent-address
+cases, which `normalizeEmailOrNull` already covers. The `"*"` wildcard is
+Zoom-specific intent and stays local to `zoomOpenToEmail`.
+
+**Examined and left alone.**
+
+- **#5700 Better Stack availability.** Reads the feed's own `availability` so
+  the landing figure matches the status page a visitor clicks through to, and
+  falls back to the daily history only when a monitor lacks the field. New
+  behavior, and the fallback is the previous owner of the number, not a second
+  copy of it. `downtime` is still reduced even when `availability` is present:
+  a handful of array entries, and hoisting it into the fallback branch is
+  taste, not debt.
+
+- **#5701 guide campaign attribution.** Drops hardcoded `utm_source` /
+  `utm_campaign` from two guide CTAs so an inbound campaign survives the
+  click, continuing the `from=` convention #5667 set. Checked for stragglers:
+  the remaining `utm_` literals are all genuine external sources (the
+  about-page referral to keepsoftwaresimple.com, booking-invite attribution,
+  the desktop-reminder and reflection emails, `email-layout.ts`). Internal
+  landing navigation carries `from=` only. Not an unfinished cleanup.
+
+- **#5699 host gating, apart from the fold.** `toEmailList` at the config
+  boundary already drops blank entries for all six lists, so the
+  `ZOOM_HOST_EMAILS` plumbing is the established shape, not a parallel one.
+  Keeping the row for a host who already connected is a deliberate
+  disconnect affordance, documented in the comment.
+
+- **`isZoomAvailable` still exported** after the controller stopped importing
+  it: `zoom.service.ts` uses it internally and `knip` confirms it is consumed.
+
+- **The other email matchers.** `isSyntheticAccountEmail` and
+  `isBillingAutomationBypassEmail` layer plus-tag and test-domain rules on top
+  of `normalizeEmail` and already import it. Their split is deliberate and
+  documented. Not folded.
+
+**Pattern worth naming.** This is the fifth sweep in 58 hours and the third to
+fire outside a daily cadence, two of them eight hours apart on 2026-12-21. The
+2026-12-20 second sweep already suggested daily at most and the routine has not
+changed. Today's two runs each found something, so the bar has held, but both
+findings were the same class, and the second existed only because the first
+sweep's one-PR budget deferred it. That is the budget working as intended, not
+a reason to fire twice a day. The standing suggestion stands: run daily, and
+let a deferred finding wait for the next slot.
+
 ## 2026-12-21
 
 One finding, one PR: `welcome-sequence.content.ts` `trial-ending-cardless`

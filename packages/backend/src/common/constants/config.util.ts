@@ -1,4 +1,5 @@
 import { type ProviderKind } from "@core/types/sync/identity.contracts";
+import { emailListIncludes, normalizeEmailOrNull } from "@core/util/email.util";
 import { type Config } from "./config.constants";
 
 export const isGoogleClientIdValid = (clientId?: string): boolean =>
@@ -84,17 +85,15 @@ export const isBillingEnforced = (
 /**
  * Whether this account is exempt from billing gates. Operator-set allowlist,
  * for accounts that cannot complete a real Stripe Checkout (e.g. staging test
- * accounts). Both sides are trimmed and lowercased so a stray space or
- * capitalized address in a deploy variable still matches.
+ * accounts). Matching goes through the shared email fold, so a stray space or
+ * capitalized address in a deploy variable still matches the stored account.
  */
 export const isBillingBypassed = (
   env: Pick<Config, "BILLING_BYPASS_EMAILS">,
   email: string | undefined,
 ): boolean => {
-  const normalized = email?.trim().toLowerCase();
-  if (!normalized) return false;
+  const normalized = normalizeEmailOrNull(email);
+  if (normalized === null) return false;
 
-  return env.BILLING_BYPASS_EMAILS.some(
-    (allowed) => allowed.trim().toLowerCase() === normalized,
-  );
+  return emailListIncludes(env.BILLING_BYPASS_EMAILS, normalized);
 };
