@@ -11,9 +11,6 @@ import { prepareSignedInBookingSettingsPage } from "./booking-harness";
 const shot = (page: Page, name: string) =>
   page.screenshot({ path: test.info().outputPath(`${name}.png`) });
 
-const shotOf = (locator: Locator, name: string) =>
-  locator.screenshot({ path: test.info().outputPath(`${name}.png`) });
-
 const setTheme = (page: Page, theme: "light-beach" | "dark-abyss") =>
   page.evaluate((next) => {
     document.documentElement.setAttribute("data-theme", next);
@@ -99,9 +96,9 @@ test("artifact: standalone Meet app on desktop and phone", {
   await page.setViewportSize({ width: 1440, height: 900 });
   await prepareSignedInBookingSettingsPage(page, { standalone: true });
   const main = page.getByRole("main");
-  await expect(
-    main.getByRole("textbox", { name: "Meeting link" }),
-  ).toBeVisible({ timeout: 15000 });
+  await expect(main.getByRole("textbox", { name: "Meeting link" })).toBeVisible(
+    { timeout: 15000 },
+  );
   await page.waitForTimeout(500);
   await shot(page, "meet-app-desktop");
 

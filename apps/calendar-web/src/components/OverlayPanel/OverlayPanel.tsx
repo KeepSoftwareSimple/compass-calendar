@@ -378,7 +378,7 @@ export const OverlayPanelActionButton = forwardRef<
         // quiet link next to the real actions.
         // The landing pages' buttons: a hard ink shadow that presses away.
         variant !== "ghost" &&
-          "h-11 rounded-xs px-4 shadow-retro-sm transition-[background-color,box-shadow,filter,transform] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:active:translate-none",
+          "motion-reduce:active:translate-none h-11 rounded-xs px-4 shadow-retro-sm transition-[background-color,box-shadow,filter,transform] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none",
         variant === "primary" &&
           "bg-accent font-medium text-on-accent hover:bg-accent-hover",
         variant === "destructive" &&

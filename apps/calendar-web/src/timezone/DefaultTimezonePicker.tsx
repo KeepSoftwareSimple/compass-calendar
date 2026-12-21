@@ -21,7 +21,7 @@ export function DefaultTimezonePicker() {
       <p className="mb-1 text-sm text-text">Default timezone</p>
       <button
         aria-label={`Default timezone: ${label}`}
-        className="c-focus-ring w-full h-9 rounded-xs border border-border-strong bg-surface px-2.5 text-left text-sm text-text hover:bg-surface-panel"
+        className="c-focus-ring h-9 w-full rounded-xs border border-border-strong bg-surface px-2.5 text-left text-sm text-text hover:bg-surface-panel"
         onClick={() => {
           settingsActions.closeSettings();
           timezoneDialogActions.open();

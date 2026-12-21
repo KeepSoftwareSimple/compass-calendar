@@ -42,7 +42,7 @@ export function BookingTimezoneField({
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         aria-label={`Meeting timezone: ${label}`}
-        className="c-focus-ring w-full min-w-0 h-9 rounded-xs border border-border-strong bg-surface px-2.5 text-left text-sm text-text hover:bg-surface-panel disabled:pointer-events-none disabled:opacity-60"
+        className="c-focus-ring h-9 w-full min-w-0 rounded-xs border border-border-strong bg-surface px-2.5 text-left text-sm text-text hover:bg-surface-panel disabled:pointer-events-none disabled:opacity-60"
         disabled={disabled}
         id="booking-timezone"
         onClick={() => setIsOpen(true)}
