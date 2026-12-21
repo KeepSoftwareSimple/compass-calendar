@@ -33,14 +33,29 @@ if (
 )
   throw new Error("Invalid test host configuration");
 
-async function accessToken(key: string) {
+async function accessToken() {
+  const useDedicatedClient =
+    base === "https://staging.compasscalendar.com" &&
+    Boolean(
+      process.env.UPTIME_HOST_GOOGLE_CLIENT_ID ||
+        process.env.UPTIME_HOST_GOOGLE_CLIENT_SECRET,
+    );
+  const refreshToken = required("UPTIME_HOST_REFRESH_TOKEN");
+  const clientId = required(
+    useDedicatedClient ? "UPTIME_HOST_GOOGLE_CLIENT_ID" : "GOOGLE_CLIENT_ID",
+  );
+  const clientSecret = required(
+    useDedicatedClient
+      ? "UPTIME_HOST_GOOGLE_CLIENT_SECRET"
+      : "GOOGLE_CLIENT_SECRET",
+  );
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     body: new URLSearchParams({
       grant_type: "refresh_token",
-      refresh_token: required(key),
-      client_id: required("GOOGLE_CLIENT_ID"),
-      client_secret: required("GOOGLE_CLIENT_SECRET"),
+      refresh_token: refreshToken,
+      client_id: clientId,
+      client_secret: clientSecret,
     }),
     signal: AbortSignal.timeout(10_000),
   });
@@ -64,7 +79,7 @@ interface FixtureEvent {
   hangoutLink?: string;
   attendees?: Array<{ email: string }>;
 }
-const hostToken = await accessToken("UPTIME_HOST_REFRESH_TOKEN");
+const hostToken = await accessToken();
 const guestInbox = await createGuestInboxAccess(
   parseGuestInboxProvider(process.env["UPTIME_GUEST_PROVIDER"]),
 );
