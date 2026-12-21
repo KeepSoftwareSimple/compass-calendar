@@ -1,0 +1,102 @@
+name: Staging Meet sandbox fixture
+
+on:
+  workflow_dispatch:
+    inputs:
+      link:
+        description: Link the configured sandbox merchant (off verifies access only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    if: github.repository == 'KeepSoftwareSimple/compass-calendar' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging-cloud
+    timeout-minutes: 8
+    concurrency:
+      group: meet-paid-qa-staging-cloud
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - name: Verify or link the approved staging fixture
+        working-directory: packages/backend
+        env:
+          APPLY: ${{ inputs.link }}
+          STAGING_MONGO_URI: ${{ secrets.MONGO_URI }}
+          STAGING_MONGO_HOST: ${{ vars.MEET_QA_MONGO_HOST }}
+          FIXTURE_USER_ID: ${{ vars.MEET_QA_HOST_USER_ID }}
+          FIXTURE_SLUG: ${{ vars.MEET_QA_HOST_SLUG }}
+          FIXTURE_STRIPE_MERCHANT: ${{ vars.MEET_QA_STRIPE_MERCHANT_ID }}
+          STRIPE_TEST_KEY: ${{ secrets.MEET_STRIPE_SECRET_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import { MongoClient, ObjectId } from "mongodb";
+          import Stripe from "stripe";
+
+          const {
+            APPLY, STAGING_MONGO_URI, STAGING_MONGO_HOST, FIXTURE_USER_ID,
+            FIXTURE_SLUG, FIXTURE_STRIPE_MERCHANT, STRIPE_TEST_KEY,
+          } = process.env;
+          let phase = "check approved staging fixture configuration";
+          let mongo;
+          try {
+            const uri = new URL(STAGING_MONGO_URI);
+            if (
+              !/^staging1\.[a-z0-9]+\.mongodb\.net$/.test(STAGING_MONGO_HOST ?? "")
+              || uri.protocol !== "mongodb+srv:"
+              || uri.host !== STAGING_MONGO_HOST
+              || !["", "/", "/prod_calendar"].includes(uri.pathname)
+              || !/^[a-f\d]{24}$/.test(FIXTURE_USER_ID ?? "")
+              || !/^[a-z0-9-]+$/.test(FIXTURE_SLUG ?? "")
+              || !/^acct_[A-Za-z0-9]+$/.test(FIXTURE_STRIPE_MERCHANT ?? "")
+              || !/^(sk|rk)_test_/.test(STRIPE_TEST_KEY ?? "")
+              || !["true", "false"].includes(APPLY)
+            ) throw Error();
+
+            phase = "verify active sandbox card payments";
+            const stripe = new Stripe(STRIPE_TEST_KEY, { timeout: 12000, maxNetworkRetries: 0 });
+            const account = await stripe.v2.core.accounts.retrieve(
+              FIXTURE_STRIPE_MERCHANT, { include: ["configuration.merchant"] },
+            );
+            if (account.closed || account.configuration?.merchant?.capabilities?.card_payments?.status !== "active") {
+              throw Error();
+            }
+
+            phase = "read the staging fixture and check existing merchant assignments";
+            mongo = new MongoClient(STAGING_MONGO_URI, { serverSelectionTimeoutMS: 10000 });
+            const pages = mongo.db("prod_calendar").collection("bookingPage");
+            const fixture = { userId: new ObjectId(FIXTURE_USER_ID), bookingSlug: FIXTURE_SLUG, enabled: true };
+            const page = await pages.findOne(fixture, { projection: { stripeMerchantId: 1 } });
+            if (!page || (page.stripeMerchantId !== undefined && page.stripeMerchantId !== account.id)) throw Error();
+            if (await pages.findOne({ _id: { $ne: page._id }, stripeMerchantId: account.id }, { projection: { _id: 1 } })) throw Error();
+
+            if (page.stripeMerchantId === account.id) {
+              console.log("Sandbox merchant already linked to the staging fixture.");
+            } else if (APPLY === "false") {
+              console.log("Staging fixture and active sandbox merchant verified; no changes made.");
+            } else {
+              phase = "link the previously empty merchant field and verify it";
+              const result = await pages.updateOne(
+                { ...fixture, _id: page._id, stripeMerchantId: { $exists: false } },
+                { $set: { stripeMerchantId: account.id } },
+              );
+              if (result.modifiedCount !== 1 || !(await pages.findOne({ ...fixture, _id: page._id, stripeMerchantId: account.id }, { projection: { _id: 1 } }))) throw Error();
+              console.log("Sandbox merchant linked to the staging fixture; no other fields changed.");
+            }
+          } catch {
+            console.error("Staging fixture check failed at: " + phase);
+            process.exitCode = 1;
+          } finally {
+            await mongo?.close().catch(() => {});
+          }
+          JS
