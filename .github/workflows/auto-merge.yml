@@ -3,14 +3,14 @@ name: Auto-merge ready PRs
 # Every ready (non-draft) PR from a branch in this repo gets GitHub
 # auto-merge, so the merge queue squash-merges it once the required checks
 # pass. Agents and Tyler both open PRs as tyler-dane, so there is no author
-# or branch filter. To hold a PR back, open it as a draft; to stop one that
-# is already queued, disable auto-merge on it.
+# or branch filter. To hold a PR back, keep it a draft. It also runs on each
+# push, because GitHub turns auto-merge off when the queue drops a PR.
 #
 # Uses the agent-loop token, not GITHUB_TOKEN: a queue entry made with
 # GITHUB_TOKEN does not start the merge_group checks.
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review, synchronize]
 
 permissions:
   contents: read
