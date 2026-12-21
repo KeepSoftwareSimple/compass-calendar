@@ -9,6 +9,9 @@ on:
     paths:
       - .github/workflows/tmp-retro-screenshots.yml
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     if: github.event.pull_request.head.ref == 'style/retro-app-polish'
@@ -42,7 +45,18 @@ jobs:
           GOOGLE_CLIENT_ID: test-client-id
           API_BASEURL: http://localhost:3000/api
           PLAYWRIGHT_ARTIFACTS: "1"
-        run: bunx playwright test e2e/booking/app-retro-look-artifact.spec.ts --retries=0 || true
+        run: bunx playwright test e2e/booking/app-retro-look-artifact.spec.ts --retries=0 > /tmp/shots.log 2>&1 || true
+
+      - name: Push screenshots to a throwaway branch
+        run: |
+          mkdir -p /tmp/out
+          find test-results -name '*.png' -exec cp {} /tmp/out/ \;
+          tail -c 20000 /tmp/shots.log > /tmp/out/log.txt
+          cd /tmp/out
+          git init -q -b shots
+          git -c user.name=ci -c user.email=ci@example.com add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm "shots ${{ matrix.side }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "shots:refs/heads/tmp/retro-shots-${{ matrix.side }}"
 
       - uses: actions/upload-artifact@v4
         if: always()
