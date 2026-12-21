@@ -1,6 +1,20 @@
+import { BILLING_PLAN } from "@core/constants/billing.constants";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import { WELCOME_SEQUENCE_CONTENT } from "@backend/email/welcome-sequence.content";
 import { describe, expect, it } from "bun:test";
+
+/**
+ * The card-less trial-ending email can import `BILLING_PLAN` the way Meet
+ * landing does. These assertions are the seam: they read the monthly price
+ * and interval back out of the copy. The annual "$79.99" line is not pinned:
+ * that yearly figure has no owner in `BILLING_PLAN`.
+ */
+function displayPrice(): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: BILLING_PLAN.DISPLAY_PRICE.currency.toUpperCase(),
+  }).format(BILLING_PLAN.DISPLAY_PRICE.amount / 100);
+}
 
 const appUrl = CONFIG.FRONTEND_URL.replace(/\/$/, "");
 
@@ -42,6 +56,14 @@ describe("welcome sequence content links", () => {
   it("opens Settings > Billing from the trial-ending email", () => {
     expect(WELCOME_SEQUENCE_CONTENT["trial-ending"]?.cta.href).toBe(
       `${appUrl}/?settings=billing`,
+    );
+  });
+
+  it("quotes the monthly price from the billing plan in the card-less trial-ending email", () => {
+    const body =
+      WELCOME_SEQUENCE_CONTENT["trial-ending-cardless"].paragraphs.join(" ");
+    expect(body).toContain(
+      `${displayPrice()} a ${BILLING_PLAN.DISPLAY_PRICE.interval}`,
     );
   });
 
