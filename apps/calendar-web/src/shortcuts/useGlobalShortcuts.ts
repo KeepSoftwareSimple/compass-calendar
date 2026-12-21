@@ -2,7 +2,10 @@ import { type RegisterableHotkey } from "@tanstack/react-hotkeys";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
+import { MEETING_PAGE_NUDGE_LETTER } from "@core/shortcuts/binding-keycaps.constants";
 import { KEYMAP } from "@core/shortcuts/keymap";
+import { useSession } from "@web/auth/compass/session/useSession";
+import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
 import { isOverlayEscapeArmed } from "@web/components/OverlayPanel/overlay-escape";
 import { useWelcomeGuideStore } from "@web/components/WelcomeModal/welcome.guide.store";
 import { isEventFormOpen } from "@web/events/stores/draft.store";
@@ -13,6 +16,10 @@ import {
   useSettingsStore,
 } from "@web/settings/settings.store";
 import { isFloatingLayerOpen } from "@web/shortcuts/floating-layer";
+import {
+  isNoticeActionKeyActive,
+  MEETING_PAGE_NUDGE_SHORTCUT_KEY,
+} from "@web/shortcuts/notice-focus/useNoticeActionShortcut";
 import {
   LIFE_SHORTCUT,
   VIEW_SHORTCUTS,
@@ -156,6 +163,38 @@ export function useNavigationShortcuts() {
       ignoreAppLock: true,
       shortcutId: "other-settings",
     },
+  );
+
+  useMeetingSettingsShortcut();
+}
+
+/**
+ * Bare `/` opens Settings on the meeting page tab, like the sidebar's Meet
+ * icon, and closes it again from there. Stands down while the "Set up
+ * meeting page" nudge owns the same key, since that runs the same action.
+ */
+export function useMeetingSettingsShortcut(
+  bookingEnabled = IS_BOOKING_ENABLED,
+) {
+  const { authenticated } = useSession();
+  useBareLetterShortcut(
+    MEETING_PAGE_NUDGE_LETTER,
+    () => {
+      if (
+        !authenticated ||
+        !bookingEnabled ||
+        isNoticeActionKeyActive(MEETING_PAGE_NUDGE_SHORTCUT_KEY)
+      )
+        return false;
+      const { isSettingsOpen, settingsPage } = useSettingsStore.getState();
+      if (isSettingsOpen && settingsPage === "booking") {
+        settingsActions.closeSettings();
+      } else {
+        settingsActions.openSettings("booking");
+      }
+      return true;
+    },
+    "other-meeting-settings",
   );
 }
 

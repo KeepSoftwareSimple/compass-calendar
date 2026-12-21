@@ -605,6 +605,12 @@ export const SHORTCUTS_REGISTRY = [
     section: "other",
   },
   {
+    id: "other-meeting-settings",
+    keys: [...B.otherMeetingSettings.keycaps],
+    label: "Meeting page settings",
+    section: "other",
+  },
+  {
     id: "other-undo",
     keys: hotkeyKeycaps(KEYMAP.undo.hotkey),
     label: "Undo last change",

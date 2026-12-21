@@ -6,6 +6,7 @@ import {
   EVENT_MENU_POINTER_KEYCAPS,
   FOCUS_NOTICE_LETTER,
   HIDE_EVENT_LETTER,
+  MEETING_PAGE_NUDGE_LETTER,
   MONTH_PICKER_CURRENT_HOTKEY,
   MONTH_PICKER_CURRENT_KEYCAPS,
   MONTH_PICKER_NEXT_HOTKEY,
@@ -144,6 +145,8 @@ export const APP_SHORTCUT_BINDINGS = {
   otherShortcuts: { hotkey: "?", keycaps: ["?"] },
   otherSubscribe: { hotkey: "B", keycaps: [letterKeycap("B")] },
   otherSettings: { hotkey: "Mod+,", keycaps: hotkeyKeycaps("Mod+,") },
+  // Same key the sidebar's "Set up meeting page" nudge shows.
+  otherMeetingSettings: { keycaps: [MEETING_PAGE_NUDGE_LETTER] },
   otherTimeTravel: { hotkey: "Z", keycaps: [letterKeycap("Z")] },
 } as const;
 
@@ -231,6 +234,7 @@ export const REGISTRY_RUNTIME_KEY_SOURCES: Record<string, readonly string[]> = {
   "other-palette": KEYMAP.commandPalette.keycaps,
   "other-subscribe": APP_SHORTCUT_BINDINGS.otherSubscribe.keycaps,
   "other-settings": APP_SHORTCUT_BINDINGS.otherSettings.keycaps,
+  "other-meeting-settings": APP_SHORTCUT_BINDINGS.otherMeetingSettings.keycaps,
   "other-undo": hotkeyKeycaps(KEYMAP.undo.hotkey),
   "other-redo": hotkeyKeycaps(KEYMAP.redo.hotkey),
   "other-time-travel": APP_SHORTCUT_BINDINGS.otherTimeTravel.keycaps,
