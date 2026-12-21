@@ -13,7 +13,7 @@ describe("Compass Calendar product landing", () => {
     ).toBeUndefined();
   });
 
-  it("links the homepage to the product and both CTAs to the guest calendar", async () => {
+  it("links the homepage to the product, both CTAs to the guest calendar, and offers the trial", async () => {
     const home = await Bun.file(`${import.meta.dir}/index.html`).text();
     const calendar = await Bun.file(`${import.meta.dir}/calendar.html`).text();
 
@@ -24,7 +24,10 @@ describe("Compass Calendar product landing", () => {
     expect(calendar.match(/href="\/week\?from=calendar_product/g)).toHaveLength(
       2,
     );
-    expect(calendar).not.toContain("auth=signup");
+    // Guest mode stays the main button; the trial is the second way in.
+    expect(
+      calendar.match(/href="\/\?auth=signup&amp;from=calendar_product"/g),
+    ).toHaveLength(2);
   });
 
   it("distinguishes the website from the calendar app without an app-wide free price", async () => {

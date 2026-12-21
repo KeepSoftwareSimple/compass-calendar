@@ -29,7 +29,7 @@ test("keeps Google and email signup options the same width", async ({
   });
   await expect(welcomeDialog).toBeVisible();
   await welcomeDialog
-    .getByRole("button", { name: "Create an account" })
+    .getByRole("button", { name: "Connect my calendar" })
     .click();
 
   const trialPrimary = welcomeDialog.getByRole("button", {

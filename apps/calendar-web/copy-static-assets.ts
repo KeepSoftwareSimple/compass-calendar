@@ -157,6 +157,21 @@ export async function copyStaticAssets(
   await copyForPages(outdir, landingDir, analyticsDefine, statusOrigin);
 }
 
+/**
+ * Marketing pages load the homepage's analytics bundle so their visits show
+ * up as pageviews. /start/analytics.js is built with the homepage first.
+ */
+function withAnalytics(
+  html: string,
+  analyticsDefine: Record<string, string> | undefined,
+): string {
+  if (!analyticsDefine) return html;
+  return html.replace(
+    "</body>",
+    '<script type="module" src="/start/analytics.js"></script>\n  </body>',
+  );
+}
+
 /** The status page origin, when COMPASS_STATUS_PAGE_URL is set. */
 function statusPageOrigin(): string | undefined {
   const statusPage = process.env.COMPASS_STATUS_PAGE_URL;
@@ -194,25 +209,31 @@ async function copyForPages(
 ) {
   await Bun.write(
     path.join(outdir, FOR_INDEX_HTML),
-    withStatus(
-      injectMarketingChrome(
-        await Bun.file(path.join(landingDir, "for.html")).text(),
-        { masthead: FOR_INDEX_MASTHEAD, campaign: "for" },
+    withAnalytics(
+      withStatus(
+        injectMarketingChrome(
+          await Bun.file(path.join(landingDir, "for.html")).text(),
+          { masthead: FOR_INDEX_MASTHEAD, campaign: "for" },
+        ),
+        statusOrigin,
       ),
-      statusOrigin,
+      analyticsDefine,
     ),
   );
 
   await Bun.write(
     path.join(outdir, CALENDLY_SWITCH_HTML),
-    withStatus(
-      injectMarketingChrome(
-        await Bun.file(
-          path.join(landingDir, "switch-from-calendly.html"),
-        ).text(),
-        { masthead: MEET_GUIDE_MASTHEAD, campaign: "meet" },
+    withAnalytics(
+      withStatus(
+        injectMarketingChrome(
+          await Bun.file(
+            path.join(landingDir, "switch-from-calendly.html"),
+          ).text(),
+          { masthead: MEET_GUIDE_MASTHEAD, campaign: "meet" },
+        ),
+        statusOrigin,
       ),
-      statusOrigin,
+      analyticsDefine,
     ),
   );
 
@@ -230,62 +251,71 @@ async function copyForPages(
     );
     await Bun.write(
       path.join(outdir, comparePage),
-      analyticsDefine
-        ? html.replace(
-            "</body>",
-            '<script type="module" src="/start/analytics.js"></script>\n  </body>',
-          )
-        : html,
+      withAnalytics(html, analyticsDefine),
     );
   }
 
   await Bun.write(
     path.join(outdir, ABOUT_HTML),
-    withStatus(
-      injectMarketingChrome(
-        await Bun.file(path.join(landingDir, ABOUT_HTML)).text(),
-        { masthead: ABOUT_MASTHEAD, campaign: "about" },
+    withAnalytics(
+      withStatus(
+        injectMarketingChrome(
+          await Bun.file(path.join(landingDir, ABOUT_HTML)).text(),
+          { masthead: ABOUT_MASTHEAD, campaign: "about" },
+        ),
+        statusOrigin,
       ),
-      statusOrigin,
+      analyticsDefine,
     ),
   );
 
   await Bun.write(
     path.join(outdir, CALENDAR_PRODUCT_HTML),
-    withStatus(
-      injectMarketingChrome(
-        (
-          await Bun.file(path.join(landingDir, CALENDAR_PRODUCT_HTML)).text()
-        ).replaceAll(
-          "<!-- compass-rose -->",
-          renderToStaticMarkup(createElement(CompassRose)),
+    withAnalytics(
+      withStatus(
+        injectMarketingChrome(
+          (
+            await Bun.file(path.join(landingDir, CALENDAR_PRODUCT_HTML)).text()
+          ).replaceAll(
+            "<!-- compass-rose -->",
+            renderToStaticMarkup(createElement(CompassRose)),
+          ),
+          { masthead: CALENDAR_PRODUCT_MASTHEAD, campaign: "calendar_product" },
         ),
-        { masthead: CALENDAR_PRODUCT_MASTHEAD, campaign: "calendar_product" },
+        statusOrigin,
       ),
-      statusOrigin,
+      analyticsDefine,
     ),
   );
   await copyCalendarProductAssets(outdir, landingDir);
 
   await Bun.write(
     path.join(outdir, GUIDES_INDEX_HTML),
-    withStatus(
-      injectMarketingChrome(
-        await Bun.file(path.join(landingDir, GUIDES_INDEX_HTML)).text(),
-        { masthead: GUIDES_MASTHEAD, campaign: "about" },
+    withAnalytics(
+      withStatus(
+        injectMarketingChrome(
+          await Bun.file(path.join(landingDir, GUIDES_INDEX_HTML)).text(),
+          { masthead: GUIDES_MASTHEAD, campaign: "about" },
+        ),
+        statusOrigin,
       ),
-      statusOrigin,
+      analyticsDefine,
     ),
   );
 
   await Bun.write(
     path.join(outdir, WORK_PERSONAL_GUIDE_HTML),
-    withStatus(
-      injectMarketingChrome(
-        await Bun.file(path.join(landingDir, WORK_PERSONAL_GUIDE_HTML)).text(),
-        { masthead: CALENDAR_GUIDE_MASTHEAD, campaign: "calendar_product" },
+    withAnalytics(
+      withStatus(
+        injectMarketingChrome(
+          await Bun.file(
+            path.join(landingDir, WORK_PERSONAL_GUIDE_HTML),
+          ).text(),
+          { masthead: CALENDAR_GUIDE_MASTHEAD, campaign: "calendar_product" },
+        ),
+        statusOrigin,
       ),
-      statusOrigin,
+      analyticsDefine,
     ),
   );
 

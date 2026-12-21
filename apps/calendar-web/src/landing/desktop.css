@@ -954,6 +954,9 @@ button.todo:hover span + span {
 }
 
 /* Plan: what one subscription gets you, below the desktop. */
+.hero-actions {
+  margin-top: 16px;
+}
 .hero-plan {
   margin-top: 12px;
 }

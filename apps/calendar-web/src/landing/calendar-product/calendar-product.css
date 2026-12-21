@@ -1053,6 +1053,10 @@
   color: var(--surface-panel);
 }
 
+.cal-band p a {
+  color: var(--on-accent);
+}
+
 .cal-band-rose {
   position: absolute;
   right: -90px;

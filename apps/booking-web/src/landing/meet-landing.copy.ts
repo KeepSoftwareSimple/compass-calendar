@@ -108,7 +108,7 @@ export const MEET_PRICING_PLANS = [
     featured: false,
   },
   {
-    name: "Compass",
+    name: "Compass Pro",
     price: monthlyPrice,
     cadence: "per month",
     summary: `Meet plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
