@@ -1,5 +1,11 @@
 name: Staging mobile booking proof
 on:
+  # Exercise the real staging identity when this workflow changes, without
+  # requiring someone to sign in and dispatch it. Push events never book.
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/staging-mobile-booking.yml
   workflow_dispatch:
     inputs:
       book:
@@ -45,7 +51,7 @@ jobs:
         with:
           bun-version: 1.3.14
       - run: bun install --frozen-lockfile
-      - if: inputs.book == true
+      - if: github.event_name == 'workflow_dispatch' && inputs.book == true
         run: bunx playwright install --with-deps chromium
       - name: Get a short-lived calendar read token
         id: calendar
@@ -61,7 +67,7 @@ jobs:
         env:
           FRONTEND_URL: https://staging.compasscalendar.com
           UPTIME_MOBILE: "true"
-          UPTIME_VERIFY_ONLY: ${{ inputs.book != true }}
+          UPTIME_VERIFY_ONLY: ${{ github.event_name != 'workflow_dispatch' || inputs.book != true }}
           UPTIME_HOST_ACCESS_TOKEN: ${{ steps.calendar.outputs.access_token }}
           UPTIME_CALENDAR_ID: ${{ secrets.UPTIME_CALENDAR_ID }}
           UPTIME_MEET_SLUG: ${{ vars.UPTIME_MEET_SLUG }}
