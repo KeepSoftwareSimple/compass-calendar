@@ -2,6 +2,7 @@ import { CalendarPlusIcon } from "@phosphor-icons/react/dist/csr/CalendarPlus";
 import { CommandIcon } from "@phosphor-icons/react/dist/csr/Command";
 import { GearIcon } from "@phosphor-icons/react/dist/csr/Gear";
 import { KeyboardIcon } from "@phosphor-icons/react/dist/csr/Keyboard";
+import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { useSession } from "@web/auth/compass/session/useSession";
 import { useGoogleUiState } from "@web/auth/providers/useProviderUiState";
 import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
@@ -121,11 +122,15 @@ export const SidebarActions = ({ sections }: SidebarActionsProps) => {
           </button>
         </TooltipWrapper>
         {authenticated && IS_BOOKING_ENABLED && (
-          <TooltipWrapper asChild description="Meeting page settings">
+          <TooltipWrapper
+            description="Meeting page settings"
+            shortcut={[...APP_SHORTCUT_BINDINGS.otherMeetingSettings.keycaps]}
+            shortcutId="other-meeting-settings"
+            onClick={() => settingsActions.openSettings("booking")}
+          >
             <button
               aria-label="Meeting page settings"
               className={FOOTER_ICON_BUTTON_CLASS}
-              onClick={() => settingsActions.openSettings("booking")}
               type="button"
             >
               <CalendarPlusIcon aria-hidden="true" size={16} />

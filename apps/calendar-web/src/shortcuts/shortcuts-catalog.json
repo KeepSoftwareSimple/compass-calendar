@@ -506,6 +506,12 @@
         "section": "other"
       },
       {
+        "id": "other-meeting-settings",
+        "keys": ["/"],
+        "label": "Meeting page settings",
+        "section": "other"
+      },
+      {
         "id": "other-undo",
         "keys": ["Mod", "Z"],
         "label": "Undo last change",
