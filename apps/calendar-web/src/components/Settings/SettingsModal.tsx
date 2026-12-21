@@ -234,7 +234,7 @@ export const SettingsModal: FC = () => {
     >
       <div className="flex w-full gap-6">
         {guestMeetingPreview ? null : (
-          <nav className="w-32 shrink-0">
+          <nav className="sticky top-0 w-32 shrink-0 self-start">
             <SettingsNavButton
               currentPage={page}
               initialFocusRef={initialFocusRef}
