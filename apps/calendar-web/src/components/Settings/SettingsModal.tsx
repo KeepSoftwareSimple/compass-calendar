@@ -218,6 +218,7 @@ export const SettingsModal: FC = () => {
       onDismiss={handleDismiss}
       skipFocusRestoreRef={skipFocusRestoreOnUnmountRef}
       title="Settings"
+      titleClassName="font-[VT323,monospace] text-3xl font-normal leading-none text-text"
       titleAction={
         <OverlayPanelActionButton
           className="shrink-0"

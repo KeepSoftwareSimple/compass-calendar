@@ -33,7 +33,7 @@ export const DefaultCalendarPicker: FC<DefaultCalendarPickerProps> = ({
         Default Calendar
       </label>
       <select
-        className="c-focus-ring w-full rounded border border-border bg-surface-overlay px-2 py-1 text-sm text-text hover:bg-surface-panel"
+        className="c-focus-ring w-full h-9 rounded-xs border border-border-strong bg-surface px-2.5 text-sm text-text hover:bg-surface-panel"
         id="default-calendar"
         onChange={(e) => setDefaultCalendarId(e.target.value as CalendarId)}
         value={value}

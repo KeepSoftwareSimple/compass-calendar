@@ -32,7 +32,7 @@ const SOCIAL_ICONS = {
 } as const;
 
 const OUTLINE_BUTTON_CLASSNAME =
-  "c-focus-ring inline-flex shrink-0 items-center rounded border border-border bg-surface-overlay px-2 py-1 text-xs text-text transition-colors hover:bg-surface-panel";
+  "c-focus-ring inline-flex shrink-0 items-center rounded-xs border border-border-strong bg-surface px-2 py-1 text-xs text-text transition-colors hover:bg-surface-panel";
 
 const COPIED_LABEL_DURATION_MS = 2000;
 
