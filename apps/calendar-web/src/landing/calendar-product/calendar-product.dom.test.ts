@@ -77,6 +77,18 @@ describe("/calendar practice week", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Saved: Tue 11:15 AM");
   });
 
+  it("lights up the on-screen keys while the visitor holds them", async () => {
+    await renderPracticeWeek();
+    const user = userEvent.setup();
+    const later = screen.getByRole("button", { name: "15 minutes later" });
+
+    await user.keyboard("{Shift>}{ArrowDown>}");
+    expect(later).toHaveClass("is-lit");
+
+    await user.keyboard("{/ArrowDown}{/Shift}");
+    expect(later).not.toHaveClass("is-lit");
+  });
+
   it("says when a time is outside the practice week", async () => {
     await renderPracticeWeek();
     const user = userEvent.setup();
@@ -118,5 +130,33 @@ describe("/calendar look back previews", () => {
     expect(
       screen.getByRole("button", { name: "Sunday email" }),
     ).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("/calendar page sections", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("shows Google, Microsoft and iCloud accounts together", async () => {
+    await renderPage();
+    const region = screen.getByRole("region", {
+      name: "Every calendar account in one week",
+    });
+    for (const name of [
+      "Google Calendar",
+      "Microsoft Outlook",
+      "iCloud Calendar",
+    ]) {
+      expect(region).toHaveTextContent(name);
+    }
+  });
+
+  it("introduces the founder with a photo", async () => {
+    await renderPage();
+    expect(
+      screen.getByRole("complementary", { name: "Made by a calendar fanatic" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Tyler Dane" })).toBeInTheDocument();
   });
 });
