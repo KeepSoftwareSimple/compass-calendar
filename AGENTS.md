@@ -74,10 +74,9 @@ Playwright. Docs index: `docs/README.md`.
   queue without waiting for manual approval. Follow
   `.agents/skills/ship/SKILL.md` for strict verification and release decisions.
   Scheduled Cursor work hands queueing to its workflow with `agent-automerge`.
-- Promote staging-verified releases at your discretion. Batch routine changes,
-  deploy urgent fixes promptly, and stage customer-visible rollouts where
-  supported. Watch health checks and verify the affected flow. Record the tag,
-  result, and rollback target, or the condition and owner for deferred promotion.
+- Releases deploy to production by themselves once staging passes its health
+  check. Watch production health and verify the affected flow. Record the tag,
+  result, and rollback target.
 - Use `agent-loop-needs-human` only for a specific action or decision that
   requires a person. Name the action and who can take it.
 - Claude Code web: `apt-get install -y gh` each session (not persistent).
