@@ -8,6 +8,7 @@ import {
   isGridEventScheduleLocked,
 } from "@web/calendars/useCalendarLookup";
 import { useEventPalette } from "@web/common/styles/theme.util";
+import { EventTitleText } from "@web/events/EventTitleText";
 import { EMPTY_HIDDEN_EVENT_IDS } from "@web/events/hidden/hidden-event-id";
 import { calendarAccentAccessibleSuffix } from "@web/grid/components/calendar-accent.util";
 import { EventPointerGrips } from "@web/grid/components/EventPointerGrips";
@@ -58,7 +59,7 @@ const EMPTY_LOOKUP = new Map<CalendarId, Calendar>();
 
 function titleFor({ event }: MonthGridOccurrence) {
   if (event.isBusy) return "Busy";
-  return event.title || "Untitled event";
+  return event.title;
 }
 
 function timeFor(minute: number) {
@@ -216,7 +217,9 @@ export const MonthGridCell = memo(function MonthGridCell({
         )}
       </div>
       {preview && (
-        <span className="sr-only">Event preview: {titleFor(preview)}</span>
+        <span className="sr-only">
+          Event preview: {titleFor(preview) || "Untitled event"}
+        </span>
       )}
       <div
         className="relative"
@@ -270,7 +273,7 @@ export const MonthGridCell = memo(function MonthGridCell({
               <span
                 className={joinsLeft ? "sr-only" : "min-w-0 flex-1 truncate"}
               >
-                {title}
+                <EventTitleText title={title} />
               </span>
               <span className="sr-only">
                 {item.continuesBefore && ", continues from earlier"}
@@ -317,7 +320,9 @@ export const MonthGridCell = memo(function MonthGridCell({
             {!time && (
               <span className="sr-only">Continues from yesterday:</span>
             )}
-            <span className="min-w-0 truncate">{title}</span>
+            <span className="min-w-0 truncate">
+              <EventTitleText title={title} />
+            </span>
             {chrome.labelSuffix && (
               <span className="sr-only">{chrome.labelSuffix}</span>
             )}

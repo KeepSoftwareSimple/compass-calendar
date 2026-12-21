@@ -3,6 +3,7 @@ import { type Ref } from "react";
 import dayjs from "@core/util/date/dayjs";
 import { ArrowButton } from "@web/components/Button/ArrowButton";
 import { ShortcutHint } from "@web/components/Shortcuts/ShortcutHint";
+import { EventTitleText } from "@web/events/EventTitleText";
 import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
 import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
 import { type MonthOccurrence } from "@web/views/Month/month-occurrences";
@@ -137,9 +138,11 @@ export function MonthAgenda({
                   )}
                 </span>
                 <span className="min-w-0 flex-1 truncate">
-                  {item.event.isBusy
-                    ? "Busy"
-                    : item.event.title || "Untitled event"}
+                  {item.event.isBusy ? (
+                    "Busy"
+                  ) : (
+                    <EventTitleText title={item.event.title} />
+                  )}
                 </span>
                 {
                   <>

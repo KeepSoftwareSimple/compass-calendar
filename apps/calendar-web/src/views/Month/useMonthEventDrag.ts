@@ -306,7 +306,7 @@ export function useMonthEventDrag({
         setDragDateRange({ start, last: end });
       } else {
         setPreview({
-          label: session.event.title || "Untitled event",
+          label: session.event.title ?? "",
           x: event.clientX,
           y: event.clientY,
         });
