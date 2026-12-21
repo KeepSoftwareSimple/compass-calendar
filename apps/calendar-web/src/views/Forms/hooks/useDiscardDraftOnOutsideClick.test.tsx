@@ -1,6 +1,7 @@
 import { render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EventIdSchema } from "@core/types/domain-primitives";
+import { ID_SIDEBAR } from "@web/common/constants/web.constants";
 import { createObjectIdString } from "@web/common/utils/id/object-id.util";
 import {
   allDayGridSchedule,
@@ -48,9 +49,12 @@ function Surface({ onGridClick }: { onGridClick: () => void }) {
           New event
         </div>
       </section>
-      <form aria-label="Event details">
-        <input aria-label="Title" />
-      </form>
+      <aside id={ID_SIDEBAR}>
+        <form aria-label="Event details">
+          <input aria-label="Title" />
+        </form>
+        <button type="button">More tips</button>
+      </aside>
       <button type="button">Next week</button>
     </div>
   );
@@ -98,12 +102,13 @@ describe("useDiscardDraftOnOutsideClick", () => {
     expect(onNext).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps the draft on clicks in its form or on the draft itself", async () => {
+  it("keeps the draft on clicks in its sidebar form, its tips, or the draft itself", async () => {
     const { user } = setup();
     startClickDraft();
 
     await user.click(screen.getByRole("textbox", { name: "Title" }));
     await user.click(screen.getByRole("button", { name: "New event" }));
+    await user.click(screen.getByRole("button", { name: "More tips" }));
 
     expect(useDraftStore.getState().gridDraft).not.toBeNull();
   });

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ID_SIDEBAR } from "@web/common/constants/web.constants";
 import {
   draftActions,
   selectDraftId,
@@ -7,8 +8,12 @@ import {
 import { readCalendarEventIdFromElement } from "@web/grid/interaction/view-event-registry";
 import { isFloatingLayerOpen } from "@web/shortcuts/floating-layer";
 
-/** Surfaces that belong to the open draft: its form and anything it pops up. */
+/**
+ * Surfaces that belong to the open draft: the sidebar that holds its form
+ * (and the form's footer tips), and anything the form pops up.
+ */
 const INSIDE_DRAFT_SELECTOR = [
+  `#${ID_SIDEBAR}`,
   "form",
   "[role=dialog]",
   "[role=alertdialog]",
