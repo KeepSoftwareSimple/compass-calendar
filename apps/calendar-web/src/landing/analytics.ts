@@ -8,9 +8,11 @@ if (landing === "bujo") {
   posthog?.capture("compare_page_viewed", {
     competitor: document.body.dataset.competitor,
   });
-} else {
+} else if (!landing) {
   posthog?.capture("homepage_viewed");
 }
+// Other marketing pages (data-landing="page") only need the automatic
+// $pageview, which also records the visitor's UTMs and ad click id.
 
 // desktop.js fires this once a phone visitor's reminder email is sent.
 window.addEventListener("compass:homepage-reminder", () => {

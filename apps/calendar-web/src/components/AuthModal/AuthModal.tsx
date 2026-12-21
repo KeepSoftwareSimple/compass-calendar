@@ -277,6 +277,13 @@ export const AuthModal: FC = () => {
         onSignIn={handleProviderSignIn}
         showShortcutKeys={showBareLetterShortcutHints}
       />
+      {currentView === "signUp" ? (
+        <p className="text-center text-text-muted text-xs">
+          Google and Microsoft will ask to let Compass see and edit your
+          calendars. Compass needs that to show your events and keep bookings
+          off busy times.
+        </p>
+      ) : null}
     </>
   ) : null;
 
@@ -347,6 +354,12 @@ export const AuthModal: FC = () => {
         {currentView === "signUp" && signUpForMeetPublish ? (
           <p className="text-sm text-text-muted">
             Sign up to publish your meeting page. Your settings are saved.
+          </p>
+        ) : null}
+        {currentView === "signUp" && !signUpForMeetPublish ? (
+          <p className="text-sm text-text-muted">
+            Your {trialLengthDays}-day free trial starts when you sign up. No
+            card needed.
           </p>
         ) : null}
         {currentView === "signUp" ? (

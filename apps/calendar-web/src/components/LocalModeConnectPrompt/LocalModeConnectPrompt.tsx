@@ -17,7 +17,7 @@ import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
 export const LOCAL_MODE_CONNECT_PROMPT_ARIA_LABEL = "Start your trial";
 
 export const LOCAL_MODE_CONNECT_PROMPT_MESSAGE =
-  "Start your trial to save this calendar to your account.";
+  "Want your real week here? Start a free 7-day trial and connect your calendar. No card needed.";
 
 export const LOCAL_MODE_CONNECT_PROMPT_CONNECT_LABEL = "Start trial";
 

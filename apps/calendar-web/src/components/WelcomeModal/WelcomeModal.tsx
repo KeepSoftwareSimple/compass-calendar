@@ -454,7 +454,7 @@ export function WelcomeModal() {
                   }}
                   {...navigationBusyProps}
                 >
-                  Create an account
+                  Connect my calendar
                 </button>
                 <button
                   type="button"

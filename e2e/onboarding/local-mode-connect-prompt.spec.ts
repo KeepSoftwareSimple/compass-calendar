@@ -44,7 +44,7 @@ test("shows a trial nudge after one anonymous write and dismisses permanently", 
   });
   await expect(prompt).toBeVisible();
   await expect(prompt).toContainText(
-    "Start your trial to save this calendar to your account.",
+    "Want your real week here? Start a free 7-day trial and connect your calendar. No card needed.",
   );
   await expect(
     prompt.getByRole("button", { name: "Start trial" }),

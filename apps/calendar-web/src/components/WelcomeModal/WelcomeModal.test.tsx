@@ -93,7 +93,7 @@ function wrapWelcomeModalUi(ui: ReactNode) {
 
 // Account setup is available immediately, without opening the FAQ.
 const goToChooseScreen = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole("button", { name: "Create an account" }));
+  await user.click(screen.getByRole("button", { name: "Connect my calendar" }));
   expect(
     screen.getByRole("button", { name: "Continue as guest" }),
   ).toBeTruthy();
@@ -270,7 +270,7 @@ describe("WelcomeModal", () => {
     expect(screen.getByText(/No account needed/)).toBeTruthy();
     for (const name of [
       "Try a practice round",
-      "Create an account",
+      "Connect my calendar",
       "How it works",
     ]) {
       expect(screen.getByRole("button", { name })).toBeEnabled();
