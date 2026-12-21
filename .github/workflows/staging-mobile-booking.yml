@@ -35,15 +35,26 @@ jobs:
           INBOX_KEY: ${{ secrets.UPTIME_MOBILE_RESEND_API_KEY }}
         run: |
           set -eu
-          : "${PROVIDER:?Missing staging WIF provider}"
-          : "${IDENTITY:?Missing staging Google service account}"
-          : "${SLUG:?Missing staging test host}"
-          : "${CALENDAR:?Missing staging fixture calendar ID}"
-          : "${INBOX_KEY:?Missing isolated inbound email credential}"
-          case "$INBOX" in
-            *@mail.compasscalendar.com) ;;
-            *) echo "::error::Configure the dedicated Compass inbound test recipient."; exit 1 ;;
-          esac
+          missing=0
+          require_setting() {
+            if [ -z "$1" ]; then
+              printf '::error::Missing staging-cloud %s\n' "$2"
+              missing=1
+            fi
+          }
+          require_setting "$PROVIDER" 'variable UPTIME_GOOGLE_WIF_PROVIDER'
+          require_setting "$IDENTITY" 'variable UPTIME_GOOGLE_SERVICE_ACCOUNT'
+          require_setting "$SLUG" 'variable UPTIME_MEET_SLUG'
+          require_setting "$CALENDAR" 'secret UPTIME_CALENDAR_ID'
+          require_setting "$INBOX" 'secret UPTIME_MOBILE_GUEST_EMAIL'
+          require_setting "$INBOX_KEY" 'secret UPTIME_MOBILE_RESEND_API_KEY'
+          if [ -n "$INBOX" ]; then
+            case "$INBOX" in
+              *@mail.compasscalendar.com) ;;
+              *) echo "::error::UPTIME_MOBILE_GUEST_EMAIL must use the dedicated Compass inbound domain."; missing=1 ;;
+            esac
+          fi
+          [ "$missing" -eq 0 ]
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
