@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { ID_SIDEBAR } from "@web/common/constants/web.constants";
+import { type GridEventDraft } from "@web/events/event-draft.types";
 import {
   draftActions,
   selectDraftId,
@@ -26,6 +27,22 @@ const INSIDE_DRAFT_SELECTOR = [
 const CONTROL_SELECTOR =
   "a, button, input, select, textarea, [role=button], [role=link], [role=tab], [contenteditable=true]";
 
+/**
+ * A new draft the user hasn't written anything into yet. Typed details stay:
+ * a stray click must not throw away a title, and leaving the view with them
+ * still asks first.
+ */
+const isUntouchedCreateDraft = (draft: GridEventDraft | null) => {
+  if (draft?.kind !== "create") return false;
+  const { title, description, location, attendees } = draft.values;
+  return (
+    !title.trim() &&
+    !location.trim() &&
+    !description.replace(/<[^>]*>/g, "").trim() &&
+    !attendees?.length
+  );
+};
+
 const isInsideDraft = (target: Element, draftId: string | undefined) =>
   Boolean(target.closest(INSIDE_DRAFT_SELECTOR)) ||
   (draftId !== undefined &&
@@ -33,8 +50,8 @@ const isInsideDraft = (target: Element, draftId: string | undefined) =>
     readCalendarEventIdFromElement(target) === draftId);
 
 /**
- * Discards an open new-event draft when the user clicks anywhere outside it,
- * the same as Escape does for a create draft. The click that dismisses a
+ * Discards an open new-event draft when the user clicks anywhere outside it
+ * before typing anything into it. The click that dismisses a
  * draft on empty calendar space only dismisses it, so it doesn't also start
  * another draft; a click on a control (a button, link or another event)
  * still does what it says after the draft is gone.
@@ -71,7 +88,10 @@ export function discardDraftOnOutsideClick(): () => void {
     )
       return;
     const state = useDraftStore.getState();
-    if (state.gridDraft?.kind !== "create" || selectDraftId(state) !== pressed)
+    if (
+      !isUntouchedCreateDraft(state.gridDraft) ||
+      selectDraftId(state) !== pressed
+    )
       return;
     if (isInsideDraft(event.target, pressed)) return;
 
