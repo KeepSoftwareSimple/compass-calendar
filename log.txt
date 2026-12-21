@@ -1,0 +1,8 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium-desktop] › e2e/booking/app-retro-look-artifact.spec.ts:23:3 › artifact: command palette and meeting settings (light-beach) @artifact (5.2s)
+  ✓  2 [chromium-desktop] › e2e/booking/app-retro-look-artifact.spec.ts:23:3 › artifact: command palette and meeting settings (dark-abyss) @artifact (5.7s)
+  ✓  3 [chromium-desktop] › e2e/booking/app-retro-look-artifact.spec.ts:67:1 › artifact: standalone Meet app on desktop and phone @artifact (3.6s)
+
+  3 passed (18.3s)
