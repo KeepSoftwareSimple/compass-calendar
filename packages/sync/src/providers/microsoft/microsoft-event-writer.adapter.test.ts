@@ -206,6 +206,18 @@ const basePatch = {
 };
 
 describe("MicrosoftEventWriter", () => {
+  it("writes a blank Compass title as an empty subject, not a placeholder", async () => {
+    const api = new FakeWriteApi();
+    const { writer } = writerWith(api);
+
+    await writer.createEvent({
+      ...baseCreate,
+      content: content({ title: "" }),
+    });
+
+    expect(api.calls.create[0]?.body).toMatchObject({ subject: "" });
+  });
+
   afterEach(() => {
     clearMeetingSettingsCacheForTests();
   });

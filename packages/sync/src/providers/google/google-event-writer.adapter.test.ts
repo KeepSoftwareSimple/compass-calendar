@@ -190,6 +190,18 @@ const basePatch = {
 };
 
 describe("GoogleEventWriter", () => {
+  it("writes a blank Compass title as an empty summary, not a placeholder", async () => {
+    const api = new FakeEventsApi();
+    const { writer } = writerWith(api);
+
+    await writer.createEvent({
+      ...baseCreate,
+      content: content({ title: "" }),
+    });
+
+    expect(api.calls.insert[0]!.requestBody.summary).toBe("");
+  });
+
   it("creates at the caller's deterministic id and returns provider identity", async () => {
     const api = new FakeEventsApi();
     const { writer, tokens } = writerWith(api);

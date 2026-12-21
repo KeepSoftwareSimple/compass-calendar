@@ -17,6 +17,7 @@ import { type GridEvent } from "@web/common/types/web.event.types";
 import { getGridCardTimesLabel } from "@web/common/utils/datetime/web.date.util";
 import { getLineClamp } from "@web/common/utils/grid/grid.util";
 import { type GridGuestResponseState } from "@web/events/attendee-rsvp";
+import { EventTitleText } from "@web/events/EventTitleText";
 import { CalendarAccentStripe } from "@web/grid/components/CalendarAccentStripe";
 import {
   eventCardFill,
@@ -294,7 +295,7 @@ const TimedEventCardBase = (
         >
           <span className="sr-only">{screenReaderPrefix}</span>
           <span style={titleStyle}>
-            {eventTitle}
+            <EventTitleText title={event.title} />
             {!event.isAllDay && timeRange && showTimeLabel ? (
               <span className="sr-only">, </span>
             ) : null}

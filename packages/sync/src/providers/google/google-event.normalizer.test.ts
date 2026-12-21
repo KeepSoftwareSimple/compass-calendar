@@ -48,6 +48,14 @@ const asCancellation = (read: ReturnType<typeof normalizeGoogleEvent>) => {
 };
 
 describe("normalizeGoogleEvent", () => {
+  it("keeps an untitled Google event blank instead of a placeholder", () => {
+    // Google shows "(No title)" in its own UI but omits `summary` on the wire.
+    const read = asProviderEvent(
+      normalizeGoogleEvent(gEvent({ summary: undefined })),
+    );
+    expect(read.content.title).toBe("");
+  });
+
   it("normalizes a timed event with content and identity", () => {
     const read = asProviderEvent(normalizeGoogleEvent(asEvent(timed[0])));
 

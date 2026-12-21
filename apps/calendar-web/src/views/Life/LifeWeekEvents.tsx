@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import dayjs from "@core/util/date/dayjs";
 import { useCalendarsQuery } from "@web/calendars/calendar.query";
+import { EventTitleText } from "@web/events/EventTitleText";
 import { readEventHistoryWeek } from "@web/events/event.api";
 import { isEventIdHidden } from "@web/events/hidden/hidden-event-id";
 import { useHiddenEventIds } from "@web/events/hidden/hidden-events.query";
@@ -115,10 +116,7 @@ export function LifeWeekEvents({
     const key = day < date ? date : day;
     const row = {
       id: event.id,
-      title:
-        event.title === null
-          ? BUSY_EVENT_TITLE
-          : event.title || "Untitled event",
+      title: event.title === null ? BUSY_EVENT_TITLE : event.title,
       time: allDay
         ? "All day"
         : day < date
@@ -189,7 +187,7 @@ export function LifeWeekEvents({
                         {event.time}
                       </span>
                       <span className="break-words text-text">
-                        {event.title}
+                        <EventTitleText title={event.title} />
                       </span>
                     </li>
                   ))}

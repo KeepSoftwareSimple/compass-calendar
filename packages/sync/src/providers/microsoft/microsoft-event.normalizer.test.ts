@@ -33,6 +33,17 @@ const asCancellation = (read: ReturnType<typeof normalizeMicrosoftEvent>) => {
 };
 
 describe("normalizeMicrosoftEvent", () => {
+  it("keeps an untitled Outlook event blank instead of a placeholder", () => {
+    expect(
+      asProviderEvent(normalizeMicrosoftEvent(mEvent({ subject: "" }))).content
+        .title,
+    ).toBe("");
+    expect(
+      asProviderEvent(normalizeMicrosoftEvent(mEvent({ subject: undefined })))
+        .content.title,
+    ).toBe("");
+  });
+
   it("keeps the original recurrence timezone when Graph returns UTC timestamps", () => {
     const read = asProviderEvent(
       normalizeMicrosoftEvent(

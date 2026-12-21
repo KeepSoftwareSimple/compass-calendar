@@ -127,6 +127,28 @@ describe("EventCard", () => {
     expect(timeLabel).toHaveAttribute("data-calendar-event-time-label", "true");
   });
 
+  it("shows nothing for a blank timed title while screen readers still get a name", () => {
+    render(
+      <TimedEventCard
+        displayMode="saved"
+        event={createEvent({
+          title: "",
+          startDate: "2099-01-15T09:00:00.000Z",
+          endDate: "2099-01-15T10:00:00.000Z",
+        })}
+        motionMode="idle"
+        position={position}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: "Timed event: Untitled event, 9 - 10 AM",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Untitled event")).toHaveClass("sr-only");
+  });
+
   it("wraps a long timed event title at word boundaries and clamps with an ellipsis", () => {
     render(
       <TimedEventCard
