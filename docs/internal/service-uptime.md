@@ -42,7 +42,7 @@ Test with staging monitors mapped only to the staging environment. Set `UPTIME_R
 Create a dedicated Google-backed booking host with several free, non-overlapping times in the next week and a guest inbox controlled by the team. Use synthetic account tagging in the existing product configuration. The Playwright check suppresses browser requests to the Compass analytics proxy. Set `UPTIME_MEET_SLUG` to the dedicated test host in each environment. Set these environment secrets in staging-cloud and production for their respective fixtures:
 
 - `UPTIME_GUEST_EMAIL`, the guest address that receives invitations, and `UPTIME_CALENDAR_ID`, the fixture host's destination calendar.
-- `UPTIME_HOST_REFRESH_TOKEN` with read access to that calendar.
+- `UPTIME_HOST_REFRESH_TOKEN` with read access to that calendar. For an isolated staging host grant, set the environment variable `UPTIME_HOST_GOOGLE_CLIENT_ID` and environment secret `UPTIME_HOST_GOOGLE_CLIENT_SECRET` in `staging-cloud`. Issue the refresh token with that client and only the Google Calendar read scope needed to list fixture events. Store the grant directly in GitHub rather than in logs or chat. Configure both client fields together; the existing production and Gmail authorization paths are unchanged.
 - `UPTIME_BOOKING_JOURNEY_HEARTBEAT` for that environment.
 
 Set repository variable `UPTIME_GUEST_PROVIDER` to `google` (default) or `resend`.
