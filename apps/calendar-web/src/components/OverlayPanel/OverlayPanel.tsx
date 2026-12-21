@@ -173,7 +173,10 @@ export const OverlayPanel = ({
     variant === "modal" && [
       widthClassName,
       scrollChildrenOnly && "min-h-0",
-      "max-h-[90vh] max-w-[90vw] overflow-hidden rounded-md outline-none will-change-transform",
+      // clip, not hidden: a hidden box can still be scrolled by focus and
+      // scrollIntoView, which slid the whole body up under the top border
+      // and left a blank band above the bottom edge.
+      "max-h-[90vh] max-w-[90vw] overflow-clip rounded-md outline-none will-change-transform",
       closeToSolid
         ? "transition-[transform,opacity] duration-400 ease-out data-closing:scale-105 data-closing:opacity-0 motion-reduce:transition-none"
         : "transition-transform duration-400 ease-out data-closing:scale-105 motion-reduce:transition-none",
