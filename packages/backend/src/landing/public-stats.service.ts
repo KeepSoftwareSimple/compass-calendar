@@ -4,12 +4,13 @@ import mongoService from "@backend/common/services/mongo.service";
 export const PUBLIC_LANDING_STATS_REFRESH_MS = 10 * 60_000;
 
 /**
- * Verified accounts deleted before Compass counted deletions (Dec 21, 2026).
- * Since then each deletion adds to the `deletedSignups` counter, so this
- * number never needs to change again. Correct it here if a better record of
- * those early deletions turns up.
+ * Early Compass users whose accounts are gone: the 272 people on the old Kit
+ * list (which the hourly user sync filled) with no Compass account as of
+ * Dec 19, 2026. Tyler confirmed they were early users. None of them has a
+ * user row, so nothing is counted twice. Deletions after that bump the
+ * `deletedSignups` counter instead, so this number never needs to change.
  */
-export const SIGNUPS_DELETED_BEFORE_COUNTER = 0;
+export const SIGNUPS_DELETED_BEFORE_COUNTER = 272;
 
 export interface PublicLandingStats {
   signups: number;
