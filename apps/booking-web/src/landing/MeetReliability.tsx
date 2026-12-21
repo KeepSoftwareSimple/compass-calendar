@@ -1,12 +1,10 @@
 import {
   formatUptimePercent,
   type MeetServiceState,
+  type MeetUptime,
 } from "@booking-web/landing/meet-uptime";
 import { PixelIcon } from "@booking-web/landing/PixelIcon";
-import {
-  MEET_STATUS_PAGE_URL,
-  useMeetUptime,
-} from "@booking-web/landing/use-meet-uptime";
+import { MEET_STATUS_PAGE_URL } from "@booking-web/landing/use-meet-uptime";
 
 const STATE_LABELS: Record<MeetServiceState, string> = {
   operational: "All systems operational",
@@ -16,9 +14,7 @@ const STATE_LABELS: Record<MeetServiceState, string> = {
 };
 
 /** The measured uptime record, for visitors deciding whether to rely on Meet. */
-export function MeetReliability() {
-  const uptime = useMeetUptime();
-
+export function MeetReliability({ uptime }: { uptime: MeetUptime | null }) {
   return (
     <section
       aria-labelledby="meet-reliability-heading"

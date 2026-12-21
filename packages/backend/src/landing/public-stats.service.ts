@@ -3,6 +3,15 @@ import mongoService from "@backend/common/services/mongo.service";
 
 export const PUBLIC_LANDING_STATS_REFRESH_MS = 10 * 60_000;
 
+/**
+ * Early Compass users whose accounts are gone: the 272 people on the old Kit
+ * list (which the hourly user sync filled) with no Compass account as of
+ * Dec 19, 2026. Tyler confirmed they were early users. None of them has a
+ * user row, so nothing is counted twice. Deletions after that bump the
+ * `deletedSignups` counter instead, so this number never needs to change.
+ */
+export const SIGNUPS_DELETED_BEFORE_COUNTER = 272;
+
 export interface PublicLandingStats {
   signups: number;
   events: number;
@@ -24,16 +33,30 @@ export function resetPublicStatsCacheForTests(): void {
 /** Bound landing stat scans so a slow Atlas count cannot block deploy health. */
 const LANDING_STATS_QUERY_MAX_MS = 60_000;
 
+/**
+ * Everyone who ever signed up with an email they own: the accounts that exist
+ * now, plus the ones their owners deleted.
+ */
 async function loadPublicLandingStats(): Promise<PublicLandingStats> {
-  const [signups, events] = await Promise.all([
+  const [liveSignups, deletedSignups, events] = await Promise.all([
     mongoService.user.countDocuments(verifiedSignupCountFilter(), {
       maxTimeMS: LANDING_STATS_QUERY_MAX_MS,
     }),
+    mongoService.publicStat.findOne(
+      { _id: "deletedSignups" },
+      { maxTimeMS: LANDING_STATS_QUERY_MAX_MS },
+    ),
     mongoService.event.estimatedDocumentCount({
       maxTimeMS: LANDING_STATS_QUERY_MAX_MS,
     }),
   ]);
-  return { signups, events };
+  return {
+    signups:
+      liveSignups +
+      (deletedSignups?.count ?? 0) +
+      SIGNUPS_DELETED_BEFORE_COUNTER,
+    events,
+  };
 }
 
 async function refreshPublicLandingStatsCache(): Promise<void> {

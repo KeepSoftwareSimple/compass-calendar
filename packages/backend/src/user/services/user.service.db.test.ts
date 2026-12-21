@@ -534,6 +534,22 @@ describe("UserService", () => {
       expect(await mongoService.user.findOne({ _id: user._id })).toBeNull();
     });
 
+    it("keeps a deleted verified account in the public signup count", async () => {
+      const kept = await UserDriver.createUser();
+      const synthetic = await UserDriver.createUser();
+      await mongoService.user.updateOne(
+        { _id: synthetic._id },
+        { $set: { isSynthetic: true } },
+      );
+
+      await userService.deleteAccount(kept._id.toString());
+      await userService.deleteAccount(synthetic._id.toString());
+
+      expect(
+        await mongoService.publicStat.findOne({ _id: "deletedSignups" }),
+      ).toEqual({ _id: "deletedSignups", count: 1 });
+    });
+
     it("fail-open purges the Sync principal after Compass data is deleted", async () => {
       const user = await UserDriver.createUser();
       const userId = user._id.toString();

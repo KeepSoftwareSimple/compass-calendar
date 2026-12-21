@@ -25,6 +25,7 @@ import { CONFIG } from "@backend/common/constants/config.constants";
 import { type EmailEventRecord } from "@backend/email/email-event.record";
 import { type EmailSendRecord } from "@backend/email/email-send.record";
 import { type EventRecord } from "@backend/event/event.record";
+import { type PublicStatRecord } from "@backend/landing/public-stat.record";
 import { type HiddenEventRecord } from "@backend/user/hidden-event.record";
 import { type PendingAccountDeletionRecord } from "@backend/user/pending-account-deletion.record";
 import { type ZoomConnectionRecord } from "@backend/zoom/zoom-connection.record";
@@ -46,6 +47,7 @@ interface InternalClient {
   event: Collection<EventRecord>;
   hiddenEvent: Collection<HiddenEventRecord>;
   pendingAccountDeletion: Collection<PendingAccountDeletionRecord>;
+  publicStat: Collection<PublicStatRecord>;
   user: Collection<Schema_User>;
   zoomConnection: Collection<ZoomConnectionRecord>;
 }
@@ -123,6 +125,10 @@ class MongoService {
     return this.#accessInternalCollectionProps("pendingAccountDeletion");
   }
 
+  get publicStat(): InternalClient["publicStat"] {
+    return this.#accessInternalCollectionProps("publicStat");
+  }
+
   /**
    * user
    *
@@ -182,6 +188,7 @@ class MongoService {
       pendingAccountDeletion: db.collection<PendingAccountDeletionRecord>(
         Collections.PENDING_ACCOUNT_DELETION,
       ),
+      publicStat: db.collection<PublicStatRecord>(Collections.PUBLIC_STAT),
       user: db.collection<Schema_User>(Collections.USER),
       zoomConnection: db.collection<ZoomConnectionRecord>(
         Collections.ZOOM_CONNECTION,

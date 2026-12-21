@@ -40,6 +40,10 @@ import {
 import { PixelIcon } from "@booking-web/landing/PixelIcon";
 import { useMeetLandingMotion } from "@booking-web/landing/use-meet-landing-motion";
 import {
+  MEET_STATUS_PAGE_URL,
+  useMeetUptime,
+} from "@booking-web/landing/use-meet-uptime";
+import {
   type BookingSetupCtaSource,
   trackBookingLandingViewed,
   trackBookingSetupCtaClicked,
@@ -74,6 +78,7 @@ export function MeetLandingPage() {
   const setupHref = meetingSetupRootHref();
   const viewedRef = useRef(false);
   const pageRef = useRef<HTMLDivElement>(null);
+  const uptime = useMeetUptime();
 
   useBookingDocumentTitle(MEET_LANDING_DOCUMENT_TITLE);
   useMeetLandingMotion(pageRef);
@@ -102,7 +107,15 @@ export function MeetLandingPage() {
   );
 
   return (
-    <MarketingSiteShell masthead={MEET_LANDING_MASTHEAD} campaign="meet">
+    <MarketingSiteShell
+      masthead={MEET_LANDING_MASTHEAD}
+      campaign="meet"
+      liveStatus={
+        MEET_STATUS_PAGE_URL
+          ? { state: uptime?.state ?? null, href: `${MEET_STATUS_PAGE_URL}/` }
+          : undefined
+      }
+    >
       <div ref={pageRef} className="meet-page">
         <header className="meet-hero">
           <div className="meet-hero-copy">
@@ -253,7 +266,7 @@ export function MeetLandingPage() {
           </div>
         </section>
 
-        <MeetReliability />
+        <MeetReliability uptime={uptime} />
 
         <section
           id="pricing"
