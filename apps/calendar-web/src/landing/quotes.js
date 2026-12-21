@@ -1,65 +1,53 @@
-// The homepage testimonials: a row of cards that moves one card at a time.
-// It holds still under the pointer, while anything in it has focus, once the
-// visitor swipes it, and for anyone who prefers reduced motion.
+// The homepage testimonials: one card at a time, with a dot for each card.
+// It moves on by itself, holds still under the pointer or while a dot has
+// focus, and never moves by itself for anyone who prefers reduced motion.
 export const QUOTE_INTERVAL_MS = 6000;
 
+const SWIPE_PX = 40;
+
 export function startQuotes(root, { reduceMotion = false } = {}) {
-  const track = root.querySelector(".quotes-track");
-  const controls = root.querySelector("[data-quotes-controls]");
-  const pause = root.querySelector("[data-quotes-pause]");
-  const cards = [...track.children];
+  const cards = [...root.querySelectorAll(".quote")];
+  const dots = root.querySelector("[data-quotes-dots]");
   if (cards.length < 2) return () => {};
 
-  let stopped = reduceMotion;
+  let current = 0;
   let held = false;
-  const behavior = reduceMotion ? "auto" : "smooth";
-  const step = () => cards[1].offsetLeft - cards[0].offsetLeft || 1;
-  const current = () => Math.round(track.scrollLeft / step());
-  const atEnd = () =>
-    track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+  const buttons = cards.map((_, index) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "quotes-dot";
+    dot.setAttribute("aria-label", `Quote ${index + 1} of ${cards.length}`);
+    dot.addEventListener("click", () => {
+      show(index);
+      restart();
+    });
+    return dot;
+  });
+  dots.replaceChildren(...buttons);
 
   function show(index) {
-    const last = cards.length - 1;
-    const next =
-      index < 0
-        ? last
-        : index > last || (index > current() && atEnd())
-          ? 0
-          : index;
-    track.scrollTo({ left: next * step(), behavior });
+    current = (index + cards.length) % cards.length;
+    cards.forEach((card, i) => {
+      const active = i === current;
+      card.classList.toggle("is-active", active);
+      card.toggleAttribute("inert", !active);
+      card.setAttribute("aria-hidden", String(!active));
+    });
+    buttons.forEach((dot, i) => {
+      if (i === current) dot.setAttribute("aria-current", "true");
+      else dot.removeAttribute("aria-current");
+    });
   }
 
-  function sync() {
-    pause.textContent = stopped ? "Play" : "Pause";
-    pause.setAttribute(
-      "aria-label",
-      stopped ? "Play the quotes" : "Pause the quotes",
-    );
-    // Announce a card only when the visitor moved it, not on every rotation.
-    track.setAttribute("aria-live", stopped ? "polite" : "off");
+  let timer;
+  function restart() {
+    clearInterval(timer);
+    if (reduceMotion) return;
+    timer = setInterval(() => {
+      if (!held && !document.hidden) show(current + 1);
+    }, QUOTE_INTERVAL_MS);
   }
 
-  function stop() {
-    stopped = true;
-    sync();
-  }
-
-  const timer = setInterval(() => {
-    if (!stopped && !held && !document.hidden) show(current() + 1);
-  }, QUOTE_INTERVAL_MS);
-
-  pause.addEventListener("click", () => {
-    stopped = !stopped;
-    sync();
-  });
-  root.querySelector("[data-quotes-prev]").addEventListener("click", () => {
-    stop();
-    show(current() - 1);
-  });
-  root.querySelector("[data-quotes-next]").addEventListener("click", () => {
-    stop();
-    show(current() + 1);
-  });
   root.addEventListener("pointerenter", () => {
     held = true;
   });
@@ -72,10 +60,30 @@ export function startQuotes(root, { reduceMotion = false } = {}) {
   root.addEventListener("focusout", (event) => {
     if (!root.contains(event.relatedTarget)) held = false;
   });
-  track.addEventListener("touchstart", stop, { passive: true });
 
-  controls.hidden = false;
-  sync();
+  // A sideways swipe on a phone moves one card, like any carousel.
+  let startX;
+  root.addEventListener(
+    "touchstart",
+    (event) => {
+      startX = event.touches[0]?.clientX;
+    },
+    { passive: true },
+  );
+  root.addEventListener("touchend", (event) => {
+    const endX = event.changedTouches[0]?.clientX;
+    if (startX === undefined || endX === undefined) return;
+    const moved = endX - startX;
+    startX = undefined;
+    if (Math.abs(moved) < SWIPE_PX) return;
+    show(current + (moved < 0 ? 1 : -1));
+    restart();
+  });
+
+  root.classList.add("is-carousel");
+  dots.hidden = false;
+  show(0);
+  restart();
   return () => clearInterval(timer);
 }
 

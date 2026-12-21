@@ -1131,59 +1131,18 @@ button.todo:hover span + span {
   outline-offset: 3px;
 }
 
-/* Testimonials: cards in a row that scrolls one card at a time. */
+/* Testimonials: one card at a time, all the same size, with a dot per card. */
 .quotes {
   margin-top: 56px;
-}
-.quotes-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px;
 }
 .plan .quotes h2 {
   margin: 0;
   font-size: clamp(30px, 4vw, 40px);
 }
-.quotes-controls {
-  display: flex;
-  gap: 8px;
-}
-.quotes-controls[hidden] {
-  display: none;
-}
-.quotes-controls button {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--accent);
-  background: var(--surface);
-  color: var(--accent);
-  box-shadow: 2px 2px 0 var(--border);
-  font: 22px / 1 var(--font);
-  cursor: pointer;
-}
-.quotes-controls button:hover {
-  background: var(--surface-panel);
-}
-.quotes-controls button:active {
-  box-shadow: none;
-  transform: translate(2px, 2px);
-}
-.quotes-track {
+.quotes-stage {
   display: grid;
-  grid-auto-columns: calc((100% - 2 * 20px) / 3);
-  grid-auto-flow: column;
   gap: 20px;
   margin-top: 20px;
-  padding: 0 6px 10px 0;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-.quotes-track::-webkit-scrollbar {
-  display: none;
 }
 .quote {
   display: flex;
@@ -1195,7 +1154,6 @@ button.todo:hover span + span {
   border: 1px solid var(--accent);
   background: var(--surface);
   box-shadow: 4px 4px 0 var(--border);
-  scroll-snap-align: start;
 }
 .quote blockquote {
   margin: 0;
@@ -1204,13 +1162,54 @@ button.todo:hover span + span {
   font: 22px / 1.1 var(--font);
   color: var(--muted);
 }
-@media (max-width: 860px) {
-  .quotes-track {
-    grid-auto-columns: calc((100% - 20px) / 2);
-  }
+/* Stacked in one grid cell, so the stage is as tall as the longest quote. */
+.is-carousel .quotes-stage {
+  grid-template-areas: "quote";
+  max-width: 640px;
 }
-@media (max-width: 560px) {
-  .quotes-track {
-    grid-auto-columns: 86%;
+.is-carousel .quote {
+  grid-area: quote;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 400ms ease,
+    visibility 0s 400ms;
+}
+.is-carousel .quote.is-active {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 400ms ease;
+}
+.quotes-dots {
+  display: flex;
+  gap: 4px;
+  margin-top: 14px;
+}
+.quotes-dots[hidden] {
+  display: none;
+}
+.quotes-dot {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.quotes-dot::before {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--accent);
+  content: "";
+}
+.quotes-dot[aria-current="true"]::before {
+  background: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-carousel .quote,
+  .is-carousel .quote.is-active {
+    transition: none;
   }
 }
