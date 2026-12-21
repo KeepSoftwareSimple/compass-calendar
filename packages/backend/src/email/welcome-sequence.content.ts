@@ -1,3 +1,4 @@
+import { BILLING_PLAN } from "@core/constants/billing.constants";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import {
   type WelcomeStepKey,
@@ -23,6 +24,11 @@ const billingSettingsHref = (): string => `${appUrl()}/?settings=billing`;
 
 /** Compass Meet's own app (link, meeting types, hours, calendars). */
 const meetingsHref = (): string => `${appUrl()}/meetings`;
+
+const monthlyPrice = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: BILLING_PLAN.DISPLAY_PRICE.currency.toUpperCase(),
+}).format(BILLING_PLAN.DISPLAY_PRICE.amount / 100);
 
 // TODO(copy): replace placeholder welcome drip copy before launch.
 /**
@@ -161,7 +167,7 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   "trial-ending-cardless": {
     subject: "Your Compass trial ends in two days",
     paragraphs: [
-      "Your Compass trial ends in about two days. After that, your calendar stays where it is, but you can't make changes in it until you subscribe for $7.99 a month or $79.99 a year.",
+      `Your Compass trial ends in about two days. After that, your calendar stays where it is, but you can't make changes in it until you subscribe for ${monthlyPrice} a ${BILLING_PLAN.DISPLAY_PRICE.interval} or $79.99 a year.`,
       "If you use Compass Meet, your booking page keeps taking bookings on the free plan either way.",
       "You can subscribe anytime from the settings menu or the link below.",
     ],
