@@ -56,6 +56,40 @@ for (const theme of ["light-beach", "dark-abyss"] as const) {
     await minimumNotice(settingsDialog).scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     await shot(page, `settings-meeting-more-${theme}`);
+    const metrics = await settingsDialog.evaluate((dialog) => {
+      const scroller = dialog.querySelector<HTMLElement>(
+        ":scope > .overflow-y-auto",
+      );
+      const save = [...dialog.querySelectorAll("button")].find((b) =>
+        b.textContent?.includes("Save changes"),
+      );
+      const bar = save?.closest(".sticky");
+      const fieldset = bar?.closest("fieldset");
+      const rect = (el: Element | null | undefined) => {
+        const r = el?.getBoundingClientRect();
+        return r ? `${Math.round(r.top)}-${Math.round(r.bottom)}` : "none";
+      };
+      return {
+        dialog: rect(dialog),
+        scroller: rect(scroller),
+        scrollTop: scroller?.scrollTop,
+        scrollHeight: scroller?.scrollHeight,
+        clientHeight: scroller?.clientHeight,
+        bar: rect(bar),
+        fieldset: rect(fieldset),
+        next: rect(fieldset?.nextElementSibling),
+        scrollerPad: scroller ? getComputedStyle(scroller).paddingBottom : "",
+      };
+    });
+    console.log(`METRICS ${theme} ${JSON.stringify(metrics)}`);
+    await settingsDialog.evaluate((dialog) => {
+      const scroller = dialog.querySelector<HTMLElement>(
+        ":scope > .overflow-y-auto",
+      );
+      if (scroller) scroller.scrollTop = 100_000;
+    });
+    await page.waitForTimeout(400);
+    await shot(page, `settings-meeting-bottom-${theme}`);
   });
 }
 
