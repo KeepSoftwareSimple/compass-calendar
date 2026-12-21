@@ -1,6 +1,9 @@
 name: Staging Meet sandbox fixture
 
 on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/staging-meet-sandbox-fixture.yml]
   workflow_dispatch:
     inputs:
       link:
@@ -31,7 +34,7 @@ jobs:
       - name: Verify or link the approved staging fixture
         working-directory: packages/backend
         env:
-          APPLY: ${{ inputs.link }}
+          APPLY: ${{ github.event_name == 'workflow_dispatch' && inputs.link == true && 'true' || 'false' }}
           STAGING_MONGO_URI: ${{ secrets.MONGO_URI }}
           STAGING_MONGO_HOST: ${{ vars.MEET_QA_MONGO_HOST }}
           FIXTURE_USER_ID: ${{ vars.MEET_QA_HOST_USER_ID }}
@@ -50,6 +53,19 @@ jobs:
           let phase = "check approved staging fixture configuration";
           let mongo;
           try {
+            const required = {
+              "staging-cloud secret MONGO_URI": STAGING_MONGO_URI,
+              "staging-cloud variable MEET_QA_MONGO_HOST": STAGING_MONGO_HOST,
+              "staging-cloud variable MEET_QA_HOST_USER_ID": FIXTURE_USER_ID,
+              "staging-cloud variable MEET_QA_HOST_SLUG": FIXTURE_SLUG,
+              "staging-cloud variable MEET_QA_STRIPE_MERCHANT_ID": FIXTURE_STRIPE_MERCHANT,
+              "staging-cloud secret MEET_STRIPE_SECRET_KEY": STRIPE_TEST_KEY,
+            };
+            const missing = Object.entries(required).filter(([, value]) => !value).map(([name]) => name);
+            if (missing.length) {
+              phase = "missing " + missing.join(", ");
+              throw Error();
+            }
             const uri = new URL(STAGING_MONGO_URI);
             if (
               !/^staging1\.[a-z0-9]+\.mongodb\.net$/.test(STAGING_MONGO_HOST ?? "")
