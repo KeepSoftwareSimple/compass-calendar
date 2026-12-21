@@ -104,7 +104,9 @@ async function matchingEvents() {
 }
 await matchingEvents();
 if (process.env.UPTIME_VERIFY_ONLY === "true") {
-  process.stdout.write("Calendar and guest inbox access verified; no booking made.\n");
+  process.stdout.write(
+    "Calendar and guest inbox access verified; no booking made.\n",
+  );
   process.exit(0);
 }
 const browser = await chromium.launch();
