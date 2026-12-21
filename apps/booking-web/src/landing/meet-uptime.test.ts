@@ -7,10 +7,12 @@ import { describe, expect, it } from "bun:test";
 const resource = (
   name: string,
   history: Array<{ status: string; downtime_duration: number }>,
+  availability?: number,
 ) => ({
   type: "status_page_resource",
   attributes: {
     public_name: name,
+    ...(availability === undefined ? {} : { availability }),
     status_history: history.map((day, index) => ({
       day: `2026-12-${String(index + 1).padStart(2, "0")}`,
       ...day,
@@ -39,6 +41,28 @@ describe("meetUptimeFromFeed", () => {
     });
 
     expect(uptime).toEqual({ state: "operational", uptime: 0.95, days: 2 });
+  });
+
+  it("uses Better Stack's own availability so it matches the status page", () => {
+    const uptime = meetUptimeFromFeed({
+      data: { attributes: { aggregate_state: "operational" } },
+      included: [
+        resource(
+          "Meet",
+          [up, { status: "downtime", downtime_duration: 3_468 }],
+          0.996201,
+        ),
+        resource("API", [up, up], 1),
+        resource("Homepage", [up, up], 0.933348),
+      ],
+    });
+
+    expect(uptime).toEqual({
+      state: "operational",
+      uptime: 0.996201,
+      days: 2,
+    });
+    expect(formatUptimePercent(uptime?.uptime ?? 0)).toBe("99.62%");
   });
 
   it("returns null when no booking monitor has been watched", () => {
