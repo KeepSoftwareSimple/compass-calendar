@@ -33,7 +33,7 @@ interface BookingWeeklyHoursEditorProps {
 }
 
 const HOURS_LINE_CLASS_NAME =
-  "grid min-h-8 grid-cols-[1rem_2.5rem_1fr_auto_1fr_2rem] items-center gap-2";
+  "grid min-h-8 grid-cols-[1rem_2.5rem_minmax(0,9.5rem)_auto_minmax(0,9.5rem)_2rem] items-center justify-start gap-2";
 
 const blockSelectLabel = (
   weekday: IsoWeekday,

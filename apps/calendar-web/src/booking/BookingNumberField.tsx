@@ -1,9 +1,9 @@
 import { BookingFieldLabel } from "@web/booking/BookingFieldLabel";
-import { BOOKING_TEXT_INPUT_CLASS_NAME } from "@web/booking/booking-form.styles";
 import {
   type BookingField,
   bookingFieldAttrs,
 } from "@web/booking/booking-sequence.fields";
+import { NumberInput } from "@web/components/NumberInput/NumberInput";
 
 interface BookingNumberFieldProps {
   field: BookingField;
@@ -39,16 +39,17 @@ export function BookingNumberField({
   return (
     <div>
       <BookingFieldLabel htmlFor={id}>{label}</BookingFieldLabel>
-      <input
-        {...bookingFieldAttrs(field)}
-        aria-describedby={invalid ? errorId : undefined}
-        aria-invalid={invalid || undefined}
-        className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full`}
+      <NumberInput
+        className="h-8 w-full"
         id={id}
+        inputProps={{
+          ...bookingFieldAttrs(field),
+          "aria-describedby": invalid ? errorId : undefined,
+          "aria-invalid": invalid || undefined,
+        }}
         max={max}
         min={min}
-        onChange={(event) => onChange(event.target.value)}
-        type="number"
+        onChange={onChange}
         value={value}
       />
       {invalid ? (

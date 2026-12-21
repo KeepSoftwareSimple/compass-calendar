@@ -107,7 +107,7 @@ export const BillingGateModal: FC<BillingGateModalProps> = ({ status }) => {
           <div className="mt-2 flex w-full flex-col gap-2">
             <button
               ref={primaryButtonRef}
-              className="c-button c-button-primary c-button-elevated inline-flex items-center justify-center rounded-full px-6 py-2"
+              className="c-button c-button-primary c-button-elevated inline-flex items-center justify-center rounded-xs px-6 py-2"
               onClick={openCheckout}
               onPointerEnter={focusOnPointerEnter}
               type="button"
@@ -115,7 +115,7 @@ export const BillingGateModal: FC<BillingGateModalProps> = ({ status }) => {
               {primaryLabel}
             </button>
             <button
-              className="c-button c-button-secondary inline-flex items-center justify-center rounded-full px-6 py-2"
+              className="c-button c-button-secondary inline-flex items-center justify-center rounded-xs px-6 py-2"
               onClick={() => settingsActions.openSettings("booking")}
               type="button"
             >

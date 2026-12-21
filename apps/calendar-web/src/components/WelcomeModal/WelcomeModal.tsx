@@ -53,7 +53,7 @@ import {
 } from "./welcome-steps";
 
 const PRIMARY_CTA_CLASS =
-  "c-button c-button-primary inline-flex h-10 w-full items-center justify-center rounded-full data-busy:pointer-events-none data-busy:opacity-60";
+  "c-button c-button-primary inline-flex h-10 w-full items-center justify-center rounded-xs data-busy:pointer-events-none data-busy:opacity-60";
 const COMPACT_PILL_CLASS =
   "group c-button-compact c-button-secondary rounded-3xl px-4 py-1.5 text-xs data-busy:pointer-events-none data-busy:opacity-60";
 const QUIET_TEXT_CTA_CLASS =

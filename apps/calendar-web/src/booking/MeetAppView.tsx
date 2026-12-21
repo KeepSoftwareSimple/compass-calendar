@@ -85,7 +85,9 @@ export function MeetAppView() {
     <main className="min-h-dvh bg-background px-4 py-6" data-document-scroll>
       <div className="mx-auto flex w-full max-w-md flex-col gap-6 md:max-w-2xl">
         <header className="flex items-center justify-between gap-3">
-          <p className="text-sm text-text-muted">Compass Meet</p>
+          <p className="font-[VT323,monospace] text-2xl text-text leading-none">
+            Compass Meet
+          </p>
           <div className="flex items-center gap-1">
             {authenticated && !isMobile ? (
               <Link
@@ -110,8 +112,11 @@ export function MeetAppView() {
           </div>
         </header>
 
-        <section className="flex flex-col gap-4">
-          <h1 className="font-medium text-2xl text-text">Your meeting page</h1>
+        {/* The landing pages' window: an ink border with a hard shadow. */}
+        <section className="flex flex-col gap-4 rounded-md border border-border-strong bg-surface-panel p-4 shadow-retro md:p-8">
+          <h1 className="font-[VT323,monospace] font-normal text-4xl text-text leading-none">
+            Your meeting page
+          </h1>
           {showSettings ? (
             <>
               {authenticated ? null : (

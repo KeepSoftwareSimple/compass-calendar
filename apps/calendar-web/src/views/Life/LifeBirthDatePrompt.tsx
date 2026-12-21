@@ -73,7 +73,7 @@ export function LifeBirthDatePrompt({ inputRef, today, onSubmit }: Props) {
         {message || " "}
       </p>
       <button
-        className="c-button c-button-primary c-button-elevated inline-flex h-10 w-full items-center justify-center rounded-full"
+        className="c-button c-button-primary c-button-elevated inline-flex h-10 w-full items-center justify-center rounded-xs"
         type="submit"
       >
         Continue
