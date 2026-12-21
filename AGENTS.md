@@ -74,6 +74,8 @@ Playwright. Docs index: `docs/README.md`.
   queue without waiting for manual approval. Follow
   `.agents/skills/ship/SKILL.md` for strict verification and release decisions.
   Scheduled Cursor work hands queueing to its workflow with `agent-automerge`.
+  `auto-merge.yml` turns on auto-merge for every ready PR when it opens, so
+  open as a draft to hold a PR back.
 - Promote staging-verified releases at your discretion. Batch routine changes,
   deploy urgent fixes promptly, and stage customer-visible rollouts where
   supported. Watch health checks and verify the affected flow. Record the tag,
