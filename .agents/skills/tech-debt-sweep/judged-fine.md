@@ -11,6 +11,79 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-21
+
+One finding, one PR: `welcome-sequence.content.ts` `trial-ending-cardless`
+hardcodes `$7.99 a month` while `BILLING_PLAN` owns `DISPLAY_PRICE`. The
+window after #5685 (that sweep's own output, excluded) is 11 merges: #5697,
+#5696, #5695, #5693, #5692, #5694, #5689, #5690, #5688, #5687 and #5686.
+Gate step 1 was clean on all three detectors before the finding: `bun knip`
+reports no unused files or exports (the same three standing config hints),
+`bun lint` passes every rule, `bun type-check` passes.
+
+**The finding.** Leftover of the 2026-12-20 comparison-page class, deferred
+then because the budget is one PR. `BILLING_PLAN.DISPLAY_PRICE` (`amount:
+799`, `interval: "month"`) owns the billed monthly term. Meet landing
+interpolates it. Homepage, bujo, and comparison pages are pinned. The
+card-less trial-ending email re-implemented `$7.99 a month` as a literal.
+`welcome-sequence.content.test.ts` only checked Settings > Billing links.
+Verified: the file can import `BILLING_PLAN` (it is TypeScript, not static
+HTML). Closed by interpolating monthly price and interval, and pinning both
+on that test file. Annual `$79.99` is unpinned: it has no owner. Behavior
+preserving: the rendered sentence is unchanged.
+
+**Examined and left alone.**
+
+- **Annual `$79.99`.** No yearly amount exists on `BILLING_PLAN`. Same keep
+  as homepage, bujo, and comparison pages.
+
+- **#5690 quiet-calendar sweep vs `BOOKING_CONFIRMATION_MAX_AGE_MS`.** The
+  new worst-age test uses a `30 * 60_000` literal for "booking's 30-minute
+  limit". The owner lives in `packages/backend`; sync cannot import it
+  without moving a booking-port constant into core. The two knobs are
+  independently tunable as long as the inequality holds. Coupling them for
+  a test pin is a fix larger than the problem. The `calendar-booking.port.ts`
+  comment still says "sweeps every 10 minutes": that rationale is stale
+  after the 5-minute push default, but tightening `maxAge` would change
+  who is bookable, which is a product call.
+
+- **#5693 Meet landing uptime.** `BOOKING_MONITORS` (`Meet`, `Meet profile`,
+  `API`) is a booking-relevant subset of `ops/uptime/main.tf` `local.pages`
+  keys, not a second owner of the full catalog. Calendar-web's
+  `service-status.markup.ts` is a homepage disclosure; Meet's feed parse is
+  a measured record. Shared Better Stack, different intent. "Every 3
+  minutes" is marketing prose next to terraform `check_frequency = 180`.
+  Churn-guarded: `copy-static-assets.ts` / `service-status.markup.ts`
+  (#5513).
+
+- **#5686 on-demand stale refresh.** Complements #5690: guest-path wait
+  when staleness is the only issue, vs background sweep cadence. Not a
+  copy of a shared definition. `STALE_REFRESH_WAITS_MS` is local to the
+  guest loading budget.
+
+- **#5692 transient retries / unbookable recheck.** New guest-path
+  behavior. `horizon ?? 60` was already the schema max
+  (`BOOKING_MAX_HORIZON_DAYS`); this PR did not introduce it.
+
+- **#5696 loading skeleton.** Composes the month and slot skeletons the
+  picker already uses. Not a parallel layout.
+
+- **#5694 meeting-detail rows, #5695 guest placeholder address, #5687 Meet
+  app setup entry, #5689 busy-day month click, #5688 pointer pin past the
+  grid edge, #5697 journey e2e.** New behavior or copy, not drift.
+
+- **`delayDays: 5` vs `TRIAL_LENGTH_DAYS`.** Already refused 2026-12-17.
+  Do not fold.
+
+- **`up to 3 meeting types`.** Marketing prose. Same keep as 2026-12-13
+  through 12-20.
+
+- **Churn-guarded files.** `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  (#5487 / #5632). Dead `<!-- footer-pirate -->` still waits until
+  2027-01-12.
+
 ## 2026-12-20 (second sweep)
 
 No finding, no PR beyond this record. The routine fired again at 11:00 UTC,
