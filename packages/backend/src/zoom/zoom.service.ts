@@ -7,6 +7,7 @@ import {
 import { zObjectId } from "@core/types/object-id.schema";
 import { type ZoomStatusResponse } from "@core/types/zoom.contracts";
 import { CONFIG } from "@backend/common/constants/config.constants";
+import mongoService from "@backend/common/services/mongo.service";
 import {
   ZoomApiError,
   type ZoomAppCredentials,
@@ -49,6 +50,31 @@ const requireSetup = (): ZoomSetup => {
 };
 
 export const isZoomAvailable = (): boolean => zoomSetup() !== null;
+
+/** `zoom.hostEmails`: "*" opens Zoom to every host, otherwise only those listed. */
+export const zoomOpenToEmail = (
+  hostEmails: readonly string[],
+  email: string | undefined,
+): boolean => {
+  if (hostEmails.some((entry) => entry.trim() === "*")) {
+    return true;
+  }
+  const wanted = email?.trim().toLowerCase();
+  return Boolean(
+    wanted && hostEmails.some((entry) => entry.trim().toLowerCase() === wanted),
+  );
+};
+
+const isZoomOpenToUser = async (userId: ObjectId): Promise<boolean> => {
+  if (!isZoomAvailable()) {
+    return false;
+  }
+  const user = await mongoService.user.findOne(
+    { _id: userId },
+    { projection: { email: 1 } },
+  );
+  return zoomOpenToEmail(CONFIG.ZOOM_HOST_EMAILS, user?.email);
+};
 
 export const zoomRedirectUri = (): string =>
   `${CONFIG.BASEURL.replace(/\/+$/, "")}/zoom/callback`;
@@ -151,6 +177,10 @@ export const zoomService = {
       return { available: false, connected: false, email: null };
     }
     const connection = await zoomConnectionRepository.findByUserId(userId);
+    // A host who already connected keeps the row so they can disconnect.
+    if (!connection && !(await isZoomOpenToUser(userId))) {
+      return { available: false, connected: false, email: null };
+    }
     return {
       available: true,
       connected: connection !== null,
@@ -166,7 +196,11 @@ export const zoomService = {
     return (await zoomConnectionRepository.findByUserId(userId)) !== null;
   },
 
-  connectUrl(userId: ObjectId): string {
+  /** Null when Zoom is not open to this host. */
+  async connectUrl(userId: ObjectId): Promise<string | null> {
+    if (!(await isZoomOpenToUser(userId))) {
+      return null;
+    }
     const { credentials } = requireSetup();
     return zoomClient.authorizeUrl(
       credentials,

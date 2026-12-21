@@ -78,6 +78,7 @@ supertokens:
 #   clientId: REPLACE_WITH_ZOOM_CLIENT_ID
 #   clientSecret: REPLACE_WITH_ZOOM_CLIENT_SECRET
 #   webhookSecretToken: REPLACE_WITH_ZOOM_WEBHOOK_SECRET_TOKEN
+#   hostEmails: ["*"] # hosts who see Zoom; "*" for everyone, empty hides it
 # Zoom links for Meet bookings, from a Zoom Marketplace OAuth app. Redirect
 # URL: <backend.apiUrl>/zoom/callback. Needs sync.credentialEncryptionKey to
 # seal tokens. Omit the whole block to hide Zoom.

@@ -207,6 +207,8 @@ jobs:
           ZOOM_CLIENT_ID: ${{ vars.ZOOM_CLIENT_ID }}
           ZOOM_CLIENT_SECRET: ${{ secrets.ZOOM_CLIENT_SECRET }}
           ZOOM_WEBHOOK_SECRET_TOKEN: ${{ secrets.ZOOM_WEBHOOK_SECRET_TOKEN }}
+          # Comma-separated host emails who see Zoom, or "*" for every host.
+          ZOOM_HOST_EMAILS: ${{ vars.ZOOM_HOST_EMAILS }}
         run: |
           echo "Deploying Compass ${RELEASE_TAG} (image version: ${IMAGE_VERSION}) to ${{ inputs.environment }}"
           # Only "production" ever runs the production runtime.nodeEnv; every
@@ -367,6 +369,13 @@ jobs:
                 "  clientSecret: \"${ZOOM_CLIENT_SECRET}\""
               if [ -n "$ZOOM_WEBHOOK_SECRET_TOKEN" ]; then
                 printf '%s\n' "  webhookSecretToken: \"${ZOOM_WEBHOOK_SECRET_TOKEN}\""
+              fi
+              if [ -n "$ZOOM_HOST_EMAILS" ]; then
+                zoom_hosts=$(printf '%s' "$ZOOM_HOST_EMAILS" |
+                  tr ',' '\n' |
+                  sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' -e 's/.*/"&"/' |
+                  paste -sd, -)
+                printf '%s\n' "  hostEmails: [${zoom_hosts}]"
               fi
             fi
             # Billing operator knobs (both optional; omit → schema defaults of

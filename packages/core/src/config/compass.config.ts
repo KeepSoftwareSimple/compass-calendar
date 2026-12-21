@@ -173,6 +173,11 @@ const CompassConfigSchema = z
         clientId: optionalString,
         clientSecret: optionalString,
         webhookSecretToken: optionalString,
+        // Hosts who see Zoom in Meeting settings, by account email. Empty
+        // hides it from everyone; "*" opens it to every host. Until Zoom
+        // approves the app, only accounts in the app's own Zoom account
+        // can connect, so list just those.
+        hostEmails: z.array(z.string()).optional(),
       })
       .nullish(),
     journeys: z
