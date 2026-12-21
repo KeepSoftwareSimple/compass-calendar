@@ -1,7 +1,9 @@
 /**
  * Booking-page uptime as an outside monitor measured it, read from the public
- * Better Stack status page feed (`<status page>/index.json`). Nothing here is
- * estimated: a day the monitor didn't watch is left out, never counted as up.
+ * Better Stack status page feed (`<status page>/index.json`). The figure is
+ * Better Stack's own `availability`, so it matches the status page a visitor
+ * clicks through to. Only when a monitor lacks that field do we work it out
+ * from the daily history, leaving out days the monitor didn't watch.
  */
 
 /** The monitors a guest's booking page depends on: page, page data, API. */
@@ -21,6 +23,7 @@ interface StatusFeed {
     type?: unknown;
     attributes?: {
       public_name?: unknown;
+      availability?: unknown;
       status_history?: unknown;
     };
   }>;
@@ -71,11 +74,16 @@ export function meetUptimeFromFeed(feed: unknown): MeetUptime | null {
   for (const resource of resources) {
     const watched = monitoredDays(resource.attributes?.status_history);
     if (watched.length === 0) continue;
+    const availability = resource.attributes?.availability;
     const downtime = watched.reduce(
       (total, day) => total + Math.max(0, day.downtime_duration as number),
       0,
     );
-    uptime = Math.min(uptime, 1 - downtime / (watched.length * DAY_SECONDS));
+    const measured =
+      typeof availability === "number" && Number.isFinite(availability)
+        ? availability
+        : 1 - downtime / (watched.length * DAY_SECONDS);
+    uptime = Math.min(uptime, measured);
     days = Math.max(days, watched.length);
   }
   if (days === 0) return null;
