@@ -107,3 +107,20 @@ test("Meet pricing and bottom action fit a narrow phone", async ({ page }) => {
     320,
   );
 });
+
+test("guide links do not replace an incoming campaign", async ({ page }) => {
+  const campaign = "utm_source=external_qa&utm_campaign=guide_check";
+  await page.goto(`/for/switch-from-calendly?${campaign}`);
+  const meet = page.getByRole("link", {
+    name: "Get a free booking link",
+    exact: true,
+  });
+  await expect(meet).toHaveAttribute("href", "/meetings?meetingSetup=1");
+  await meet.click();
+  await expect(page).toHaveURL(/\/meetings\?meetingSetup=1$/);
+
+  await page.goto(`/guides/work-and-personal-calendars?${campaign}`);
+  await expect(
+    page.getByRole("link", { name: "Try Calendar as a guest" }),
+  ).toHaveAttribute("href", "/week?from=calendar_product");
+});
