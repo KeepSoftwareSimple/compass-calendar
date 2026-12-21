@@ -6,6 +6,7 @@ import {
 } from "@core/security/credential-at-rest";
 import { zObjectId } from "@core/types/object-id.schema";
 import { type ZoomStatusResponse } from "@core/types/zoom.contracts";
+import { emailListIncludes, normalizeEmailOrNull } from "@core/util/email.util";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import mongoService from "@backend/common/services/mongo.service";
 import {
@@ -59,10 +60,8 @@ export const zoomOpenToEmail = (
   if (hostEmails.some((entry) => entry.trim() === "*")) {
     return true;
   }
-  const wanted = email?.trim().toLowerCase();
-  return Boolean(
-    wanted && hostEmails.some((entry) => entry.trim().toLowerCase() === wanted),
-  );
+  const wanted = normalizeEmailOrNull(email);
+  return wanted !== null && emailListIncludes(hostEmails, wanted);
 };
 
 const isZoomOpenToUser = async (userId: ObjectId): Promise<boolean> => {
