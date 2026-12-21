@@ -34,6 +34,8 @@ if (
   throw new Error("Invalid test host configuration");
 
 async function accessToken() {
+  const federatedToken = process.env.UPTIME_HOST_ACCESS_TOKEN;
+  if (mobile && federatedToken) return federatedToken;
   const useDedicatedClient =
     base === "https://staging.compasscalendar.com" &&
     Boolean(
@@ -101,6 +103,12 @@ async function matchingEvents() {
   );
 }
 await matchingEvents();
+if (process.env.UPTIME_VERIFY_ONLY === "true") {
+  process.stdout.write(
+    "Calendar and guest inbox access verified; no booking made.\n",
+  );
+  process.exit(0);
+}
 const browser = await chromium.launch();
 const page = await browser.newPage({
   ...(mobile ? devices["Pixel 7"] : {}),
