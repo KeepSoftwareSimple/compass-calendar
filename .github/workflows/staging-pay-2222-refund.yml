@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       refund:
-        description: Reserved: leave unchecked (verification only)
+        description: Leave unchecked (verification only)
         type: boolean
         default: false
 permissions:
