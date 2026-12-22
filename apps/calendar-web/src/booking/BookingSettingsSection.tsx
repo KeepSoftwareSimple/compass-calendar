@@ -29,6 +29,7 @@ import {
 import { type CalendarId } from "@core/types/domain-primitives";
 import { useSession } from "@web/auth/compass/session/useSession";
 import { UserContext } from "@web/auth/compass/user/context/UserContext";
+import { refreshUserMetadata } from "@web/auth/compass/user/util/user-metadata.util";
 import { EmailConfirmationRequiredNotice } from "@web/auth/EmailConfirmationRequiredNotice";
 import {
   bookingSetupSaveFailureReason,
@@ -42,6 +43,7 @@ import { track } from "@web/auth/posthog/track";
 import {
   selectGoogleConnectionState,
   selectSyncConnections,
+  selectUserMetadataStatus,
   useUserMetadataStore,
 } from "@web/auth/state/user-metadata.store";
 import { useAppAccess } from "@web/billing/useAppAccess";
@@ -185,6 +187,10 @@ export function BookingSettingsSection({
     selectGoogleConnectionState,
   );
   const connections = useUserMetadataStore(selectSyncConnections);
+  const metadataStatus = useUserMetadataStore(selectUserMetadataStatus);
+  const connectionsKnown = useUserMetadataStore(
+    (state) => state.current?.connections !== undefined,
+  );
   const hasHealthyConnection =
     connections.some(
       (connection) => connection.connectionState === "HEALTHY",
@@ -248,6 +254,43 @@ export function BookingSettingsSection({
   ]);
 
   const { data: serverPage, isPending } = useBookingPageQuery(!guestPreview);
+  const isFirstRun =
+    (serverPage != null && isUnconfiguredBookingPage(serverPage)) ||
+    (!isPending && serverPage == null);
+  const initialConnectionPending =
+    authenticated &&
+    !profileNotFound &&
+    !guestPreview &&
+    isFirstRun &&
+    (!hasHealthyConnection
+      ? ((!connectionsKnown || metadataStatus !== "loaded") &&
+          connections.length === 0) ||
+        connections.some(
+          (connection) => connection.connectionState === "IMPORTING",
+        ) ||
+        googleConnectionState === "IMPORTING"
+      : writableCalendars.length === 0 &&
+        (calendarsPending ||
+          calendars.every((calendar) => calendar.provider === "local")));
+  const [initialSyncExpired, setInitialSyncExpired] = useState(false);
+  useEffect(() => {
+    if (!initialConnectionPending) {
+      setInitialSyncExpired(false);
+      return;
+    }
+    if (initialSyncExpired) return;
+    // SSE normally updates account metadata and calendars during the initial
+    // import. A bounded poll also covers a missed notification on sign-in.
+    const poll = setInterval(() => {
+      void refreshUserMetadata();
+      void refetchCalendars();
+    }, 5_000);
+    const deadline = setTimeout(() => setInitialSyncExpired(true), 60_000);
+    return () => {
+      clearInterval(poll);
+      clearTimeout(deadline);
+    };
+  }, [initialConnectionPending, initialSyncExpired, refetchCalendars]);
   const isLive = isLiveBookingPage(serverPage);
   const statusQuery = useBookingStatusQuery(isLive);
   const saveMutation = useSaveBookingPageMutation();
@@ -311,7 +354,8 @@ export function BookingSettingsSection({
     // e2e (or a fresh login) flips authenticated. Seeding against that empty
     // writable list sticks a placeholder destination that the identity guard
     // will not correct.
-    if (calendarsPending || waitingForHostCalendars) return;
+    if (calendarsPending || waitingForHostCalendars || initialConnectionPending)
+      return;
     seededPageRef.current = serverPage;
     const seeded = buildInitialForm(
       serverPage,
@@ -334,6 +378,7 @@ export function BookingSettingsSection({
     availabilityCalendars,
     calendarsPending,
     effectiveTimeZone,
+    initialConnectionPending,
     guestPreview,
     serverPage,
     setupStep,
@@ -390,6 +435,7 @@ export function BookingSettingsSection({
     setupStep == null &&
     (isPending ||
       calendarsPending ||
+      initialConnectionPending ||
       waitingForHostCalendars ||
       (serverPage != null && seededPageRef.current !== serverPage));
 
@@ -454,7 +500,7 @@ export function BookingSettingsSection({
   const guestResumeHydratedRef = useRef(false);
 
   useEffect(() => {
-    if (settingsOpenedRef.current) return;
+    if (settingsOpenedRef.current || initialConnectionPending) return;
     if (!hasHealthyConnection) {
       if (isPending) return;
     } else if (isSeedingForm || (isLive && !statusQuery.isFetched)) {
@@ -471,6 +517,7 @@ export function BookingSettingsSection({
     });
   }, [
     hasHealthyConnection,
+    initialConnectionPending,
     isLive,
     isPending,
     isSeedingForm,
@@ -500,7 +547,8 @@ export function BookingSettingsSection({
     if (!authenticated || !guestMeetingSetupActive) return;
     const draft = readGuestMeetingSetupDraft();
     if (!draft || guestResumeHydratedRef.current) return;
-    if (calendarsPending || waitingForHostCalendars) return;
+    if (calendarsPending || waitingForHostCalendars || initialConnectionPending)
+      return;
     // Just after sign-up the cache still holds the anonymous local calendar
     // until useCalendarsQuery refetches. Picking a destination from it sticks.
     if (isSentinelCalendarList(calendars)) return;
@@ -527,6 +575,7 @@ export function BookingSettingsSection({
     calendars,
     calendarsPending,
     guestMeetingSetupActive,
+    initialConnectionPending,
     isPending,
     serverPage,
     waitingForHostCalendars,
@@ -536,8 +585,8 @@ export function BookingSettingsSection({
   const showFirstRunConnectPrompt =
     !guestPreview &&
     !hasHealthyConnection &&
-    ((serverPage != null && isUnconfiguredBookingPage(serverPage)) ||
-      (!isPending && serverPage == null));
+    !initialConnectionPending &&
+    isFirstRun;
 
   const promptSignupBeforeSave = (): boolean => {
     if (!guestPreview) return false;
@@ -576,6 +625,35 @@ export function BookingSettingsSection({
         >
           Log out to retry
         </button>
+      </div>
+    );
+  }
+
+  if (initialConnectionPending) {
+    return initialSyncExpired ? (
+      <div className="flex flex-col items-start gap-3" role="alert">
+        <p className="font-medium text-text">
+          Your calendars are taking longer than expected.
+        </p>
+        <p className="text-sm text-text-muted">
+          Try checking again. No need to connect an account twice.
+        </p>
+        <button
+          className="c-focus-ring min-h-11 rounded bg-accent px-4 font-medium text-on-accent text-sm hover:bg-accent-hover"
+          onClick={() => {
+            setInitialSyncExpired(false);
+            void refreshUserMetadata();
+            void refetchCalendars();
+          }}
+          type="button"
+        >
+          Check again
+        </button>
+      </div>
+    ) : (
+      <div aria-busy="true" className="flex flex-col gap-2" role="status">
+        <p className="font-medium text-text">Getting your calendars ready…</p>
+        <p className="text-sm text-text-muted">This can take a moment.</p>
       </div>
     );
   }
