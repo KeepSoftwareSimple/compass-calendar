@@ -1,5 +1,11 @@
 import { PublicBookingApi } from "@booking-web/api/public-booking.api";
-import { MEET_PAYMENT_STORAGE_KEY } from "@booking-web/booking/meet-checkout.util";
+import {
+  isMeetCheckoutSettling,
+  MEET_PAYMENT_POLL_MS,
+  MEET_PAYMENT_STORAGE_KEY,
+  meetCheckoutRefetchInterval,
+  meetCheckoutStatusDescription,
+} from "@booking-web/booking/meet-checkout.util";
 import { PublicBookingStatusMessage } from "@booking-web/booking/PublicBookingStatusMessage";
 import { tokenFromGuestActionUrl } from "@booking-web/booking/public-booking-search";
 import { ROOT_ROUTES } from "@booking-web/common/constants/routes";
@@ -20,9 +26,6 @@ function readCheckoutToken(): string | undefined {
   }
 }
 
-/** How long the page keeps checking on its own after a guest returns. */
-const PAYMENT_POLL_MS = 90_000;
-
 export function MeetCheckoutReturn({
   onBack,
   cancelledAtStripe,
@@ -41,11 +44,12 @@ export function MeetCheckoutReturn({
     gcTime: 0,
     retry: false,
     refetchInterval: (current) =>
-      Date.now() - startedAt < PAYMENT_POLL_MS &&
-      current.state.data?.state === "pending" &&
-      !current.state.error
-        ? 3500
-        : false,
+      meetCheckoutRefetchInterval({
+        state: current.state.data?.state,
+        startedAt,
+        now: Date.now(),
+        hasError: Boolean(current.state.error),
+      }),
   });
   const cancel = useMutation({
     mutationFn: () => PublicBookingApi.cancelUnpaidCheckout(token ?? ""),
@@ -58,7 +62,10 @@ export function MeetCheckoutReturn({
   // biome-ignore lint/correctness/useExhaustiveDependencies: Check status resets startedAt, which restarts the window
   useEffect(() => {
     setPollEnded(false);
-    const id = window.setTimeout(() => setPollEnded(true), PAYMENT_POLL_MS);
+    const id = window.setTimeout(
+      () => setPollEnded(true),
+      MEET_PAYMENT_POLL_MS,
+    );
     return () => window.clearTimeout(id);
   }, [startedAt]);
   useEffect(() => {
@@ -79,20 +86,13 @@ export function MeetCheckoutReturn({
     !query.isError &&
     (state === undefined ||
       state === "booked" ||
-      (state === "pending" && (!pollEnded || query.isFetching)));
-  const description = !token
-    ? "Open this in the same tab you used to pay. If you paid, don’t pay again. Check your email for the confirmation."
-    : state === "expired"
-      ? "The checkout closed without payment. You can choose another time."
-      : state === "refund_failed"
-        ? "The meeting could not be booked and the refund needs review. Contact the host and don’t pay again."
-        : state === "refunded"
-          ? "The meeting could not be booked. Your payment was refunded."
-          : state === "refunding"
-            ? "The meeting could not be booked. Your payment is being refunded."
-            : query.isError
-              ? "Compass couldn’t check your payment yet. If you paid, don’t pay again."
-              : "Your meeting isn’t confirmed yet. If you completed payment, Compass is checking it now.";
+      (isMeetCheckoutSettling(state) && (!pollEnded || query.isFetching)));
+  const description = meetCheckoutStatusDescription({
+    hasToken: Boolean(token),
+    state,
+    hasError: query.isError,
+    cancelledAtStripe,
+  });
   return (
     <PublicBookingStatusMessage
       title="Booking payment"
