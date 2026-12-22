@@ -1,7 +1,9 @@
 import {
   chooseMonthRangeEdge,
   monthAllDayBounds,
+  monthRangeEdge,
   shiftMonthRangeDate,
+  toggleMonthRangeEdge,
 } from "@web/views/Month/month-all-day-range";
 import { expect, test } from "bun:test";
 
@@ -26,4 +28,15 @@ test("switches ends without changing the span and flips across the anchor", () =
     last: "2027-03-16",
     exclusiveEnd: "2027-03-17",
   });
+});
+
+test("Tab swaps the moving edge and keeps the dates", () => {
+  const range = { fixed: "2027-03-14", moving: "2027-03-16" };
+  expect(monthRangeEdge(range)).toBe("end");
+  const swapped = toggleMonthRangeEdge(range);
+  expect(monthRangeEdge(swapped)).toBe("start");
+  expect(monthAllDayBounds(swapped)).toEqual(monthAllDayBounds(range));
+  expect(
+    monthRangeEdge({ fixed: "2027-03-14", moving: "2027-03-14" }),
+  ).toBeNull();
 });

@@ -29,7 +29,7 @@ export function MonthAgenda({
   focusedId: string | null;
   moveNotice?: string;
   canCreate?: boolean;
-  /** Pointer route to the all-day range picker; its key hint lives in the sidebar. */
+  /** Opens the all-day date keys for the focused event (also Shift+Enter). */
   onAdjustDates?: () => boolean;
   onClose?: () => void;
   onNextDay?: () => void;
@@ -160,11 +160,11 @@ export function MonthAgenda({
       {onAdjustDates && focusedId && occurrences.length > 0 && (
         <button
           aria-keyshortcuts="Shift+Enter"
-          className="c-focus-ring self-start rounded px-1 text-text-muted text-xs hover:text-text"
+          className="c-focus-ring inline-flex min-h-8 shrink-0 items-center gap-1.5 self-start rounded border border-border px-2 text-sm text-text hover:bg-text/10"
           onClick={() => onAdjustDates()}
           type="button"
         >
-          Adjust dates
+          Adjust dates <ShortcutHint>⇧ Enter</ShortcutHint>
         </button>
       )}
       {onClose && (

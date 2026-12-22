@@ -12,6 +12,21 @@ export function monthAllDayBounds({ fixed, moving }: MonthAllDayRange) {
   return { start, last, exclusiveEnd: shiftMonthRangeDate(last, 1) };
 }
 
+/** Which end the arrow keys move, or null while the range is one day. */
+export function monthRangeEdge(
+  range: MonthAllDayRange,
+): "start" | "end" | null {
+  if (range.moving === range.fixed) return null;
+  return range.moving < range.fixed ? "start" : "end";
+}
+
+/** Tab switches the edge the arrows move, like edge focus in Week. */
+export function toggleMonthRangeEdge(
+  range: MonthAllDayRange,
+): MonthAllDayRange {
+  return { fixed: range.moving, moving: range.fixed };
+}
+
 export function chooseMonthRangeEdge(
   range: MonthAllDayRange,
   edge: "start" | "end",

@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { queryClient } from "@web/api/query-client";
-import { type GridEventDraft } from "@web/events/event-draft.types";
-import { gridEventDraftToGridEvent } from "@web/events/grid-event-draft.adapter";
+import { type GridEvent } from "@web/common/types/web.event.types";
 import { useHiddenEventIds } from "@web/events/hidden/hidden-events.query";
 import { deriveOverlappingEventQueryData } from "@web/events/queries/event.query.cache";
 import {
@@ -46,7 +45,7 @@ export function prefetchMonthEvents(
 export function useMonthEvents(
   window: MonthWindow,
   timeZone: string,
-  draft?: GridEventDraft | null,
+  edited?: GridEvent | null,
 ) {
   const client = useQueryClient();
   const source = useEventRepositorySource();
@@ -73,19 +72,20 @@ export function useMonthEvents(
     () => monthOccurrences(window.weeks.flat(), events, timeZone, hiddenIds),
     [window, timeZone, events, hiddenIds],
   );
-  // The grid draws an open edit where the draft puts it. Keyboard and agenda
-  // logic keep the saved occurrences until the edit is saved.
+  // The grid draws an event being edited (in the form or by date keys) where
+  // the edit puts it. Keyboard and agenda logic keep the saved occurrences
+  // until the edit is saved.
   const gridOccurrences = useMemo(
     () =>
-      draft?.kind === "edit"
+      edited
         ? monthOccurrences(
             window.weeks.flat(),
-            withEditedEvent(events, gridEventDraftToGridEvent(draft)),
+            withEditedEvent(events, edited),
             timeZone,
             hiddenIds,
           )
         : occurrences,
-    [draft, window, timeZone, events, hiddenIds, occurrences],
+    [edited, window, timeZone, events, hiddenIds, occurrences],
   );
   return { ...query, occurrences, gridOccurrences, awaitingSignIn };
 }

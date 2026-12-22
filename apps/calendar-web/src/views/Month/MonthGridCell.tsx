@@ -36,6 +36,7 @@ type Props = {
   inMonth: boolean;
   isInAllDayRange?: boolean;
   isPickingAllDayRange?: boolean;
+  edgeLabel?: string;
   isRowStart: boolean;
   isRowEnd: boolean;
   isSelected: boolean;
@@ -91,6 +92,7 @@ export const MonthGridCell = memo(function MonthGridCell({
   inMonth,
   isInAllDayRange,
   isPickingAllDayRange,
+  edgeLabel,
   isRowStart,
   isRowEnd,
   isSelected,
@@ -215,6 +217,14 @@ export const MonthGridCell = memo(function MonthGridCell({
         {preview && !dayJump && (
           <span className="truncate text-text-muted text-xs" aria-hidden>
             Draft
+          </span>
+        )}
+        {edgeLabel && (
+          <span
+            className="truncate font-medium text-accent text-xs"
+            aria-hidden
+          >
+            {edgeLabel}
           </span>
         )}
       </div>
