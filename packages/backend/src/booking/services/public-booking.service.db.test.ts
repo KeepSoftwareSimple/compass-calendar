@@ -460,6 +460,8 @@ describe("PublicBookingService", () => {
   it.each([
     "success",
     "unpaid cancellation",
+    "unpaid expiration",
+    "missing webhook while paused",
     "unavailable",
     "time off added",
   ] as const)(
@@ -468,6 +470,8 @@ describe("PublicBookingService", () => {
       const account = "acct_CompassFixture";
       const price = { amountMinor: 5000, currency: "usd" } as const;
       const config = CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION;
+      const emailProvider = CONFIG.EMAIL_PROVIDER;
+      const hostEmailEnabled = CONFIG.BOOKING_HOST_EMAIL_ENABLED;
       let attemptId = "";
       let phase: "open" | "expired" | "complete" = "open";
       const stripeSession = () =>
@@ -515,6 +519,8 @@ describe("PublicBookingService", () => {
         "acceptsNewMeetCheckouts",
       ).mockReturnValue(true);
       CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION = "pmc_CompassFixture";
+      CONFIG.EMAIL_PROVIDER = "log";
+      CONFIG.BOOKING_HOST_EMAIL_ENABLED = true;
       try {
         const { slug } = await enableBookingPage("Paid Meet Fixture");
         const page = await bookingPageRepository.findBySlug(slug);
@@ -538,6 +544,7 @@ describe("PublicBookingService", () => {
                 },
               ],
             },
+            { id: "free-type", label: "Free intro", durationMinutes: 15 },
           ],
         });
         const token = generateCancelToken();
@@ -576,8 +583,32 @@ describe("PublicBookingService", () => {
         expect(hold.answers).toEqual(expectedAnswers);
         const reservation = () =>
           bookingReservationRepository.findById(hold.reservationId);
+        const emailRows = () =>
+          mongoService.emailSend
+            .find({ reservationId: hold.reservationId })
+            .toArray();
+        const makePaymentPollDue = () =>
+          mongoService.bookingOperation.updateOne(
+            { _id: hold._id },
+            { $set: { nextAttemptAt: new Date() } },
+          );
         await service.recoverDueOperations();
         expect(await reservation()).toBeNull();
+        expect(createBookingEvent).not.toHaveBeenCalled();
+        expect(await emailRows()).toHaveLength(0);
+
+        // A stale guest screen must not book an overlapping free meeting
+        // after another guest has entered a paid Checkout.
+        await expect(
+          service.createReservation(slug, {
+            slotStart: `${BOOKING_MONDAY}T10:15:00.000Z`,
+            guestName: "Grace Hopper",
+            guestEmail: "grace@example.com",
+            guestTimeZone: "UTC",
+            durationMinutes: 15,
+            meetingTypeId: "free-type",
+          }),
+        ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
         expect(createBookingEvent).not.toHaveBeenCalled();
 
         if (scenario === "unpaid cancellation") {
@@ -590,7 +621,34 @@ describe("PublicBookingService", () => {
           expect(await reservation()).toBeNull();
           expect(createBookingEvent).not.toHaveBeenCalled();
           expect(refund).not.toHaveBeenCalled();
+          expect(await emailRows()).toHaveLength(0);
           return;
+        }
+
+        if (scenario === "unpaid expiration") {
+          phase = "expired";
+          await makePaymentPollDue();
+          await service.recoverDueOperations();
+          expect(await service.getCheckoutStatus(token)).toEqual({
+            state: "expired",
+          });
+          expect(await reservation()).toBeNull();
+          expect(createBookingEvent).not.toHaveBeenCalled();
+          expect(refund).not.toHaveBeenCalled();
+          expect(await emailRows()).toHaveLength(0);
+          return;
+        }
+
+        if (scenario === "missing webhook while paused") {
+          enabled.mockReturnValue(false);
+          await expect(
+            service.beginPaidCheckout(slug, {
+              ...paidInput,
+              slotStart: `${BOOKING_MONDAY}T11:00:00.000Z`,
+              token: generateCancelToken(),
+              answers,
+            }),
+          ).rejects.toMatchObject({ bookingCode: "PAYMENT_UNAVAILABLE" });
         }
 
         if (scenario === "unavailable")
@@ -624,17 +682,27 @@ describe("PublicBookingService", () => {
           livemode: false,
           data: { object: stripeSession() },
         } as Stripe.Event;
-        await Promise.all([
-          applyMeetConnectEvent(event),
-          applyMeetConnectEvent(event),
-        ]);
-        await service.recoverDueOperations();
+        if (scenario === "missing webhook while paused") {
+          // The settlement worker must complete an existing payment even
+          // when no webhook arrives and new paid checkouts are paused.
+          await makePaymentPollDue();
+          await service.recoverDueOperations();
+          expect((await service.getCheckoutStatus(token)).state).toBe("booked");
+          expect(createBookingEvent).toHaveBeenCalledTimes(1);
+        } else {
+          await Promise.all([
+            applyMeetConnectEvent(event),
+            applyMeetConnectEvent(event),
+          ]);
+          await service.recoverDueOperations();
+        }
         await applyMeetConnectEvent(event);
         await service.recoverDueOperations();
         await service.recoverDueOperations();
         if (scenario === "unavailable" || scenario === "time off added") {
           expect(await reservation()).toBeNull();
           expect(createBookingEvent).not.toHaveBeenCalled();
+          expect(await emailRows()).toHaveLength(0);
           expect(await service.getCheckoutStatus(token)).toEqual({
             state: "refunded",
           });
@@ -650,6 +718,10 @@ describe("PublicBookingService", () => {
             answers: expectedAnswers,
           });
           expect(createBookingEvent).toHaveBeenCalledTimes(1);
+          const rows = await emailRows();
+          for (const step of ["booked", "reminder", "host-reminder"]) {
+            expect(rows.filter((row) => row.stepKey === step)).toHaveLength(1);
+          }
           expect((await service.getCheckoutStatus(token)).state).toBe("booked");
           await service.cancelReservationForHostDeletedEvent(hold.eventId);
           await service.recoverDueOperations();
@@ -660,6 +732,8 @@ describe("PublicBookingService", () => {
         gateway.mockRestore();
         enabled.mockRestore();
         CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION = config;
+        CONFIG.EMAIL_PROVIDER = emailProvider;
+        CONFIG.BOOKING_HOST_EMAIL_ENABLED = hostEmailEnabled;
       }
     },
   );
