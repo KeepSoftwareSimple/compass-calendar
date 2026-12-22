@@ -7,9 +7,9 @@ import {
   type ConnectionId,
   type ProviderEventId,
 } from "@core/types/sync/identity.contracts";
-import { resolveUpdateSchedule } from "@sync/domain/merge-update-content";
 import {
   occurrenceScheduleAfterSeriesEdit,
+  scheduleForRulesEdit,
   scheduleStartAt,
 } from "@sync/domain/occurrence-projection";
 import { type ProviderMutationDeps } from "@sync/domain/provider-command.deps";
@@ -147,7 +147,11 @@ async function commitProviderSeriesUpdate(
     exceptions,
     convertsToSingle,
   );
-  const nextSchedule = resolveUpdateSchedule(input.schedule, master.schedule);
+  const nextSchedule = scheduleForRulesEdit(
+    input.schedule,
+    master.schedule,
+    input.recurrence,
+  );
   const seriesStartMoved =
     scheduleStartAt(nextSchedule).getTime() !==
     scheduleStartAt(master.schedule).getTime();
@@ -232,7 +236,7 @@ async function commitProviderSeriesUpdate(
   const updated: EventRecord = {
     ...master,
     content,
-    schedule: input.schedule ?? master.schedule,
+    schedule: nextSchedule,
     recurrence: storedSeriesRecurrence(input.recurrence, master),
     providerVersion: providerVersion as ProviderEventVersion,
     providerUpdatedAt: null,

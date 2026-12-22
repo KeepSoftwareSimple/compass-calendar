@@ -229,6 +229,47 @@ describe("executeProviderSeriesUpdate", () => {
     expect(await masterOccurrences(master._id)).toHaveLength(2);
   });
 
+  it("moves the series start onto the new rules' first day", async () => {
+    const { tenantId, principalId, calendar, master } = await seedMaster();
+    // The series starts on a Tuesday. Switching it to Wednesdays must not
+    // leave that Tuesday behind: DTSTART is always an instance at Google.
+    const wednesdays = ["RRULE:FREQ=WEEKLY;BYDAY=WE;COUNT=3"];
+    const command = await editAllCommand(master, {
+      title: "Old",
+      recurrence: { kind: "series", rules: wednesdays },
+    });
+    const writer = new FakeProviderEventWriter();
+    writer.fetched = providerSeries("Old", "etag-1", weekly4);
+    writer.patchResult = {
+      providerEventId: "g-evt-1" as ProviderEventId,
+      providerVersion: "etag-2",
+    };
+
+    const result = await executeProviderSeriesUpdate(
+      deps(writer),
+      command,
+      master,
+      calendar,
+      now,
+    );
+
+    expect(result.outcome.state).toBe("confirmed");
+    const wednesday = {
+      ...schedule,
+      start: "2026-07-15T09:00:00-06:00",
+      end: "2026-07-15T10:00:00-06:00",
+    };
+    expect(writer.patchCalls[0]!.schedule).toEqual(wednesday);
+    const stored = await events.findById(tenantId, principalId, master._id);
+    expect(stored?.schedule).toEqual(wednesday);
+    const occ = await masterOccurrences(master._id);
+    expect(occ.map((o) => (o["startAt"] as Date).toISOString())).toEqual([
+      "2026-07-15T15:00:00.000Z",
+      "2026-07-22T15:00:00.000Z",
+      "2026-07-29T15:00:00.000Z",
+    ]);
+  });
+
   it("confirms without re-patching when the whole edit already landed", async () => {
     const { calendar, master } = await seedMaster();
     const command = await editAllCommand(master, {

@@ -84,6 +84,7 @@ export async function executeProviderUpdate(
         update.content,
         providerVersion,
         now,
+        { schedule: update.schedule },
       ),
   );
 }
