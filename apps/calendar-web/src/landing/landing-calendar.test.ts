@@ -1,5 +1,31 @@
+import {
+  BILLING_PLAN,
+  type BillingDisplayPrice,
+} from "@core/constants/billing.constants";
+import { formatBillingMoney } from "@web/billing/billing-display";
 import { forPageHtml, redirectLegacyLanding } from "../../landing-static-path";
 import { describe, expect, it } from "bun:test";
+
+/**
+ * `/calendar` is static HTML, copied into the build verbatim, so it cannot
+ * import `BILLING_PLAN` the way Meet landing and AuthModal do. These
+ * assertions are the seam: they read the monthly price, interval, and trial
+ * length back out of the copy. The annual "$79.99" line is not pinned: that
+ * yearly figure has no owner in `BILLING_PLAN`.
+ */
+const INTERVAL_SHORT: Record<BillingDisplayPrice["interval"], string> = {
+  day: "day",
+  week: "wk",
+  month: "mo",
+  year: "yr",
+};
+
+function displayPrice(): string {
+  return formatBillingMoney(
+    BILLING_PLAN.DISPLAY_PRICE.amount,
+    BILLING_PLAN.DISPLAY_PRICE.currency,
+  );
+}
 
 describe("Compass Calendar product landing", () => {
   it("serves the marketing page with or without attribution and trailing slash", () => {
@@ -57,6 +83,14 @@ describe("Compass Calendar product landing", () => {
     expect(calendar).toContain(
       'property="og:url" content="https://www.compasscalendar.com/calendar"',
     );
+  });
+
+  it("quotes the monthly price and trial from the billing plan", async () => {
+    const html = await Bun.file(`${import.meta.dir}/calendar.html`).text();
+    const quoted = `${displayPrice()}/${INTERVAL_SHORT[BILLING_PLAN.DISPLAY_PRICE.interval]}`;
+
+    expect(html).toContain(quoted);
+    expect(html).toContain(`${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day`);
   });
 });
 

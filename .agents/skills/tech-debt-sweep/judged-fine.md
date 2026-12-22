@@ -11,6 +11,100 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-22
+
+One finding, one PR: #5718's `/calendar` page hardcodes `$7.99/mo` and
+`7-day` while `BILLING_PLAN` owns `DISPLAY_PRICE` and `TRIAL_LENGTH_DAYS`.
+The window after #5702 (that sweep's own output, excluded) is 20 merges:
+#5703, #5704, #5705, #5706, #5709, #5708, #5710, #5707, #5711, #5712,
+#5714, #5715, #5716, #5717, #5718, #5719, #5720, #5721, #5722 and #5723.
+Gate step 1 was clean on all three detectors before the finding: `bun knip`
+reports no unused files or exports (the same three standing config hints),
+`bun lint` passes every rule, `bun type-check` passes.
+
+**The finding.** Leftover of the 2026-12-18 homepage / 2026-12-20 comparison
+page class. `BILLING_PLAN.DISPLAY_PRICE` (`amount: 799`, `interval: "month"`)
+and `TRIAL_LENGTH_DAYS` own the billed monthly term and trial. Meet landing
+and AuthModal interpolate. Homepage, bujo, and comparison pages are pinned.
+#5706 shipped `/calendar` without a price; #5718 added `$7.99/mo` and
+`7-day trial` as literals in `calendar.html`. `landing-calendar.test.ts`
+checked canonical URLs and guest/trial hrefs, not the numbers. Verified:
+changing `DISPLAY_PRICE.amount` to 999 failed homepage, bujo, and compare
+pins, then went green on those after restore, while the unpinned calendar
+page would have stayed `$7.99`. Closed by pinning monthly price, interval,
+and trial length on `landing-calendar.test.ts`. Did not rework
+`landing-pricing-copy.test.ts`. Annual `$79.99` is unpinned: it has no
+owner. Behavior preserving: the rendered sentences are unchanged.
+
+**Examined and left alone.**
+
+- **Annual `$79.99`.** No yearly amount exists on `BILLING_PLAN`. Same keep
+  as homepage, bujo, and comparison pages.
+
+- **#5704 blank titles.** `EventTitleText` owns the on-screen blank-title
+  rule. Remaining `"Untitled event"` strings are accessible names, toasts,
+  clipboard, and notifications that still need a spoken name. All-day cards
+  already render `event.title` raw (blank stays blank) and put the fallback
+  in `aria-label`. Not a second owner of the visible-title policy.
+
+- **#5706 / #5718 practice week and cheat sheet.** `practice-week.ts`
+  counts 15-minute quarters; `GRID_TIME_STEP` and
+  `GRID_TIMED_EVENT_MIN_DURATION_MINUTES` are the real grid. The demo is a
+  pedagogical 9-to-5 week, not a second owner of the snap. Cheat-sheet
+  letters (`D`, `W`, `T`, `J`, `K`, `G`, `C`, `Esc`) are marketing prose
+  listing a subset, same keep as "up to 3 meeting types". `fifty-two weeks`
+  is alt text for a drawing, not `WEEKS_PER_ROW`.
+
+- **#5707 NumberInput retro look.** Style only. `BookingNumberField`
+  already wraps `NumberInput`. Not a parallel control.
+
+- **#5708 discard-draft and `/`.** `useMeetingSettingsShortcut` reads
+  `MEETING_PAGE_NUDGE_LETTER`. The catalog JSON is the public snapshot the
+  fingerprint test already owns. Discard-outside-click is new behavior, not
+  a copy of Escape-to-discard.
+
+- **#5709 testimonials, signup count, status.** `quotes.js`
+  `QUOTE_INTERVAL_MS = 6000` and `calendar-product.dom.ts` slide rotation
+  `6000` are two carousels that can change independently. `SIGNUPS_DELETED_BEFORE_COUNTER = 272`
+  is a dated historical bump, not a copy. `MARKETING_STATUS_PAGE_URL` is the
+  production public origin; Meet reads `COMPASS_STATUS_PAGE_URL` so a
+  deployment without a status page stays quiet. Different intent. Churn
+  guard still covers `copy-static-assets.ts` / `service-status.markup.ts`.
+
+- **#5710 month linked hover.** `month-linked-hover.ts` repeats the
+  `data-month-interaction-event-id` literal that `MonthGridCell` writes.
+  `MONTH_INTERACTION_EVENT_ID_ATTRIBUTE` is the named owner, and drag
+  already imports it; the grid still writes the literal. Folding only the
+  new hover file would split hover from the cells. The MonthGrid hover test
+  fails if cell and hover disagree. Pre-existing literal pattern, not a
+  silent pin hole.
+
+- **#5712 Stripe onboarding URL.** Returns `{ url }` and parses it with
+  `MeetHostOnboardingResponseSchema`. The schema is the owner. No copy.
+
+- **#5721 lost confirmation retry.** Replays the create once on 502/503/504
+  or a network `TypeError`. `retryTransient` retries reads twice on any
+  5xx/429. Shared shape, different intent: a booking create is resumed
+  server-side, so one replay recovers a lost gateway response without
+  turning a 500 into three creates. Leave the narrower retry.
+
+- **#5722 hero `max-width: 34ch`.** Layout only.
+
+- **CI YAML (#5703, #5705, #5711, #5714-#5717, #5719, #5720, #5723).** No
+  drifted product constant. `booking-uptime.ts` still compares Google
+  attendee emails with `toLowerCase()`; that line predates the window
+  (#5488) and is a fixture check against Calendar API, not a Compass
+  operator list.
+
+- **`delayDays: 5` vs `TRIAL_LENGTH_DAYS`.** Already refused 2026-12-17.
+  Do not fold.
+
+- **Churn-guarded files.** `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  (#5487 / #5632). Dead `<!-- footer-pirate -->` still waits until
+  2027-01-12.
+
 ## 2026-12-21 (second sweep)
 
 One finding, one PR: #5699's `zoomOpenToEmail` hand-rolls the email fold that
