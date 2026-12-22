@@ -189,7 +189,11 @@ export function PublicBookingCancelPage() {
 
   const { reservation } = view;
   return (
-    <PublicBookingLayout branding={reservation.branding}>
+    <PublicBookingLayout
+      branding={reservation.branding}
+      showAttribution={reservation.showAttribution}
+      footerSurface="cancel"
+    >
       <section
         aria-busy={busy}
         aria-labelledby="booking-cancel-heading"

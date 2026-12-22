@@ -7,7 +7,7 @@ describe("PublicBookingFooter", () => {
     render(<PublicBookingFooter />);
 
     const link = screen.getByRole("link", {
-      name: "Set up your own meeting page",
+      name: "Make your own free booking page",
     });
     expect(link).not.toHaveAttribute("target");
   });
@@ -16,11 +16,26 @@ describe("PublicBookingFooter", () => {
     render(<PublicBookingFooter framed />);
 
     const link = screen.getByRole("link", {
-      name: "Set up your own meeting page",
+      name: "Make your own free booking page",
     });
-    expect(link).toHaveAttribute("href", "/meetings?meetingSetup=1");
+    expect(link).toHaveAttribute(
+      "href",
+      "/meet?utm_source=compass_meet&utm_medium=booking_page&utm_campaign=booked_with&utm_content=other",
+    );
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener");
+  });
+
+  it("tags the link with the page it was shown on", () => {
+    render(<PublicBookingFooter surface="confirmation" />);
+
+    expect(screen.getByText("Booked with Compass Meet.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Make your own free booking page" }),
+    ).toHaveAttribute(
+      "href",
+      "/meet?utm_source=compass_meet&utm_medium=booking_page&utm_campaign=booked_with&utm_content=confirmation",
+    );
   });
 
   it("opens the owner's calendar link in a new tab inside an embed", () => {

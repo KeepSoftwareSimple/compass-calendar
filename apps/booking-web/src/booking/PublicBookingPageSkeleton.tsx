@@ -21,7 +21,7 @@ export function PublicBookingPageSkeleton({
   timeZone,
 }: PublicBookingPageSkeletonProps) {
   return (
-    <PublicBookingLayout wide>
+    <PublicBookingLayout wide showFooter={false}>
       <section aria-busy="true" aria-labelledby="booking-loading-heading">
         <h1 id="booking-loading-heading" className="sr-only">
           {title}

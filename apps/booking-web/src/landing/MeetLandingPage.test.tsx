@@ -72,7 +72,7 @@ describe("MeetLandingPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/For BuJo/)).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Set up your own meeting page" }),
+      screen.queryByRole("link", { name: "Make your own free booking page" }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByText("Unlimited bookings. No card or trial."),

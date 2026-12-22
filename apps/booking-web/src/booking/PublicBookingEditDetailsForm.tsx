@@ -47,7 +47,7 @@ export function PublicBookingEditDetailsForm({
   };
 
   return (
-    <PublicBookingLayout>
+    <PublicBookingLayout showFooter={false}>
       <form
         aria-labelledby="booking-edit-details-heading"
         className="flex flex-col gap-4"

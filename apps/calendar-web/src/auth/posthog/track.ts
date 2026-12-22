@@ -133,6 +133,7 @@ export type ProductEvent =
   | "booking_submit_failed"
   | "booking_landing_viewed"
   | "booking_setup_cta_clicked"
+  | "booking_footer_clicked"
   | "calendly_import_completed"
   | "calendly_import_failed"
   | "reflection_invite_shown"

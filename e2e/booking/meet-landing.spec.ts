@@ -22,7 +22,7 @@ test.describe("meeting landing page", () => {
     ).toHaveAttribute("href", "/meetings?meetingSetup=1");
     await expect(page.getByRole("main")).toHaveCount(1);
     await expect(
-      page.getByRole("link", { name: "Set up your own meeting page" }),
+      page.getByRole("link", { name: "Make your own free booking page" }),
     ).toHaveCount(0);
     await expect(
       page.getByText("Unlimited bookings. No card or trial."),
@@ -107,7 +107,7 @@ test.describe("meeting landing page", () => {
     ).toBeVisible();
     await expect(page.getByRole("main")).toHaveCount(1);
     await expect(
-      page.getByRole("link", { name: "Set up your own meeting page" }),
+      page.getByRole("link", { name: "Make your own free booking page" }),
     ).toHaveCount(1);
     await expect(
       page.getByRole("link", { name: "See how meeting pages work" }),

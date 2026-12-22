@@ -196,6 +196,8 @@ function PublicBookingPageContent() {
       wide
       isOwner={flow.isPageOwner === true}
       branding={page.branding}
+      showAttribution={page.showAttribution}
+      footerSurface="booking"
     >
       <PublicBookingSkipLink
         href={

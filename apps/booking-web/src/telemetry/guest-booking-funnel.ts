@@ -14,8 +14,15 @@ type BookingSubmitFailureReason =
 export type BookingSetupCtaSource =
   | "landing"
   | "landing_pricing"
-  | "landing_bottom"
-  | "footer";
+  | "landing_bottom";
+
+/** Which guest page showed the "Make your own free booking page" line. */
+export type BookingFooterSurface =
+  | "booking"
+  | "confirmation"
+  | "reschedule"
+  | "cancel"
+  | "other";
 
 export function trackBookingLandingViewed(): void {
   track("booking_landing_viewed");
@@ -25,6 +32,13 @@ export function trackBookingSetupCtaClicked(
   source: BookingSetupCtaSource,
 ): void {
   track("booking_setup_cta_clicked", { source });
+}
+
+export function trackBookingFooterClicked(
+  surface: BookingFooterSurface,
+  embedded: boolean,
+): void {
+  track("booking_footer_clicked", { surface, embedded });
 }
 
 export function trackBookingSlotsLoaded(
