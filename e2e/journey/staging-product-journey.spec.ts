@@ -44,6 +44,35 @@ test("homepage → Calendar product → usable guest week", async ({ page }) => 
   await page.reload();
   await expect(savedEvent).toBeVisible();
 
+  // The mouse path must also persist edits and deletions in guest storage.
+  await savedEvent.click();
+  await expect(editor.getByRole("textbox", { name: "Title" })).toHaveValue(
+    title,
+  );
+  await editor
+    .getByRole("textbox", { name: "Title" })
+    .fill("Visitor journey edited event");
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+  const editedEvent = page.getByRole("button", {
+    name: /^Timed event: Visitor journey edited event\s*,/,
+  });
+  await expect(editedEvent).toBeVisible();
+  await page.reload();
+  await expect(editedEvent).toBeVisible();
+  await expect(savedEvent).toHaveCount(0);
+  await editedEvent.click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await editor
+    .getByRole("group", { name: "Event actions" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await expect(editedEvent).toHaveCount(0);
+  await page.reload();
+  await expect(
+    page.getByRole("region", { name: "Timed events grid" }),
+  ).toBeVisible();
+  await expect(editedEvent).toHaveCount(0);
+
   await page
     .getByRole("button", { name: "Getting started", exact: true })
     .click();
@@ -94,6 +123,25 @@ test("Meet bottom CTA reaches account signup without asking for a card", async (
     ),
   ).toBeVisible();
   await expect(signup.getByRole("textbox", { name: "Email" })).toBeVisible();
+});
+
+test("Meet mobile draft survives refresh and resume", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 851 });
+  await page.goto("/meetings?meetingSetup=1");
+  const setup = page.getByRole("main");
+  const address = `visitor-journey-${Date.now()}`;
+  await setup.getByLabel("Page address").fill(address);
+  await setup.getByRole("button", { name: "Use this address" }).click();
+  await expect(
+    setup.getByRole("heading", { name: "When can people meet with you?" }),
+  ).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Resume meeting setup" }).click();
+  await expect(
+    setup.getByRole("heading", { name: "Pick your address" }),
+  ).toBeVisible();
+  await expect(setup.getByLabel("Page address")).toHaveValue(address);
 });
 
 test("Meet pricing and bottom action fit a narrow phone", async ({ page }) => {
