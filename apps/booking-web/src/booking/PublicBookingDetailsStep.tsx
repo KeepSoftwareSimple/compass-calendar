@@ -38,7 +38,7 @@ export function PublicBookingDetailsStep({
   onChangeTime,
 }: PublicBookingDetailsStepProps) {
   return (
-    <div className="c-welcome-step-in flex flex-col gap-4">
+    <div className="c-booking-fade-in flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <h2
           ref={headingRef}

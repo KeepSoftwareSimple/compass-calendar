@@ -135,7 +135,7 @@ export function PublicBookingSlotPicker({
   return (
     <section
       aria-labelledby="booking-slots-heading"
-      className="c-welcome-step-in"
+      className="c-booking-fade-in"
     >
       <h2
         ref={headingRef}

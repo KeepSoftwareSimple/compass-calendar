@@ -87,7 +87,7 @@ export function PublicBookingReschedulePage() {
         href="#booking-slots-heading"
         label="Skip to open times"
       />
-      <header className="c-welcome-step-in flex flex-col gap-1">
+      <header className="c-booking-fade-in flex flex-col gap-1">
         <h1
           className={PUBLIC_BOOKING_HEADING_CLASS}
           id="booking-reschedule-heading"
