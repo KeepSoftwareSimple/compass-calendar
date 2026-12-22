@@ -64,6 +64,42 @@ test("standalone Meet settings scroll to the bottom and keep Save accessible", a
     .toBe("hidden");
 });
 
+test("standalone primary meeting link actions stay visible at phone and desktop widths", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepareSignedInBookingSettingsPage(page, { standalone: true });
+  const main = page.getByRole("main");
+  const input = main.getByRole("textbox", { name: "Meeting link" });
+  const copy = main.getByRole("button", { name: "Copy meeting link" });
+  const open = main.getByRole("link", { name: "Open meeting page" });
+
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(input).toBeInViewport();
+    await expect(copy).toBeInViewport();
+    await expect(open).toBeInViewport();
+    await expect(copy).toHaveText("Copy meeting link");
+    await expect(open).toHaveAttribute(
+      "href",
+      "https://compasscalendar.com/meet/hostuser",
+    );
+    await expect(
+      main.getByText(/try booking with yourself before sharing your link/),
+    ).toBeVisible();
+
+    const inputBox = (await input.boundingBox())!;
+    const copyBox = (await copy.boundingBox())!;
+    const openBox = (await open.boundingBox())!;
+    expect(inputBox.width).toBeGreaterThan(width === 390 ? 260 : 500);
+    for (const action of [copyBox, openBox]) {
+      expect(action.y).toBeGreaterThanOrEqual(inputBox.y + inputBox.height);
+      expect(action.height).toBeGreaterThanOrEqual(40);
+      expect(action.x + action.width).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
 test("settings booking page shows a copyable public link after save", async ({
   page,
 }) => {

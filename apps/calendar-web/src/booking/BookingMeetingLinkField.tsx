@@ -16,6 +16,8 @@ const ICON_SIZE = 18;
 
 interface BookingMeetingLinkFieldProps {
   bookingUrl: string | null;
+  /** The standalone app can give the primary link more room than Settings. */
+  expandedShareActions?: boolean;
   forceInvalid?: boolean;
   inputRef?: RefCallback<HTMLInputElement | null>;
   onChange: (slug: string) => void;
@@ -26,6 +28,7 @@ interface BookingMeetingLinkFieldProps {
 
 export function BookingMeetingLinkField({
   bookingUrl,
+  expandedShareActions = false,
   forceInvalid = false,
   inputRef,
   onChange,
@@ -39,6 +42,10 @@ export function BookingMeetingLinkField({
     showOpen && savedSlug && slug === savedSlug && bookingUrl
       ? toHttpOrHttpsHref(bookingUrl)
       : undefined;
+  const actionClassName = expandedShareActions
+    ? "c-button gap-2"
+    : "c-button-compact h-8 gap-1 rounded-xs px-2 text-xs whitespace-nowrap";
+  const actionIconSize = expandedShareActions ? ICON_SIZE : 14;
   const field = useBookingSlugField({
     forceInvalid,
     idPrefix: "booking-meeting-link",
@@ -64,47 +71,61 @@ export function BookingMeetingLinkField({
       <BookingFieldLabel htmlFor="booking-meeting-link">
         Meeting link
       </BookingFieldLabel>
-      <input
-        {...bookingFieldAttrs("address")}
-        aria-describedby={field.describedBy}
-        aria-invalid={field.showError || undefined}
-        aria-label="Meeting link"
-        autoCapitalize="none"
-        className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full min-w-0`}
-        id="booking-meeting-link"
-        onBlur={field.markBlurred}
-        onChange={(event) => handleInputChange(event.target.value)}
-        ref={inputRef}
-        spellCheck={false}
-        value={meetingUrl}
-      />
-      <BookingSlugFieldMessages field={field} />
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button
-          className={`c-button gap-2 ${publishedMeetingHref ? "c-button-primary" : "c-button-secondary"}`}
-          onClick={copy}
-          type="button"
+      <div
+        className={
+          expandedShareActions
+            ? "flex flex-col gap-2"
+            : "flex items-center gap-1"
+        }
+      >
+        <input
+          {...bookingFieldAttrs("address")}
+          aria-describedby={field.describedBy}
+          aria-invalid={field.showError || undefined}
+          aria-label="Meeting link"
+          autoCapitalize="none"
+          className={`${BOOKING_TEXT_INPUT_CLASS_NAME} min-w-0 ${expandedShareActions ? "w-full" : "flex-1"}`}
+          id="booking-meeting-link"
+          onBlur={field.markBlurred}
+          onChange={(event) => handleInputChange(event.target.value)}
+          ref={inputRef}
+          spellCheck={false}
+          value={meetingUrl}
+        />
+        <div
+          className={
+            expandedShareActions
+              ? "flex flex-wrap gap-2"
+              : "flex shrink-0 gap-1"
+          }
         >
-          {copied ? (
-            <Check aria-hidden="true" size={ICON_SIZE} />
-          ) : (
-            <Copy aria-hidden="true" size={ICON_SIZE} />
-          )}
-          Copy meeting link
-        </button>
-        {publishedMeetingHref ? (
-          <a
-            className="c-button c-button-secondary gap-2"
-            href={publishedMeetingHref}
-            rel="noreferrer"
-            target="_blank"
+          <button
+            className={`${actionClassName} ${publishedMeetingHref ? "c-button-primary" : "c-button-secondary"}`}
+            onClick={copy}
+            type="button"
           >
-            <ArrowSquareOut aria-hidden="true" size={ICON_SIZE} />
-            Open meeting page
-          </a>
-        ) : null}
+            {copied ? (
+              <Check aria-hidden="true" size={actionIconSize} />
+            ) : (
+              <Copy aria-hidden="true" size={actionIconSize} />
+            )}
+            Copy meeting link
+          </button>
+          {publishedMeetingHref ? (
+            <a
+              className={`${actionClassName} c-button-secondary`}
+              href={publishedMeetingHref}
+              rel="noreferrer"
+              target="_blank"
+            >
+              <ArrowSquareOut aria-hidden="true" size={actionIconSize} />
+              Open meeting page
+            </a>
+          ) : null}
+        </div>
       </div>
-      {publishedMeetingHref ? (
+      <BookingSlugFieldMessages field={field} />
+      {expandedShareActions && publishedMeetingHref ? (
         <p className="mt-2 text-sm text-text-muted">
           Open your page as a guest and try booking with yourself before sharing
           your link.

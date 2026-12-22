@@ -156,6 +156,8 @@ interface BookingSettingsSectionProps {
    * not dismiss: the booking form is dirty and the discard dialog is open.
    */
   dismissGuardRef?: MutableRefObject<(() => boolean) | null>;
+  /** The standalone Meetings app has room to emphasize the primary link. */
+  expandedShareActions?: boolean;
   /** Close Settings after the host confirms discarding unsaved booking edits. */
   onDiscardUnsaved?: () => void;
 }
@@ -174,6 +176,7 @@ const DAILY_LIMIT_OPTIONS = [
 ];
 export function BookingSettingsSection({
   dismissGuardRef,
+  expandedShareActions = false,
   onDiscardUnsaved,
 }: BookingSettingsSectionProps) {
   const { authenticated } = useSession();
@@ -999,6 +1002,7 @@ export function BookingSettingsSection({
         {savedSlug != null ? (
           <BookingMeetingLinkField
             bookingUrl={savedPage?.bookingUrl ?? null}
+            expandedShareActions={expandedShareActions}
             forceInvalid={saveError?.field === "address"}
             onChange={(nextSlug) => updateForm({ slug: nextSlug })}
             savedSlug={savedSlug}
