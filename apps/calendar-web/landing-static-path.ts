@@ -3,7 +3,7 @@ export const LANDING_HTML = "start.html";
 export const LANDING_ASSET_DIR = "start";
 
 export const FOR_INDEX_HTML = "for.html";
-export const CALENDLY_SWITCH_HTML = "for/switch-from-calendly.html";
+export const CALENDLY_SWITCH_HTML = "for/calendly-users.html";
 export const BUJO_LANDING_HTML = "for/bujo.html";
 export const BUJO_LANDING_ASSET_DIR = "for/bujo";
 export const CALENDAR_PRODUCT_HTML = "calendar.html";
@@ -20,7 +20,7 @@ export const COMPARE_PAGES = {
 // Static marketing pages keyed by path.
 const marketingPages: Record<string, string> = {
   "/for": FOR_INDEX_HTML,
-  "/for/switch-from-calendly": CALENDLY_SWITCH_HTML,
+  "/for/calendly-users": CALENDLY_SWITCH_HTML,
   "/for/bujo": BUJO_LANDING_HTML,
   "/calendar": CALENDAR_PRODUCT_HTML,
   "/guides": GUIDES_INDEX_HTML,
@@ -56,7 +56,18 @@ export function isHomepageRequest(url: URL): boolean {
 const retiredPages: Record<string, string> = {
   // The products overview now lives on the homepage, under one plan.
   "/products": "/#plan",
+  // The Calendly guide moved to a shorter address.
+  "/for/switch-from-calendly": "/for/calendly-users",
 };
+
+// Keep campaign tags on a moved page; a target's #fragment stays last.
+function withSearch(target: string, search: string): string {
+  if (!search) return target;
+  const hash = target.indexOf("#");
+  return hash === -1
+    ? `${target}${search}`
+    : `${target.slice(0, hash)}${search}${target.slice(hash)}`;
+}
 
 export function redirectLegacyLanding(url: URL): Response | undefined {
   const pathname = url.pathname.replace(/\/+$/, "");
@@ -64,7 +75,7 @@ export function redirectLegacyLanding(url: URL): Response | undefined {
   if (retired) {
     return new Response(null, {
       status: 301,
-      headers: { Location: retired },
+      headers: { Location: withSearch(retired, url.search) },
     });
   }
   if (pathname !== LANDING_PATH) return undefined;

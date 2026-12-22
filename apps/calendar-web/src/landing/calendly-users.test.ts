@@ -1,21 +1,31 @@
-import { forPageHtml } from "../../landing-static-path";
+import { forPageHtml, redirectLegacyLanding } from "../../landing-static-path";
 import { describe, expect, it } from "bun:test";
 
 describe("Calendly migration guide", () => {
-  const canonical = "https://www.compasscalendar.com/for/switch-from-calendly";
+  const canonical = "https://www.compasscalendar.com/for/calendly-users";
 
   it("uses the static guide for canonical and attributed paths", () => {
-    expect(forPageHtml(new URL(canonical))).toBe(
-      "for/switch-from-calendly.html",
-    );
+    expect(forPageHtml(new URL(canonical))).toBe("for/calendly-users.html");
     expect(forPageHtml(new URL(`${canonical}/?utm_source=guide`))).toBe(
-      "for/switch-from-calendly.html",
+      "for/calendly-users.html",
+    );
+  });
+
+  it("redirects the old address with its campaign tags", () => {
+    const old = new URL(
+      "https://www.compasscalendar.com/for/switch-from-calendly?utm_source=ad",
+    );
+    expect(forPageHtml(old)).toBeUndefined();
+    const response = redirectLegacyLanding(old);
+    expect(response?.status).toBe(301);
+    expect(response?.headers.get("Location")).toBe(
+      "/for/calendly-users?utm_source=ad",
     );
   });
 
   it("makes the cutover steps and import limitations visible without JavaScript", async () => {
     const guide = await Bun.file(
-      `${import.meta.dir}/switch-from-calendly.html`,
+      `${import.meta.dir}/calendly-users.html`,
     ).text();
     expect(guide).toContain(`rel="canonical" href="${canonical}"`);
     expect(guide).toContain("Per-type schedules, date-specific hours");

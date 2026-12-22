@@ -345,10 +345,7 @@ export function MeetLandingPage() {
               {setupCta("landing")}
               <a
                 className="meet-link c-focus-ring"
-                href={guideCampaignHref(
-                  campaignSource,
-                  "/for/switch-from-calendly",
-                )}
+                href={guideCampaignHref(campaignSource, "/for/calendly-users")}
               >
                 Read the Calendly switch guide
               </a>

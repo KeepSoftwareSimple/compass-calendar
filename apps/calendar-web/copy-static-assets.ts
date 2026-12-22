@@ -236,9 +236,7 @@ async function copyForPages(
     withAnalytics(
       withStatus(
         injectMarketingChrome(
-          await Bun.file(
-            path.join(landingDir, "switch-from-calendly.html"),
-          ).text(),
+          await Bun.file(path.join(landingDir, "calendly-users.html")).text(),
           { masthead: MEET_GUIDE_MASTHEAD, campaign: "meet" },
         ),
         statusOrigin,

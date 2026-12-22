@@ -63,7 +63,7 @@ describe("MeetLandingPage", () => {
     expect(document.getElementById("switch-from-calendly")).not.toBeNull();
     expect(
       screen.getByRole("link", { name: "Read the Calendly switch guide" }),
-    ).toHaveAttribute("href", "/for/switch-from-calendly");
+    ).toHaveAttribute("href", "/for/calendly-users");
     expect(
       screen.getByRole("heading", {
         level: 2,
@@ -142,6 +142,6 @@ describe("MeetLandingPage", () => {
     }
     expect(
       screen.getByRole("link", { name: "Read the Calendly switch guide" }),
-    ).toHaveAttribute("href", `/for/switch-from-calendly?${tags}`);
+    ).toHaveAttribute("href", `/for/calendly-users?${tags}`);
   });
 });
