@@ -112,6 +112,24 @@ describe("useLoadProfile", () => {
     });
     expect(getProfile).toHaveBeenCalledTimes(1);
     expect(consoleErrorSpy).not.toHaveBeenCalled();
+    expect(result.current.profileNotFound).toBe(false);
+  });
+
+  it("exposes a missing profile without silently signing out", async () => {
+    const error = Object.assign(new Error("Profile not found"), {
+      response: { status: Status.NOT_FOUND },
+    });
+    getProfile.mockRejectedValue(error);
+    const { useLoadProfile } = await importHook();
+    const { result, rerender } = renderToggleableAuth(useLoadProfile);
+
+    await waitFor(() => {
+      expect(result.current.profileNotFound).toBe(true);
+    });
+    expect(result.current.profile).toBeNull();
+    expect(markUserAsAuthenticated).not.toHaveBeenCalled();
+    rerender({ hasAuthenticatedBefore: false });
+    expect(result.current.profileNotFound).toBe(false);
   });
 
   it("clears the profile and email once the user signs out", async () => {
