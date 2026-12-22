@@ -11,15 +11,13 @@ import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
 import { bookingFieldAttrs } from "@web/booking/booking-sequence.fields";
 import { useCopiedFlag } from "@web/booking/use-copied-flag";
 import { useBookingSlugField } from "@web/booking/useBookingSlugField";
-import IconButton, {
-  iconButtonClassName,
-} from "@web/components/IconButton/IconButton";
-import { TooltipWrapper } from "@web/components/Tooltip/TooltipWrapper";
 
 const ICON_SIZE = 18;
 
 interface BookingMeetingLinkFieldProps {
   bookingUrl: string | null;
+  /** The standalone app can give the primary link more room than Settings. */
+  expandedShareActions?: boolean;
   forceInvalid?: boolean;
   inputRef?: RefCallback<HTMLInputElement | null>;
   onChange: (slug: string) => void;
@@ -30,6 +28,7 @@ interface BookingMeetingLinkFieldProps {
 
 export function BookingMeetingLinkField({
   bookingUrl,
+  expandedShareActions = false,
   forceInvalid = false,
   inputRef,
   onChange,
@@ -43,6 +42,10 @@ export function BookingMeetingLinkField({
     showOpen && savedSlug && slug === savedSlug && bookingUrl
       ? toHttpOrHttpsHref(bookingUrl)
       : undefined;
+  const actionClassName = expandedShareActions
+    ? "c-button gap-2"
+    : "c-button-compact h-8 gap-1 rounded-xs px-2 text-xs whitespace-nowrap";
+  const actionIconSize = expandedShareActions ? ICON_SIZE : 14;
   const field = useBookingSlugField({
     forceInvalid,
     idPrefix: "booking-meeting-link",
@@ -68,14 +71,20 @@ export function BookingMeetingLinkField({
       <BookingFieldLabel htmlFor="booking-meeting-link">
         Meeting link
       </BookingFieldLabel>
-      <div className="flex items-center gap-1">
+      <div
+        className={
+          expandedShareActions
+            ? "flex flex-col gap-2"
+            : "flex items-center gap-1"
+        }
+      >
         <input
           {...bookingFieldAttrs("address")}
           aria-describedby={field.describedBy}
           aria-invalid={field.showError || undefined}
           aria-label="Meeting link"
           autoCapitalize="none"
-          className={`${BOOKING_TEXT_INPUT_CLASS_NAME} min-w-0 flex-1`}
+          className={`${BOOKING_TEXT_INPUT_CLASS_NAME} min-w-0 ${expandedShareActions ? "w-full" : "flex-1"}`}
           id="booking-meeting-link"
           onBlur={field.markBlurred}
           onChange={(event) => handleInputChange(event.target.value)}
@@ -83,30 +92,45 @@ export function BookingMeetingLinkField({
           spellCheck={false}
           value={meetingUrl}
         />
-        <TooltipWrapper description={copied ? "Copied" : "Copy meeting link"}>
-          <IconButton
-            aria-label="Copy meeting link"
+        <div
+          className={
+            expandedShareActions
+              ? "flex flex-wrap gap-2"
+              : "flex shrink-0 gap-1"
+          }
+        >
+          <button
+            className={`${actionClassName} ${publishedMeetingHref ? "c-button-primary" : "c-button-secondary"}`}
             onClick={copy}
-            size="small"
+            type="button"
           >
-            {copied ? <Check size={ICON_SIZE} /> : <Copy size={ICON_SIZE} />}
-          </IconButton>
-        </TooltipWrapper>
-        {publishedMeetingHref ? (
-          <TooltipWrapper description="Open meeting page">
+            {copied ? (
+              <Check aria-hidden="true" size={actionIconSize} />
+            ) : (
+              <Copy aria-hidden="true" size={actionIconSize} />
+            )}
+            Copy meeting link
+          </button>
+          {publishedMeetingHref ? (
             <a
-              aria-label="Open meeting page"
-              className={iconButtonClassName("small")}
+              className={`${actionClassName} c-button-secondary`}
               href={publishedMeetingHref}
               rel="noreferrer"
               target="_blank"
             >
-              <ArrowSquareOut size={ICON_SIZE} />
+              <ArrowSquareOut aria-hidden="true" size={actionIconSize} />
+              Open meeting page
             </a>
-          </TooltipWrapper>
-        ) : null}
+          ) : null}
+        </div>
       </div>
       <BookingSlugFieldMessages field={field} />
+      {expandedShareActions && publishedMeetingHref ? (
+        <p className="mt-2 text-sm text-text-muted">
+          Open your page as a guest and try booking with yourself before sharing
+          your link.
+        </p>
+      ) : null}
     </div>
   );
 }

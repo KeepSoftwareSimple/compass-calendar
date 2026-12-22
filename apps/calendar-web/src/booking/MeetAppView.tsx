@@ -130,6 +130,7 @@ export function MeetAppView() {
                 {/* Remount on sign-up, as the desktop modal does, so the form
                     reseeds from the saved draft for the new account. */}
                 <BookingSettingsSection
+                  expandedShareActions
                   key={authenticated ? "host" : "guest"}
                 />
               </Suspense>
