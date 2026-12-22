@@ -7,6 +7,7 @@ import {
 } from "@web/auth/compass/session/auth-session.store";
 import { useSession } from "@web/auth/compass/session/useSession";
 import { LazyBookingSettingsSection as BookingSettingsSection } from "@web/booking/BookingSettingsSection.lazy";
+import { readGuestMeetingSetupDraft } from "@web/booking/guest-meeting-setup.util";
 import { isMeetingSetupRequested } from "@web/booking/meeting-setup.search";
 import { DEFAULT_CALENDAR_ROUTE } from "@web/common/constants/routes";
 import { isMobileOS } from "@web/common/utils/device/device.util";
@@ -81,6 +82,8 @@ export function MeetAppView() {
   const showSignedOut =
     !showSettings && sessionResolved && !isMeetingSetupRequested(search);
 
+  const canResumeSetup = showSignedOut && readGuestMeetingSetupDraft() != null;
+
   return (
     <main className="min-h-dvh bg-background px-4 py-6" data-document-scroll>
       <div className="mx-auto flex w-full max-w-md flex-col gap-6 md:max-w-2xl">
@@ -134,7 +137,11 @@ export function MeetAppView() {
             </>
           ) : showSignedOut ? (
             <>
-              <p className="text-sm text-text-muted">{MEET_APP_SIGNED_OUT}</p>
+              <p className="text-sm text-text-muted">
+                {canResumeSetup
+                  ? "Your meeting page draft is saved in this browser."
+                  : MEET_APP_SIGNED_OUT}
+              </p>
               {/* A visitor who reloads mid-setup, or opens /meetings from a
                   bookmark, can still start without an account. */}
               <div>
@@ -143,7 +150,9 @@ export function MeetAppView() {
                   onClick={() => settingsActions.beginGuestMeetingSetup()}
                   type="button"
                 >
-                  {MEET_APP_START_SETUP}
+                  {canResumeSetup
+                    ? "Resume meeting setup"
+                    : MEET_APP_START_SETUP}
                 </button>
               </div>
             </>
