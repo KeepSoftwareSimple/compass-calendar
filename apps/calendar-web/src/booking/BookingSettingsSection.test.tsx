@@ -20,6 +20,7 @@ import {
   createMockCalendar,
   createMockConnection,
 } from "@web/__tests__/utils/factories/calendar.factory";
+import { UserContext } from "@web/auth/compass/user/context/UserContext";
 import {
   CONNECT_CALENDAR_LABEL,
   RECONNECT_CALENDAR_LABEL,
@@ -42,6 +43,7 @@ import {
 } from "@web/booking/booking-sequence.fields";
 import {
   clearGuestMeetingSetupDraft,
+  readGuestMeetingSetupDraft,
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup.util";
 import { calendarQueryKeys } from "@web/calendars/calendar.query";
@@ -51,6 +53,7 @@ import {
   registerToastPort,
   resetToastPort,
 } from "@web/common/utils/toast/toast.port";
+import { LogoutConfirmationContext } from "@web/components/LogoutConfirmation/hooks/useLogoutConfirmation";
 import { settingsActions } from "@web/settings/settings.store";
 import { useSettingsShortcuts } from "@web/settings/useSettingsShortcuts";
 import { clearAppLockReasons } from "@web/shortcuts/app-lock";
@@ -210,6 +213,44 @@ function findStickyAncestor(element: HTMLElement): HTMLElement | null {
 }
 
 describe("BookingSettingsSection", () => {
+  it("offers explicit sign-in recovery and preserves a guest draft", async () => {
+    const { wrapper } = createStoreWrapper();
+    const draft = {
+      ...buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+      slug: "saved-guest-draft",
+    };
+    writeGuestMeetingSetupDraft(draft);
+    const openLogoutConfirmation = mock();
+    try {
+      render(
+        <UserContext.Provider value={{ profileNotFound: true }}>
+          <LogoutConfirmationContext.Provider
+            value={{
+              isOpen: false,
+              closeLogoutConfirmation: mock(),
+              openLogoutConfirmation,
+            }}
+          >
+            <BookingSettingsSection />
+          </LogoutConfirmationContext.Provider>
+        </UserContext.Provider>,
+        { wrapper },
+      );
+
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Your sign-in didn't finish.",
+      );
+      expect(openLogoutConfirmation).not.toHaveBeenCalled();
+      await userEvent.click(
+        screen.getByRole("button", { name: "Log out to retry" }),
+      );
+      expect(openLogoutConfirmation).toHaveBeenCalledTimes(1);
+      expect(readGuestMeetingSetupDraft()?.slug).toBe(draft.slug);
+    } finally {
+      clearGuestMeetingSetupDraft();
+    }
+  });
+
   it("shows a connect prompt when no healthy connection exists", async () => {
     setProviderAvailabilityForTests("google", "available", "connect");
     userMetadataActions.set({
