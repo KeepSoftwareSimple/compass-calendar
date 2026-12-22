@@ -6,7 +6,10 @@
  * never generated (the timezone modal rendered inline without these). Add a
  * line when booking-web starts rendering another @web component.
  */
+@source "../../../apps/calendar-web/src/components/InlineSpinner";
 @source "../../../apps/calendar-web/src/components/OverlayPanel";
+@source "../../../apps/calendar-web/src/components/WelcomeModal/PixelPirate.tsx";
+@source "../../../apps/calendar-web/src/components/WelcomeModal/PixelPirateScouting.tsx";
 @source "../../../apps/calendar-web/src/components/Shortcuts";
 @source "../../../apps/calendar-web/src/components/Tooltip";
 @source "../../../apps/calendar-web/src/timezone";

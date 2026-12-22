@@ -105,6 +105,7 @@ import {
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup.util";
 import { MeetPaymentSettings } from "@web/booking/MeetPaymentSettings";
+import { MeetSettingsLoading } from "@web/booking/MeetSettingsLoading";
 import { BookingSetupWizard } from "@web/booking/setup/BookingSetupWizard";
 import {
   nextSetupStep,
@@ -567,7 +568,7 @@ export function BookingSettingsSection({
     hasHealthyConnection && isLive && statusQuery.isPending;
 
   if (isSeedingForm || isAwaitingLiveStatus) {
-    return <p className="text-sm text-text-muted">Loading meeting settings…</p>;
+    return <MeetSettingsLoading />;
   }
 
   const savedPage = isSavedBookingPage(serverPage) ? serverPage : null;

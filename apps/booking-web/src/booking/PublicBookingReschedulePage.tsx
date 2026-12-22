@@ -27,6 +27,7 @@ import {
 import { useBookingDocumentTitle } from "@booking-web/booking/use-booking-document-title";
 import { useBookingHeadingFocus } from "@booking-web/booking/use-booking-heading-focus";
 import { usePublicBookingRescheduleFlow } from "@booking-web/booking/use-public-booking-reschedule-flow";
+import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
 const BOOKING_NOT_FOUND = publicBookingMeetingNotFound(
   "This reschedule link may be invalid.",
@@ -86,7 +87,7 @@ export function PublicBookingReschedulePage() {
         href="#booking-slots-heading"
         label="Skip to open times"
       />
-      <header className="flex flex-col gap-1">
+      <header className="c-welcome-step-in flex flex-col gap-1">
         <h1
           className={PUBLIC_BOOKING_HEADING_CLASS}
           id="booking-reschedule-heading"
@@ -169,7 +170,9 @@ export function PublicBookingReschedulePage() {
             }}
             className="c-button c-button-primary w-full sm:w-auto sm:self-start"
           >
-            {busy ? "Confirming..." : "Confirm"}
+            <BusyLabel busy={busy}>
+              {busy ? "Confirming..." : "Confirm"}
+            </BusyLabel>
           </button>
         </div>
       ) : (

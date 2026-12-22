@@ -13,6 +13,7 @@ import {
   GUEST_NOTES_MAX_LENGTH,
   isGuestEmail,
 } from "@core/types/booking.contracts";
+import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
 export interface PublicBookingGuestDetails {
   guestName: string;
@@ -298,13 +299,15 @@ export function PublicBookingGuestForm({
         aria-busy={disabled || undefined}
         className="c-button c-button-primary"
       >
-        {priceLabel
-          ? disabled
-            ? "Opening Stripe…"
-            : `Pay ${priceLabel} with Stripe`
-          : disabled
-            ? "Confirming..."
-            : "Confirm meeting"}
+        <BusyLabel busy={disabled}>
+          {priceLabel
+            ? disabled
+              ? "Opening Stripe…"
+              : `Pay ${priceLabel} with Stripe`
+            : disabled
+              ? "Confirming..."
+              : "Confirm meeting"}
+        </BusyLabel>
       </button>
     </form>
   );

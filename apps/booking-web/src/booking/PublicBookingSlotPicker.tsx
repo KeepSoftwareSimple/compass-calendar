@@ -133,7 +133,10 @@ export function PublicBookingSlotPicker({
   };
 
   return (
-    <section aria-labelledby="booking-slots-heading">
+    <section
+      aria-labelledby="booking-slots-heading"
+      className="c-welcome-step-in"
+    >
       <h2
         ref={headingRef}
         id="booking-slots-heading"

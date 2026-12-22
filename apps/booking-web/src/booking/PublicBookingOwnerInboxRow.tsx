@@ -11,6 +11,7 @@ import {
 } from "react";
 import { type HostUpcomingBookingReservation } from "@core/types/booking.contracts";
 import { toVirtualMeetingHref } from "@core/util/conference/to-virtual-meeting-href";
+import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 import { isHigherEscapeOwner } from "@web/shortcuts/escape-ownership";
 
 interface PublicBookingOwnerInboxRowProps {
@@ -139,7 +140,9 @@ export function PublicBookingOwnerInboxRow({
               ref={confirmButtonRef}
               type="button"
             >
-              {cancelPending ? "Canceling..." : "Confirm cancel"}
+              <BusyLabel busy={cancelPending}>
+                {cancelPending ? "Canceling..." : "Confirm cancel"}
+              </BusyLabel>
             </button>
             <button
               className="c-button c-button-secondary min-h-11"
