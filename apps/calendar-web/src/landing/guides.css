@@ -546,7 +546,7 @@
   font-size: 1.05rem;
 }
 
-.guide-booking-host p span {
+.guide-host-note {
   color: var(--muted);
   font-size: 0.85rem;
 }
