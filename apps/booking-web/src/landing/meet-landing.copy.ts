@@ -36,7 +36,7 @@ export const MEET_LANDING_FEATURES = [
   {
     icon: "meet",
     title: "The call is ready",
-    body: "A Google Meet or Microsoft Teams link is added to every booking. Or set a place or phone number instead.",
+    body: "Add a Google Meet or Teams link automatically on a supported destination calendar, or set a place or phone number.",
   },
   {
     icon: "check",
@@ -169,7 +169,7 @@ export const MEET_FAQS = [
   {
     question: "Which calendars and video tools does it work with?",
     answer:
-      "Google Calendar and Microsoft calendars (Microsoft 365 and outlook.com). Compass adds a Google Meet or Microsoft Teams link to each booking, or you can set a place or phone number instead. Zoom isn’t supported yet.",
+      "Compass can add Google Meet links on supported Google calendars and Teams links on supported Microsoft calendars. Bookings on iCloud calendars don’t add a video link. You can set a place or phone number instead.",
   },
   {
     question: "Will it double-book me?",
