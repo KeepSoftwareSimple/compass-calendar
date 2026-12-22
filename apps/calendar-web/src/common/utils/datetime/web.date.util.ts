@@ -476,28 +476,16 @@ export const getWeekRangeLabel = (weekStart: Dayjs, weekEnd: Dayjs) => {
   return label;
 };
 
-export const getCalendarHeadingLabel = (
-  start: Dayjs,
-  end: Dayjs,
-  now: Dayjs,
-) => {
-  const startsThisYear = now.year() === start.year();
-  const endsThisYear = now.year() === end.year();
-
-  // A week that straddles two months is labeled by the month of today when
-  // today is in view, so the label flips on the 1st instead of at week end.
-  const todayInView = !now.isBefore(start, "day") && !now.isAfter(end, "day");
-  const anchor = todayInView ? now : start;
-
-  if (startsThisYear && endsThisYear) {
-    return anchor.format("MMMM YYYY");
-  } else if (startsThisYear || endsThisYear) {
-    const startLabel = start.format("MMM YY");
-    const endLabel = end.format("MMM YY");
-    return `${startLabel} - ${endLabel}`;
-  } else {
-    return anchor.format("MMMM YYYY");
+// A week that crosses months names both, so the header changes as soon as a
+// new month is in view: "January 2027", "Jan - Feb 2027", "Dec 2026 - Jan 2027".
+export const getCalendarHeadingLabel = (start: Dayjs, end: Dayjs) => {
+  if (start.isSame(end, "month")) {
+    return start.format("MMMM YYYY");
   }
+  if (start.isSame(end, "year")) {
+    return `${start.format("MMM")} - ${end.format("MMM YYYY")}`;
+  }
+  return `${start.format("MMM YYYY")} - ${end.format("MMM YYYY")}`;
 };
 
 export const mapToBackend = (

@@ -242,49 +242,22 @@ describe("computeCurrentEventDateRange", () => {
   });
 
   describe("getCalendarHeadingLabel", () => {
-    it("should return month and year", () => {
-      const today = dayjs("2024-12-30");
-      const weekInViewStart = dayjs("2025-01-05");
-      const weekInViewEnd = dayjs("2025-01-11");
-      const label = getCalendarHeadingLabel(
-        weekInViewStart,
-        weekInViewEnd,
-        today,
-      );
-      const expectedlabel = "January 2025";
-      expect(label).toBe(expectedlabel);
+    it("names the month when the week is inside one month", () => {
+      expect(
+        getCalendarHeadingLabel(dayjs("2025-01-05"), dayjs("2025-01-11")),
+      ).toBe("January 2025");
     });
 
-    it("labels a week that straddles two months by the month of today", () => {
-      const weekInViewStart = dayjs("2026-09-27");
-      const weekInViewEnd = dayjs("2026-10-03");
+    it("names both months when the week crosses months", () => {
       expect(
-        getCalendarHeadingLabel(
-          weekInViewStart,
-          weekInViewEnd,
-          dayjs("2026-10-01"),
-        ),
-      ).toBe("October 2026");
-      expect(
-        getCalendarHeadingLabel(
-          weekInViewStart,
-          weekInViewEnd,
-          dayjs("2026-09-29"),
-        ),
-      ).toBe("September 2026");
+        getCalendarHeadingLabel(dayjs("2027-01-31"), dayjs("2027-02-06")),
+      ).toBe("Jan - Feb 2027");
     });
 
-    it("should return 'MMM yy - MMM yy' format when week covers two months", () => {
-      const today = dayjs("2024-12-30");
-      const weekInViewStart = dayjs("2024-12-29");
-      const weekInViewEnd = dayjs("2025-01-04");
-      const label = getCalendarHeadingLabel(
-        weekInViewStart,
-        weekInViewEnd,
-        today,
-      );
-      const expectedlabel = "Dec 24 - Jan 25";
-      expect(label).toBe(expectedlabel);
+    it("names both months and years when the week crosses years", () => {
+      expect(
+        getCalendarHeadingLabel(dayjs("2026-12-27"), dayjs("2027-01-02")),
+      ).toBe("Dec 2026 - Jan 2027");
     });
   });
 });
