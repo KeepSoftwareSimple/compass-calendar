@@ -675,6 +675,8 @@ export type BookingPageStatusResponse = z.infer<
 
 /** Same shape the guest form and public reservation service enforce. */
 export const GUEST_EMAIL_MAX_LENGTH = 320;
+export const GUEST_NAME_MAX_LENGTH = 256;
+export const GUEST_NOTES_MAX_LENGTH = 4000;
 
 export const GUEST_EMAIL_PATTERN = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,63}$/;
 
@@ -708,9 +710,9 @@ export type BookingGuestAnswers = z.infer<typeof BookingGuestAnswersSchema>;
 
 export const CreateBookingReservationInputSchema = z.strictObject({
   slotStart: DateTimeSchema,
-  guestName: z.string().trim().min(1).max(256),
-  guestEmail: z.string().trim().min(1).max(320),
-  notes: z.string().trim().max(4000).optional(),
+  guestName: z.string().trim().min(1).max(GUEST_NAME_MAX_LENGTH),
+  guestEmail: z.string().trim().min(1).max(GUEST_EMAIL_MAX_LENGTH),
+  notes: z.string().trim().max(GUEST_NOTES_MAX_LENGTH).optional(),
   answers: z
     .array(BookingGuestAnswerInputSchema)
     .max(BOOKING_MAX_GUEST_QUESTIONS)
