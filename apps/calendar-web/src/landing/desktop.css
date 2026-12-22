@@ -416,14 +416,15 @@ button.todo:hover span + span {
 }
 .desk .tagline {
   max-width: 34ch;
-  margin-top: 6px;
+  margin-top: 10px;
   font-size: 24px;
+  line-height: 1.25;
 }
 .desk .apps {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0 2ch;
-  margin-top: 8px;
+  gap: 4px 2ch;
+  margin-top: 14px;
   color: var(--muted);
 }
 .opts {
@@ -954,12 +955,13 @@ button.todo:hover span + span {
   }
 }
 
-/* Plan: what one subscription gets you, below the desktop. */
-.hero-actions {
-  margin-top: 16px;
+/* Plan: what one subscription gets you, below the desktop. Scoped under
+   .desk so they beat the `.desk p { margin: 0 }` reset. */
+.desk .hero-actions {
+  margin-top: 22px;
 }
-.hero-plan {
-  margin-top: 12px;
+.desk .hero-plan {
+  margin-top: 14px;
 }
 .hero-plan a {
   color: var(--accent);
