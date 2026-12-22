@@ -35,6 +35,9 @@ describe("comparison pages", () => {
       const html = await Bun.file(`${import.meta.dir}/${file}`).text();
       expect(html).toContain(`rel="canonical" href="${origin}${pathname}"`);
       expect(html).toContain('data-landing="compare"');
+      expect(html).toContain(
+        'property="og:image" content="https://www.compasscalendar.com/start/meetings-preview.png"',
+      );
       expect(html).toContain("checked December 19, 2026");
       expect(html).toContain('href="/meetings?meetingSetup=1"');
       expect(html).toContain("<!-- compass-marketing-footer -->");

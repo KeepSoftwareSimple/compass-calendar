@@ -19,7 +19,10 @@ import {
 import path from "node:path";
 
 const MEET_LANDING_OG_IMAGE_URL =
-  "https://www.compasscalendar.com/og-image.png";
+  "https://www.compasscalendar.com/start/meetings-preview.png";
+
+const MEET_LANDING_OG_IMAGE_ALT =
+  "Compass Meetings product page showing a free booking link and available guest times.";
 
 const MEET_LANDING_OG_TITLE =
   "Compass Meetings | A free booking link for your calendar";
@@ -61,6 +64,7 @@ const SUPERSEDED_BASE_META_TAGS = [
   /<meta\s+property="og:image"[\s\S]*?\/>/,
   /<meta\s+property="og:image:width"[\s\S]*?\/>/,
   /<meta\s+property="og:image:height"[\s\S]*?\/>/,
+  /<meta\s+property="og:image:alt"[\s\S]*?\/>/,
   /<meta\s+name="twitter:title"[\s\S]*?\/>/,
   /<meta\s+name="twitter:description"[\s\S]*?\/>/,
   /<meta\s+name="twitter:image"[\s\S]*?\/>/,
@@ -100,6 +104,9 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
     <meta property="og:title" content="${escapeHtml(MEET_LANDING_OG_TITLE)}" />
     <meta property="og:description" content="${escapeHtml(MEET_LANDING_META_DESCRIPTION)}" />
     <meta property="og:image" content="${MEET_LANDING_OG_IMAGE_URL}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${escapeHtml(MEET_LANDING_OG_IMAGE_ALT)}" />
     <meta name="twitter:title" content="${escapeHtml(MEET_LANDING_OG_TITLE)}" />
     <meta name="twitter:description" content="${escapeHtml(MEET_LANDING_META_DESCRIPTION)}" />
     <meta name="twitter:image" content="${MEET_LANDING_OG_IMAGE_URL}" />

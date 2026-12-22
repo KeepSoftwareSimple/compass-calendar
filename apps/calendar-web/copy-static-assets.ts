@@ -143,6 +143,8 @@ export async function copyStaticAssets(
     "public-stats.js",
     "quotes.js",
     "homepage-preview.png",
+    "calendar-preview.png",
+    "meetings-preview.png",
     "vt323-latin.woff2",
     "vt323-OFL.txt",
     "rubik-latin.woff2",

@@ -85,6 +85,33 @@ describe("Compass Calendar product landing", () => {
     );
   });
 
+  it("uses distinct, correctly sized share previews for the suite and each product", async () => {
+    const home = await Bun.file(`${import.meta.dir}/index.html`).text();
+    const calendar = await Bun.file(`${import.meta.dir}/calendar.html`).text();
+    expect(home).toContain(
+      'property="og:image" content="https://www.compasscalendar.com/start/homepage-preview.png"',
+    );
+    expect(calendar).toContain(
+      'property="og:image" content="https://www.compasscalendar.com/start/calendar-preview.png"',
+    );
+    const images = await Promise.all(
+      [
+        "homepage-preview.png",
+        "calendar-preview.png",
+        "meetings-preview.png",
+      ].map(async (file) =>
+        Bun.file(`${import.meta.dir}/${file}`).arrayBuffer(),
+      ),
+    );
+    for (const image of images) {
+      const view = new DataView(image);
+      expect(view.getUint32(0)).toBe(0x89504e47); // PNG signature
+      expect(view.getUint32(16)).toBe(1200);
+      expect(view.getUint32(20)).toBe(630);
+    }
+    expect(new Set(images.map((image) => Bun.hash(image))).size).toBe(3);
+  });
+
   it("quotes the monthly price and trial from the billing plan", async () => {
     const html = await Bun.file(`${import.meta.dir}/calendar.html`).text();
     const quoted = `${displayPrice()}/${INTERVAL_SHORT[BILLING_PLAN.DISPLAY_PRICE.interval]}`;

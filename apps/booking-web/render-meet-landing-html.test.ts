@@ -53,7 +53,12 @@ describe("renderMeetLandingHtml", () => {
     expect(head).toContain('new URL("/meetings", window.location.origin)');
     expect(head).toContain("window.location.replace(app.href)");
     // Only the bare /meet shell redirects; host pages share the base shell.
-    expect(baseIndexHtml).not.toContain("/meetings");
+    expect(baseIndexHtml).not.toContain(
+      'new URL("/meetings", window.location.origin)',
+    );
+    expect(baseIndexHtml).not.toContain("window.location.replace(app.href)");
+    expect(baseIndexHtml).not.toContain('rel="canonical"');
+    expect(baseIndexHtml).not.toContain('property="og:url"');
   });
 
   it("replaces generic shell SEO tags instead of stripping the landing ones", async () => {
@@ -66,9 +71,18 @@ describe("renderMeetLandingHtml", () => {
       `<meta property="og:title" content="${MEET_LANDING_OG_TITLE}" />`,
     );
     expect(html).not.toContain(
-      'content="Meeting pages by Compass Calendar" />',
+      'content="Booking pages by Compass Meetings" />',
     );
     expect(html.match(/property="og:image"/g)).toHaveLength(1);
+    expect(html).toContain(
+      'property="og:image" content="https://www.compasscalendar.com/start/meetings-preview.png"',
+    );
+    expect(html.match(/property="og:image:width"/g)).toHaveLength(1);
+    expect(html.match(/property="og:image:height"/g)).toHaveLength(1);
+    expect(html).toContain('property="og:image:width" content="1200"');
+    expect(html).toContain('property="og:image:height" content="630"');
+    expect(html.match(/property="og:image:alt"/g)).toHaveLength(1);
+    expect(html).not.toContain("/og-image.png");
     expect(html.match(/name="description"/g)).toHaveLength(1);
     expect(html).toContain(
       `<meta name="description" content="${MEET_LANDING_META_DESCRIPTION}" />`,
