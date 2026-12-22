@@ -102,11 +102,15 @@ jobs:
 
             phase = "verify previous refunds";
             const refunds = await stripe.refunds.list({ payment_intent: payment, limit: 10 }, options);
-            require(!refunds.has_more);
             console.log("PAY-2222 existing refund count=" + refunds.data.length +
+              " hasMore=" + refunds.has_more +
               " charge amountRefundedMinor=" + charge.amount_refunded);
+            require(!refunds.has_more);
             for (const refund of refunds.data) {
-              require(refund.livemode === false && refund.payment_intent === payment);
+              if (refund.livemode !== false || refund.payment_intent !== payment) {
+                console.error("PAY-2222 refund identity guard mismatch.");
+                throw Error();
+              }
               reportRefund(refund);
             }
             if (refunds.data.length) {
