@@ -2263,8 +2263,10 @@ describe("BookingSettingsSection", () => {
     });
   });
 
-  it("copies the booking link after a save that returns one", async () => {
+  it("copies on publish without replacing the clipboard on later saves", async () => {
     const user = userEvent.setup({ delay: null });
+    const { port, mocks } = createTestToastPort();
+    registerToastPort(port);
     userMetadataActions.set(healthyGoogleMetadata);
     const slug = "hostuser";
     const bookingUrl = `https://compasscalendar.com/meet/${slug}`;
@@ -2301,6 +2303,21 @@ describe("BookingSettingsSection", () => {
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledWith(bookingUrl);
     });
+
+    await user.selectOptions(screen.getByLabelText("Duration"), "45");
+    await user.click(
+      screen.getByRole("button", { name: BOOKING_SAVE_CHANGES_LABEL }),
+    );
+    await waitFor(() => {
+      expect(mocks.toast).toHaveBeenCalledWith(
+        "Changes saved.",
+        expect.any(Object),
+      );
+    });
+    expect(writeText).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: "Copy meeting link" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
   });
 
   it("does not claim a copy when the page has no link yet", async () => {
