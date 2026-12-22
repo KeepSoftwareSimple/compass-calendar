@@ -29,6 +29,9 @@
     <script>
       try {
         const html = document.documentElement;
+        if (location.pathname.replace(/\/+$/, "") === "/meetings") {
+          html.dataset.bootProduct = "meetings";
+        }
         if (localStorage.getItem("compass.theme") === "dark-abyss") {
           html.setAttribute("data-theme", "dark-abyss");
           document
@@ -154,6 +157,44 @@
         clip: rect(0 0 0 0);
         white-space: nowrap;
         border: 0;
+      }
+
+      /* Meetings has its own first-paint surface rather than a week grid. */
+      .boot-meetings {
+        display: none;
+        align-self: flex-start;
+        width: calc(100% - 32px);
+        max-width: 28rem;
+        margin: 24px auto;
+      }
+      [data-boot-product="meetings"] .boot-meetings { display: block; }
+      [data-boot-product="meetings"] .boot-calendar-status,
+      [data-boot-product="meetings"] .boot-main,
+      [data-boot-product="meetings"] .boot-divider,
+      [data-boot-product="meetings"] .boot-aside { display: none; }
+      .boot-meetings-brand {
+        margin: 0 0 24px;
+        font: 24px / 1 VT323, monospace;
+      }
+      .boot-meetings-panel {
+        border: 1px solid var(--border-strong, #8f897a);
+        border-radius: 4px;
+        background: var(--surface-panel, #e6dfcf);
+        padding: 16px;
+        box-shadow: 4px 4px 0 var(--border-strong, #8f897a);
+      }
+      .boot-meetings-panel h1 {
+        margin: 0 0 16px;
+        font: 36px / 1 VT323, monospace;
+      }
+      .boot-meetings-panel p {
+        margin: 0;
+        color: var(--text-muted, #5e5847);
+        font-size: 14px;
+      }
+      @media (min-width: 768px) {
+        .boot-meetings { max-width: 42rem; }
+        .boot-meetings-panel { padding: 32px; }
       }
 
       /* Main column: #mainSection (pt-5 pl-8), 48px header, then the track. */
@@ -441,7 +482,14 @@
   <body>
     <div id="root">
       <main id="boot-shell" aria-busy="true" aria-label="Compass Calendar">
-        <p class="boot-sr" role="status">Loading your calendar…</p>
+        <p class="boot-sr boot-calendar-status" role="status">Loading your calendar…</p>
+        <div class="boot-meetings">
+          <p class="boot-meetings-brand">Compass Meetings</p>
+          <section class="boot-meetings-panel">
+            <h1>Your meeting page</h1>
+            <p role="status">Loading meeting settings…</p>
+          </section>
+        </div>
         <div class="boot-main">
           <div class="boot-header">
             <span class="boot-arrow" aria-hidden="true">
@@ -559,6 +607,10 @@
     -->
     <script>
       try {
+        if (document.documentElement.dataset.bootProduct === "meetings") {
+          document.getElementById("boot-shell").setAttribute("aria-label", "Compass Meetings");
+          document.title = "Compass Meetings";
+        }
         const now = new Date();
         const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const match = location.pathname.match(/^\/week\/(\d{4})-(\d{2})-(\d{2})$/);

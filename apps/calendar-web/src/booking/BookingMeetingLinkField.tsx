@@ -11,10 +11,6 @@ import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
 import { bookingFieldAttrs } from "@web/booking/booking-sequence.fields";
 import { useCopiedFlag } from "@web/booking/use-copied-flag";
 import { useBookingSlugField } from "@web/booking/useBookingSlugField";
-import IconButton, {
-  iconButtonClassName,
-} from "@web/components/IconButton/IconButton";
-import { TooltipWrapper } from "@web/components/Tooltip/TooltipWrapper";
 
 const ICON_SIZE = 18;
 
@@ -68,45 +64,52 @@ export function BookingMeetingLinkField({
       <BookingFieldLabel htmlFor="booking-meeting-link">
         Meeting link
       </BookingFieldLabel>
-      <div className="flex items-center gap-1">
-        <input
-          {...bookingFieldAttrs("address")}
-          aria-describedby={field.describedBy}
-          aria-invalid={field.showError || undefined}
-          aria-label="Meeting link"
-          autoCapitalize="none"
-          className={`${BOOKING_TEXT_INPUT_CLASS_NAME} min-w-0 flex-1`}
-          id="booking-meeting-link"
-          onBlur={field.markBlurred}
-          onChange={(event) => handleInputChange(event.target.value)}
-          ref={inputRef}
-          spellCheck={false}
-          value={meetingUrl}
-        />
-        <TooltipWrapper description={copied ? "Copied" : "Copy meeting link"}>
-          <IconButton
-            aria-label="Copy meeting link"
-            onClick={copy}
-            size="small"
-          >
-            {copied ? <Check size={ICON_SIZE} /> : <Copy size={ICON_SIZE} />}
-          </IconButton>
-        </TooltipWrapper>
+      <input
+        {...bookingFieldAttrs("address")}
+        aria-describedby={field.describedBy}
+        aria-invalid={field.showError || undefined}
+        aria-label="Meeting link"
+        autoCapitalize="none"
+        className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full min-w-0`}
+        id="booking-meeting-link"
+        onBlur={field.markBlurred}
+        onChange={(event) => handleInputChange(event.target.value)}
+        ref={inputRef}
+        spellCheck={false}
+        value={meetingUrl}
+      />
+      <BookingSlugFieldMessages field={field} />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          className={`c-button gap-2 ${publishedMeetingHref ? "c-button-primary" : "c-button-secondary"}`}
+          onClick={copy}
+          type="button"
+        >
+          {copied ? (
+            <Check aria-hidden="true" size={ICON_SIZE} />
+          ) : (
+            <Copy aria-hidden="true" size={ICON_SIZE} />
+          )}
+          Copy meeting link
+        </button>
         {publishedMeetingHref ? (
-          <TooltipWrapper description="Open meeting page">
-            <a
-              aria-label="Open meeting page"
-              className={iconButtonClassName("small")}
-              href={publishedMeetingHref}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <ArrowSquareOut size={ICON_SIZE} />
-            </a>
-          </TooltipWrapper>
+          <a
+            className="c-button c-button-secondary gap-2"
+            href={publishedMeetingHref}
+            rel="noreferrer"
+            target="_blank"
+          >
+            <ArrowSquareOut aria-hidden="true" size={ICON_SIZE} />
+            Open meeting page
+          </a>
         ) : null}
       </div>
-      <BookingSlugFieldMessages field={field} />
+      {publishedMeetingHref ? (
+        <p className="mt-2 text-sm text-text-muted">
+          Open your page as a guest and try booking with yourself before sharing
+          your link.
+        </p>
+      ) : null}
     </div>
   );
 }

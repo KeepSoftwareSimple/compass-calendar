@@ -103,3 +103,40 @@ for (const theme of ["light-beach", "dark-abyss"] as const) {
     }
   });
 }
+
+test("shows the Meetings shell before the app loads", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let releaseScript!: () => void;
+  const scriptReady = new Promise<void>((resolve) => {
+    releaseScript = resolve;
+  });
+  await page.route("**/index.js", async (route) => {
+    await scriptReady;
+    await route.continue();
+  });
+
+  try {
+    await page.goto("/meetings?meetingSetup=1", { waitUntil: "commit" });
+    const shell = page.getByRole("main", { name: "Compass Meetings" });
+    await expect(shell).toBeVisible();
+    await expect(shell).toHaveAttribute("aria-busy", "true");
+    await expect(page).toHaveTitle("Compass Meetings");
+    await expect(shell.getByRole("heading", { level: 1 })).toHaveText(
+      "Your meeting page",
+    );
+    await expect(shell.getByRole("status")).toHaveText(
+      "Loading meeting settings…",
+    );
+    await expect(
+      page.getByText("Loading your calendar…", { exact: true }),
+    ).toBeHidden();
+
+    releaseScript();
+    await expect(
+      page.getByRole("heading", { name: "Pick your address" }),
+    ).toBeVisible();
+    await expect(shell).toHaveCount(0);
+  } finally {
+    releaseScript();
+  }
+});
