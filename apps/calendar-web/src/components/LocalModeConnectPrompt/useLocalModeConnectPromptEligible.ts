@@ -1,4 +1,4 @@
-import { useContext } from "react";
+import { useContext, useEffect, useState } from "react";
 import { SessionContext } from "@web/auth/compass/session/session.context";
 import { hasUserEverAuthenticated } from "@web/auth/compass/state/auth.state.util";
 import { useIsProviderAvailable } from "@web/auth/providers/useIsProviderAvailable";
@@ -10,6 +10,7 @@ import {
 } from "@web/components/FirstEventPrompt/first-event.store";
 import { useFirstEventPromptEligibilityInput } from "@web/components/FirstEventPrompt/useFirstEventPromptSurfaceEligible";
 import {
+  LOCAL_MODE_CONNECT_PROMPT_DWELL_MS,
   selectLocalModeConnectPromptDismissed,
   selectLocalModeConnectPromptEligible,
   selectLocalModeConnectPromptShortcutEngagementCount,
@@ -51,6 +52,10 @@ export function useLocalModeConnectPromptEligible(isAuthModalOpen: boolean): {
   const firstEventPromptVisible = selectFirstEventPromptSurfaceEligible(
     useFirstEventPromptEligibilityInput(isAuthModalOpen),
   );
+  const isWelcomeBlocking = !hasSeenWelcome() || isWelcomeFirstVisitOpen;
+  const dwellReached = useGuestDwellReached(
+    !authenticated && !isWelcomeBlocking,
+  );
 
   return {
     isLive: selectLocalModeConnectPromptEligible({
@@ -62,11 +67,26 @@ export function useLocalModeConnectPromptEligible(isAuthModalOpen: boolean): {
       storageAvailable: persistentBrowserStore.isAvailable(),
       isAuthModalOpen,
       isShowcaseActive,
-      isWelcomeBlocking: !hasSeenWelcome() || isWelcomeFirstVisitOpen,
+      isWelcomeBlocking,
       googleSignInAvailable,
       firstEventPromptVisible,
       firstEventCelebrating: isFirstEventCelebrating,
+      dwellReached,
     }),
     writeCount,
   };
+}
+
+/** True once the guest calendar has been in view for the dwell time. */
+function useGuestDwellReached(counting: boolean): boolean {
+  const [reached, setReached] = useState(false);
+  useEffect(() => {
+    if (!counting || reached) return;
+    const timer = setTimeout(
+      () => setReached(true),
+      LOCAL_MODE_CONNECT_PROMPT_DWELL_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [counting, reached]);
+  return reached;
 }

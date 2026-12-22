@@ -39,6 +39,7 @@ import {
 import { AccountSectionHeader } from "./AccountSectionHeader";
 import { AnonymousCalendarRow } from "./AnonymousCalendarRow";
 import { CalendarListHeader } from "./CalendarListHeader";
+import { GuestConnectCalendarCta } from "./GuestConnectCalendarCta";
 import { useCalendarListHeight } from "./useCalendarListHeight";
 
 export const CalendarList: FC = () => {
@@ -147,6 +148,7 @@ export const CalendarList: FC = () => {
           sections would duplicate one section's status under a second, unlabeled
           heading with no way to tell them apart. */}
       {groups.length === 0 && !isAnonymous && <CalendarListHeader />}
+      {isAnonymous && <GuestConnectCalendarCta />}
 
       {hideCalendarsBody ? (
         showConnectCta ? null : (
