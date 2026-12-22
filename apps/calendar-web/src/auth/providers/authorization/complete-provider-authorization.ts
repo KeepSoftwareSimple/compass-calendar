@@ -4,6 +4,7 @@ import {
 } from "@core/types/auth.types";
 import { type ProviderKind } from "@core/types/sync/identity.contracts";
 import { type ApiError } from "@web/api/api.types";
+import { OAuthExchangeTimeoutError } from "@web/api/auth.api";
 import { type SignupFailureReason } from "@web/auth/posthog/signup-funnel";
 import { DEFAULT_CALENDAR_ROUTE } from "@web/common/constants/routes";
 import {
@@ -202,6 +203,14 @@ export async function completeProviderAuthorization({
       isNewUser: result.createdNewRecipeUser,
     };
   } catch (error) {
+    if (error instanceof OAuthExchangeTimeoutError) {
+      return fail(
+        provider,
+        "oauth_exchange_timeout",
+        returnPath,
+        "Sign-in took longer than expected. If you're not signed in, please try again.",
+      );
+    }
     const parsedError = parseGoogleConnectError(error);
     const consentRetryCodes = CONSENT_RETRY_ERROR_CODES_BY_PROVIDER[provider];
 

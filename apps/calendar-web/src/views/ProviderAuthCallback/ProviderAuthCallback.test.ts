@@ -1,5 +1,5 @@
 import { createTestToastPort } from "@web/__tests__/helpers/web-test-seams";
-import { AuthApi } from "@web/api/auth.api";
+import { AuthApi, OAuthExchangeTimeoutError } from "@web/api/auth.api";
 import { session } from "@web/auth/compass/session/Session";
 import { PROVIDER_AUTH_SCOPES_REQUIRED } from "@web/auth/providers/authorization/provider-authorization.constants";
 import {
@@ -111,6 +111,49 @@ describe("completeProviderAuthCallback (google)", () => {
     expect(
       readProviderAuthorizationIntent("google", "sign-in-state"),
     ).toBeNull();
+  });
+
+  it("returns to Meet on exchange timeout without replaying the authorization", async () => {
+    const state = "meet-signup-timeout";
+    const returnPath = "/meetings";
+    writeProviderAuthorizationIntent("google", state, {
+      intent: "signIn",
+      returnPath,
+      createdAt: Date.now(),
+      signupFlow: true,
+    });
+    mockLoginOrSignup.mockRejectedValueOnce(new OAuthExchangeTimeoutError());
+    const trackOAuthSignupFailed = spyOn(
+      oauthSignupFunnel,
+      "trackOAuthSignupFailed",
+    ).mockImplementation(() => undefined);
+    try {
+      await completeProviderAuthCallback({
+        provider: "google",
+        completeAuthentication,
+        navigate,
+        search: callbackSearch(state),
+      });
+      flushPendingShellToast();
+
+      expect(mockLoginOrSignup).toHaveBeenCalledTimes(1);
+      expect(completeAuthentication).not.toHaveBeenCalled();
+      expect(readProviderAuthorizationIntent("google", state)).toBeNull();
+      expect(navigate).toHaveBeenCalledWith(returnPath, { replace: true });
+      expect(mocks.error).toHaveBeenCalledWith(
+        "Sign-in took longer than expected. If you're not signed in, please try again.",
+        expect.any(Object),
+      );
+      expect(trackOAuthSignupFailed).toHaveBeenCalledWith({
+        provider: "google",
+        reason: "oauth_exchange_timeout",
+        providerError: undefined,
+        step: "oauth_callback_returned",
+        error: "oauth_exchange_timeout",
+      });
+    } finally {
+      trackOAuthSignupFailed.mockRestore();
+    }
   });
 
   it("opens the short Google scopes retry screen when scopes are short on log in", async () => {

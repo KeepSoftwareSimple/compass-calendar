@@ -18,6 +18,7 @@ const SIGNUP_FAILURE_TO_OAUTH_FAILED: Partial<
   oauth_missing_intent: "invalid_state",
   oauth_missing_code: "missing_code",
   oauth_exchange_failed: "token_exchange_failed",
+  oauth_exchange_timeout: "token_exchange_failed",
   oauth_callback_crashed: "other",
 };
 

@@ -84,6 +84,22 @@ class EmailSendRepository {
         updatedAt: now,
       }),
     );
+    if (session?.inTransaction()) {
+      // A duplicate-key error aborts a Mongo transaction even if the caller
+      // catches it. Signup can enqueue the same trial email twice (billing,
+      // then welcome enrollment), so make the insert a no-op for existing IDs.
+      await mongoService.emailSend.bulkWrite(
+        records.map(({ _id, ...record }) => ({
+          updateOne: {
+            filter: { _id },
+            update: { $setOnInsert: record },
+            upsert: true,
+          },
+        })),
+        { ordered: false, session },
+      );
+      return;
+    }
     try {
       await mongoService.emailSend.insertMany(records, {
         ordered: false,

@@ -4,11 +4,15 @@ import {
   cleanupTestDb,
   setupTestDb,
 } from "@backend/__tests__/helpers/mock.db.setup";
+import { mockEnv } from "@backend/__tests__/helpers/mock.setup";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import mongoService from "@backend/common/services/mongo.service";
 import { confirmEmail } from "@backend/email/email-confirmation";
 import { ensureEmailIndexes } from "@backend/email/email-indexes";
-import { WELCOME_SEQUENCE } from "@backend/email/welcome-sequence";
+import {
+  cardlessTrialEndingSendAt,
+  WELCOME_SEQUENCE,
+} from "@backend/email/welcome-sequence";
 import { enrollWelcomeSequenceForNewUser } from "@backend/email/welcome-sequence.enrollment";
 import userService from "@backend/user/services/user.service";
 import {
@@ -73,6 +77,54 @@ describe("welcome sequence enrollment", () => {
       .sort({ sendAt: 1 })
       .toArray();
     expect(rows).toHaveLength(WELCOME_SEQUENCE.length);
+  });
+
+  it("commits a verified signup with billing and email enabled without duplicating the trial reminder", async () => {
+    using _env = mockEnv({
+      STRIPE_SECRET_KEY: "rk_test_123",
+      STRIPE_WEBHOOK_SECRET: "whsec_test",
+      STRIPE_PRICE_ID: "price_test",
+      STRIPE_PUBLISHABLE_KEY: "pk_test_123",
+      BILLING_ENFORCEMENT: true,
+    });
+    const userId = new ObjectId();
+    const session = await mongoService.startSession();
+    try {
+      await session.withTransaction(async (session) => {
+        const result = await userService.upsertUserFromAuth(
+          {
+            userId: userId.toHexString(),
+            email: "new-billing-signup@example.com",
+            name: "New Billing Signup",
+            google,
+          },
+          session,
+        );
+        expect(result.isNewUser).toBe(true);
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    const user = await mongoService.user.findOne({ _id: userId });
+    expect(user?.billing?.subscriptionStatus).toBe("trialing");
+    const calendar = await mongoService.calendar.findOne({
+      userId,
+      "source.provider": "local",
+    });
+    expect(calendar?.access).toBe("owner");
+
+    const rows = await mongoService.emailSend.find({ userId }).toArray();
+    expect(rows).toHaveLength(WELCOME_SEQUENCE.length);
+    const reminders = rows.filter(
+      (row) => row.stepKey === "trial-ending-cardless",
+    );
+    expect(reminders).toHaveLength(1);
+    // Billing has the real trial expiry. A later welcome enrollment (including
+    // the fast test schedule) must not overwrite its reminder.
+    expect(reminders[0]?.sendAt).toEqual(
+      cardlessTrialEndingSendAt(user!.billing!.trialEndsAt!),
+    );
   });
 
   it("does not enroll rows for an existing signup", async () => {
