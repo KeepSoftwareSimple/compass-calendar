@@ -23,6 +23,7 @@ import {
   BOOKING_MEETING_LOCATION_MAX_LENGTH,
   BookingBufferMinutesSchema,
   isSavedBookingPage,
+  localTimeToMinutes,
 } from "@core/types/booking.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
 import { useSession } from "@web/auth/compass/session/useSession";
@@ -778,6 +779,20 @@ export function BookingSettingsSection({
     }
 
     if (setupStep === "duration") {
+      if (
+        !form.weeklyAvailability.some(
+          ({ start, end }) =>
+            localTimeToMinutes(end) - localTimeToMinutes(start) >=
+            form.durationMinutes,
+        )
+      ) {
+        setSaveError({
+          field: "duration",
+          message:
+            "This meeting is longer than any of your weekly time blocks. Choose a shorter meeting or go back to add more time.",
+        });
+        return;
+      }
       trackBookingSetupStepCompleted("duration");
       advanceSetupStep();
       return;
