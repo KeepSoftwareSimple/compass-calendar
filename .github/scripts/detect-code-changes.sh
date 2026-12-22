@@ -8,15 +8,15 @@ pull_request_number=${3:-}
 # Path → workflow matrix (pull_request only; merge_group and push use all_on):
 #
 #   docs / *.md only          → unit + e2e skipped (required rollups still Success)
-#   apps/calendar-web/**      → unit static (scoped), web legs, e2e
-#   apps/booking-web/**       → unit static (scoped); e2e skipped (Playwright boots calendar-web)
+#   apps/calendar-web/**      → unit static, web + booking-web legs, e2e
+#   apps/booking-web/**       → unit static + booking-web leg; e2e skipped (Playwright boots calendar-web)
 #   packages/backend|sync|scripts/** → unit static (scoped), matching legs; e2e skipped
 #   packages/core, root lockfile/package.json/tsconfig* → every unit leg + e2e + static_web
 #
 # code: TS/CI-relevant changes (excludes docs).
 # e2e:  Playwright-reachable changes (excludes backend, sync, scripts, booking-web).
 # static_web: boot gzip delta check and other web-blast-radius static work.
-# core/web/backend/sync/scripts: unit-leg filters. packages/core, root package.json,
+# core/web/booking-web/backend/sync/scripts: unit-leg filters. packages/core, root package.json,
 #       bun.lock, or root tsconfig* turn every leg on. merge_group and push always run
 #       everything, so nothing reaches main untested.
 write_outputs() {
@@ -29,17 +29,18 @@ write_outputs() {
     printf 'sync=%s\n' "$6"
     printf 'scripts=%s\n' "$7"
     printf 'static_web=%s\n' "$8"
+    printf 'booking-web=%s\n' "$9"
   } >>"$GITHUB_OUTPUT"
-  printf 'Non-docs changes: %s\nE2E-reachable changes: %s\nUnit packages: core=%s web=%s backend=%s sync=%s scripts=%s\nStatic web blast: %s\n' \
-    "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$8"
+  printf 'Non-docs changes: %s\nE2E-reachable changes: %s\nUnit packages: core=%s web=%s backend=%s sync=%s scripts=%s booking-web=%s\nStatic web blast: %s\n' \
+    "$1" "$2" "$3" "$4" "$5" "$6" "$7" "$9" "$8"
 }
 
 all_on() {
-  write_outputs true true true true true true true true
+  write_outputs true true true true true true true true true
 }
 
 all_off() {
-  write_outputs false false false false false false false false
+  write_outputs false false false false false false false false false
 }
 
 if [ "$event_name" != "pull_request" ]; then
@@ -85,6 +86,10 @@ e2e=false
 all_units_files=$(printf '%s\n' "$ts_code_files" |
   grep -E '^(packages/core(/|$)|package\.json$|bun\.lock$|tsconfig[^/]*\.json$)' || true)
 web_files=$(printf '%s\n' "$ts_code_files" | grep -E '^apps/calendar-web(/|$)' || true)
+# Booking web imports shared calendar-web components and test setup. Its own
+# tests must run on either app's changes and when this CI leg is edited.
+booking_web_files=$(printf '%s\n' "$ts_code_files" |
+  grep -E '^(apps/(booking-web|calendar-web)(/|$)|\.github/workflows/test-unit\.yml$|\.github/scripts/detect-code-changes(\.test)?\.sh$)' || true)
 backend_files=$(printf '%s\n' "$ts_code_files" | grep -E '^packages/backend(/|$)' || true)
 sync_files=$(printf '%s\n' "$ts_code_files" | grep -E '^packages/sync(/|$)' || true)
 scripts_files=$(printf '%s\n' "$ts_code_files" | grep -E '^packages/scripts(/|$)' || true)
@@ -93,6 +98,7 @@ static_web_files=$(printf '%s\n' "$ts_code_files" |
 
 core=false
 web=false
+booking_web=false
 backend=false
 sync=false
 scripts=false
@@ -101,16 +107,18 @@ static_web=false
 if [ -n "$all_units_files" ]; then
   core=true
   web=true
+  booking_web=true
   backend=true
   sync=true
   scripts=true
   static_web=true
 else
   [ -n "$web_files" ] && web=true
+  [ -n "$booking_web_files" ] && booking_web=true
   [ -n "$backend_files" ] && backend=true
   [ -n "$sync_files" ] && sync=true
   [ -n "$scripts_files" ] && scripts=true
   [ -n "$static_web_files" ] && static_web=true
 fi
 
-write_outputs "$code" "$e2e" "$core" "$web" "$backend" "$sync" "$scripts" "$static_web"
+write_outputs "$code" "$e2e" "$core" "$web" "$backend" "$sync" "$scripts" "$static_web" "$booking_web"
