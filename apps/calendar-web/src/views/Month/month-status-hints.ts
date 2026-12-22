@@ -8,30 +8,11 @@ export const MONTH_DATE_JUMP_HINT_PARTS: readonly ShortcutTipPart[] = [
 ];
 
 /**
- * Sidebar status line for the event focused in the day agenda, so Month keeps
- * every hint in the one place the sidebar shows them.
+ * Sidebar status line for an event focused in the day agenda. One hint only:
+ * opening (Enter) and Adjust dates (its own button and key) already show in
+ * the agenda, so the line teaches the one move with nothing on screen.
  */
-export function monthAgendaHintParts({
-  canAdjustDates,
-  canNudge,
-}: {
-  canAdjustDates: boolean;
-  canNudge: boolean;
-}): readonly ShortcutTipPart[] {
-  return [
-    { key: "Enter" },
-    " open details",
-    ...(canAdjustDates
-      ? [" · ", { keys: ["Shift", "Enter"] }, " adjust dates"]
-      : []),
-    ...(canNudge
-      ? [
-          " · ",
-          { keys: ["Shift", "ArrowLeft"] },
-          " ",
-          { keys: ["Shift", "ArrowRight"] },
-          " move a day",
-        ]
-      : []),
-  ];
-}
+export const MONTH_MOVE_A_DAY_HINT_PARTS: readonly ShortcutTipPart[] = [
+  { keys: ["Shift", "ArrowLeft", "ArrowRight"] },
+  " move a day",
+];

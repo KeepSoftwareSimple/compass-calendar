@@ -58,11 +58,12 @@ import {
   createGridEventDraft,
   editGridEventDraft,
   gridEventDraftToGridEvent,
-  replaceGridDraftSchedule,
 } from "@web/events/grid-event-draft.adapter";
+import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
 import { findEventInCache } from "@web/events/queries/event.query.cache";
 import { weekEventsQueryOptions } from "@web/events/queries/event.query.options";
 import { useEventListCalendarIds } from "@web/events/queries/useEventListCalendarIds";
+import { recurrenceScopeOpportunityActions } from "@web/events/recurrence/recurrence-scope-opportunity.store";
 import {
   getEventRepositorySourceSnapshot,
   useEventRepositorySource,
@@ -105,8 +106,10 @@ import {
   chooseMonthRangeEdge,
   type MonthAllDayRange,
   monthAllDayBounds,
+  monthRangeEdge,
   monthRangeEditStillMatches,
   shiftMonthRangeDate,
+  toggleMonthRangeEdge,
 } from "@web/views/Month/month-all-day-range";
 import {
   type MonthOccurrence,
@@ -114,7 +117,7 @@ import {
 } from "@web/views/Month/month-occurrences";
 import {
   MONTH_DATE_JUMP_HINT_PARTS,
-  monthAgendaHintParts,
+  MONTH_MOVE_A_DAY_HINT_PARTS,
 } from "@web/views/Month/month-status-hints";
 import { monthQueryRange, monthWindow } from "@web/views/Month/month-window";
 import { useMonthEventDrag } from "@web/views/Month/useMonthEventDrag";
@@ -136,7 +139,8 @@ const RANGE_STEPS: Readonly<Partial<Record<string, number>>> = {
 type RangeSession = {
   range: MonthAllDayRange;
   origin: string;
-  edit?: Event;
+  /** Saved event and its grid copy when adjusting dates; absent for a new event. */
+  edit?: { event: Event; gridEvent: GridEvent };
   source: ReturnType<typeof getEventRepositorySourceSnapshot>;
 };
 
@@ -164,6 +168,25 @@ export function MonthView() {
     [window, timeZone, dateString],
   );
   const draft = useDraftStore(selectGridDraft);
+  const [rangeSession, setRangeSessionState] = useState<RangeSession | null>(
+    null,
+  );
+  const rangeBounds = rangeSession
+    ? monthAllDayBounds(rangeSession.range)
+    : null;
+  // Draw the event being edited where its new dates put it, whether the
+  // dates come from the form or from the date keys.
+  const edited = useMemo(() => {
+    if (rangeSession?.edit) {
+      const { start, exclusiveEnd } = monthAllDayBounds(rangeSession.range);
+      return {
+        ...rangeSession.edit.gridEvent,
+        startDate: start,
+        endDate: exclusiveEnd,
+      };
+    }
+    return draft?.kind === "edit" ? gridEventDraftToGridEvent(draft) : null;
+  }, [draft, rangeSession]);
   const {
     occurrences,
     gridOccurrences,
@@ -171,19 +194,17 @@ export function MonthView() {
     isPlaceholderData,
     isError,
     refetch,
-  } = useMonthEvents(window, timeZone, draft);
+  } = useMonthEvents(window, timeZone, edited);
   const { data: calendars, isPending: calendarsLoading } = useCalendarsQuery();
   const calendarLookup = useCalendarLookup();
   const calendarIds = useEventListCalendarIds();
   const defaultCalendar = useDefaultTargetCalendar(calendars ?? []);
   const source = useEventRepositorySource();
   const queryClient = useQueryClient();
+  const updateEvent = useUpdateEvent();
   const isTrialing = useIsTrialing();
   const isSidebarOpen = useViewStore(selectIsSidebarOpen);
   const isFormOpen = useDraftStore(selectIsEventFormOpen);
-  const [rangeSession, setRangeSessionState] = useState<RangeSession | null>(
-    null,
-  );
   const currentRange = useRef<RangeSession | null>(null);
   const expectedRangeDates = useRef(new Set<string>());
   const [rangeNotice, setRangeNotice] = useState("");
@@ -221,9 +242,6 @@ export function MonthView() {
     },
     [],
   );
-  const rangeBounds = rangeSession
-    ? monthAllDayBounds(rangeSession.range)
-    : null;
   const [agendaDate, setAgendaDate] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const selectedCell = useRef<HTMLTableCellElement>(null);
@@ -506,14 +524,26 @@ export function MonthView() {
     const active = document.activeElement;
     if (active !== document.body && !agendaRef.current?.contains(active))
       return;
+    // Follow only within this month. Each month reads its own cached range,
+    // and while those disagree about a moved event (a sync still landing),
+    // following across months bounced between two months forever.
     for (const [date, items] of occurrences) {
+      if (!date.startsWith(window.monthKey)) continue;
       if (!items.some((item) => item.id === focusedId)) continue;
       focusAgendaNext.current = true;
       setAgendaDate(date);
       select(date);
       return;
     }
-  }, [activeId, focusedId, isAgendaOpen, isFormOpen, occurrences, select]);
+  }, [
+    activeId,
+    focusedId,
+    isAgendaOpen,
+    isFormOpen,
+    occurrences,
+    select,
+    window.monthKey,
+  ]);
 
   const changeDate = (date: string) => {
     setRangeSession(null);
@@ -562,11 +592,19 @@ export function MonthView() {
       : inEffectiveTimeZone(event.startDate, timeZone).format(DATE_FORMAT);
   const onMonthMoveApplied = (event: GridEvent) => {
     if (!monthMounted.current || !event.startDate || !event._id) return;
-    const destination = getEventDate(event);
+    const start = getEventDate(event);
+    // A multi-day event that still covers this day keeps the agenda here,
+    // instead of jumping to its first day (often in another week or month).
+    const staysHere =
+      event.isAllDay &&
+      event.endDate &&
+      start <= dateString &&
+      dateString < event.endDate.slice(0, 10);
+    const destination = staysHere ? dateString : start;
     activeMove.current = { event, origin: dateString, destination };
     setMoveNotice({
       date: destination,
-      text: `Moved to ${dayjs.utc(destination).format("dddd, MMMM D")}. Undo in the command palette.`,
+      text: `Moved to ${dayjs.utc(start).format("dddd, MMMM D")}. Undo in the command palette.`,
     });
     openDate(destination, event._id);
   };
@@ -637,7 +675,7 @@ export function MonthView() {
     if (!session) return;
     setRangeSession(null);
     if (notice) setRangeNotice(notice);
-    if (session.edit) openDate(session.origin, session.edit.id);
+    if (session.edit) openDate(session.origin, session.edit.event.id);
     else focusRangeDate(session.origin);
   };
   const confirmRange = async () => {
@@ -657,7 +695,6 @@ export function MonthView() {
       cancelRange("Calendar access changed. The date selection was canceled.");
       return;
     }
-    let edit: GridEventDraft | null = null;
     if (session.edit) {
       confirmingRange.current = session;
       setCheckingRange(true);
@@ -672,10 +709,10 @@ export function MonthView() {
           staleTime: 0,
           retry: false,
         });
-        latest = refreshed.entities[session.edit.id];
+        latest = refreshed.entities[session.edit.event.id];
       } catch {
         if (currentRange.current === session)
-          setRangeNotice("Couldn’t verify the event. Try Details again.");
+          setRangeNotice("Couldn’t check the event. Try again.");
         return;
       } finally {
         if (confirmingRange.current === session) {
@@ -691,7 +728,7 @@ export function MonthView() {
         session.source !== getEventRepositorySourceSnapshot() ||
         isWriteLockedAtIntent() ||
         !latest ||
-        !monthRangeEditStillMatches(session.edit, latest) ||
+        !monthRangeEditStillMatches(session.edit.event, latest) ||
         (session.source === "remote" &&
           !latestCalendars.has(latest.calendarId)) ||
         isGridEventScheduleLocked(latestCalendars, {
@@ -705,23 +742,53 @@ export function MonthView() {
         );
         return;
       }
-      edit = editGridEventDraft(latest);
-      if (!edit) return;
+      saveRangeEdit(session, session.edit.gridEvent);
+      return;
     }
     if (!canCreate() || isAppLocked() || isFloatingLayerOpen()) return;
     const { start, exclusiveEnd } = monthAllDayBounds(session.range);
-    const schedule = allDayGridSchedule(start, exclusiveEnd);
     setRangeSession(null);
     draftActions.startGridDraft({
-      activity: edit ? "keyboardEdit" : "createShortcut",
-      draft: edit
-        ? replaceGridDraftSchedule(edit, schedule)
-        : createGridEventDraft(
-            schedule,
-            EventIdSchema.parse(createObjectIdString()),
-            defaultCalendar?.id,
-          ),
+      activity: "createShortcut",
+      draft: createGridEventDraft(
+        allDayGridSchedule(start, exclusiveEnd),
+        EventIdSchema.parse(createObjectIdString()),
+        defaultCalendar?.id,
+      ),
     });
+  };
+  // Enter saves the new dates straight away, like an edge nudge in Week,
+  // and leaves the event focused on the day whose edge just moved.
+  const saveRangeEdit = (session: RangeSession, gridEvent: GridEvent) => {
+    if (!canCreate() || isAppLocked() || isFloatingLayerOpen()) return;
+    const { start, exclusiveEnd } = monthAllDayBounds(session.range);
+    const id = gridEvent._id;
+    const focusDate = session.range.moving;
+    if (
+      !id ||
+      (gridEvent.startDate === start && gridEvent.endDate === exclusiveEnd)
+    ) {
+      cancelRange();
+      return;
+    }
+    setRangeSession(null);
+    let started = true;
+    started = updateEvent(
+      {
+        event: { ...gridEvent, startDate: start, endDate: exclusiveEnd },
+        scopeAsk: "deferred",
+      },
+      true,
+      {
+        onOptimisticApplied: () => {
+          queueMicrotask(() => {
+            if (started) openDate(focusDate, id);
+          });
+        },
+      },
+    );
+    if (started) recurrenceScopeOpportunityActions.settle();
+    else openDate(session.origin, id);
   };
   const createAt = (startTime: Dayjs) => {
     if (currentRange.current || !canCreate()) return;
@@ -867,7 +934,7 @@ export function MonthView() {
     setRangeSession({
       origin: dateString,
       range: { fixed: start, moving: last },
-      edit: sourceEvent,
+      edit: { event: sourceEvent, gridEvent: item.event },
       source,
     });
     focusRangeDate(last);
@@ -879,11 +946,8 @@ export function MonthView() {
   );
   const statusHint = dayJump
     ? MONTH_DATE_JUMP_HINT_PARTS
-    : focusedOccurrence && !isFormOpen && !rangeSession
-      ? monthAgendaHintParts({
-          canAdjustDates: canAdjustFocusedDates,
-          canNudge: canNudgeFocused,
-        })
+    : canNudgeFocused && !isFormOpen && !rangeSession
+      ? MONTH_MOVE_A_DAY_HINT_PARTS
       : undefined;
 
   const eventsById = useMemo(() => {
@@ -982,14 +1046,13 @@ export function MonthView() {
       void confirmRange();
       return;
     }
+    // Tab picks the edge, like edge focus in Week; arrows move only it.
     const delta = RANGE_STEPS[event.key];
-    if (delta === undefined && event.key !== "Home" && event.key !== "End")
-      return;
+    if (delta === undefined && event.key !== "Tab") return;
     claim();
-    const edge = event.key === "Home" ? "start" : "end";
     const range =
       delta === undefined
-        ? chooseMonthRangeEdge(session.range, edge)
+        ? toggleMonthRangeEdge(session.range)
         : {
             ...session.range,
             moving: shiftMonthRangeDate(session.range.moving, delta),
@@ -1112,6 +1175,17 @@ export function MonthView() {
               calendarLookup={calendarLookup}
               selectedDate={dateString}
               allDayRange={rangeBounds ?? monthDrag.dragDateRange}
+              rangeEdge={
+                rangeSession && monthRangeEdge(rangeSession.range)
+                  ? {
+                      date: rangeSession.range.moving,
+                      label:
+                        monthRangeEdge(rangeSession.range) === "start"
+                          ? "Start"
+                          : "End",
+                    }
+                  : undefined
+              }
               today={today}
               dropTargetDate={monthDrag.dropTargetDate}
               dragSourceId={monthDrag.dragSourceId}

@@ -7,7 +7,7 @@ import { getPartsPlainText } from "@web/shortcuts/tips/shortcut-tips.data";
 import { MonthAgenda } from "@web/views/Month/MonthAgenda";
 import { MonthDateHints } from "@web/views/Month/MonthDateHints";
 import { type MonthOccurrence } from "@web/views/Month/month-occurrences";
-import { monthAgendaHintParts } from "@web/views/Month/month-status-hints";
+import { MONTH_MOVE_A_DAY_HINT_PARTS } from "@web/views/Month/month-status-hints";
 
 const occurrence = {
   id: "event",
@@ -50,7 +50,10 @@ it("keeps a click route to Adjust dates for a focused all-day event", async () =
       }}
     />,
   );
-  await user.click(screen.getByRole("button", { name: "Adjust dates" }));
+  const adjust = screen.getByRole("button", { name: /^Adjust dates/ });
+  expect(adjust).toHaveAttribute("aria-keyshortcuts", "Shift+Enter");
+  expect(adjust).toHaveTextContent("⇧ Enter");
+  await user.click(adjust);
   expect(adjusted).toBe(1);
 });
 
@@ -65,19 +68,11 @@ it("keeps focused-event hints out of the agenda so they only show at the sidebar
   ).toHaveFocus();
 });
 
-it("builds the focused-event hint from what the event allows", () => {
-  expect(
-    getPartsPlainText(
-      monthAgendaHintParts({ canAdjustDates: true, canNudge: true }),
-    ),
-  ).toBe(
-    "Enter open details · Shift+Enter adjust dates · Shift+ArrowLeft Shift+ArrowRight move a day",
-  );
-  expect(
-    getPartsPlainText(
-      monthAgendaHintParts({ canAdjustDates: false, canNudge: false }),
-    ),
-  ).toBe("Enter open details");
+it("keeps the focused-event status line to one hint", () => {
+  const text = getPartsPlainText(MONTH_MOVE_A_DAY_HINT_PARTS);
+  expect(text).toContain("move a day");
+  expect(text).not.toContain("open details");
+  expect(text).not.toContain("adjust dates");
 });
 
 it("shows the header hints as keycaps like every other shortcut hint", () => {

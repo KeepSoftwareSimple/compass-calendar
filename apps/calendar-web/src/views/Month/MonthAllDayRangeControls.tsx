@@ -1,9 +1,14 @@
+import cn from "classnames";
 import dayjs from "@core/util/date/dayjs";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import {
   type MonthAllDayRange,
   monthAllDayBounds,
+  monthRangeEdge,
 } from "@web/views/Month/month-all-day-range";
+
+const BUTTON =
+  "c-focus-ring inline-flex min-h-6 shrink-0 items-center gap-1 rounded px-1 hover:text-text";
 
 export function MonthAllDayRangeControls({
   range,
@@ -22,14 +27,19 @@ export function MonthAllDayRangeControls({
 }) {
   const { start, last } = monthAllDayBounds(range);
   const label = (date: string) => dayjs.utc(date).format("MMM D, YYYY");
-  const edge =
-    range.moving === range.fixed
-      ? "one day"
-      : range.moving === start
-        ? "adjusting start"
-        : "adjusting end";
+  const edge = monthRangeEdge(range);
 
-  const hint = (keys: string | string[]) => <ShortcutKeys keys={keys} />;
+  const edgeButton = (which: "start" | "end", text: string) => (
+    <button
+      aria-pressed={edge === which}
+      className={cn(BUTTON, edge === which && "font-medium text-text")}
+      disabled={checking}
+      onClick={() => onChooseEdge(which)}
+      type="button"
+    >
+      {text}
+    </button>
+  );
 
   // Sits in the header hint slot, styled like the other Month hints, so
   // starting a range never adds a row or moves the grid.
@@ -41,35 +51,23 @@ export function MonthAllDayRangeControls({
     >
       <p className="truncate text-text" role="status">
         {start === last ? label(start) : `${label(start)} to ${label(last)}`}
-        <span className="text-text-muted"> · {edge}</span>
+        {edge && <span className="text-text-muted"> · moving {edge}</span>}
       </p>
       <span className="hidden items-center gap-1 lg:inline-flex">
-        {hint(["ArrowLeft", "ArrowRight"])}
+        <ShortcutKeys keys={["ArrowLeft", "ArrowRight"]} />
         <span className="sr-only">Arrow keys: </span>
-        Adjust dates
+        Move
+      </span>
+      <span className="inline-flex items-center">
+        <span className="hidden lg:inline-flex">
+          <ShortcutKeys keys="Tab" />
+          <span className="sr-only">Tab switches between </span>
+        </span>
+        {edgeButton("start", "Start")}
+        {edgeButton("end", "End")}
       </span>
       <button
-        className="c-focus-ring inline-flex min-h-6 shrink-0 items-center gap-1 rounded px-1 text-text-muted hover:text-text"
-        type="button"
-        disabled={checking}
-        aria-keyshortcuts="Home"
-        onClick={() => onChooseEdge("start")}
-      >
-        <span className="hidden xl:inline-flex">{hint("Home")}</span>
-        Start
-      </button>
-      <button
-        className="c-focus-ring inline-flex min-h-6 shrink-0 items-center gap-1 rounded px-1 text-text-muted hover:text-text"
-        type="button"
-        disabled={checking}
-        aria-keyshortcuts="End"
-        onClick={() => onChooseEdge("end")}
-      >
-        <span className="hidden xl:inline-flex">{hint("End")}</span>
-        End
-      </button>
-      <button
-        className="c-focus-ring inline-flex min-h-6 items-center gap-1 rounded px-1 hover:text-text"
+        className={BUTTON}
         type="button"
         aria-disabled={checking || undefined}
         aria-keyshortcuts="Enter"
@@ -77,16 +75,20 @@ export function MonthAllDayRangeControls({
           if (!checking) onConfirm();
         }}
       >
-        <span className="hidden lg:inline-flex">{hint("Enter")}</span>
-        {checking ? "Checking event…" : "Details"}
+        <span className="hidden lg:inline-flex">
+          <ShortcutKeys keys="Enter" />
+        </span>
+        {checking ? "Checking event…" : editing ? "Save" : "Details"}
       </button>
       <button
-        className="c-focus-ring inline-flex min-h-6 items-center gap-1 rounded px-1 hover:text-text"
+        className={BUTTON}
         type="button"
         aria-keyshortcuts="Escape"
         onClick={onCancel}
       >
-        <span className="hidden lg:inline-flex">{hint("Esc")}</span>
+        <span className="hidden lg:inline-flex">
+          <ShortcutKeys keys="Esc" />
+        </span>
         Cancel
       </button>
     </section>

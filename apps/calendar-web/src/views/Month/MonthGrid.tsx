@@ -19,6 +19,8 @@ import {
 
 export interface MonthGridProps {
   allDayRange?: { start: string; last: string };
+  /** The day the date keys move, labeled so it reads like Week's edge focus. */
+  rangeEdge?: { date: string; label: string };
   window: { monthKey: string; weeks: readonly (readonly string[])[] };
   occurrences: ReadonlyMap<string, readonly MonthGridOccurrence[]>;
   selectedDate: string;
@@ -48,6 +50,7 @@ const CELL_FIXED_HEIGHT = 35;
 
 export function MonthGrid({
   allDayRange,
+  rangeEdge,
   window,
   occurrences,
   selectedDate,
@@ -162,6 +165,9 @@ export function MonthGrid({
                   today={today}
                   key={date}
                   isPickingAllDayRange={Boolean(allDayRange)}
+                  edgeLabel={
+                    rangeEdge?.date === date ? rangeEdge.label : undefined
+                  }
                   layout={layouts[row]?.get(date) ?? EMPTY_LAYOUT}
                   onEventContextMenu={onEventContextMenu}
                   onOpenDate={onOpenDate}
