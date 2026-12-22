@@ -456,11 +456,21 @@ button.todo:hover span + span {
   gap: 2px;
   min-height: 110px;
   max-height: 350px;
+  padding: 6px 10px;
+  border: 1px dotted var(--accent);
   overflow: auto;
+  /* A scrollbar that is always there says the output scrolls. */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
   white-space: pre-wrap;
   /* VT323 joins "fi" into one cell, which knocks status columns out of line. */
   font-variant-ligatures: none;
   color: var(--muted);
+}
+/* Lines scrolled past fade out at the top instead of looking cut off. */
+.log.scrolled {
+  mask-image: linear-gradient(to bottom, transparent, #000 32px);
 }
 .log .lcmd {
   color: var(--accent);
@@ -919,6 +929,8 @@ button.todo:hover span + span {
   .log {
     min-height: 0;
     max-height: none;
+    padding: 0;
+    border: 0;
   }
   .opts {
     flex-direction: column;
