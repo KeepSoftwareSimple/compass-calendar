@@ -2003,6 +2003,7 @@ describe("PublicBookingService", () => {
       conference: "meet",
       meetLink: null,
       meetingTypeLabel: "30 min meeting",
+      showAttribution: true,
     });
     expect(publicReservation).not.toHaveProperty("guestEmail");
     expect(publicReservation).not.toHaveProperty("cancelUrl");
@@ -4482,6 +4483,7 @@ describe("Public booking routes", () => {
       createsGoogleMeet: true,
       conference: "meet",
       meetLink: null,
+      showAttribution: true,
     });
     expect(response.body).not.toHaveProperty("guestEmail");
     expect(response.body).not.toHaveProperty("cancelUrl");
