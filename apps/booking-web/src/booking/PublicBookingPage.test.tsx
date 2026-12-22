@@ -1006,6 +1006,63 @@ describe("PublicBookingPage", () => {
     expect(screen.getByLabelText("Name")).toHaveValue("Guest User");
   });
 
+  it("keeps oversized guest details editable and submits the exact trimmed limits", async () => {
+    const user = userEvent.setup({ delay: null });
+    let postedBody: Record<string, unknown> | undefined;
+    server.use(
+      pageHandler(),
+      slotsInWindow([currentSlot]),
+      http.post(
+        `${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/reservations`,
+        async ({ request }) => {
+          postedBody = (await request.json()) as Record<string, unknown>;
+          return HttpResponse.json({}, { status: 409 });
+        },
+      ),
+    );
+    renderBookingRoute("/meet/tylerdane");
+    await user.click(
+      await screen.findByRole("button", {
+        name: slotButtonName(currentSlot.slotStart),
+      }),
+    );
+    const name = screen.getByLabelText("Name");
+    const email = screen.getByLabelText("Email");
+    const notes = screen.getByLabelText("Notes (optional)");
+    const confirm = screen.getByRole("button", { name: "Confirm meeting" });
+    const limitEmail = `${"a".repeat(64)}@${"b".repeat(252)}.co`;
+    fireEvent.change(name, { target: { value: "a".repeat(257) } });
+    fireEvent.change(email, { target: { value: `${limitEmail}m` } });
+    fireEvent.change(notes, { target: { value: "n".repeat(4001) } });
+    await user.click(confirm);
+    expect(
+      await screen.findByText("Enter a name of 256 characters or fewer."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Enter an email address of 320 characters or fewer."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Use 4000 characters or fewer."),
+    ).toBeInTheDocument();
+    expect(name).toHaveFocus();
+    expect(notes).toHaveValue("n".repeat(4001));
+    expect(postedBody).toBeUndefined();
+    fireEvent.change(name, { target: { value: ` ${"a".repeat(256)} ` } });
+    fireEvent.change(email, { target: { value: limitEmail } });
+    await user.click(confirm);
+    expect(notes).toHaveFocus();
+    expect(postedBody).toBeUndefined();
+    fireEvent.change(notes, { target: { value: ` ${"n".repeat(4000)} ` } });
+    await user.click(confirm);
+    await waitFor(() =>
+      expect(postedBody).toMatchObject({
+        guestName: "a".repeat(256),
+        guestEmail: limitEmail,
+        notes: "n".repeat(4000),
+      }),
+    );
+  });
+
   it("counts a validation failure separately from transport errors", async () => {
     const user = userEvent.setup({ delay: null });
     server.use(pageHandler(), slotsInWindow([currentSlot]));
