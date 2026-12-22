@@ -218,6 +218,7 @@ export const SettingsModal: FC = () => {
       onDismiss={handleDismiss}
       skipFocusRestoreRef={skipFocusRestoreOnUnmountRef}
       title="Settings"
+      titleClassName="font-[VT323,monospace] text-3xl font-normal leading-none text-text"
       titleAction={
         <OverlayPanelActionButton
           className="shrink-0"
@@ -229,11 +230,11 @@ export const SettingsModal: FC = () => {
         </OverlayPanelActionButton>
       }
       variant="modal"
-      widthClassName="w-[640px]"
+      widthClassName="w-[880px]"
     >
       <div className="flex w-full gap-6">
         {guestMeetingPreview ? null : (
-          <nav className="w-32 shrink-0">
+          <nav className="sticky top-0 w-32 shrink-0 self-start">
             <SettingsNavButton
               currentPage={page}
               initialFocusRef={initialFocusRef}

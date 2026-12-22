@@ -3,6 +3,16 @@ name: Deploy production
 run-name: Deploy production ${{ inputs.tag }}
 
 on:
+  # Release on main calls this once staging's deploy and health check pass.
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+      allow_rollback:
+        required: false
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       tag:

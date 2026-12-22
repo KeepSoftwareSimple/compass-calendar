@@ -16,8 +16,8 @@ import { providerColorOnlyPatchFlags } from "@sync/domain/color-only-update";
 import {
   mergeAttendees,
   resolveUpdateContent,
-  resolveUpdateSchedule,
 } from "@sync/domain/merge-update-content";
+import { scheduleForRulesEdit } from "@sync/domain/occurrence-projection";
 import { type ProviderMutationDeps } from "@sync/domain/provider-command.deps";
 import {
   intendedSeriesRecurrence,
@@ -391,7 +391,11 @@ export async function resolveLinkedProviderUpdate(
     input.content,
     current.content,
   );
-  const schedule = resolveUpdateSchedule(input.schedule, current.schedule);
+  const schedule = scheduleForRulesEdit(
+    input.schedule,
+    current.schedule,
+    input.recurrence,
+  );
   // A "replace" merges against the freshly fetched provider list, never
   // sync's stored record: the Google patch replaces the whole attendees
   // array, and merging against a stale stored copy would clobber a

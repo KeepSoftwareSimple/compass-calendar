@@ -145,7 +145,7 @@ export const TrialStartAsk: FC<TrialStartAskProps> = ({
       <div className="mt-2 flex w-full flex-col gap-2">
         <button
           ref={primaryButtonRef}
-          className="c-button c-button-primary c-button-elevated inline-flex items-center justify-center rounded-full px-6 py-2"
+          className="c-button c-button-primary c-button-elevated inline-flex items-center justify-center rounded-xs px-6 py-2"
           disabled={trial.isPending}
           onClick={startTrial}
           onKeyDown={(event) => {

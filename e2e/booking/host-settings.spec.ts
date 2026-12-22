@@ -370,6 +370,30 @@ test("settings dialog body scrolls on an inner wrapper", async ({ page }) => {
   expect(after).toBeGreaterThan(0);
 });
 
+test("settings body stays inside the dialog when a field scrolls into view", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await prepareSignedInBookingSettingsPage(page);
+  const settingsDialog = page.getByRole("dialog", { name: "Settings" });
+  await openMoreOptions(settingsDialog);
+  await settingsDialog
+    .getByLabel("Minimum notice (hours)")
+    .scrollIntoViewIfNeeded();
+
+  // The panel clips instead of hiding overflow, so scrollIntoView moves the
+  // inner body only and never slides it out from under the panel's border.
+  const offset = await settingsDialog.evaluate((dialog) => {
+    const body = dialog.querySelector<HTMLElement>(":scope > .overflow-y-auto");
+    if (!body) return null;
+    return (
+      body.getBoundingClientRect().top - dialog.getBoundingClientRect().top
+    );
+  });
+  expect(offset).not.toBeNull();
+  expect(Math.abs(offset!)).toBeLessThanOrEqual(2);
+});
+
 test("second hours line aligns with the first", async ({ page }) => {
   await prepareSignedInBookingSettingsPage(page);
 

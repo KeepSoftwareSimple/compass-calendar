@@ -82,7 +82,7 @@ test.describe("staging first-event trial trace", () => {
     });
     if (await welcomeDialog.isVisible().catch(() => false)) {
       await welcomeDialog
-        .getByRole("button", { name: "Create an account" })
+        .getByRole("button", { name: "Connect my calendar" })
         .click();
       await welcomeDialog
         .getByRole("button", { name: "Continue with email" })

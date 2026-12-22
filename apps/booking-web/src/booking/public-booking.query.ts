@@ -437,6 +437,19 @@ export function useCreatePublicBookingReservationMutation(slug: string) {
   return useMutation({
     mutationFn: (input: CreateBookingReservationInput) =>
       PublicBookingApi.createReservation(slug, input),
+    // The backend resumes the existing create for the same page, slot and
+    // guest. Replaying that exact request once recovers a lost gateway response.
+    retry: (failureCount, error) => {
+      const status = getErrorStatus(error);
+      return (
+        failureCount === 0 &&
+        (status === 502 ||
+          status === 503 ||
+          status === 504 ||
+          (status === undefined && error instanceof TypeError))
+      );
+    },
+    retryDelay: transientRetryDelay,
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: publicBookingQueryKeys.slotsAll(slug),

@@ -1049,11 +1049,16 @@ describe("staging deploy workflow", () => {
     expect(workflow).toContain("profile: selfhosted");
   });
 
-  it("provides a manual production deploy workflow with cloud health checks", () => {
+  it("deploys production after staging passes, or by hand, with cloud health checks", () => {
     const workflow = readRepoFile(".github/workflows/deploy-production.yml");
+    const release = readRepoFile(".github/workflows/release-on-main.yml");
 
     expect(workflow).toContain("workflow_dispatch:");
-    expect(workflow).not.toContain("workflow_call:");
+    expect(workflow).toContain("workflow_call:");
+    expect(release).toContain(
+      "uses: ./.github/workflows/deploy-production.yml",
+    );
+    expect(release).toMatch(/deploy-production:[\s\S]*- deploy-staging/);
     expect(workflow).toContain(
       "uses: ./.github/workflows/_deploy-environment.yml",
     );

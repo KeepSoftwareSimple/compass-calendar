@@ -4,6 +4,7 @@ import { chromium, devices, expect } from "@playwright/test";
 import {
   createGuestInboxAccess,
   parseGuestInboxProvider,
+  parseMobileHostInbox,
 } from "../../packages/scripts/src/commands/booking-uptime-guest-inbox.ts";
 
 function required(key: string): string {
@@ -82,11 +83,19 @@ interface FixtureEvent {
   attendees?: Array<{ email: string }>;
 }
 const hostToken = await accessToken();
-const guestInbox = await createGuestInboxAccess(
-  parseGuestInboxProvider(process.env["UPTIME_GUEST_PROVIDER"]),
+const inboxProvider = parseGuestInboxProvider(
+  process.env["UPTIME_GUEST_PROVIDER"],
 );
-// Verify the authorized inbox before generating an invitation.
+const checkStagingResend = mobile && inboxProvider === "resend";
+const hostInbox = checkStagingResend
+  ? parseMobileHostInbox(process.env["UPTIME_MOBILE_HOST_EMAIL"], guest)
+  : undefined;
+const guestInbox = await createGuestInboxAccess(inboxProvider, {
+  verifyResendBody: checkStagingResend,
+});
+// Probe the inbox access before generating an invitation.
 await guestInbox.verifyMailbox(guest);
+if (hostInbox) await guestInbox.verifyMailbox(hostInbox);
 const eventsUrl = new URL(
   "https://www.googleapis.com/calendar/v3/calendars/" +
     encodeURIComponent(calendarId) +
@@ -105,7 +114,9 @@ async function matchingEvents() {
 await matchingEvents();
 if (process.env.UPTIME_VERIFY_ONLY === "true") {
   process.stdout.write(
-    "Calendar and guest inbox access verified; no booking made.\n",
+    hostInbox
+      ? "Calendar and both fixture inbox probes passed; no booking made.\n"
+      : "Calendar and guest inbox access verified; no booking made.\n",
   );
   process.exit(0);
 }

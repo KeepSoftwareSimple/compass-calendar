@@ -17,7 +17,7 @@ import { StableLabel } from "@web/components/StableLabel/StableLabel";
 import { useSseDegraded } from "@web/sse/hooks/useSseDegraded";
 
 const OUTLINE_BUTTON_CLASSNAME =
-  "c-focus-ring shrink-0 rounded border border-border bg-surface-overlay px-2 py-1 text-xs text-text transition-colors hover:bg-surface-panel disabled:pointer-events-none disabled:opacity-60";
+  "c-focus-ring shrink-0 rounded-xs border border-border-strong bg-surface px-2 py-1 text-xs text-text transition-colors hover:bg-surface-panel disabled:pointer-events-none disabled:opacity-60";
 
 interface AccountRowProps {
   connection: SyncConnectionSummary;

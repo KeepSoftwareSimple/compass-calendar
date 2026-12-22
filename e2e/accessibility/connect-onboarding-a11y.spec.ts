@@ -105,7 +105,7 @@ test("the connect-calendar onboarding step has no automatically detectable acces
   });
   await expect(welcomeDialog).toBeVisible();
   await welcomeDialog
-    .getByRole("button", { name: "Create an account" })
+    .getByRole("button", { name: "Connect my calendar" })
     .click();
   await expect(
     welcomeDialog.getByRole("heading", {

@@ -11,7 +11,10 @@ import {
   resolveUpdateContent,
   resolveUpdateSchedule,
 } from "@sync/domain/merge-update-content";
-import { isFollowingSplitAtSeriesStart } from "@sync/domain/occurrence-projection";
+import {
+  isFollowingSplitAtSeriesStart,
+  scheduleForRulesEdit,
+} from "@sync/domain/occurrence-projection";
 import { executeProviderCreate } from "@sync/domain/provider-command.create";
 import { executeProviderDelete } from "@sync/domain/provider-command.delete";
 import {
@@ -900,7 +903,11 @@ function applyCloudUpdate(
   return {
     ...existing,
     content,
-    schedule: resolveUpdateSchedule(input.schedule, existing.schedule),
+    schedule: scheduleForRulesEdit(
+      input.schedule,
+      existing.schedule,
+      input.recurrence,
+    ),
     recurrence:
       input.recurrence.kind === "preserve"
         ? existing.recurrence

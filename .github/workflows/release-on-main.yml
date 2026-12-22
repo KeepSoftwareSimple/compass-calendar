@@ -86,6 +86,18 @@ jobs:
       tag: ${{ needs.tag-release.outputs.release_tag }}
     secrets: inherit
 
+  # Promote to production once staging deployed and passed its health check.
+  # deploy-production.yml posts its own failure notice.
+  deploy-production:
+    name: Deploy production
+    needs:
+      - tag-release
+      - deploy-staging
+    uses: ./.github/workflows/deploy-production.yml
+    with:
+      tag: ${{ needs.tag-release.outputs.release_tag }}
+    secrets: inherit
+
   # A broken release was silent for most of a day (#3814-#3816). deploy-staging
   # is not listed: deploy-staging.yml has its own notify-failure job, which in
   # this nested run already posts under this workflow's name and run URL.

@@ -24,7 +24,7 @@ import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
 export const EMBEDDED_CHECKOUT_PANEL_CLASSNAME =
   "max-w-full gap-4 border border-border bg-surface text-center text-text shadow-xl";
 const SECONDARY_BUTTON_CLASSNAME =
-  "c-button c-button-secondary inline-flex items-center justify-center rounded-full px-6 py-2";
+  "c-button c-button-secondary inline-flex items-center justify-center rounded-xs px-6 py-2";
 
 const fetchCheckoutClientSecret = fetchEmbeddedCheckoutSecret(
   BillingApi.createCheckoutSession,
