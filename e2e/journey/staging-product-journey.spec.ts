@@ -195,6 +195,16 @@ test("Calendar product links preserve campaign tags and guest entry", async ({
   const guestHref = `/week?from=calendar_product&${tags}`;
   await expect(guest.first()).toHaveAttribute("href", guestHref);
   await expect(guest.last()).toHaveAttribute("href", guestHref);
+  const trials = page.getByRole("link", { name: /^Start (a )?7-day trial$/ });
+  await expect(trials).toHaveCount(2);
+  const trialHref = `/?auth=signup&from=calendar_product&${tags}`;
+  await expect(trials.first()).toHaveAttribute("href", trialHref);
+  await expect(trials.last()).toHaveAttribute("href", trialHref);
+  await expect(
+    page.getByRole("link", {
+      name: /How to see work and personal calendars together/,
+    }),
+  ).toHaveAttribute("href", `/guides/work-and-personal-calendars?${tags}`);
   const meet = page.getByRole("link", { name: "Explore Compass Meet" });
   await expect(meet).toHaveAttribute("href", `/meet?${tags}`);
   await meet.click();
