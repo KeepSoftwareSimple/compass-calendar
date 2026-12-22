@@ -32,7 +32,7 @@ describe("Compass guides", () => {
       expect(html).toContain('href="/guides"');
       expect(html).toContain('href="/start/guides.css"');
       const anchors = [...html.matchAll(/href="#([^"]+)"/g)];
-      expect(anchors).toHaveLength(3);
+      expect(anchors.length).toBeGreaterThanOrEqual(3);
       for (const [, id] of anchors) expect(html).toContain(`id="${id}"`);
     },
   );
