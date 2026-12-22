@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       refund:
-        description: Refund the exact canceled $1 sandbox test (off verifies only)
+        description: Reserved: leave unchecked (verification only)
         type: boolean
         default: false
 permissions:
@@ -25,7 +25,7 @@ jobs:
         with:
           bun-version: 1.3.14
       - run: bun install --frozen-lockfile
-      - name: Verify or refund only PAY-2222
+      - name: Verify the existing PAY-2222 refund (read only)
         working-directory: packages/backend
         env:
           APPLY: ${{ inputs.refund && 'true' || 'false' }}
@@ -64,7 +64,7 @@ jobs:
               ["", "/", "/prod_calendar"].includes(uri.pathname) &&
               FIXTURE_STRIPE_MERCHANT === account &&
               /^(sk|rk)_test_/.test(STRIPE_TEST_KEY ?? "") &&
-              ["true", "false"].includes(APPLY)
+              APPLY === "false"
             );
 
             phase = "verify exact canceled reservation and confirmed payment operation";
@@ -105,40 +105,17 @@ jobs:
             console.log("PAY-2222 existing refund count=" + refunds.data.length +
               " hasMore=" + refunds.has_more +
               " charge amountRefundedMinor=" + charge.amount_refunded);
-            require(!refunds.has_more);
-            for (const refund of refunds.data) {
-              if (refund.livemode !== false || refund.payment_intent !== payment) {
-                console.error("PAY-2222 refund identity guard mismatch.");
-                throw Error();
-              }
-              reportRefund(refund);
-            }
-            if (refunds.data.length) {
-              require(refunds.data.length === 1 && refunds.data[0].livemode === false &&
-                refunds.data[0].amount === 100 && refunds.data[0].currency === "usd" &&
-                refunds.data[0].payment_intent === payment &&
-                refunds.data[0].status === "succeeded" && charge.amount_refunded === 100);
-              console.log("PAY-2222 already fully refunded; no additional refund created.");
-            } else {
-              require(charge.amount_refunded === 0 && !charge.refunded);
-              if (APPLY === "false") {
-                console.log("PAY-2222 verified as canceled and eligible for the exact $1 sandbox refund; no write made.");
-              } else {
-                phase = "refund the exact sandbox payment";
-                const refund = await stripe.refunds.create(
-                  { payment_intent: payment, amount: 100 },
-                  { ...options, idempotencyKey: "compass-staging-pay-2222-refund-v1" },
-                );
-                require(refund.livemode === false &&
-                  refund.amount === 100 && refund.currency === "usd" && refund.payment_intent === payment);
-                reportRefund(refund);
-                require(refund.status === "succeeded");
-                phase = "verify final refunded charge";
-                const updated = await stripe.charges.retrieve(charge.id, {}, options);
-                require(updated.livemode === false && updated.amount_refunded === 100 && updated.refunded);
-                console.log("PAY-2222 exact $1 sandbox refund succeeded.");
-              }
-            }
+            require(!refunds.has_more && refunds.data.length === 1);
+            const refund = refunds.data[0];
+            // Stripe Refund has no livemode field. Its exact charge and PaymentIntent
+            // are already proven sandbox resources under this test key and merchant.
+            require(refund.object === "refund" && refund.charge === charge.id &&
+              refund.payment_intent === payment);
+            reportRefund(refund);
+            require(refund.amount === 100 && refund.currency === "usd" &&
+              refund.status === "succeeded" && charge.amount_refunded === 100 &&
+              charge.refunded === true);
+            console.log("PAY-2222 already fully refunded; no additional refund created.");
           } catch (error) {
             console.error("PAY-2222 refund check stopped at: " + phase);
             if (error instanceof Stripe.errors.StripeError) {
