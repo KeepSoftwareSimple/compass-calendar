@@ -1652,6 +1652,44 @@ describe("BookingSettingsSection", () => {
     }
   });
 
+  it("keeps guests from publishing a duration that doesn't fit their hours", async () => {
+    const user = userEvent.setup({ delay: null });
+    isSessionMocked = false;
+    try {
+      writeGuestMeetingSetupDraft({
+        ...buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+        slug: "guest-host",
+        weeklyAvailability: [{ weekday: 1, start: "09:00", end: "09:15" }],
+      });
+      settingsActions.beginGuestMeetingSetup();
+      const { wrapper } = createStoreWrapper();
+      render(
+        <HotkeysProvider>
+          <BookingSettingsSection />
+        </HotkeysProvider>,
+        { wrapper },
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Use this address" }),
+      );
+      await user.click(screen.getByRole("button", { name: /^Continue$/ }));
+      await user.click(screen.getByRole("radio", { name: "30 min" }));
+      await user.click(screen.getByRole("button", { name: /^Continue$/ }));
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This meeting is longer than any of your weekly time blocks.",
+      );
+      await user.click(screen.getByRole("radio", { name: "15 min" }));
+      await user.click(screen.getByRole("button", { name: /^Continue$/ }));
+      expect(
+        screen.getByRole("heading", { name: "Ready to go live" }),
+      ).toBeInTheDocument();
+    } finally {
+      isSessionMocked = true;
+      settingsActions.closeSettings();
+      clearGuestMeetingSetupDraft();
+    }
+  });
+
   it("returns a resumed guest to the address step when go-live finds it taken", async () => {
     const user = userEvent.setup({ delay: null });
     userMetadataActions.set(healthyGoogleMetadata);
