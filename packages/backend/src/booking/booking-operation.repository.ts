@@ -2,6 +2,7 @@ import { type ObjectId } from "mongodb";
 import { z } from "zod/v4";
 import { zObjectId } from "@core/types/object-id.schema";
 import { isDuplicateKeyError } from "@core/util/mongo-duplicate-key.util";
+import { captureBookingHostActivation } from "@backend/booking/booking-host-activation.analytics";
 import { bookingLifecycleAnalytics } from "@backend/booking/booking-lifecycle.analytics";
 import {
   BOOKING_OPERATION_IN_FLIGHT_STATUSES,
@@ -411,6 +412,7 @@ class BookingOperationRepository {
     const current = parseOperation(result);
     if (previous) {
       bookingLifecycleAnalytics.emitTransition(previous, current);
+      void captureBookingHostActivation(previous, current);
     }
     return current;
   }

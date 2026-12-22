@@ -33,3 +33,23 @@ Needs: a Meta Pixel (Dataset) ID and a Conversions API access token from Events 
 2. PostHog > Destinations > Meta Ads Conversions > Create. Paste Pixel ID and token.
 3. Filter: same events as Google, property `ad_fbc` is set. User data: `fbc` = `{event.properties.ad_fbc}`, `em` = `{person.properties.email}`.
 4. Use a Test Event Code first, then remove it.
+
+## Measure host activation before spending
+
+Keep ad destinations off during validation. Page enablement is a setup milestone,
+not proof a guest booked. In PostHog, use an ordered unique-person funnel:
+campaign-tagged Meet landing → first page enabled → `booking_host_received_booking`.
+Use the landing campaign (not the guest's session), a fixed 14-day conversion
+window, and filter out staging and synthetic/test users. Do not count events as
+people: a host can receive several bookings or a confirmation may be retried.
+The last step means at least one confirmed booking for the acquired host in the
+window, not necessarily the first booking in that host's lifetime.
+
+The outcome event uses the existing Compass host identity after the durable
+create operation confirms. It includes no guest data, reservation or click IDs.
+Verify in staging that a tagged host reaches all three steps under the same
+PostHog person after a signed-out guest books; an abandoned checkout must not
+advance the funnel. Check that a test host is excluded from production reporting.
+A browser with analytics disabled or with an unlinked anonymous identity cannot
+be attributed; report that separately rather than guessing. This product event
+does not turn on ad destinations or permit export of personal data.
