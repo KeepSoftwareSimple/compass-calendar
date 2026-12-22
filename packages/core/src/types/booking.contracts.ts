@@ -777,8 +777,8 @@ export const PublicGetBookingReservationResponseSchema = z.strictObject({
   hostDisplayName: z.string().trim().min(1).max(256),
   status: BookingReservationStatusSchema,
   bookingSlug: BookingSlugSchema.optional(),
-  guestName: z.string().trim().min(1).max(256),
-  notes: z.string().trim().max(4000).nullable(),
+  guestName: z.string().trim().min(1).max(GUEST_NAME_MAX_LENGTH),
+  notes: z.string().trim().max(GUEST_NOTES_MAX_LENGTH).nullable(),
   /** The page's current question; labels `notes` when present. */
   guestQuestion: BookingGuestQuestionSchema.default(null),
   meetingLocation: BookingMeetingLocationSchema.default(null),
@@ -799,8 +799,8 @@ export type PublicGetBookingReservationResponse = z.infer<
 export const PatchBookingReservationInputSchema = z
   .strictObject({
     token: z.string().trim().min(1).max(256),
-    name: z.string().trim().min(1).max(256).optional(),
-    notes: z.string().trim().max(4000).optional(),
+    name: z.string().trim().min(1).max(GUEST_NAME_MAX_LENGTH).optional(),
+    notes: z.string().trim().max(GUEST_NOTES_MAX_LENGTH).optional(),
   })
   .refine((input) => input.name !== undefined || input.notes !== undefined, {
     message: "Provide name or notes",
@@ -822,8 +822,8 @@ export type CancelBookingReservationInput = z.infer<
 /** Authenticated host-only rows for the signed-in meet page owner inbox. */
 export const HostUpcomingBookingReservationSchema = z.strictObject({
   reservationId: BookingReservationIdSchema,
-  guestName: z.string().trim().min(1).max(256),
-  guestEmail: z.string().trim().min(1).max(320),
+  guestName: z.string().trim().min(1).max(GUEST_NAME_MAX_LENGTH),
+  guestEmail: z.string().trim().min(1).max(GUEST_EMAIL_MAX_LENGTH),
   slotStart: DateTimeSchema,
   slotEnd: DateTimeSchema,
   durationMinutes: BookingDurationMinutesSchema,
@@ -1107,7 +1107,7 @@ export type BookingGuestActionKind = z.infer<
 
 export const BookingNewMeetingsClaimReservationSchema = z.strictObject({
   id: BookingReservationIdSchema,
-  guestName: z.string().trim().min(1).max(256),
+  guestName: z.string().trim().min(1).max(GUEST_NAME_MAX_LENGTH),
   slotStart: DateTimeSchema,
   slotEnd: DateTimeSchema,
   kind: BookingGuestActionKindSchema,

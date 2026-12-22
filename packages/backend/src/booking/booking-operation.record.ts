@@ -2,6 +2,9 @@ import { z } from "zod/v4";
 import {
   BookingGuestAnswersSchema,
   BookingMeetingTypeIdSchema,
+  GUEST_EMAIL_MAX_LENGTH,
+  GUEST_NAME_MAX_LENGTH,
+  GUEST_NOTES_MAX_LENGTH,
 } from "@core/types/booking.contracts";
 import { TimeZoneSchema } from "@core/types/domain-primitives";
 import { zObjectId } from "@core/types/object-id.schema";
@@ -70,9 +73,9 @@ export const CreateBookingOperationRecordSchema =
     eventId: z.string().trim().min(1).max(256),
     slotStart: z.date(),
     slotEnd: z.date(),
-    guestName: z.string().trim().min(1).max(256),
-    guestEmail: z.string().trim().min(1).max(320),
-    notes: z.string().trim().max(4000).nullable(),
+    guestName: z.string().trim().min(1).max(GUEST_NAME_MAX_LENGTH),
+    guestEmail: z.string().trim().min(1).max(GUEST_EMAIL_MAX_LENGTH),
+    notes: z.string().trim().max(GUEST_NOTES_MAX_LENGTH).nullable(),
     answers: BookingGuestAnswersSchema.optional(),
     guestTimeZone: TimeZoneSchema,
     cancelToken: z.string().trim().min(1).max(256),
@@ -112,8 +115,8 @@ export type RescheduleBookingOperationRecord = z.infer<
 export const EditBookingOperationRecordSchema =
   BookingOperationBaseSchema.extend({
     kind: z.literal("edit"),
-    guestName: z.string().trim().min(1).max(256),
-    notes: z.string().trim().max(4000).nullable(),
+    guestName: z.string().trim().min(1).max(GUEST_NAME_MAX_LENGTH),
+    notes: z.string().trim().max(GUEST_NOTES_MAX_LENGTH).nullable(),
     cancelToken: z.string().trim().min(1).max(256),
   });
 export type EditBookingOperationRecord = z.infer<

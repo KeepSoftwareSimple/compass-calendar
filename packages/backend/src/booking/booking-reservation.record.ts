@@ -4,6 +4,9 @@ import {
   BookingGuestAnswersSchema,
   BookingMeetingTypeIdSchema,
   BookingReservationStatusSchema,
+  GUEST_EMAIL_MAX_LENGTH,
+  GUEST_NAME_MAX_LENGTH,
+  GUEST_NOTES_MAX_LENGTH,
 } from "@core/types/booking.contracts";
 import { TimeZoneSchema } from "@core/types/domain-primitives";
 import { zObjectId } from "@core/types/object-id.schema";
@@ -20,9 +23,9 @@ export const BookingReservationRecordSchema = z.strictObject({
   pageId: ObjectIdSchema,
   slotStart: z.date(),
   slotEnd: z.date(),
-  guestName: z.string().trim().min(1).max(256),
-  guestEmail: z.string().trim().min(1).max(320),
-  notes: z.string().trim().max(4000).nullable(),
+  guestName: z.string().trim().min(1).max(GUEST_NAME_MAX_LENGTH),
+  guestEmail: z.string().trim().min(1).max(GUEST_EMAIL_MAX_LENGTH),
+  notes: z.string().trim().max(GUEST_NOTES_MAX_LENGTH).nullable(),
   // Answers to the meeting type's extra questions. Host-only.
   answers: BookingGuestAnswersSchema.optional(),
   guestTimeZone: TimeZoneSchema,
