@@ -1672,20 +1672,14 @@ describe("BookingSettingsSection", () => {
       await user.click(
         await screen.findByRole("button", { name: "Use this address" }),
       );
-      await user.click(
-        screen.getByRole("button", { name: /^Continue$/ }),
-      );
+      await user.click(screen.getByRole("button", { name: /^Continue$/ }));
       await user.click(screen.getByRole("radio", { name: "30 min" }));
-      await user.click(
-        screen.getByRole("button", { name: /^Continue$/ }),
-      );
+      await user.click(screen.getByRole("button", { name: /^Continue$/ }));
       expect(screen.getByRole("alert")).toHaveTextContent(
         "This meeting is longer than any of your weekly time blocks.",
       );
       await user.click(screen.getByRole("radio", { name: "15 min" }));
-      await user.click(
-        screen.getByRole("button", { name: /^Continue$/ }),
-      );
+      await user.click(screen.getByRole("button", { name: /^Continue$/ }));
       expect(
         screen.getByRole("heading", { name: "Ready to go live" }),
       ).toBeInTheDocument();
