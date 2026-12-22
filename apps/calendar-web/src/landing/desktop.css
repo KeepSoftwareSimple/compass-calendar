@@ -1062,6 +1062,15 @@ button.todo:hover span + span {
   margin-top: auto;
   color: var(--accent);
 }
+.soon {
+  display: inline-block;
+  margin-left: 0.5ch;
+  padding: 0 0.6ch;
+  border: 1px dotted var(--accent);
+  font-size: 0.8em;
+  white-space: nowrap;
+  color: var(--accent);
+}
 .plan-tiers {
   margin-top: 48px;
 }
