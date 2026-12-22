@@ -45,8 +45,8 @@ assert_output() {
   fi
 }
 
-ALL_ON=$'code=true\ne2e=true\ncore=true\nweb=true\nbackend=true\nsync=true\nscripts=true\nstatic_web=true\n'
-ALL_OFF=$'code=false\ne2e=false\ncore=false\nweb=false\nbackend=false\nsync=false\nscripts=false\nstatic_web=false\n'
+ALL_ON=$'code=true\ne2e=true\ncore=true\nweb=true\nbackend=true\nsync=true\nscripts=true\nstatic_web=true\nbooking-web=true\n'
+ALL_OFF=$'code=false\ne2e=false\ncore=false\nweb=false\nbackend=false\nsync=false\nscripts=false\nstatic_web=false\nbooking-web=false\n'
 
 run_detector push
 assert_output "$ALL_ON" "push runs every check"
@@ -55,10 +55,10 @@ assert_output "$ALL_ON" "merge_group runs every check"
 run_detector pull_request $'.gitignore\ndocs/testing.md\nREADME.md'
 assert_output "$ALL_OFF" "docs-only PR skips every check"
 run_detector pull_request 'packages/backend/src/app.ts'
-assert_output $'code=true\ne2e=false\ncore=false\nweb=false\nbackend=true\nsync=false\nscripts=false\nstatic_web=false\n' \
+assert_output $'code=true\ne2e=false\ncore=false\nweb=false\nbackend=true\nsync=false\nscripts=false\nstatic_web=false\nbooking-web=false\n' \
   "backend-only PR skips e2e and other unit legs"
 run_detector pull_request 'apps/calendar-web/src/app.tsx'
-assert_output $'code=true\ne2e=true\ncore=false\nweb=true\nbackend=false\nsync=false\nscripts=false\nstatic_web=true\n' \
+assert_output $'code=true\ne2e=true\ncore=false\nweb=true\nbackend=false\nsync=false\nscripts=false\nstatic_web=true\nbooking-web=true\n' \
   "web-only PR runs web and e2e"
 run_detector pull_request 'packages/core/src/types.ts'
 assert_output "$ALL_ON" "core PR runs every unit leg"
@@ -67,23 +67,27 @@ assert_output "$ALL_ON" "lockfile PR runs every unit leg"
 run_detector pull_request 'tsconfig.json'
 assert_output "$ALL_ON" "root tsconfig PR runs every unit leg"
 run_detector pull_request 'apps/calendar-web/tsconfig.json'
-assert_output $'code=true\ne2e=true\ncore=false\nweb=true\nbackend=false\nsync=false\nscripts=false\nstatic_web=true\n' \
+assert_output $'code=true\ne2e=true\ncore=false\nweb=true\nbackend=false\nsync=false\nscripts=false\nstatic_web=true\nbooking-web=true\n' \
   "nested tsconfig does not turn every leg on"
 
-# Every apps/* tree must be classified in detect-code-changes.sh (web or e2e skip).
+run_detector pull_request '.github/workflows/test-unit.yml'
+assert_output $'code=true\ne2e=true\ncore=false\nweb=false\nbackend=false\nsync=false\nscripts=false\nstatic_web=false\nbooking-web=true\n' \
+  "booking-web unit leg runs on its workflow changes"
+
+# Every apps/* tree must be classified in detect-code-changes.sh (web or booking-web unit legs).
 for app in apps/*/; do
   app=${app%/}
   name=${app#apps/}
   case "$name" in
     calendar-web)
       run_detector pull_request "${app}/src/x.ts"
-      assert_output $'code=true\ne2e=true\ncore=false\nweb=true\nbackend=false\nsync=false\nscripts=false\nstatic_web=true\n' \
+      assert_output $'code=true\ne2e=true\ncore=false\nweb=true\nbackend=false\nsync=false\nscripts=false\nstatic_web=true\nbooking-web=true\n' \
         "apps/${name} is wired for web CI"
       ;;
     booking-web)
       run_detector pull_request "${app}/src/x.ts"
-      assert_output $'code=true\ne2e=false\ncore=false\nweb=false\nbackend=false\nsync=false\nscripts=false\nstatic_web=false\n' \
-        "apps/${name} runs static but skips e2e"
+      assert_output $'code=true\ne2e=false\ncore=false\nweb=false\nbackend=false\nsync=false\nscripts=false\nstatic_web=false\nbooking-web=true\n' \
+        "apps/${name} runs its own unit leg but skips calendar e2e"
       ;;
     *)
       echo "FAIL unknown apps/${name}: extend detect-code-changes.sh and this loop" >&2

@@ -37,6 +37,7 @@ jobs:
       code: ${{ steps.filter.outputs.code }}
       core: ${{ steps.filter.outputs.core }}
       web: ${{ steps.filter.outputs.web }}
+      booking-web: ${{ steps.filter.outputs['booking-web'] }}
       backend: ${{ steps.filter.outputs.backend }}
       sync: ${{ steps.filter.outputs.sync }}
       scripts: ${{ steps.filter.outputs.scripts }}
@@ -177,6 +178,8 @@ jobs:
           - name: web, 2
             project: web
             shard: "4,5,6"
+          - name: booking-web
+            project: booking-web
           - name: scripts
             project: scripts
 
