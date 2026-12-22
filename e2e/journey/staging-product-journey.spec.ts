@@ -108,19 +108,31 @@ test("Meet pricing and bottom action fit a narrow phone", async ({ page }) => {
   );
 });
 
-test("guide links do not replace an incoming campaign", async ({ page }) => {
-  const campaign = "utm_source=external_qa&utm_campaign=guide_check";
-  await page.goto(`/for/switch-from-calendly?${campaign}`);
+test("guide CTAs carry only incoming campaign tags through the handoff", async ({
+  page,
+}) => {
+  const campaign =
+    "utm_source=external_qa&utm_campaign=guide_check&gclid=sample&token=ignore";
+
+  await page.goto("/for/switch-from-calendly");
   const meet = page.getByRole("link", {
     name: "Get a free booking link",
     exact: true,
   });
   await expect(meet).toHaveAttribute("href", "/meetings?meetingSetup=1");
+
+  await page.goto(`/for/switch-from-calendly?${campaign}`);
+  const meetHref =
+    "/meetings?meetingSetup=1&utm_source=external_qa&utm_campaign=guide_check&gclid=sample";
+  await expect(meet).toHaveAttribute("href", meetHref);
   await meet.click();
-  await expect(page).toHaveURL(/\/meetings\?meetingSetup=1$/);
+  await expect(page).toHaveURL((url) => url.pathname + url.search === meetHref);
 
   await page.goto(`/guides/work-and-personal-calendars?${campaign}`);
   await expect(
     page.getByRole("link", { name: "Try Calendar as a guest" }),
-  ).toHaveAttribute("href", "/week?from=calendar_product");
+  ).toHaveAttribute(
+    "href",
+    "/week?from=calendar_product&utm_source=external_qa&utm_campaign=guide_check&gclid=sample",
+  );
 });

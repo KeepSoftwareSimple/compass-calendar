@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="/start/crt.css" />
     <link rel="stylesheet" href="/start/guides.css" />
   </head>
-  <body data-landing="page">
+  <body data-landing="guide" data-guide="work-and-personal-calendars">
     <div class="site">
       <!-- compass-marketing-masthead -->
       <main class="guides-main">
@@ -57,13 +57,14 @@
             </div>
           </section>
           <div class="guide-actions">
-            <a class="guide-cta" href="/week?from=calendar_product">Try Calendar as a guest →</a>
-            <a href="/calendar">More about Compass Calendar</a>
+            <a class="guide-cta" data-guide-campaign href="/week?from=calendar_product">Try Calendar as a guest →</a>
+            <a data-guide-campaign href="/calendar">More about Compass Calendar</a>
           </div>
         </article>
       </main>
       <!-- compass-marketing-footer -->
     </div>
     <script type="module" src="/start/marketing-product-menu.js"></script>
+    <script type="module" src="/start/guide-campaign.dom.js"></script>
   </body>
 </html>

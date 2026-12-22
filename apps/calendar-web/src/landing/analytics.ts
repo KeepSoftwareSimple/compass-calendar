@@ -8,6 +8,8 @@ if (landing === "bujo") {
   posthog?.capture("compare_page_viewed", {
     competitor: document.body.dataset.competitor,
   });
+} else if (landing === "guide") {
+  posthog?.capture("guide_page_viewed", { guide: document.body.dataset.guide });
 } else if (!landing) {
   posthog?.capture("homepage_viewed");
 }

@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="/start/crt.css" />
     <link rel="stylesheet" href="/start/guides.css" />
   </head>
-  <body data-landing="page">
+  <body data-landing="guide" data-guide="switch-from-calendly">
     <div class="site">
       <!-- compass-marketing-masthead -->
       <main class="guides-main">
@@ -58,17 +58,18 @@
             <div>
               <h2>Replace the link in one place</h2>
               <p>Swap the link in one spot, such as your email signature or contact page. Calendly links won't redirect to Compass. Leave Calendly available to manage existing appointments and their original reschedule or cancel links. Once the first new booking comes through as expected, update your other placements.</p>
-              <p class="guide-note"><strong>Not a fit yet?</strong> If this link depends on team routing or payment before booking, keep it on your current scheduler. <a href="/calendly-alternative">Compare Compass Meet and Calendly</a> or check <a href="https://calendly.com/pricing">Calendly's current plan details</a>.</p>
+              <p class="guide-note"><strong>Not a fit yet?</strong> If this link depends on team routing or payment before booking, keep it on your current scheduler. <a data-guide-campaign href="/calendly-alternative">Compare Compass Meet and Calendly</a> or check <a href="https://calendly.com/pricing">Calendly's current plan details</a>.</p>
             </div>
           </section>
           <div class="guide-actions">
-            <a class="guide-cta" href="/meetings?meetingSetup=1">Get a free booking link</a>
-            <a href="/pricing">See Compass pricing</a>
+            <a class="guide-cta" data-guide-campaign href="/meetings?meetingSetup=1">Get a free booking link</a>
+            <a data-guide-campaign href="/pricing">See Compass pricing</a>
           </div>
         </article>
       </main>
       <!-- compass-marketing-footer -->
     </div>
     <script type="module" src="/start/marketing-product-menu.js"></script>
+    <script type="module" src="/start/guide-campaign.dom.js"></script>
   </body>
 </html>

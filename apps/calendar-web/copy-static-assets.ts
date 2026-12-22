@@ -221,6 +221,16 @@ async function copyForPages(
     ),
   );
 
+  const guideCampaignBundle = await Bun.build({
+    entrypoints: [path.join(landingDir, "guide-campaign.dom.ts")],
+    outdir: path.join(outdir, LANDING_ASSET_DIR),
+    target: "browser",
+    minify: true,
+  });
+  if (!guideCampaignBundle.success || !guideCampaignBundle.outputs.length) {
+    throw new Error("guide-campaign bundle produced no output");
+  }
+
   await Bun.write(
     path.join(outdir, CALENDLY_SWITCH_HTML),
     withAnalytics(
