@@ -24,6 +24,7 @@ export async function enrollWelcomeSequenceForNewUser(
   const user = await mongoService.user.findOne(
     { _id: userId },
     {
+      session,
       projection: {
         email: 1,
         isSynthetic: 1,

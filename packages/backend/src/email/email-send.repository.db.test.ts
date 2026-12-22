@@ -62,6 +62,33 @@ describe("emailSendRepository", () => {
     expect(rows).toHaveLength(1);
   });
 
+  it("enrolls duplicates inside a transaction without aborting or resetting existing send state", async () => {
+    const row = buildRow({ status: "sent", providerMessageId: "sent-once" });
+    const second = buildRow({ userId: row.userId, stepKey: "day-2" });
+    const session = await mongoService.startSession();
+
+    try {
+      await session.withTransaction(async (session) => {
+        await emailSendRepository.insertMany([row], session);
+        await emailSendRepository.insertMany(
+          [{ ...row, status: "queued", providerMessageId: null }, second],
+          session,
+        );
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    const rows = await mongoService.emailSend
+      .find({ userId: row.userId })
+      .toArray();
+    expect(rows).toHaveLength(2);
+    expect(rows.find((entry) => entry._id === row._id)).toMatchObject({
+      status: "sent",
+      providerMessageId: "sent-once",
+    });
+  });
+
   it("claimDue hands a due row to one claimant at a time", async () => {
     const row = buildRow();
     await emailSendRepository.insertMany([row]);

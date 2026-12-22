@@ -65,6 +65,7 @@ export type SignupFailureReason =
   | "oauth_missing_code"
   | "oauth_missing_scopes"
   | "oauth_exchange_failed"
+  | "oauth_exchange_timeout"
   | "oauth_callback_crashed"
   | "email_field_error"
   | "email_not_allowed"
