@@ -118,6 +118,9 @@ export const STORAGE_KEYS = {
   // "true" once this browser last saw a running trial. Only sizes the palette's
   // placeholder rows while the plan loads; never gates access.
   LAST_SEEN_TRIALING: "compass.billing.last-seen-trialing",
+  // The signed-in user's calendar list and current week, shown at once on the
+  // next load while fresh data arrives. Removed on sign-out.
+  LAST_SEEN_WEEK: "compass.calendar.last-seen-week",
   // Pixel height of the sidebar calendar list body, so its loading skeleton
   // matches and the notices below it stay put.
   CALENDAR_LIST_HEIGHT: "compass.calendars.list-height",

@@ -98,11 +98,17 @@ export const isSessionLevelError = (error: unknown): boolean => {
   return status === Status.UNAUTHORIZED || status === Status.GONE;
 };
 
-/** True when a fetch failed for a reason that still needs a local Retry UI. */
+/**
+ * True when a fetch failed for a reason that still needs a local Retry UI.
+ * A failed refresh over data already on screen (the last-seen week, or a
+ * read from moments ago) keeps that data instead of blanking it: the next
+ * focus, SSE change or retry brings it up to date.
+ */
 export const shouldShowContextualLoadError = (
   isError: boolean,
   error: unknown,
-): boolean => isError && !isSessionLevelError(error);
+  hasData = false,
+): boolean => isError && !hasData && !isSessionLevelError(error);
 
 /**
  * Extracts the error code from an API error's response data.

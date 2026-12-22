@@ -24,8 +24,23 @@ describe("event query retry policy", () => {
     error.name = "ApiError";
 
     expect(shouldRetry(0, error)).toBe(true);
-    expect(shouldRetry(2, error)).toBe(true);
-    expect(shouldRetry(3, error)).toBe(false);
+    expect(shouldRetry(4, error)).toBe(true);
+    expect(shouldRetry(5, error)).toBe(false);
+  });
+
+  it("retries while the backend says the sync service is restarting", () => {
+    const error = new Error("Request failed with status 502") as ApiError;
+    error.name = "ApiError";
+    error.response = {
+      status: 502,
+      data: {
+        code: "PROVIDER_FAILURE",
+        message: "Couldn't reach your calendar.",
+        retryable: true,
+      },
+    } as ApiError["response"];
+
+    expect(shouldRetry(0, error)).toBe(true);
   });
 
   it("does not retry request-specific failures", () => {

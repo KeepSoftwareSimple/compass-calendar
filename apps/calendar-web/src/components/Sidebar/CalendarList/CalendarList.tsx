@@ -65,7 +65,11 @@ export const CalendarList: FC = () => {
     authenticated && connections.length === 0 && availableProviders.length > 0;
   // Session expiry already opens the login modal — don't also show
   // "Couldn't load calendars" / Retry (or a false empty-list story) for it.
-  const showCalendarsLoadError = shouldShowContextualLoadError(isError, error);
+  const showCalendarsLoadError = shouldShowContextualLoadError(
+    isError,
+    error,
+    data !== undefined,
+  );
   const hideCalendarsBody = isPending || (isError && !showCalendarsLoadError);
 
   // Re-groups on every calendar-visibility/collapse toggle otherwise, since

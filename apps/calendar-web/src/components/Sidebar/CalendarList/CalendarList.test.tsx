@@ -1169,7 +1169,17 @@ describe("CalendarList", () => {
     BaseApi.defaults.adapter = async <T,>(
       config: ApiRequestConfig & { body?: unknown },
     ) => {
-      if (shouldFail) throw new Error("Simulated load failure");
+      // A 500 is the request's own failure, so it shows the error at once
+      // rather than retrying through a backend restart.
+      if (shouldFail) {
+        throw createApiError(config, {
+          config,
+          data: {},
+          headers: new Headers(),
+          status: Status.INTERNAL_SERVER,
+          statusText: "Internal Server Error",
+        });
+      }
       return {
         config,
         data: { calendars: [calendar] } as T,

@@ -12,6 +12,7 @@ import { clearGoogleSyncIndicatorOverride } from "@web/auth/providers/sync.indic
 import { userMetadataActions } from "@web/auth/state/user-metadata.store";
 import { calendarQueryKeys } from "@web/calendars/calendar.query";
 import { eventQueryKeys } from "@web/events/queries/event.query.keys";
+import { clearLastSeenWeek } from "@web/events/queries/last-seen-week.storage";
 import { refreshEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
 import { draftActions } from "@web/events/stores/draft.store";
 import { closeStream } from "@web/sse/client/sse.client";
@@ -24,6 +25,8 @@ import { clearAccountLifePreferences } from "@web/views/Life/life-preferences.st
  */
 export function clearAccountScopedClientState(): void {
   clearAccountLifePreferences();
+  // The saved week belongs to the account that is signing out.
+  clearLastSeenWeek();
   // Flip remote→local, which transitively clears undo history via the
   // undo store's repository-source subscription.
   refreshEventRepositorySource(false);

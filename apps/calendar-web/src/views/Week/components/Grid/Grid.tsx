@@ -64,6 +64,7 @@ export const Grid: FC<Props> = ({
   const showEventsLoadError = shouldShowContextualLoadError(
     isErrorEvents,
     eventsError,
+    data !== undefined,
   );
   const isLoadingEvents = isEventGridLoading(
     isPending,

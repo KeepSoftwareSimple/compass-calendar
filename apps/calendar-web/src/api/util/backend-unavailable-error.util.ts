@@ -62,3 +62,38 @@ export function isBackendUnavailableError(error: unknown): boolean {
 
   return isTransientBrowserNetworkMessage(error.message);
 }
+
+/**
+ * True when the backend itself says a read can be tried again: a 502 or 503
+ * whose body carries `retryable: true`. A deploy restarts the sync service for
+ * about ten seconds, and the backend answers reads in that window with
+ * PROVIDER_FAILURE / SYNC_UNAVAILABLE marked retryable, which
+ * {@link isBackendUnavailableError} deliberately treats as the request's own
+ * failure.
+ */
+function isBackendRetryableError(error: unknown): boolean {
+  if (!(error instanceof Error) || error.name !== "ApiError") return false;
+  const apiError = error as ApiError;
+  if (apiError.config?.signal?.aborted) return false;
+  const response = apiError.response;
+  if (response === undefined) return false;
+  if (!BACKEND_DOWN_STATUSES.includes(response.status)) return false;
+  const data = response.data as { retryable?: unknown } | null | undefined;
+  return data?.retryable === true;
+}
+
+/**
+ * Reads the calendar can't show anything without (events, the calendar list)
+ * retry through a backend or sync restart instead of showing an empty week.
+ */
+export function isRetryableReadError(error: unknown): boolean {
+  return isBackendUnavailableError(error) || isBackendRetryableError(error);
+}
+
+/**
+ * Five retries at 1s, 2s, 4s, 4s, 4s: about 15 seconds, longer than the
+ * ~11 seconds a deploy keeps the sync service down.
+ */
+export const READ_RETRY_ATTEMPTS = 5;
+export const readRetryDelay = (attemptIndex: number) =>
+  Math.min(1000 * 2 ** attemptIndex, 4000);

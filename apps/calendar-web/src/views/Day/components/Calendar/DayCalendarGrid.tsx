@@ -94,6 +94,7 @@ export function DayCalendarGrid() {
   const { startDate, endDate } = dayEventQueryRange(dateInView);
   const {
     allDayEvents,
+    data: dayEventsData,
     error: eventsError,
     events: dayEvents,
     isError: isErrorEvents,
@@ -108,6 +109,7 @@ export function DayCalendarGrid() {
   const showEventsLoadError = shouldShowContextualLoadError(
     isErrorEvents,
     eventsError,
+    dayEventsData !== undefined,
   );
   const isLoadingEvents = isEventGridLoading(
     isPending,

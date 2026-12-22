@@ -122,6 +122,16 @@ describe("isSessionLevelError", () => {
 });
 
 describe("shouldShowContextualLoadError", () => {
+  it("keeps data on screen instead of blanking it when a refresh fails", () => {
+    expect(
+      shouldShowContextualLoadError(
+        true,
+        createApiError({ status: Status.INTERNAL_SERVER }),
+        true,
+      ),
+    ).toBe(false);
+  });
+
   it("shows local Retry UI for ordinary load failures", () => {
     expect(
       shouldShowContextualLoadError(
