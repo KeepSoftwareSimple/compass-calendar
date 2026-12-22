@@ -1414,6 +1414,62 @@ describe("PublicBookingPage", () => {
     expect(posts).toBe(1);
   });
 
+  it("recovers a lost booking response with the same request", async () => {
+    const user = userEvent.setup({ delay: null });
+    let posts = 0;
+    const requestBodies: unknown[] = [];
+
+    server.use(
+      pageHandler(),
+      slotsInWindow([currentSlot]),
+      reservationGetHandler(),
+      http.post(
+        `${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/reservations`,
+        async ({ request }) => {
+          posts += 1;
+          requestBodies.push(await request.json());
+          // The booking was saved, but the gateway lost the first response.
+          if (posts === 1) {
+            return new HttpResponse("Bad Gateway", { status: 502 });
+          }
+          return HttpResponse.json(
+            {
+              reservationId: "000000000000000000000099",
+              slotStart: currentSlot.slotStart,
+              slotEnd: currentSlot.slotEnd,
+              guestTimeZone: "UTC",
+              cancelUrl:
+                "https://compasscalendar.com/meet/cancel/000000000000000000000099?token=abc",
+              rescheduleUrl:
+                "https://compasscalendar.com/meet/reschedule/000000000000000000000099?token=abc",
+            },
+            { status: Status.OK },
+          );
+        },
+      ),
+    );
+
+    renderBookingRoute("/meet/tylerdane");
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: slotButtonName(currentSlot.slotStart),
+      }),
+    );
+    await user.type(screen.getByLabelText("Name"), "Guest User");
+    await user.type(screen.getByLabelText("Email"), "guest@example.com");
+    const confirm = screen.getByRole("button", { name: "Confirm meeting" });
+    await user.click(confirm);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "You're meeting with Tyler Dane",
+      }),
+    ).toBeInTheDocument();
+    expect(posts).toBe(2);
+    expect(requestBodies[1]).toEqual(requestBodies[0]);
+  });
+
   it("keeps the host heading visible and announces slot loading", async () => {
     let releaseSlots = () => {};
     const slotsGate = new Promise<void>((resolve) => {
