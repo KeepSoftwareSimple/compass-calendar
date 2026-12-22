@@ -46,9 +46,7 @@ test("homepage → Calendar product → usable guest week", async ({ page }) => 
 
   // The mouse path must also persist edits and deletions in guest storage.
   await savedEvent.click();
-  await expect(editor.getByRole("textbox", { name: "Title" })).toHaveValue(
-    title,
-  );
+  await expect(editor.getByRole("textbox", { name: "Title" })).toHaveValue(title);
   await editor
     .getByRole("textbox", { name: "Title" })
     .fill("Visitor journey edited event");
