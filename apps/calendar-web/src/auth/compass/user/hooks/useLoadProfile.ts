@@ -16,6 +16,7 @@ export type UseLoadProfileResult = {
   profileEmail: string | null;
   userId: string | null;
   isLoadingProfile: boolean;
+  profileNotFound: boolean;
 };
 
 /**
@@ -27,6 +28,7 @@ export function useLoadProfile(
 ): UseLoadProfileResult {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoadingUser, setIsLoadingUser] = useState(hasAuthenticatedBefore);
+  const [profileNotFound, setProfileNotFound] = useState(false);
   const profileRequest = useRef<Promise<void> | null>(null);
   const isAuthenticatedRef = useRef(hasAuthenticatedBefore);
   isAuthenticatedRef.current = hasAuthenticatedBefore;
@@ -42,6 +44,7 @@ export function useLoadProfile(
     }
 
     setIsLoadingUser(true);
+    setProfileNotFound(false);
 
     profileRequest.current = UserApi.getProfile()
       .then((userProfile) => {
@@ -51,10 +54,16 @@ export function useLoadProfile(
         markUserAsAuthenticated(userProfile.email);
       })
       .catch((e) => {
+        if (!isAuthenticatedRef.current) return;
         const status = (e as { response?: { status?: number } })?.response
           ?.status;
         const isUnauthorized =
           status === Status.UNAUTHORIZED || status === Status.FORBIDDEN;
+
+        if (status === Status.NOT_FOUND) {
+          setProfileNotFound(true);
+          return;
+        }
 
         if (isUnauthorized) {
           if (hasUserEverAuthenticated()) {
@@ -82,6 +91,7 @@ export function useLoadProfile(
   useLayoutEffect(() => {
     if (!hasAuthenticatedBefore) {
       setProfile(null);
+      setProfileNotFound(false);
       setIsLoadingUser(false);
       return;
     }
@@ -97,5 +107,6 @@ export function useLoadProfile(
     profileEmail,
     userId,
     isLoadingProfile: isLoadingUser,
+    profileNotFound,
   };
 }

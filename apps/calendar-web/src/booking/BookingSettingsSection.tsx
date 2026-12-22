@@ -1,5 +1,6 @@
 import {
   type MutableRefObject,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -27,6 +28,7 @@ import {
 } from "@core/types/booking.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
 import { useSession } from "@web/auth/compass/session/useSession";
+import { UserContext } from "@web/auth/compass/user/context/UserContext";
 import { EmailConfirmationRequiredNotice } from "@web/auth/EmailConfirmationRequiredNotice";
 import {
   bookingSetupSaveFailureReason,
@@ -127,6 +129,7 @@ import { ENV_WEB } from "@web/common/constants/env.constants";
 import { importOrReload } from "@web/common/utils/browser/missing-chunk-reload.util";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
 import { VIEW_TO_PARAM } from "@web/components/AuthModal/hooks/useAuthModal";
+import { useLogoutConfirmation } from "@web/components/LogoutConfirmation/hooks/useLogoutConfirmation";
 import {
   selectGuestMeetingSetupActive,
   settingsActions,
@@ -172,6 +175,8 @@ export function BookingSettingsSection({
   onDiscardUnsaved,
 }: BookingSettingsSectionProps) {
   const { authenticated } = useSession();
+  const profileNotFound = useContext(UserContext)?.profileNotFound === true;
+  const { openLogoutConfirmation } = useLogoutConfirmation();
   const guestMeetingSetupActive = useSettingsStore(
     selectGuestMeetingSetupActive,
   );
@@ -555,6 +560,25 @@ export function BookingSettingsSection({
     );
     return true;
   };
+
+  if (authenticated && profileNotFound) {
+    return (
+      <div className="flex flex-col items-start gap-3" role="alert">
+        <p className="font-medium text-text">Your sign-in didn't finish.</p>
+        <p className="text-sm text-text-muted">
+          Log out and sign in again to finish setting up your account. Your
+          meeting setup draft stays in this browser.
+        </p>
+        <button
+          className="c-focus-ring min-h-11 rounded bg-accent px-4 font-medium text-on-accent text-sm hover:bg-accent-hover"
+          onClick={openLogoutConfirmation}
+          type="button"
+        >
+          Log out to retry
+        </button>
+      </div>
+    );
+  }
 
   if (showFirstRunConnectPrompt) {
     return <BookingConnectPrompt />;

@@ -8,8 +8,14 @@ import { UserContext } from "./UserContext";
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const { authenticated } = useSession();
   const hasAuthenticatedBefore = authenticated || hasUserEverAuthenticated();
-  const { email, profile, profileEmail, userId, isLoadingProfile } =
-    useLoadProfile(hasAuthenticatedBefore);
+  const {
+    email,
+    profile,
+    profileEmail,
+    userId,
+    isLoadingProfile,
+    profileNotFound,
+  } = useLoadProfile(hasAuthenticatedBefore);
   useIdentifyUser(profileEmail, userId, profile?.isSynthetic);
   return (
     <UserContext.Provider
@@ -18,6 +24,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         email: email ?? undefined,
         userId: userId ?? undefined,
         isLoadingProfile,
+        profileNotFound,
       }}
     >
       {children}
