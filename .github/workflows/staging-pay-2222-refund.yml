@@ -50,6 +50,12 @@ jobs:
           let phase = "verify staging configuration";
           let mongo;
           const require = (condition) => { if (!condition) throw Error(); };
+          const reportRefund = (refund) => {
+            const status = ["pending", "requires_action", "succeeded", "failed", "canceled"].includes(refund.status)
+              ? refund.status : "unknown";
+            const amount = Number.isSafeInteger(refund.amount) ? refund.amount : "unknown";
+            console.log("PAY-2222 Stripe refund status=" + status + " amountMinor=" + amount);
+          };
           try {
             const uri = new URL(STAGING_MONGO_URI);
             require(
@@ -96,7 +102,17 @@ jobs:
 
             phase = "verify previous refunds";
             const refunds = await stripe.refunds.list({ payment_intent: payment, limit: 10 }, options);
+            console.log("PAY-2222 existing refund count=" + refunds.data.length +
+              " hasMore=" + refunds.has_more +
+              " charge amountRefundedMinor=" + charge.amount_refunded);
             require(!refunds.has_more);
+            for (const refund of refunds.data) {
+              if (refund.livemode !== false || refund.payment_intent !== payment) {
+                console.error("PAY-2222 refund identity guard mismatch.");
+                throw Error();
+              }
+              reportRefund(refund);
+            }
             if (refunds.data.length) {
               require(refunds.data.length === 1 && refunds.data[0].livemode === false &&
                 refunds.data[0].amount === 100 && refunds.data[0].currency === "usd" &&
@@ -113,16 +129,26 @@ jobs:
                   { payment_intent: payment, amount: 100 },
                   { ...options, idempotencyKey: "compass-staging-pay-2222-refund-v1" },
                 );
-                require(refund.livemode === false && refund.status === "succeeded" &&
+                require(refund.livemode === false &&
                   refund.amount === 100 && refund.currency === "usd" && refund.payment_intent === payment);
+                reportRefund(refund);
+                require(refund.status === "succeeded");
                 phase = "verify final refunded charge";
                 const updated = await stripe.charges.retrieve(charge.id, {}, options);
                 require(updated.livemode === false && updated.amount_refunded === 100 && updated.refunded);
                 console.log("PAY-2222 exact $1 sandbox refund succeeded.");
               }
             }
-          } catch {
+          } catch (error) {
             console.error("PAY-2222 refund check stopped at: " + phase);
+            if (error instanceof Stripe.errors.StripeError) {
+              // Never print the exception message, headers, body, or other response fields.
+              const type = /^Stripe[A-Za-z]+Error$/.test(error.type ?? "") ? error.type : "unknown";
+              const code = /^[a-z][a-z0-9_]{0,79}$/.test(error.code ?? "") ? error.code : "unknown";
+              const statusCode = Number.isInteger(error.statusCode) && error.statusCode >= 400 && error.statusCode <= 599
+                ? error.statusCode : "unknown";
+              console.error("Stripe type=" + type + " code=" + code + " httpStatus=" + statusCode);
+            }
             process.exitCode = 1;
           } finally {
             await mongo?.close().catch(() => {});
