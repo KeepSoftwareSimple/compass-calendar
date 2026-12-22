@@ -114,14 +114,14 @@ test("guide CTAs carry only incoming campaign tags through the handoff", async (
   const campaign =
     "utm_source=external_qa&utm_campaign=guide_check&gclid=sample&token=ignore";
 
-  await page.goto("/for/switch-from-calendly");
+  await page.goto("/for/calendly-users");
   const meet = page.getByRole("link", {
     name: "Get a free booking link",
     exact: true,
   });
   await expect(meet).toHaveAttribute("href", "/meetings?meetingSetup=1");
 
-  await page.goto(`/for/switch-from-calendly?${campaign}`);
+  await page.goto(`/for/calendly-users?${campaign}`);
   const meetHref =
     "/meetings?meetingSetup=1&utm_source=external_qa&utm_campaign=guide_check&gclid=sample";
   await expect(meet).toHaveAttribute("href", meetHref);
@@ -144,9 +144,9 @@ test("comparison links carry attribution into signed-out Meet setup", async ({
   const incoming = `${tags}&token=ignore`;
   const setupHref = `/meetings?meetingSetup=1&${tags}`;
   const comparisonHref = `/calendly-alternative?${tags}`;
-  const guideHref = `/for/switch-from-calendly?${tags}`;
+  const guideHref = `/for/calendly-users?${tags}`;
 
-  await page.goto(`/for/switch-from-calendly?${incoming}`);
+  await page.goto(`/for/calendly-users?${incoming}`);
   await page
     .getByRole("link", { name: "Compare Compass Meet and Calendly" })
     .click();

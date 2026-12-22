@@ -5,7 +5,7 @@ import { describe, expect, it } from "bun:test";
 const origin = "https://www.compasscalendar.com";
 const articles = [
   ["/guides/work-and-personal-calendars", "work-and-personal-calendars.html"],
-  ["/for/switch-from-calendly", "switch-from-calendly.html"],
+  ["/for/calendly-users", "calendly-users.html"],
 ] as const;
 
 describe("Compass guides", () => {

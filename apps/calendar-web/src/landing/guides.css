@@ -511,7 +511,6 @@
 .guide-booking {
   --brand: #8f3f22;
   --on-brand: #fff8f0;
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1rem;
@@ -524,16 +523,22 @@
   gap: 0.7rem;
 }
 
-.guide-logo {
-  display: grid;
+.guide-avatar {
   flex: none;
-  place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
-  border-radius: 50%;
-  background: var(--brand, #8f3f22);
-  color: var(--on-brand, #fff8f0);
-  font: 1.6rem / 1 var(--font);
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid var(--accent);
+  background: var(--surface-panel);
+  box-shadow: 2px 2px 0 var(--accent);
+}
+
+.guide-avatar .pix-shirt {
+  fill: var(--brand, #8f3f22);
+}
+
+.guide-avatar-sm {
+  width: 2.4rem;
+  height: 2.4rem;
 }
 
 .guide-booking-host p {
@@ -559,9 +564,13 @@
 }
 
 .guide-month > span {
-  padding: 0.25rem 0;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 2rem;
+  height: 2rem;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 .guide-month .is-open {
@@ -573,7 +582,7 @@
 }
 
 .guide-month .is-picked {
-  border-radius: 50%;
+  border-radius: 0.2rem;
   background: var(--brand);
   color: var(--on-brand);
   text-decoration: none;
@@ -607,12 +616,12 @@
 }
 
 .guide-booked {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 0.75rem 1rem;
-  border-top: 2px solid var(--brand);
-  background: var(--background);
-  opacity: 0;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--brand);
+  border-left-width: 4px;
+  background: var(--surface);
 }
 
 .guide-booked strong {
@@ -692,12 +701,6 @@
 
 .guide-card-art .guide-merge-arrow {
   font-size: 1.5rem;
-}
-
-.guide-card-art .guide-logo {
-  width: 2.2rem;
-  height: 2.2rem;
-  font-size: 1.35rem;
 }
 
 .guide-card-slots {
