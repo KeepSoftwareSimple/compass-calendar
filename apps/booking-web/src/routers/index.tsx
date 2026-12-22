@@ -1,3 +1,4 @@
+import { BookingRoutePending } from "@booking-web/components/BookingRoutePending";
 import { routeTree } from "@booking-web/routers/router.routes";
 import {
   type AnyRouter,
@@ -9,6 +10,7 @@ export const router = createRouter({
   routeTree,
   defaultPendingMs: 300,
   defaultPendingMinMs: 200,
+  defaultPendingComponent: BookingRoutePending,
 });
 
 declare module "@tanstack/react-router" {

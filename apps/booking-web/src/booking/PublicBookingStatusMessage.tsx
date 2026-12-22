@@ -1,6 +1,8 @@
 import { PublicBookingLayout } from "@booking-web/booking/PublicBookingLayout";
+import { PublicBookingLoadingPirate } from "@booking-web/booking/PublicBookingLoadingPirate";
 import { useBookingHeadingFocus } from "@booking-web/booking/use-booking-heading-focus";
 import { type ReactNode } from "react";
+import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
 export const PUBLIC_BOOKING_HEADING_CLASS =
   "font-semibold text-text text-xl focus:outline-none focus:ring-2 focus:ring-accent";
@@ -9,6 +11,8 @@ interface PublicBookingStatusMessageProps {
   title: string;
   description: string;
   retryQuery?: { refetch: () => Promise<unknown>; isFetching: boolean };
+  /** Still waiting on an answer: the pirate scouts so the page never looks stuck. */
+  loading?: boolean;
   children?: ReactNode;
 }
 
@@ -16,13 +20,23 @@ export function PublicBookingStatusMessage({
   title,
   description,
   retryQuery,
+  loading = false,
   children,
 }: PublicBookingStatusMessageProps) {
   const headingRef = useBookingHeadingFocus(title);
 
   return (
     <PublicBookingLayout>
-      <section aria-labelledby="booking-status-heading">
+      <section
+        aria-busy={loading || undefined}
+        aria-labelledby="booking-status-heading"
+        className="c-welcome-step-in"
+      >
+        {loading ? (
+          <div className="mb-4">
+            <PublicBookingLoadingPirate />
+          </div>
+        ) : null}
         <h1
           ref={headingRef}
           id="booking-status-heading"
@@ -39,7 +53,9 @@ export function PublicBookingStatusMessage({
             disabled={retryQuery.isFetching}
             onClick={() => void retryQuery.refetch()}
           >
-            {retryQuery.isFetching ? "Checking…" : "Try again"}
+            <BusyLabel busy={retryQuery.isFetching}>
+              {retryQuery.isFetching ? "Checking…" : "Try again"}
+            </BusyLabel>
           </button>
         )}
         {children}

@@ -15,6 +15,7 @@ import {
   BOOKING_CONFERENCE_INVITE_COPY,
   resolveBookingConference,
 } from "@web/booking/booking-conference.copy";
+import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
 
 interface PublicBookingConfirmationViewProps {
   hostDisplayName: string;
@@ -59,7 +60,7 @@ export function PublicBookingConfirmationView({
     <PublicBookingLayout branding={branding}>
       <section
         aria-labelledby="booking-confirmation-heading"
-        className="flex flex-col gap-4"
+        className="c-welcome-step-in flex flex-col gap-4"
       >
         <div className="flex items-start gap-3">
           <CheckCircleIcon
@@ -76,6 +77,11 @@ export function PublicBookingConfirmationView({
           >
             You're meeting with {hostDisplayName}
           </h1>
+          {/* One small cheer for a booking that went through. */}
+          <PixelPirate
+            className="c-pirate-cheer ml-auto size-10 shrink-0"
+            decorative
+          />
         </div>
         <PublicBookingSlotSummary
           durationMinutes={durationMinutes}

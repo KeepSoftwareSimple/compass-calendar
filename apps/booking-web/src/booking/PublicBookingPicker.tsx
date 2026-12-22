@@ -145,7 +145,11 @@ export function PublicBookingPicker({
         {liveMessage}
       </p>
       <div className="grid w-full min-w-0 gap-6 sm:min-h-80 sm:flex-1 sm:grid-cols-2">
-        <div className="min-w-0">
+        <div
+          className={`min-w-0 transition-opacity duration-200 ${
+            slotsPending && !showGridSkeleton ? "opacity-60" : ""
+          }`}
+        >
           {showGridSkeleton ? (
             <PublicBookingMonthGridSkeleton
               monthHeading={formatBookingMonthHeading(monthKey, timeZone)}
@@ -185,6 +189,9 @@ export function PublicBookingPicker({
             </div>
           ) : (
             <PublicBookingSlotPicker
+              // Keyed by day so each new day's times ease in instead of
+              // swapping under the guest's pointer.
+              key={selectedDateKey ?? "none"}
               slots={slots}
               selectedDateKey={selectedDateKey}
               guestTimeZone={timeZone}

@@ -8,6 +8,8 @@ const SIZE_CLASS = {
 const RING_CLASS = {
   default: "border-border border-t-text",
   subtle: "border-text-subtle/30 border-t-text-muted",
+  /** Takes the text color, so it reads on a filled button too. */
+  current: "border-current/30 border-t-current",
 } as const;
 
 interface InlineSpinnerProps {

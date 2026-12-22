@@ -64,6 +64,56 @@
       onload="this.media='all'"
     />
     <link rel="stylesheet" href="/meet/index.css" />
+    <!--
+      Until the app's first paint, #root is empty: show the scouting pirate
+      after a short beat so a slow connection never looks like a blank page.
+      React replaces it, so fast loads never see it. Inline because it must
+      not wait on the stylesheet.
+    -->
+    <style>
+      #root:empty::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: 48px;
+        height: 48px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='4' y='0' width='8' height='1' fill='%232b2a27'/%3E%3Crect x='3' y='1' width='10' height='1' fill='%232b2a27'/%3E%3Crect x='2' y='2' width='12' height='1' fill='%232b2a27'/%3E%3Crect x='3' y='3' width='10' height='1' fill='%232b2a27'/%3E%3Crect x='7' y='1' width='2' height='1' fill='%23E6EDF3'/%3E%3Crect x='4' y='4' width='8' height='5' fill='%23F4D7B5'/%3E%3Crect x='4' y='5' width='3' height='3' fill='%235A6570'/%3E%3Crect x='9' y='5' width='3' height='3' fill='%235A6570'/%3E%3Crect x='7' y='6' width='2' height='1' fill='%235A6570'/%3E%3Crect x='5' y='6' width='1' height='1' fill='%231A2330'/%3E%3Crect x='10' y='6' width='1' height='1' fill='%231A2330'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%23E6EDF3'/%3E%3Crect x='10' y='5' width='1' height='1' fill='%23E6EDF3'/%3E%3Crect x='4' y='9' width='8' height='1' fill='%238B5E3C'/%3E%3Crect x='5' y='10' width='6' height='1' fill='%238B5E3C'/%3E%3Crect x='4' y='11' width='8' height='1' fill='%23c2c6cc'/%3E%3Crect x='5' y='12' width='6' height='1' fill='%23c2c6cc'/%3E%3Crect x='5' y='13' width='6' height='1' fill='%230d1017'/%3E%3Crect x='6' y='14' width='1' height='1' fill='%230d1017'/%3E%3Crect x='9' y='14' width='1' height='1' fill='%230d1017'/%3E%3Crect x='2' y='6' width='1' height='1' fill='%23F4D7B5'/%3E%3Crect x='3' y='5' width='1' height='2' fill='%23F4D7B5'/%3E%3Crect x='13' y='6' width='1' height='1' fill='%23F4D7B5'/%3E%3Crect x='12' y='5' width='1' height='2' fill='%23F4D7B5'/%3E%3Crect x='2' y='7' width='1' height='2' fill='%23F4D7B5'/%3E%3Crect x='13' y='7' width='1' height='2' fill='%23F4D7B5'/%3E%3C/svg%3E") center / contain no-repeat;
+        image-rendering: pixelated;
+        animation:
+          boot-pirate-in 300ms ease-out 400ms both,
+          boot-pirate-scout 2.2s ease-in-out 400ms infinite;
+      }
+      [data-theme="dark-abyss"] #root:empty::before {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='4' y='0' width='8' height='1' fill='%237cc6e4'/%3E%3Crect x='3' y='1' width='10' height='1' fill='%237cc6e4'/%3E%3Crect x='2' y='2' width='12' height='1' fill='%237cc6e4'/%3E%3Crect x='3' y='3' width='10' height='1' fill='%237cc6e4'/%3E%3Crect x='7' y='1' width='2' height='1' fill='%23E6EDF3'/%3E%3Crect x='4' y='4' width='8' height='5' fill='%23F4D7B5'/%3E%3Crect x='4' y='5' width='3' height='3' fill='%235A6570'/%3E%3Crect x='9' y='5' width='3' height='3' fill='%235A6570'/%3E%3Crect x='7' y='6' width='2' height='1' fill='%235A6570'/%3E%3Crect x='5' y='6' width='1' height='1' fill='%231A2330'/%3E%3Crect x='10' y='6' width='1' height='1' fill='%231A2330'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%23E6EDF3'/%3E%3Crect x='10' y='5' width='1' height='1' fill='%23E6EDF3'/%3E%3Crect x='4' y='9' width='8' height='1' fill='%238B5E3C'/%3E%3Crect x='5' y='10' width='6' height='1' fill='%238B5E3C'/%3E%3Crect x='4' y='11' width='8' height='1' fill='%23c2c6cc'/%3E%3Crect x='5' y='12' width='6' height='1' fill='%23c2c6cc'/%3E%3Crect x='5' y='13' width='6' height='1' fill='%230d1017'/%3E%3Crect x='6' y='14' width='1' height='1' fill='%230d1017'/%3E%3Crect x='9' y='14' width='1' height='1' fill='%230d1017'/%3E%3Crect x='2' y='6' width='1' height='1' fill='%23F4D7B5'/%3E%3Crect x='3' y='5' width='1' height='2' fill='%23F4D7B5'/%3E%3Crect x='13' y='6' width='1' height='1' fill='%23F4D7B5'/%3E%3Crect x='12' y='5' width='1' height='2' fill='%23F4D7B5'/%3E%3Crect x='2' y='7' width='1' height='2' fill='%23F4D7B5'/%3E%3Crect x='13' y='7' width='1' height='2' fill='%23F4D7B5'/%3E%3C/svg%3E");
+      }
+      @keyframes boot-pirate-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes boot-pirate-scout {
+        0%,
+        50%,
+        100% {
+          translate: 0 0;
+        }
+        25% {
+          translate: -3px -3px;
+        }
+        75% {
+          translate: 3px -3px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #root:empty::before {
+          animation: boot-pirate-in 1ms linear 400ms both;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

@@ -24,6 +24,7 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BOOKING_CANCEL_REASON_MAX_LENGTH } from "@core/types/booking.contracts";
 import { track } from "@web/auth/posthog/track";
+import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
 type CancelActionState =
   | "idle"
@@ -189,7 +190,11 @@ export function PublicBookingCancelPage() {
   const { reservation } = view;
   return (
     <PublicBookingLayout branding={reservation.branding}>
-      <section aria-busy={busy} aria-labelledby="booking-cancel-heading">
+      <section
+        aria-busy={busy}
+        aria-labelledby="booking-cancel-heading"
+        className="c-welcome-step-in"
+      >
         <h1
           ref={headingRef}
           id="booking-cancel-heading"
@@ -232,7 +237,9 @@ export function PublicBookingCancelPage() {
           }}
           className="c-button c-button-primary mt-6"
         >
-          {busy ? "Canceling..." : "Cancel this meeting"}
+          <BusyLabel busy={busy}>
+            {busy ? "Canceling..." : "Cancel this meeting"}
+          </BusyLabel>
         </button>
       </section>
     </PublicBookingLayout>

@@ -7,6 +7,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { MeetPaymentTokenSchema } from "@core/types/booking.contracts";
+import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
 function readCheckoutToken(): string | undefined {
   try {
@@ -18,6 +19,9 @@ function readCheckoutToken(): string | undefined {
     return undefined;
   }
 }
+
+/** How long the page keeps checking on its own after a guest returns. */
+const PAYMENT_POLL_MS = 90_000;
 
 export function MeetCheckoutReturn({
   onBack,
@@ -37,7 +41,7 @@ export function MeetCheckoutReturn({
     gcTime: 0,
     retry: false,
     refetchInterval: (current) =>
-      Date.now() - startedAt < 90_000 &&
+      Date.now() - startedAt < PAYMENT_POLL_MS &&
       current.state.data?.state === "pending" &&
       !current.state.error
         ? 3500
@@ -48,6 +52,15 @@ export function MeetCheckoutReturn({
     onSuccess: () => query.refetch(),
   });
   const status = query.data;
+  // The scouting pirate stays only while the page is still checking on its
+  // own, so a guest is never left watching an animation that stopped asking.
+  const [pollEnded, setPollEnded] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Check status resets startedAt, which restarts the window
+  useEffect(() => {
+    setPollEnded(false);
+    const id = window.setTimeout(() => setPollEnded(true), PAYMENT_POLL_MS);
+    return () => window.clearTimeout(id);
+  }, [startedAt]);
   useEffect(() => {
     if (status?.state !== "booked") return;
     const reservation = status.reservation;
@@ -61,6 +74,12 @@ export function MeetCheckoutReturn({
   }, [navigate, status]);
 
   const state = status?.state;
+  const checking =
+    Boolean(token) &&
+    !query.isError &&
+    (state === undefined ||
+      state === "booked" ||
+      (state === "pending" && (!pollEnded || query.isFetching)));
   const description = !token
     ? "Open this in the same tab you used to pay. If you paid, don’t pay again. Check your email for the confirmation."
     : state === "expired"
@@ -78,6 +97,7 @@ export function MeetCheckoutReturn({
     <PublicBookingStatusMessage
       title="Booking payment"
       description={description}
+      loading={checking}
     >
       <div className="flex flex-wrap gap-4">
         {token && state !== "expired" && state !== "refunded" ? (
@@ -90,7 +110,7 @@ export function MeetCheckoutReturn({
               void query.refetch();
             }}
           >
-            Check status
+            <BusyLabel busy={query.isFetching}>Check status</BusyLabel>
           </button>
         ) : null}
         {token && cancelledAtStripe && state === "pending" ? (

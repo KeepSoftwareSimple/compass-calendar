@@ -207,7 +207,7 @@ function PublicBookingPageContent() {
           flow.showDetailsStep ? "Skip to your details" : "Skip to open times"
         }
       />
-      <header className="flex flex-col gap-1">
+      <header className="c-booking-fade-in flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h1
             className={PUBLIC_BOOKING_HEADING_CLASS}

@@ -5,6 +5,7 @@ import { getApiErrorMessage, getErrorStatus } from "@web/api/util/api.util";
 import { track } from "@web/auth/posthog/track";
 import { BOOKING_TEXT_INPUT_CLASS_NAME } from "@web/booking/booking-form.styles";
 import { calendlyImportPatch } from "@web/booking/calendly-import.util";
+import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
 type Props = Readonly<{
   form: Pick<AdminPutBookingPageInput, "durationMinutes" | "meetingTypes">;
@@ -98,7 +99,9 @@ export function BookingCalendlyImport({ form, onChange }: Props) {
               onClick={() => void runImport()}
               type="button"
             >
-              {isPending ? "Importing…" : "Import"}
+              <BusyLabel busy={isPending}>
+                {isPending ? "Importing…" : "Import"}
+              </BusyLabel>
             </button>
             <button
               className="c-button c-button-secondary"

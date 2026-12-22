@@ -3,6 +3,7 @@ import { PublicBookingLayout } from "@booking-web/booking/PublicBookingLayout";
 import { PUBLIC_BOOKING_HEADING_CLASS } from "@booking-web/booking/PublicBookingStatusMessage";
 import { useBookingHeadingFocus } from "@booking-web/booking/use-booking-heading-focus";
 import { type FormEvent, useRef, useState } from "react";
+import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
 interface PublicBookingEditDetailsFormProps {
   guestName: string;
@@ -113,7 +114,9 @@ export function PublicBookingEditDetailsForm({
           aria-busy={disabled || undefined}
           className="c-button c-button-primary"
         >
-          {disabled ? "Saving..." : "Save details"}
+          <BusyLabel busy={disabled}>
+            {disabled ? "Saving..." : "Save details"}
+          </BusyLabel>
         </button>
         <button
           type="button"

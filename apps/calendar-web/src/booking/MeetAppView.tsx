@@ -8,6 +8,7 @@ import {
 import { useSession } from "@web/auth/compass/session/useSession";
 import { LazyBookingSettingsSection as BookingSettingsSection } from "@web/booking/BookingSettingsSection.lazy";
 import { readGuestMeetingSetupDraft } from "@web/booking/guest-meeting-setup.util";
+import { MeetSettingsLoading } from "@web/booking/MeetSettingsLoading";
 import { isMeetingSetupRequested } from "@web/booking/meeting-setup.search";
 import { DEFAULT_CALENDAR_ROUTE } from "@web/common/constants/routes";
 import { isMobileOS } from "@web/common/utils/device/device.util";
@@ -41,9 +42,7 @@ export const MEET_APP_START_SETUP = "Get a free booking link";
 
 export const MEET_APP_DOCUMENT_TITLE = "Compass Meet";
 
-const LOADING = (
-  <p className="text-sm text-text-muted">Loading meeting settings…</p>
-);
+const LOADING = <MeetSettingsLoading />;
 
 /**
  * Compass Meet as its own app: the Meeting settings page on its own, full

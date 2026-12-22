@@ -1,3 +1,4 @@
+import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 import {
   OverlayPanelActionButton,
   OverlayPanelActions,
@@ -46,7 +47,11 @@ export function BookingSaveBar({
           variant="primary"
           {...settingsShortcutAttrs("save-booking")}
         >
-          <StableLabel labels={BOOKING_SAVE_LABELS}>{pendingLabel}</StableLabel>
+          <BusyLabel busy={isPending}>
+            <StableLabel labels={BOOKING_SAVE_LABELS}>
+              {pendingLabel}
+            </StableLabel>
+          </BusyLabel>
         </OverlayPanelActionButton>
       </OverlayPanelActions>
       {error ? (

@@ -72,7 +72,7 @@ export const publicBookingMeetingNotFound = (
  * either a terminal status message, or the reservation itself.
  */
 export type PublicBookingReservationView =
-  | ({ kind: "status" } & PublicBookingStatusCopy)
+  | ({ kind: "status"; loading?: boolean } & PublicBookingStatusCopy)
   | { kind: "reservation"; reservation: PublicGetBookingReservationResponse };
 
 /** The four terminal states every guest page has to spell out for itself. */
@@ -96,7 +96,7 @@ export const resolvePublicBookingReservationView = (
   copy: PublicBookingReservationCopy,
 ): PublicBookingReservationView => {
   if (reservationQuery.isLoading) {
-    return { kind: "status", ...copy.loading };
+    return { kind: "status", loading: true, ...copy.loading };
   }
   if (reservationQuery.isError) {
     return {

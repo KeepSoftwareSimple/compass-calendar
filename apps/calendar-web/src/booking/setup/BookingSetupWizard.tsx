@@ -22,6 +22,7 @@ import {
   setupStepSentence,
   visibleSetupSteps,
 } from "@web/booking/setup/setup-steps";
+import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 import {
   OverlayPanelActionButton,
   OverlayPanelActions,
@@ -197,12 +198,13 @@ export function BookingSetupWizard({
       <p className="text-sm text-text-muted">
         Step {current} of {total}
       </p>
-      <div className="flex flex-col gap-2">
+      {/* Keyed by step so each step eases in instead of hard-cutting. */}
+      <div className="c-welcome-step-in flex flex-col gap-2" key={setupStep}>
         <h2 className="font-medium text-lg text-text">{stepMeta.title}</h2>
         <p className="text-sm text-text">{stepSentence}</p>
       </div>
 
-      <div ref={stepBodyRef}>
+      <div className="c-welcome-step-in" key={setupStep} ref={stepBodyRef}>
         {setupStep === "address" ? (
           <BookingSetupAddressStep
             bookingUrl={bookingUrl}
@@ -281,7 +283,7 @@ export function BookingSetupWizard({
           variant="primary"
           {...settingsShortcutAttrs("save-booking")}
         >
-          {continueLabel}
+          <BusyLabel busy={isPending}>{continueLabel}</BusyLabel>
         </OverlayPanelActionButton>
       </OverlayPanelActions>
       {showFreeNote ? (
