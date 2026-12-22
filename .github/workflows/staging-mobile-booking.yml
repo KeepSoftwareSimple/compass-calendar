@@ -31,19 +31,20 @@ jobs:
           IDENTITY: ${{ vars.UPTIME_GOOGLE_SERVICE_ACCOUNT }}
           SLUG: ${{ vars.UPTIME_MEET_SLUG }}
           CALENDAR: ${{ secrets.UPTIME_CALENDAR_ID }}
-          INBOX: ${{ secrets.UPTIME_MOBILE_GUEST_EMAIL }}
-          INBOX_KEY: ${{ secrets.UPTIME_MOBILE_RESEND_API_KEY }}
         run: |
           set -eu
-          : "${PROVIDER:?Missing staging WIF provider}"
-          : "${IDENTITY:?Missing staging Google service account}"
-          : "${SLUG:?Missing staging test host}"
-          : "${CALENDAR:?Missing staging fixture calendar ID}"
-          : "${INBOX_KEY:?Missing isolated inbound email credential}"
-          case "$INBOX" in
-            *@mail.compasscalendar.com) ;;
-            *) echo "::error::Configure the dedicated Compass inbound test recipient."; exit 1 ;;
-          esac
+          missing=0
+          require_setting() {
+            if [ -z "$1" ]; then
+              printf '::error::Missing staging-cloud %s\n' "$2"
+              missing=1
+            fi
+          }
+          require_setting "$PROVIDER" 'variable UPTIME_GOOGLE_WIF_PROVIDER'
+          require_setting "$IDENTITY" 'variable UPTIME_GOOGLE_SERVICE_ACCOUNT'
+          require_setting "$SLUG" 'variable UPTIME_MEET_SLUG'
+          require_setting "$CALENDAR" 'secret UPTIME_CALENDAR_ID'
+          [ "$missing" -eq 0 ]
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -63,6 +64,38 @@ jobs:
           access_token_scopes: https://www.googleapis.com/auth/calendar.events.readonly
           create_credentials_file: false
           export_environment_variables: false
+      - name: Verify read access to the staging calendar
+        env:
+          ACCESS_TOKEN: ${{ steps.calendar.outputs.access_token }}
+          CALENDAR_ID: ${{ secrets.UPTIME_CALENDAR_ID }}
+        run: |
+          set -eu
+          : "${ACCESS_TOKEN:?The staging identity did not return a token}"
+          calendar=$(node -p 'encodeURIComponent(process.env.CALENDAR_ID)')
+          status=$(curl --silent --show-error --max-time 12 --output /dev/null --write-out '%{http_code}' \
+            --header "Authorization: Bearer $ACCESS_TOKEN" \
+            "https://www.googleapis.com/calendar/v3/calendars/$calendar/events?maxResults=1&fields=kind")
+          if [ "$status" != 200 ]; then
+            printf '::error::Google Calendar read failed (HTTP %s).\n' "$status"
+            exit 1
+          fi
+          echo "Read-only staging calendar probe passed; no event data logged."
+      - name: Check isolated staging inbox settings
+        env:
+          INBOX: ${{ secrets.UPTIME_MOBILE_GUEST_EMAIL }}
+          INBOX_KEY: ${{ secrets.UPTIME_MOBILE_RESEND_API_KEY }}
+        run: |
+          set -eu
+          missing=0
+          case "$INBOX" in
+            *@mail.compasscalendar.com) ;;
+            *) echo "::error::Configure staging-cloud secret UPTIME_MOBILE_GUEST_EMAIL with a dedicated Compass inbound recipient."; missing=1 ;;
+          esac
+          if [ -z "$INBOX_KEY" ]; then
+            echo "::error::Missing staging-cloud secret UPTIME_MOBILE_RESEND_API_KEY."
+            missing=1
+          fi
+          [ "$missing" -eq 0 ]
       - name: Verify access or run the mobile booking journey
         env:
           FRONTEND_URL: https://staging.compasscalendar.com
