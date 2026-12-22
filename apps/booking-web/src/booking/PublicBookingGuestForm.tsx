@@ -8,6 +8,9 @@ import { type FormEvent, useRef, useState } from "react";
 import { resolveGuestAnswers } from "@core/booking/guest-answers";
 import {
   type BookingMeetingTypeQuestion,
+  GUEST_EMAIL_MAX_LENGTH,
+  GUEST_NAME_MAX_LENGTH,
+  GUEST_NOTES_MAX_LENGTH,
   isGuestEmail,
 } from "@core/types/booking.contracts";
 
@@ -41,6 +44,7 @@ interface PublicBookingGuestFormProps {
 interface GuestFieldErrors {
   guestName?: string;
   guestEmail?: string;
+  notes?: string;
   question?: { id: string; message: string };
 }
 
@@ -52,11 +56,20 @@ const validateGuestFields = (
   values: PublicBookingGuestDetails,
 ): GuestFieldErrors => {
   const errors: GuestFieldErrors = {};
-  if (!values.guestName.trim()) {
+  const name = values.guestName.trim();
+  const email = values.guestEmail.trim();
+  if (!name) {
     errors.guestName = "Enter your name.";
+  } else if (name.length > GUEST_NAME_MAX_LENGTH) {
+    errors.guestName = `Enter a name of ${GUEST_NAME_MAX_LENGTH} characters or fewer.`;
   }
-  if (!isGuestEmail(values.guestEmail.trim())) {
+  if (email.length > GUEST_EMAIL_MAX_LENGTH) {
+    errors.guestEmail = `Enter an email address of ${GUEST_EMAIL_MAX_LENGTH} characters or fewer.`;
+  } else if (!isGuestEmail(email)) {
     errors.guestEmail = "Enter a valid email address.";
+  }
+  if (values.notes.trim().length > GUEST_NOTES_MAX_LENGTH) {
+    errors.notes = `Use ${GUEST_NOTES_MAX_LENGTH} characters or fewer.`;
   }
   return errors;
 };
@@ -79,6 +92,7 @@ export function PublicBookingGuestForm({
   const [errors, setErrors] = useState<GuestFieldErrors>({});
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
   const questionRefs = useRef(new Map<string, QuestionFieldElement>());
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -104,7 +118,12 @@ export function PublicBookingGuestForm({
       };
     }
     setErrors(nextErrors);
-    if (nextErrors.guestName || nextErrors.guestEmail || nextErrors.question) {
+    if (
+      nextErrors.guestName ||
+      nextErrors.guestEmail ||
+      nextErrors.question ||
+      nextErrors.notes
+    ) {
       trackBookingSubmitFailed("validation", {
         duration_minutes: durationMinutes,
       });
@@ -118,7 +137,9 @@ export function PublicBookingGuestForm({
       }
       if (nextErrors.question) {
         questionRefs.current.get(nextErrors.question.id)?.focus();
+        return;
       }
+      notesRef.current?.focus();
       return;
     }
     onSubmit({
@@ -241,14 +262,29 @@ export function PublicBookingGuestForm({
           {guestNotesLabel(guestQuestion)} (optional)
         </span>
         <textarea
+          ref={notesRef}
+          aria-invalid={errors.notes ? true : undefined}
+          aria-describedby={
+            errors.notes ? "booking-guest-notes-error" : undefined
+          }
           rows={3}
           value={values.notes}
           disabled={disabled}
-          onChange={(event) =>
-            onChange({ ...values, notes: event.target.value })
-          }
-          className="c-field"
+          onChange={(event) => {
+            onChange({ ...values, notes: event.target.value });
+            setErrors((current) => ({ ...current, notes: undefined }));
+          }}
+          className={errors.notes ? INVALID_FIELD_CLASS_NAME : "c-field"}
         />
+        {errors.notes ? (
+          <span
+            id="booking-guest-notes-error"
+            role="alert"
+            className="text-error text-xs"
+          >
+            {errors.notes}
+          </span>
+        ) : null}
       </label>
       {priceLabel ? (
         <p className="text-sm text-text-muted">
