@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { Frequency, type Options, RRule, type Weekday } from "rrule";
+import { GCAL_MAX_RECURRENCES } from "@core/constants/core.constants";
 import dayjs from "@core/util/date/dayjs";
 import { CompassEventRRule } from "@core/util/event/compass.event.rrule";
 import { type GridEventDraft } from "@web/events/event-draft.types";
@@ -16,6 +17,7 @@ import {
   scheduleDatesFromDraft,
 } from "@web/events/grid-event-draft.adapter";
 import {
+  bynweekdayKey,
   patchGridDraftRecurrence,
   recurrenceRulesSemanticallyEqual,
   sortedByweekday,
@@ -25,6 +27,7 @@ import {
   WEEKDAY_RRULE_MAP,
   type WEEKDAYS,
 } from "@web/views/Forms/EventForm/DateControlsSection/RecurrenceSection/constants/recurrence.constants";
+import { type RecurrencePattern } from "@web/views/Forms/EventForm/DateControlsSection/RecurrenceSection/recurrence.presets";
 
 const WEEKDAY_LABELS_MAP: Record<keyof typeof WEEKDAY_RRULE_MAP, string> = {
   sunday: RRule.SU.toString(),
@@ -73,14 +76,37 @@ const recurrencePatternSeedKey = (
     freq: Frequency;
     interval: number;
     byweekday: Array<number | Weekday> | null | undefined;
+    bynweekday?: number[][] | null;
     count: number | null;
   },
   until: Date | null,
 ) => {
   const byweekday = sortedByweekday(options.byweekday).join(",");
+  const bynweekday = bynweekdayKey(options.bynweekday);
   const untilKey = until ? dayjs(until).valueOf() : "";
-  return `${hasRecurrence}:${options.freq}:${options.interval ?? 1}:${byweekday}:${options.count ?? ""}:${untilKey}`;
+  return `${hasRecurrence}:${options.freq}:${options.interval ?? 1}:${byweekday}:${bynweekday}:${options.count ?? ""}:${untilKey}`;
 };
+
+const nthWeekdaysFromOptions = (
+  bynweekday: number[][] | null | undefined,
+): Array<[number, number]> =>
+  (bynweekday ?? []).map(([weekday, n]) => [weekday, n] as [number, number]);
+
+// rrule only honors an nth weekday ("third Wednesday") on monthly and yearly
+// rules; on weekly or daily ones it would quietly read as every Wednesday.
+const usesNthWeekdays = (freq: Frequency) =>
+  freq === Frequency.MONTHLY || freq === Frequency.YEARLY;
+
+const toByweekday = (
+  weekDays: typeof WEEKDAYS,
+  nthWeekdays: ReadonlyArray<readonly [number, number]>,
+  freq: Frequency,
+): Weekday[] => [
+  ...weekDays.map((day) => WEEKDAY_RRULE_MAP[day]),
+  ...(usesNthWeekdays(freq)
+    ? nthWeekdays.map(([weekday, n]) => WEEKDAY_MAP[weekday].nth(n))
+    : []),
+];
 
 export const useRecurrence = (
   draft: GridEventDraft,
@@ -103,6 +129,7 @@ export const useRecurrence = (
           freq: Frequency.DAILY,
           interval: 1,
           byweekday: undefined,
+          bynweekday: null,
           wkst: WEEKDAY_MAP[0].weekday,
           count: null,
           dtstart: _startDate.toDate(),
@@ -147,6 +174,9 @@ export const useRecurrence = (
   const [count, setCount] = useState<number | null>(options.count);
   const [wkst, setWkst] = useState<Weekday | null>(defaultWkst);
   const [weekDays, setWeekDays] = useState<typeof WEEKDAYS>(defaultWeekDay);
+  const [nthWeekdays, setNthWeekdays] = useState<Array<[number, number]>>(() =>
+    nthWeekdaysFromOptions(options.bynweekday),
+  );
 
   const ruleSeedKey = recurrencePatternSeedKey(
     hasRecurrence,
@@ -163,6 +193,7 @@ export const useRecurrence = (
     setCount(options.count);
     setWkst(defaultWkst);
     setWeekDays(defaultWeekDay);
+    setNthWeekdays(nthWeekdaysFromOptions(options.bynweekday));
   }
 
   // The "Ends on" picker yields local midnight of the clicked day, but RRULE
@@ -178,8 +209,8 @@ export const useRecurrence = (
   );
 
   const byweekday = useMemo(
-    () => weekDays.map((day) => WEEKDAY_RRULE_MAP[day].weekday),
-    [weekDays],
+    () => toByweekday(weekDays, nthWeekdays, freq),
+    [weekDays, nthWeekdays, freq],
   );
   const dtstart = useMemo<Date>(() => _startDate.toDate(), [_startDate]);
 
@@ -196,8 +227,8 @@ export const useRecurrence = (
     [freq, dtstart, interval, wkst, byweekday, until, count],
   );
 
-  const rrule = useMemo(
-    () =>
+  const buildRule = useCallback(
+    (ruleOptions: Partial<Options>) =>
       new CompassEventRRule(
         {
           _id: new ObjectId(),
@@ -205,10 +236,78 @@ export const useRecurrence = (
           endDate,
           recurrence: { rule: [] },
         },
-        rruleOptions,
+        ruleOptions,
       ),
-    [startDate, endDate, rruleOptions],
+    [startDate, endDate],
   );
+
+  const rrule = useMemo(
+    () => buildRule(rruleOptions),
+    [buildRule, rruleOptions],
+  );
+
+  // A frequency picked under Custom starts fresh: an nth weekday from a
+  // monthly preset means nothing on a weekly or daily rule.
+  const selectFreq = useCallback((next: Frequency) => {
+    setFreq(next);
+    setNthWeekdays([]);
+  }, []);
+
+  // Never: no end date and no occurrence count.
+  const setEndsNever = useCallback(() => {
+    setUntilState(null);
+    setCount(null);
+  }, []);
+
+  const pattern = useMemo<RecurrencePattern>(
+    () => ({
+      freq: rrule.options.freq as FrequencyValues,
+      interval: rrule.options.interval,
+      weekDays,
+      nthWeekdays: usesNthWeekdays(rrule.options.freq) ? nthWeekdays : [],
+    }),
+    [rrule, weekDays, nthWeekdays],
+  );
+
+  // Applies a whole pattern at once (a preset, or Custom's starting point)
+  // and turns repeating on if it was off. The draft is patched directly
+  // instead of waiting for the sync effect below, which only runs while
+  // recurrence is already on. The end (until/count) carries over.
+  const applyPattern = useCallback(
+    (next: RecurrencePattern) => {
+      setFreq(next.freq);
+      setInterval(next.interval);
+      setWeekDays(next.weekDays);
+      setNthWeekdays(next.nthWeekdays);
+
+      const nextRule = buildRule({
+        freq: next.freq,
+        dtstart,
+        interval: next.interval,
+        wkst: wkst?.weekday ?? undefined,
+        byweekday: toByweekday(next.weekDays, next.nthWeekdays, next.freq),
+        until,
+        count,
+      }).toRecurrence();
+
+      setDraft((currentDraft) =>
+        currentDraft
+          ? patchGridDraftRecurrence(currentDraft, nextRule, seriesRules)
+          : currentDraft,
+      );
+    },
+    [buildRule, count, dtstart, seriesRules, setDraft, until, wkst],
+  );
+
+  const clearRecurrence = useCallback(() => {
+    setDraft((currentDraft) => {
+      if (!currentDraft) return currentDraft;
+      if (resolveDraftRecurrenceRules(currentDraft, seriesRules).length === 0) {
+        return currentDraft;
+      }
+      return patchGridDraftRecurrence(currentDraft, [], seriesRules);
+    });
+  }, [setDraft, seriesRules]);
 
   const rule = useMemo(() => JSON.stringify(rrule.toRecurrence()), [rrule]);
 
@@ -268,7 +367,16 @@ export const useRecurrence = (
     interval: rrule.options.interval,
     freq: rrule.options.freq as FrequencyValues,
     until: rrule.until,
-    setFreq,
+    // A legacy COUNT at Google's cap means "no end" (toRecurrence drops it).
+    count:
+      rrule.options.count && rrule.options.count < GCAL_MAX_RECURRENCES
+        ? rrule.options.count
+        : null,
+    pattern,
+    setFreq: selectFreq,
+    setEndsNever,
+    applyPattern,
+    clearRecurrence,
     setInterval,
     setUntil,
     setCount,

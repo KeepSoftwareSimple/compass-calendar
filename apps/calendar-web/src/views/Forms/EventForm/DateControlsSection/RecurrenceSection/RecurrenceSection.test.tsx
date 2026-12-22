@@ -49,7 +49,7 @@ const pastMidnightRecurringDraft = () => {
     schedule: PAST_MIDNIGHT_SCHEDULE,
     recurrence: {
       kind: "series",
-      rules: ["RRULE:FREQ=WEEKLY;BYDAY=MO"],
+      rules: ["RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261231T235959Z"],
     },
   });
   const draft = editGridEventDraft(source);
@@ -60,7 +60,7 @@ const pastMidnightRecurringDraft = () => {
       ...draft.values,
       recurrence: {
         kind: "series" as const,
-        rules: ["RRULE:FREQ=WEEKLY;BYDAY=MO"],
+        rules: ["RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261231T235959Z"],
       },
     },
   } as GridEventDraft;
@@ -71,7 +71,7 @@ const recurringDraft = () => {
     schedule: SCHEDULE,
     recurrence: {
       kind: "series",
-      rules: ["RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE"],
+      rules: ["RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE;UNTIL=20261231T235959Z"],
     },
   });
   const draft = editGridEventDraft(source);
@@ -83,7 +83,7 @@ const recurringDraft = () => {
       ...draft.values,
       recurrence: {
         kind: "series" as const,
-        rules: ["RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE"],
+        rules: ["RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE;UNTIL=20261231T235959Z"],
       },
     },
   } as GridEventDraft;
@@ -148,21 +148,72 @@ const describeRecurrence = process.env["CI"] ? describe.skip : describe;
 describeRecurrence("RecurrenceSection", () => {
   // No auth gate: local (IndexedDB) mode supports recurrence via read-time
   // expansion, so the toggle is enabled for anonymous users too.
-  it("shows recurrence settings after enabling repeat", () => {
-    renderRecurrenceSection();
-    const repeatButton = screen.getByRole("button", {
-      name: /^repeat$/i,
-    });
+  const repeatTrigger = () => screen.getByRole("combobox", { name: "Repeat" });
 
-    expect(screen.queryByText("Every")).not.toBeInTheDocument();
-    expect(repeatButton).not.toHaveAttribute("aria-disabled");
+  const pickRepeatOption = (name: string | RegExp) => {
+    act(() => {
+      fireEvent.click(repeatTrigger());
+    });
+    act(() => {
+      fireEvent.click(screen.getByRole("option", { name }));
+    });
+  };
+
+  it("offers presets named from the event's date", () => {
+    renderRecurrenceSection();
 
     act(() => {
-      fireEvent.click(repeatButton);
+      fireEvent.click(repeatTrigger());
     });
 
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual([
+      "Does not repeat1",
+      "Daily2",
+      "Weekly on Friday3",
+      "Monthly on the fourth Friday4",
+      "Annually on April 245",
+      "Every weekday (Monday to Friday)6",
+      "Custom…7",
+    ]);
+  });
+
+  it("a preset turns repeating on with no end and no custom controls", () => {
+    const { setDraftSpy } = renderRecurrenceSection();
+    expect(screen.queryByText("Ends:")).not.toBeInTheDocument();
+
+    pickRepeatOption("Weekly on Friday");
+
+    expect(setDraftSpy).toHaveBeenCalled();
+    expect(repeatTrigger()).toHaveTextContent("Weekly on Friday");
+    expect(screen.getByRole("radio", { name: "Never" })).toBeChecked();
+    expect(screen.queryByText("Every")).not.toBeInTheDocument();
+  });
+
+  it("opens with ArrowDown and picks a row by its number", () => {
+    renderRecurrenceSection();
+
+    act(() => {
+      fireEvent.keyDown(repeatTrigger(), { key: "ArrowDown" });
+    });
+    const listbox = screen.getByRole("listbox", { name: "Repeat" });
+
+    act(() => {
+      fireEvent.keyDown(listbox, { key: "2", code: "Digit2" });
+    });
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(repeatTrigger()).toHaveTextContent("Daily");
+  });
+
+  it("Custom shows the interval and weekday controls", () => {
+    renderRecurrenceSection();
+
+    pickRepeatOption("Custom…");
+
     expect(screen.getByText("Every")).toBeInTheDocument();
-    expect(screen.getByText("Ends on:")).toBeInTheDocument();
+    expect(repeatTrigger()).toHaveTextContent("Custom");
   });
 
   it("shows an existing recurring event's controls immediately, with the stored weekdays filled in", () => {
@@ -171,7 +222,7 @@ describeRecurrence("RecurrenceSection", () => {
     });
 
     expect(screen.getByText("Every")).toBeInTheDocument();
-    expect(screen.getByText("Ends on:")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "On" })).toBeChecked();
 
     const selected = [...container.querySelectorAll("[data-selected]")].map(
       (button) => button.getAttribute("data-selected"),
@@ -185,6 +236,19 @@ describeRecurrence("RecurrenceSection", () => {
       "false",
       "false",
     ]);
+  });
+
+  it("Never removes the end date", () => {
+    renderRecurrenceSection({ initialDraft: recurringDraft() });
+
+    act(() => {
+      fireEvent.click(screen.getByRole("radio", { name: "Never" }));
+    });
+
+    expect(screen.getByRole("radio", { name: "Never" })).toBeChecked();
+    expect(
+      screen.queryByTitle("Select recurrence end date"),
+    ).not.toBeInTheDocument();
   });
 
   // Regression: the "Ends on" floor used to be the event's *end*, so an event
@@ -246,22 +310,19 @@ describeRecurrence("RecurrenceSection", () => {
     expect(screen.queryAllByLabelText(/^Choose /)).toHaveLength(0);
   });
 
-  it("turning off Repeat on an existing recurring event clears the controls", () => {
-    // Guards against the toggle being a no-op on an edit draft: clearing
+  it("Does not repeat on an existing recurring event clears the controls", () => {
+    // Guards against clearing being a no-op on an edit draft: clearing
     // recurrence used to resolve to "preserve", which read the source
     // event's original rules right back and left hasRecurrence stuck true.
     renderRecurrenceSection({ initialDraft: recurringDraft() });
 
-    const repeatButton = screen.getByRole("button", { name: /repeat/i });
-    expect(repeatButton).toHaveAttribute("data-repeat", "true");
+    expect(repeatTrigger()).toHaveAttribute("data-repeat", "true");
     expect(screen.getByText("Every")).toBeInTheDocument();
 
-    act(() => {
-      fireEvent.click(repeatButton);
-    });
+    pickRepeatOption("Does not repeat");
 
-    expect(repeatButton).toHaveAttribute("data-repeat", "false");
+    expect(repeatTrigger()).toHaveAttribute("data-repeat", "false");
     expect(screen.queryByText("Every")).not.toBeInTheDocument();
-    expect(screen.queryByText("Ends on:")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ends:")).not.toBeInTheDocument();
   });
 });

@@ -242,6 +242,33 @@ describe("CompassEventRRule: ", () => {
         true,
       );
     });
+
+    it("writes an nth weekday the way Google does, without a plus sign", () => {
+      const baseEvent = createMockBaseEvent();
+      const rrule = new CompassEventRRule(
+        { ...baseEvent, _id: new ObjectId(baseEvent._id) },
+        {
+          freq: RRule.MONTHLY,
+          byweekday: [RRule.WE.nth(3)],
+          until: null,
+          count: null,
+        },
+      );
+
+      expect(rrule.toRecurrence()).toEqual(["RRULE:FREQ=MONTHLY;BYDAY=3WE"]);
+    });
+
+    it("keeps a last weekday rule as written", () => {
+      const baseEvent = createMockBaseEvent({
+        recurrence: { rule: ["RRULE:FREQ=MONTHLY;BYDAY=-1FR"] },
+      });
+      const rrule = new CompassEventRRule({
+        ...baseEvent,
+        _id: new ObjectId(baseEvent._id),
+      });
+
+      expect(rrule.toRecurrence()).toEqual(["RRULE:FREQ=MONTHLY;BYDAY=-1FR"]);
+    });
   });
 
   describe("base", () => {
