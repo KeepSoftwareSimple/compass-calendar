@@ -133,7 +133,7 @@ const captureAtWidth = async (page: Page, width: number) => {
   await expect(page.getByRole("combobox", { name: "End time" })).toHaveText(
     "1:30 PM",
   );
-  await expect(page.getByText("7 - 8:30 PM Berlin")).toBeVisible();
+  await expect(page.getByText("7 - 8:30 PM GMT+1")).toBeVisible();
 
   await assertOverlapStacking(page, /monthly ritual/i);
 

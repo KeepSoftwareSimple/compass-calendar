@@ -1,7 +1,12 @@
 import { getTimesLabel } from "@web/common/utils/datetime/web.date.util";
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
-import { timeZoneCityName } from "@web/timezone/timezone-iana-label.util";
+import { formatTimeZoneAbbreviation } from "@web/timezone/format-timezone-abbreviation";
 
+/**
+ * "3:30 - 7:30 PM MST" when the event's zone differs from the calendar's.
+ * Uses the zone abbreviation (or a GMT offset where none exists) instead of
+ * a city name, which people read as the event's location.
+ */
 export function eventFormScheduleTimeZoneHintText(
   eventTimeZone: string,
   start: Date,
@@ -14,5 +19,5 @@ export function eventFormScheduleTimeZoneHintText(
     end.toISOString(),
     eventTimeZone,
   );
-  return `${range} ${timeZoneCityName(eventTimeZone)}`;
+  return `${range} ${formatTimeZoneAbbreviation(eventTimeZone, start)}`;
 }
