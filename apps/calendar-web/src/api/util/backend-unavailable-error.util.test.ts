@@ -1,6 +1,10 @@
 import { Status } from "@core/errors/status.codes";
 import { type ApiError, type ApiResponse } from "../api.types";
-import { isBackendUnavailableError } from "./backend-unavailable-error.util";
+import {
+  isBackendUnavailableError,
+  isRetryableReadError,
+  readRetryDelay,
+} from "./backend-unavailable-error.util";
 
 /** Mirrors what `createApiError` builds for a response the backend/proxy returned. */
 const createApiErrorWithStatus = (status: number, data?: unknown): ApiError => {
@@ -108,5 +112,43 @@ describe("isBackendUnavailableError", () => {
     wrapped.name = "ApiError";
     wrapped.config = { signal: AbortSignal.abort() };
     expect(isBackendUnavailableError(wrapped)).toBe(false);
+  });
+});
+
+describe("isRetryableReadError", () => {
+  it("retries the backend's retryable answer while the sync service restarts", () => {
+    const providerFailure = createApiErrorWithStatus(Status.BAD_GATEWAY, {
+      code: "PROVIDER_FAILURE",
+      message: "Couldn't reach your calendar.",
+      retryable: true,
+    });
+
+    expect(isBackendUnavailableError(providerFailure)).toBe(false);
+    expect(isRetryableReadError(providerFailure)).toBe(true);
+  });
+
+  it("does not retry an answer the backend marks final", () => {
+    expect(
+      isRetryableReadError(
+        createApiErrorWithStatus(Status.BAD_GATEWAY, {
+          code: "PROVIDER_FAILURE",
+          message: "Something went wrong.",
+          retryable: false,
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isRetryableReadError(
+        createApiErrorWithStatus(Status.BAD_REQUEST, { retryable: true }),
+      ),
+    ).toBe(false);
+  });
+
+  it("waits longer than a deploy keeps the sync service down", () => {
+    const totalMs = [0, 1, 2, 3, 4].reduce(
+      (sum, attempt) => sum + readRetryDelay(attempt),
+      0,
+    );
+    expect(totalMs).toBeGreaterThan(11_000);
   });
 });

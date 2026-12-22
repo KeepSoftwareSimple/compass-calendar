@@ -7,6 +7,11 @@ import {
 import { useEffect } from "react";
 import { type Calendar } from "@core/types/calendar.contracts";
 import { CalendarApi } from "@web/api/calendar.api";
+import {
+  isRetryableReadError,
+  READ_RETRY_ATTEMPTS,
+  readRetryDelay,
+} from "@web/api/util/backend-unavailable-error.util";
 import { readAuthenticated } from "@web/auth/compass/session/auth-session.store";
 import { useSession } from "@web/auth/compass/session/useSession";
 import { applyClientVisibility } from "@web/calendars/apply-client-visibility";
@@ -48,6 +53,11 @@ export function calendarsQueryOptions(authenticated: boolean) {
       return calendars;
     },
     staleTime: 60_000,
+    // Without the list every account reads "Connect Google Calendar", so wait
+    // out a sync restart (~11s during a deploy) rather than failing at once.
+    retry: (failureCount: number, error: Error) =>
+      failureCount < READ_RETRY_ATTEMPTS && isRetryableReadError(error),
+    retryDelay: readRetryDelay,
   });
 }
 

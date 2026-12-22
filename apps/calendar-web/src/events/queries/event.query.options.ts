@@ -2,7 +2,11 @@ import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import { type Calendar } from "@core/types/calendar.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
 import { type Dayjs } from "@core/util/date/dayjs";
-import { isBackendUnavailableError } from "@web/api/util/backend-unavailable-error.util";
+import {
+  isRetryableReadError,
+  READ_RETRY_ATTEMPTS,
+  readRetryDelay,
+} from "@web/api/util/backend-unavailable-error.util";
 import { setAuthSessionAuthenticated } from "@web/auth/compass/session/auth-session.store";
 import {
   calendarQueryKeys,
@@ -32,10 +36,10 @@ const EVENT_QUERY_CACHE_OPTIONS = {
   // Event reads are the calendar's primary content. A short proxy restart or
   // Wi-Fi transition should recover in place instead of replacing cached
   // cloud data with an empty IndexedDB result and leaving the query idle.
+  // A deploy restarts the sync service for ~11s; the retries outlast it.
   retry: (failureCount: number, error: Error) =>
-    failureCount < 3 && isBackendUnavailableError(error),
-  retryDelay: (attemptIndex: number) =>
-    Math.min(1000 * 2 ** attemptIndex, 4000),
+    failureCount < READ_RETRY_ATTEMPTS && isRetryableReadError(error),
+  retryDelay: readRetryDelay,
 };
 
 export type EventsQueryArgs = {
