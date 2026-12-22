@@ -415,6 +415,7 @@ button.todo:hover span + span {
   line-height: 1;
 }
 .desk .tagline {
+  max-width: 34ch;
   margin-top: 6px;
   font-size: 24px;
 }
