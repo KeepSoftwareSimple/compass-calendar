@@ -38,9 +38,11 @@ Needs: a Meta Pixel (Dataset) ID and a Conversions API access token from Events 
 
 Keep ad destinations off during validation. Page enablement is a setup milestone,
 not proof a guest booked. In PostHog, use an ordered unique-person funnel:
-campaign-tagged Meet landing → first page enabled → `booking_host_received_booking`.
-Use the landing campaign (not the guest's session), a fixed 14-day conversion
-window, and filter out staging and synthetic/test users. Do not count events as
+campaign-tagged Meet landing, comparison, or switching guide → first page enabled → `booking_host_received_booking`.
+Use the campaign on the entry event (`booking_landing_viewed`,
+`compare_page_viewed`, or `guide_page_viewed` for the switching guide),
+not the guest's session. Use a fixed 14-day conversion window and filter out
+staging and synthetic/test users. Do not count events as
 people: a host can receive several bookings or a confirmation may be retried.
 The last step means at least one confirmed booking for the acquired host in the
 window, not necessarily the first booking in that host's lifetime.
