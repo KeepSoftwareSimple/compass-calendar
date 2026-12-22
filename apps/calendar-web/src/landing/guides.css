@@ -418,16 +418,16 @@
 /* Life view. */
 .guide-life {
   --cols: 52;
-  --rows: 30;
-  --lived: 27;
+  --rows: 16;
+  --lived: 12;
   position: relative;
-  aspect-ratio: 52 / 30;
+  aspect-ratio: 52 / 16;
   background:
     radial-gradient(
-      circle,
-      transparent 0 1.3px,
-      var(--border) 1.4px 2px,
-      transparent 2.1px
+      circle closest-side,
+      transparent 0 38%,
+      var(--muted) 44% 62%,
+      transparent 68%
     )
     0 0 / calc(100% / var(--cols)) calc(100% / var(--rows));
 }
@@ -437,9 +437,9 @@
   position: absolute;
   left: 0;
   background-image: radial-gradient(
-    circle,
-    var(--accent) 0 2.1px,
-    transparent 2.3px
+    circle closest-side,
+    var(--accent) 0 66%,
+    transparent 72%
   );
 }
 
@@ -546,7 +546,7 @@
   font-size: 1.05rem;
 }
 
-.guide-booking-host span {
+.guide-host-note {
   color: var(--muted);
   font-size: 0.85rem;
 }
@@ -729,9 +729,19 @@
     grid-template-columns: 1fr;
   }
 
-  .guide-merge-arrow {
+  .guide-merge .guide-merge-arrow {
     justify-self: center;
     rotate: 90deg;
+  }
+
+  .guide-sources {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .guide-sources li {
+    gap: 0.35rem;
+    padding: 0.35rem;
+    font-size: 0.8rem;
   }
 
   .guide-toggle,
@@ -759,11 +769,11 @@
 
   /* Hold Shift, press 4: only Family shows. Press again: all back. */
   .guide-toggle .guide-chip,
-  .guide-toggle .guide-key-shift {
+  .guide-keys .guide-key-shift {
     animation: guide-shift-held 9s steps(1) infinite;
   }
 
-  .guide-toggle .guide-key-num {
+  .guide-keys .guide-key-num {
     animation: guide-key-tap 9s steps(1) infinite;
   }
 
