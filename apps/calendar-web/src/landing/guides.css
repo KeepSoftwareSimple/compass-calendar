@@ -93,11 +93,11 @@
   margin-top: 0.2rem;
 }
 
-.guide-step :is(ol, ul) {
+.guide-step :where(ol, ul) {
   padding-inline-start: 1.25rem;
 }
 
-.guide-step li + li {
+.guide-step :where(li + li) {
   margin-top: 0.55rem;
 }
 
@@ -173,5 +173,848 @@
   .guide-step {
     grid-template-columns: 1.3rem minmax(0, 1fr);
     gap: 0.5rem;
+  }
+}
+
+/*
+ * Guide illustrations. Each one is plain HTML drawn in the site's retro
+ * window style. Animations only run under prefers-reduced-motion:
+ * no-preference; the still page shows every illustration in a finished,
+ * readable state.
+ */
+.guide-fig {
+  margin: 1.5rem 0 0.5rem;
+}
+
+.guide-fig figcaption {
+  margin-top: 0.85rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.guide-win {
+  overflow: hidden;
+  border: 1px solid var(--accent);
+  background: var(--background);
+  box-shadow: 6px 6px 0 var(--accent);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.guide-tb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--accent);
+  background: var(--surface);
+}
+
+.guide-tb-box {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--accent);
+  background: var(--background);
+}
+
+.guide-stripes {
+  flex: 1;
+  min-width: 12px;
+  height: 13px;
+  background: repeating-linear-gradient(
+    var(--accent) 0 1px,
+    transparent 1px 2px
+  );
+  opacity: 0.6;
+}
+
+.guide-tbt {
+  color: var(--accent);
+  font: 400 1.25rem / 1 var(--font);
+  white-space: nowrap;
+}
+
+.guide-win-body {
+  padding: 1rem;
+}
+
+.guides-main kbd,
+.guide-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  padding: 0 0.35em;
+  border: 1px solid var(--accent);
+  background: var(--on-accent);
+  box-shadow: 0 2px 0 var(--accent);
+  color: var(--accent);
+  font: 1.1rem / 1 var(--font);
+  vertical-align: 0.05em;
+  white-space: nowrap;
+}
+
+/* Event fills: one per account, so sources read without color. */
+.src-work {
+  --ev-bg: var(--accent);
+  --ev-fg: var(--on-accent);
+}
+
+.src-client {
+  --ev-bg: repeating-linear-gradient(
+    135deg,
+    var(--surface-panel) 0 4px,
+    var(--background) 4px 8px
+  );
+  --ev-fg: var(--accent);
+}
+
+.src-home {
+  --ev-bg: var(--background);
+  --ev-fg: var(--accent);
+  --ev-border: dashed;
+}
+
+.guide-ev {
+  overflow: hidden;
+  padding: 0.2em 0.35em;
+  border: 1px var(--ev-border, solid) var(--accent);
+  background: var(--ev-bg);
+  color: var(--ev-fg);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.guide-swatch {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  border: 1px var(--ev-border, solid) var(--accent);
+  background: var(--ev-bg);
+}
+
+/* Many accounts become one week. */
+.guide-merge {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.8fr) auto minmax(0, 2fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.guide-sources {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-sources li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.guide-sources small {
+  display: block;
+  color: var(--muted);
+}
+
+.guide-merge-arrow {
+  color: var(--accent);
+  font: 2rem / 1 var(--font);
+}
+
+.guide-week {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: auto repeat(8, 1.45rem);
+  gap: 2px 4px;
+}
+
+.guide-week-day {
+  padding-bottom: 0.2rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font: 1.1rem / 1 var(--font);
+  text-align: center;
+}
+
+/* The keyboard toggle demo. */
+.guide-toggle {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.9fr) minmax(0, 1.6fr);
+  gap: 1rem;
+}
+
+.guide-cal-list {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-cal-account {
+  margin-top: 0.45rem;
+  color: var(--muted);
+  font: 1rem / 1.2 var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.guide-cal-account:first-child {
+  margin-top: 0;
+}
+
+.guide-cal-row {
+  display: flex;
+  margin: 0;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.3rem;
+  border: 1px solid transparent;
+}
+
+.guide-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-left: auto;
+  border: 1px solid var(--accent);
+  background: var(--on-accent);
+  color: var(--accent);
+  font: 1rem / 1 var(--font);
+}
+
+.guide-keys {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.guide-say {
+  margin-left: 0.35rem;
+}
+
+.guide-say > span:not(.say-still) {
+  display: none;
+}
+
+/* Life view. */
+.guide-life {
+  --cols: 52;
+  --rows: 30;
+  --lived: 27;
+  position: relative;
+  aspect-ratio: 52 / 30;
+  background:
+    radial-gradient(
+      circle,
+      transparent 0 1.3px,
+      var(--border) 1.4px 2px,
+      transparent 2.1px
+    )
+    0 0 / calc(100% / var(--cols)) calc(100% / var(--rows));
+}
+
+.guide-life-lived,
+.guide-life-partial {
+  position: absolute;
+  left: 0;
+  background-image: radial-gradient(
+    circle,
+    var(--accent) 0 2.1px,
+    transparent 2.3px
+  );
+}
+
+.guide-life-lived {
+  top: 0;
+  width: 100%;
+  height: calc(100% / var(--rows) * var(--lived));
+  background-size: calc(100% / var(--cols)) calc(100% / var(--lived));
+}
+
+.guide-life-partial {
+  top: calc(100% / var(--rows) * var(--lived));
+  width: calc(100% / var(--cols) * 31);
+  height: calc(100% / var(--rows));
+  background-size: calc(100% / 31) 100%;
+}
+
+.guide-life-now {
+  position: absolute;
+  top: calc(100% / var(--rows) * var(--lived));
+  left: calc(100% / var(--cols) * 31);
+  width: calc(100% / var(--cols));
+  height: calc(100% / var(--rows));
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+
+.guide-life-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font: 1.05rem / 1.2 var(--font);
+}
+
+/* Sample emails. */
+.guide-mails {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+
+.guide-mail p {
+  margin: 0 0 0.6rem;
+}
+
+.guide-mail p:last-child {
+  margin-bottom: 0;
+}
+
+.guide-mail-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px dashed var(--border);
+  color: var(--muted);
+  font: 1.05rem / 1.1 var(--font);
+}
+
+.guide-mail-subject {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* A sample booking page, in the host's own color. */
+.guide-booking {
+  --brand: #8f3f22;
+  --on-brand: #fff8f0;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.guide-booking-host {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.guide-logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--brand, #8f3f22);
+  color: var(--on-brand, #fff8f0);
+  font: 1.6rem / 1 var(--font);
+}
+
+.guide-booking-host p {
+  margin: 0;
+}
+
+.guide-booking-host strong {
+  display: block;
+  color: var(--text);
+  font-size: 1.05rem;
+}
+
+.guide-booking-host span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.guide-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+}
+
+.guide-month > span {
+  padding: 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.guide-month .is-open {
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--brand);
+  text-underline-offset: 3px;
+}
+
+.guide-month .is-picked {
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  text-decoration: none;
+}
+
+.guide-slots ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-slots p {
+  margin: 0 0 0.1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.guide-slots li {
+  padding: 0.35rem;
+  border: 1px solid var(--brand);
+  color: var(--brand);
+  font-weight: 500;
+  text-align: center;
+}
+
+.guide-slots .is-picked {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.guide-booked {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.75rem 1rem;
+  border-top: 2px solid var(--brand);
+  background: var(--background);
+  opacity: 0;
+}
+
+.guide-booked strong {
+  color: var(--brand);
+}
+
+/* Free extras, one row per feature. */
+.guide-extras {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-extra {
+  display: grid;
+  margin: 0;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+
+.guide-extra-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--accent);
+  background: var(--background);
+  box-shadow: 3px 3px 0 var(--accent);
+  color: var(--accent);
+  font: 1.6rem / 1 var(--font);
+}
+
+.guide-step h3.guide-label {
+  margin: 1.75rem 0 0.5rem;
+}
+
+.guide-extra h3 {
+  margin: 0 0 0.25rem;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.guide-extra p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.guide-extra .guide-vs {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Small art on the guides index cards. */
+.guide-card-art {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 4.5rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--accent);
+  background: var(--background);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+
+.guide-card-art .guide-ev {
+  flex: 1;
+}
+
+.guide-card-art .guide-merge-arrow {
+  font-size: 1.5rem;
+}
+
+.guide-card-art .guide-logo {
+  width: 2.2rem;
+  height: 2.2rem;
+  font-size: 1.35rem;
+}
+
+.guide-card-slots {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.guide-card-slots span {
+  padding: 0.15rem 0.4rem;
+  border: 1px solid #8f3f22;
+  color: #8f3f22;
+  font-size: 0.8rem;
+}
+
+.guide-card-slots span:first-child {
+  background: #8f3f22;
+  color: #fff8f0;
+}
+
+.guide-card-who {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 36rem) {
+  .guide-merge {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-merge-arrow {
+    justify-self: center;
+    rotate: 90deg;
+  }
+
+  .guide-toggle,
+  .guide-booking {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-extra {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    padding: 0.75rem;
+  }
+
+  .guide-extra-icon {
+    width: 2rem;
+    height: 2rem;
+    font-size: 1.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .guide-merge .guide-ev {
+    animation: guide-drop 7s ease-out infinite both;
+    animation-delay: var(--d, 0s);
+  }
+
+  /* Hold Shift, press 4: only Family shows. Press again: all back. */
+  .guide-toggle .guide-chip,
+  .guide-toggle .guide-key-shift {
+    animation: guide-shift-held 9s steps(1) infinite;
+  }
+
+  .guide-toggle .guide-key-num {
+    animation: guide-key-tap 9s steps(1) infinite;
+  }
+
+  .guide-toggle .guide-ev:not(.is-family),
+  .guide-toggle .guide-cal-row:not(.is-family) {
+    animation: guide-dim 9s ease infinite;
+  }
+
+  .guide-toggle .guide-cal-row.is-family {
+    animation: guide-only 9s steps(1) infinite;
+  }
+
+  .guide-say {
+    display: grid;
+  }
+
+  .guide-say > span:not(.say-still) {
+    display: block;
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .guide-say > .say-still {
+    display: none;
+  }
+
+  .guide-say > .say-1 {
+    animation: guide-say-1 9s steps(1) infinite;
+  }
+
+  .guide-say > .say-2 {
+    animation: guide-say-2 9s steps(1) infinite;
+  }
+
+  .guide-say > .say-3 {
+    animation: guide-say-3 9s steps(1) infinite;
+  }
+
+  .guide-booking .guide-month .is-picked {
+    animation: guide-pick-day 10s steps(1) infinite;
+  }
+
+  .guide-booking .guide-slots .is-picked {
+    animation: guide-pick-slot 10s steps(1) infinite;
+  }
+
+  .guide-booked {
+    animation: guide-booked 10s ease infinite;
+  }
+
+  @supports (animation-timeline: view()) {
+    .guide-life-lived,
+    .guide-life-partial {
+      animation: guide-fill linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+
+    .guide-life-now {
+      animation: guide-pulse 1.6s ease-in-out infinite alternate;
+    }
+  }
+}
+
+@keyframes guide-drop {
+  0%,
+  8% {
+    opacity: 0;
+    translate: 0 -0.6rem;
+  }
+
+  16%,
+  90% {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes guide-shift-held {
+  0% {
+    visibility: hidden;
+  }
+
+  20% {
+    visibility: visible;
+  }
+
+  80%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes guide-key-tap {
+  0% {
+    visibility: hidden;
+  }
+
+  20%,
+  37%,
+  73% {
+    visibility: visible;
+    translate: 0 0;
+    box-shadow: 0 2px 0 var(--accent);
+  }
+
+  34%,
+  70% {
+    visibility: visible;
+    translate: 0 2px;
+    box-shadow: none;
+  }
+
+  80%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes guide-dim {
+  0%,
+  33%,
+  72%,
+  100% {
+    opacity: 1;
+  }
+
+  38%,
+  67% {
+    opacity: 0.15;
+  }
+}
+
+@keyframes guide-only {
+  0% {
+    border-color: transparent;
+  }
+
+  35% {
+    border-color: var(--accent);
+  }
+
+  70%,
+  100% {
+    border-color: transparent;
+  }
+}
+
+@keyframes guide-say-1 {
+  0% {
+    visibility: visible;
+  }
+
+  34%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes guide-say-2 {
+  0% {
+    visibility: hidden;
+  }
+
+  34% {
+    visibility: visible;
+  }
+
+  70%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes guide-say-3 {
+  0% {
+    visibility: hidden;
+  }
+
+  70%,
+  100% {
+    visibility: visible;
+  }
+}
+
+@keyframes guide-pick-day {
+  0%,
+  15% {
+    background: transparent;
+    color: var(--text);
+  }
+
+  16%,
+  100% {
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+}
+
+@keyframes guide-pick-slot {
+  0%,
+  35% {
+    background: transparent;
+    color: var(--brand);
+  }
+
+  36%,
+  100% {
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+}
+
+@keyframes guide-booked {
+  0%,
+  50% {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+
+  58%,
+  92% {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes guide-fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes guide-pulse {
+  from {
+    scale: 1;
+  }
+
+  to {
+    scale: 1.6;
   }
 }

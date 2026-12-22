@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="See work and personal events in one week without moving them. Connect Google Calendar, Microsoft Outlook, and iCloud Calendar in Compass." />
+    <meta name="description" content="Bring Google Calendar, Outlook, and iCloud into one Compass week, show or hide each account with a keystroke, and look back on your weeks with Life view and a Sunday reflection email." />
     <link rel="canonical" href="https://www.compasscalendar.com/guides/work-and-personal-calendars" />
     <link rel="icon" href="/favicon.ico" />
-    <title>How to see work and personal calendars together | Compass</title>
+    <title>How to see all your calendars in one week, and look back on it | Compass</title>
     <link rel="stylesheet" href="/start/crt.css" />
     <link rel="stylesheet" href="/start/guides.css" />
   </head>
@@ -18,42 +18,155 @@
         <article>
           <header class="guide-hero">
             <p class="guide-label">Compass Calendar guide</p>
-            <h1>See work and personal calendars together</h1>
-            <p class="guide-intro">Put your Outlook meetings, your Google Calendar plans, and your iCloud events in one week view without moving them into one account.</p>
+            <h1>All your calendars in one week, and a way to look back</h1>
+            <p class="guide-intro">If your week lives in three places, say a work Google account, a client's Outlook, and a family iCloud calendar, it's hard to see what's really going on. Here's how to put them in one Compass week, flip each one on and off from the keyboard, and use Compass to look back on where your weeks went.</p>
+            <figure class="guide-fig">
+              <div class="guide-win">
+                <div class="guide-tb" aria-hidden="true"><span class="guide-tb-box"></span><span class="guide-stripes"></span><span class="guide-tbt">compass / this week</span><span class="guide-stripes"></span></div>
+                <div class="guide-win-body guide-merge">
+                  <ul class="guide-sources" aria-label="Connected accounts">
+                    <li class="src-work"><span class="guide-swatch" aria-hidden="true"></span><span>Work<small>Google Calendar</small></span></li>
+                    <li class="src-client"><span class="guide-swatch" aria-hidden="true"></span><span>Client<small>Outlook</small></span></li>
+                    <li class="src-home"><span class="guide-swatch" aria-hidden="true"></span><span>Home<small>iCloud Calendar</small></span></li>
+                  </ul>
+                  <span class="guide-merge-arrow" aria-hidden="true">→</span>
+                  <div class="guide-week" role="img" aria-label="One week in Compass with events from all three accounts side by side">
+                    <span class="guide-week-day">Mon</span><span class="guide-week-day">Tue</span><span class="guide-week-day">Wed</span><span class="guide-week-day">Thu</span><span class="guide-week-day">Fri</span>
+                    <span class="guide-ev src-work" style="grid-column: 1; grid-row: 2 / 4; --d: 0s">Standup</span>
+                    <span class="guide-ev src-client" style="grid-column: 2; grid-row: 4 / 6; --d: 0.3s">Northwind call</span>
+                    <span class="guide-ev src-home" style="grid-column: 2; grid-row: 7 / 9; --d: 0.6s">School pickup</span>
+                    <span class="guide-ev src-work" style="grid-column: 3; grid-row: 3 / 5; --d: 0.9s">Planning</span>
+                    <span class="guide-ev src-home" style="grid-column: 3; grid-row: 6 / 7; --d: 1.2s">Dentist</span>
+                    <span class="guide-ev src-client" style="grid-column: 4; grid-row: 2 / 5; --d: 1.5s">Design review</span>
+                    <span class="guide-ev src-work" style="grid-column: 5; grid-row: 5 / 7; --d: 1.8s">1:1</span>
+                    <span class="guide-ev src-home" style="grid-column: 5; grid-row: 8 / 10; --d: 2.1s">Dinner with Maya</span>
+                  </div>
+                </div>
+              </div>
+              <figcaption>Three accounts, one week. Each event stays on the calendar it came from.</figcaption>
+            </figure>
           </header>
           <nav class="guide-contents" aria-label="On this page">
             <p class="guide-label">On this page</p>
             <ol>
-                <li><a href="#connect">Connect your calendars</a></li>
+                <li><a href="#connect">Connect every calendar you use</a></li>
+                <li><a href="#toggle">Show and hide accounts from the keyboard</a></li>
                 <li><a href="#choose">Keep events on the right calendar</a></li>
-                <li><a href="#try">Try the week view first</a></li>
+                <li><a href="#reflect">Look back with Life view and a Sunday email</a></li>
+                <li><a href="#try">Try it before you connect anything</a></li>
             </ol>
           </nav>
           <section class="guide-step" id="connect">
             <p class="guide-step-number" aria-hidden="true">01</p>
             <div>
-              <h2>Connect your calendars</h2>
-              <p>Open Settings in Compass and connect each account separately. Start with your work calendar and one personal calendar.</p>
+              <h2>Connect every calendar you use</h2>
+              <p>With more than one account, it's easy to keep a few tabs open and still get surprised. When everything sits in the same week, the 3:00 client call and the 3:30 school pickup are right next to each other, so you see the squeeze before you say yes to anything.</p>
+              <p>Open Settings in Compass and connect each account on its own. Start with your work calendar and one personal calendar, then add the rest.</p>
               <ul>
-                <li><strong>Google Calendar:</strong> Choose Google and authorize the account whose calendars you want to see.</li>
+                <li><strong>Google Calendar:</strong> Choose Google and authorize the account whose calendars you want to see. Repeat for each Google account.</li>
                 <li><strong>Outlook or Microsoft 365:</strong> Choose Microsoft Calendar. Your workplace may require an administrator to approve the connection.</li>
                 <li><strong>iCloud Calendar:</strong> Choose Apple Calendar and use your Apple Account email and an <a href="https://support.apple.com/en-us/102654">app-specific password</a>. Signing in with Apple alone does not connect iCloud Calendar.</li>
               </ul>
             </div>
           </section>
-          <section class="guide-step" id="choose">
+          <section class="guide-step" id="toggle">
             <p class="guide-step-number" aria-hidden="true">02</p>
+            <div>
+              <h2>Show and hide accounts from the keyboard</h2>
+              <p>Seeing everything is great until you want to answer one question, like "what does my family week look like?" Compass numbers every calendar in the sidebar, so you can narrow the week down with one keystroke and bring it all back just as fast.</p>
+              <figure class="guide-fig">
+                <div class="guide-win">
+                  <div class="guide-tb" aria-hidden="true"><span class="guide-tb-box"></span><span class="guide-stripes"></span><span class="guide-tbt">compass / calendars</span><span class="guide-stripes"></span></div>
+                  <div class="guide-win-body">
+                    <div class="guide-toggle">
+                      <ul class="guide-cal-list" aria-label="Sidebar calendars, grouped by account">
+                        <li class="guide-cal-account">work@acme.co</li>
+                        <li class="guide-cal-row src-work"><span class="guide-swatch" aria-hidden="true"></span>Work<span class="guide-chip">1</span></li>
+                        <li class="guide-cal-row src-work"><span class="guide-swatch" aria-hidden="true"></span>Team time off<span class="guide-chip">2</span></li>
+                        <li class="guide-cal-account">you@northwind.com</li>
+                        <li class="guide-cal-row src-client"><span class="guide-swatch" aria-hidden="true"></span>Northwind<span class="guide-chip">3</span></li>
+                        <li class="guide-cal-account">you@icloud.com</li>
+                        <li class="guide-cal-row src-home is-family"><span class="guide-swatch" aria-hidden="true"></span>Family<span class="guide-chip">4</span></li>
+                      </ul>
+                      <div class="guide-week" aria-hidden="true">
+                        <span class="guide-week-day">Mon</span><span class="guide-week-day">Tue</span><span class="guide-week-day">Wed</span><span class="guide-week-day">Thu</span><span class="guide-week-day">Fri</span>
+                        <span class="guide-ev src-work" style="grid-column: 1; grid-row: 2 / 4">Standup</span>
+                        <span class="guide-ev src-client" style="grid-column: 2; grid-row: 3 / 6">Northwind</span>
+                        <span class="guide-ev src-home is-family" style="grid-column: 2; grid-row: 7 / 9">Pickup</span>
+                        <span class="guide-ev src-work" style="grid-column: 3; grid-row: 2 / 5">Planning</span>
+                        <span class="guide-ev src-client" style="grid-column: 4; grid-row: 2 / 4">Review</span>
+                        <span class="guide-ev src-home is-family" style="grid-column: 4; grid-row: 5 / 7">Swim</span>
+                        <span class="guide-ev src-work" style="grid-column: 5; grid-row: 4 / 6">1:1</span>
+                        <span class="guide-ev src-home is-family" style="grid-column: 5; grid-row: 8 / 10">Dinner</span>
+                      </div>
+                    </div>
+                    <p class="guide-keys"><kbd class="guide-key-shift">Shift</kbd> + <kbd class="guide-key-num">4</kbd><span class="guide-say"><span class="say-still">shows only Family. Press it again to bring the rest back.</span><span class="say-1" aria-hidden="true">Hold Shift to see each calendar's number</span><span class="say-2" aria-hidden="true">Only Family shows</span><span class="say-3" aria-hidden="true">Again, and everything is back</span></span></p>
+                  </div>
+                </div>
+                <figcaption>Hold Shift to see each calendar's number. Shift and a number shows only that calendar.</figcaption>
+              </figure>
+              <ul>
+                <li><strong>Only one calendar:</strong> Press <kbd>Shift</kbd> and a number to show only that calendar. Press the same keys again to show everything. Hold <kbd>Shift</kbd> for a moment to see which number goes with which calendar.</li>
+                <li><strong>Hide one, keep the rest:</strong> Hold <kbd>⌘</kbd> (<kbd>Ctrl</kbd> on Windows) to see jump keys, press <kbd>⌘</kbd> and the number shown on an account, then press <kbd>1</kbd> to <kbd>9</kbd> to show or hide that account's calendars.</li>
+                <li><strong>Fold an account away:</strong> Click an account's name to collapse its calendars on days you don't need them.</li>
+                <li><strong>Give the week the whole screen:</strong> Press <kbd>]</kbd> to hide or show the sidebar.</li>
+              </ul>
+              <p>A habit that helps: before you accept an evening meeting, press <kbd>Shift</kbd> and your family calendar's number, check the week, then press it again and reply.</p>
+            </div>
+          </section>
+          <section class="guide-step" id="choose">
+            <p class="guide-step-number" aria-hidden="true">03</p>
             <div>
               <h2>Keep events on the right calendar</h2>
               <p>Check the week view before scheduling. If your personal calendar shows a dentist appointment at 2, put the work meeting somewhere else. Choose the destination calendar when creating an event so work stays on work and personal stays on personal.</p>
               <p>Seeing both calendars in Compass does not copy events between providers or change who can see them. Edits on writable calendars sync back to the original provider. Changes on iCloud can take longer to show up because Compass checks iCloud for updates periodically.</p>
             </div>
           </section>
-          <section class="guide-step" id="try">
-            <p class="guide-step-number" aria-hidden="true">03</p>
+          <section class="guide-step" id="reflect">
+            <p class="guide-step-number" aria-hidden="true">04</p>
             <div>
-              <h2>Try the week view first</h2>
-              <p>Use a guest calendar to try Compass without signing in or connecting an account. Sign up when you’re ready to bring in your real calendars.</p>
+              <h2>Look back with Life view and a Sunday email</h2>
+              <p>Most calendars only look ahead. Compass also helps you look back, so you can see where your weeks actually went and decide where the next ones go. Two features do this.</p>
+              <h3 class="guide-label">Life view</h3>
+              <p>Press <kbd>L</kbd> in Compass and add your birth date. Each dot is a week and each row is a year, and the weeks you've lived fill in. Pick any week to see what was on your calendar then, and press <kbd>T</kbd> to jump back to this one.</p>
+              <figure class="guide-fig">
+                <div class="guide-win">
+                  <div class="guide-tb" aria-hidden="true"><span class="guide-tb-box"></span><span class="guide-stripes"></span><span class="guide-tbt">compass / life</span><span class="guide-stripes"></span></div>
+                  <div class="guide-win-body">
+                    <div class="guide-life" role="img" aria-label="A grid of dots, 52 to a row. Filled dots are weeks already lived, a circled dot marks this week, and hollow dots are the weeks ahead.">
+                      <span class="guide-life-lived"></span>
+                      <span class="guide-life-partial"></span>
+                      <span class="guide-life-now"></span>
+                    </div>
+                    <p class="guide-life-legend" aria-hidden="true"><span>● lived</span><span>◎ this week</span><span>○ still ahead</span></p>
+                  </div>
+                </div>
+                <figcaption>Life view: a dot for every week, a row for every year.</figcaption>
+              </figure>
+              <h3 class="guide-label">Sunday reflection email</h3>
+              <p>Turn on <strong>Weekly reflection emails</strong> in Settings (<kbd>⌘</kbd> + <kbd>,</kbd>), under Notifications. Every Sunday at 10:30 a.m. in your time zone, Compass sends the highlights of your past week, what you did this same week in past years, and what's coming up. You can pause it any time.</p>
+              <figure class="guide-fig">
+                <div class="guide-win guide-mail">
+                  <div class="guide-tb" aria-hidden="true"><span class="guide-tb-box"></span><span class="guide-stripes"></span><span class="guide-tbt">inbox</span><span class="guide-stripes"></span></div>
+                  <div class="guide-win-body">
+                    <p class="guide-mail-meta"><span>From: Compass</span><span>Sunday, 10:30 AM</span></p>
+                    <p class="guide-mail-subject">Your weekly review</p>
+                    <p><strong>Your past week</strong><br />Tue at 12:00 pm: Lunch with Sam<br />Sat: Finished the garden plan</p>
+                    <p><strong>This time in your life</strong><br />2025: Cabin weekend with friends<br />2023: Ran my first 10K</p>
+                    <p><strong>Next week</strong><br />Fri at 7:00 pm: Dinner with Maya</p>
+                  </div>
+                </div>
+                <figcaption>A sample Sunday reflection email.</figcaption>
+              </figure>
+              <p>Treat the email as a prompt, not a report card. Read it with your coffee and write a few lines: what went well, what you'd skip next time, and one thing you want more of next week.</p>
+              <p class="guide-note"><strong>Keep a bullet journal?</strong> Compass was built by a bullet journaler, and the Sunday email pairs well with a weekly review. Read <a data-guide-campaign href="/for/bujo">how Compass fits a BuJo practice</a>: think in your notebook, schedule in Compass.</p>
+            </div>
+          </section>
+          <section class="guide-step" id="try">
+            <p class="guide-step-number" aria-hidden="true">05</p>
+            <div>
+              <h2>Try it before you connect anything</h2>
+              <p>Use a guest calendar to try the week view and the shortcuts without signing in or connecting an account. Sign up when you're ready to bring in your real calendars.</p>
             </div>
           </section>
           <div class="guide-actions">

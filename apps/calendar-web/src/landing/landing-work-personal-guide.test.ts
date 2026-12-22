@@ -27,4 +27,16 @@ describe("Work and personal calendars guide", () => {
     expect(guide).toContain("app-specific password");
     expect(guide).toContain("/week?from=calendar_product");
   });
+
+  it("teaches the account shortcuts and the reflection features", async () => {
+    const guide = await Bun.file(
+      `${import.meta.dir}/work-and-personal-calendars.html`,
+    ).text();
+
+    expect(guide).toContain('id="toggle"');
+    expect(guide).toContain("<kbd>Shift</kbd> and a number");
+    expect(guide).toContain('id="reflect"');
+    expect(guide).toContain("Weekly reflection emails");
+    expect(guide).toContain('href="/for/bujo"');
+  });
 });
