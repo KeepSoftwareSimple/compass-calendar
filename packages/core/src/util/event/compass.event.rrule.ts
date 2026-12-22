@@ -183,6 +183,16 @@ export class CompassEventRRule extends RRule {
     });
   }
 
+  // rrule writes an nth weekday as "+3WE". RFC 5545 allows the sign, but
+  // Google writes and returns "3WE", so drop it to keep a synced rule's text
+  // identical on both sides.
+  private formatBYDAY(rrule: string): string {
+    return rrule.replace(
+      /BYDAY=([^;\n]+)/,
+      (_match, days: string) => `BYDAY=${days.replace(/\+(\d)/g, "$1")}`,
+    );
+  }
+
   diffOptions(rrule: CompassEventRRule): Array<[keyof ParsedOptions, unknown]> {
     return diffRRuleOptions(rrule, this);
   }
@@ -192,7 +202,7 @@ export class CompassEventRRule extends RRule {
   }
 
   override toString(): string {
-    const untilRule = this.formatUNTIL(super.toString());
+    const untilRule = this.formatBYDAY(this.formatUNTIL(super.toString()));
 
     return this.formatCount(untilRule)
       .split("\n")
@@ -201,7 +211,7 @@ export class CompassEventRRule extends RRule {
   }
 
   toRecurrence(): string[] {
-    const untilRule = this.formatUNTIL(super.toString());
+    const untilRule = this.formatBYDAY(this.formatUNTIL(super.toString()));
 
     return this.formatCount(untilRule)
       .split("\n")

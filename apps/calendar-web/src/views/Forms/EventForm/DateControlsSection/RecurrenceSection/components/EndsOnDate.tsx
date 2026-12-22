@@ -19,10 +19,8 @@ export const EndsOnDate = ({
   const miniDate = useMemo(() => parseCompassEventDate(minDate), [minDate]);
 
   return (
-    <div className="mb-1 flex w-full basis-full items-center gap-2 p-0">
+    <div className="flex items-center p-0">
       <RecurrenceUntilPickerHintEffect open={open} />
-      <span className="relative text-m">Ends on:</span>
-
       <div
         className="flex items-start"
         style={{

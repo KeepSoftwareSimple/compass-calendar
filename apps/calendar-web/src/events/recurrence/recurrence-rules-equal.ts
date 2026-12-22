@@ -28,8 +28,8 @@ const untilEqual = (a: Date | null | undefined, b: Date | null | undefined) => {
 // drift (INTERVAL=1, WKST defaults, param/BYDAY order) and never treat the
 // occurrence's clicked dtstart as a recurrence edit.
 // Whitelist matches RecurrenceSection's editable surface (freq/interval/
-// weekdays/until/count). Fields the form cannot edit today (bymonthday,
-// bysetpos, nth-weekday) are intentionally ignored. Extend this list if
+// weekdays, nth weekdays like "third Wednesday", until/count). Fields the
+// form cannot edit today (bymonthday, bysetpos) are intentionally ignored. Extend this list if
 // the UI gains those controls, or edits to them will not flip preserve to series.
 export function recurrenceRulesSemanticallyEqual(
   a: readonly string[],
@@ -57,10 +57,20 @@ export function recurrenceRulesSemanticallyEqual(
     optsA.freq === optsB.freq &&
     (optsA.interval ?? 1) === (optsB.interval ?? 1) &&
     byweekdayEqual(optsA.byweekday, optsB.byweekday) &&
+    bynweekdayKey(optsA.bynweekday) === bynweekdayKey(optsB.bynweekday) &&
     normalizedCount(optsA.count) === normalizedCount(optsB.count) &&
     untilEqual(optsA.until, optsB.until)
   );
 }
+
+// rrule's parsed [weekday, n] pairs for nth weekdays (BYDAY=3WE, -1FR).
+export const bynweekdayKey = (
+  bynweekday: number[][] | null | undefined,
+): string =>
+  (bynweekday ?? [])
+    .map(([weekday, n]) => `${n}:${weekday}`)
+    .sort()
+    .join(",");
 
 function byweekdayEqual(
   a: Array<number | Weekday> | null | undefined,
