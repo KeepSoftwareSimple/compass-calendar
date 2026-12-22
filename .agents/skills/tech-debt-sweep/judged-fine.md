@@ -11,6 +11,94 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-22 (second sweep)
+
+One finding, one PR: the guest name, email, and notes bounds that #5740 had
+just named on `CreateBookingReservationInputSchema` were still literals on
+every other shape that carries the same stored values. The window after the
+earlier 2026-12-22 sweep (whose own output, #5726, is excluded) is 17 merges:
+#5713, #5724, #5725, #5727, #5728, #5729, #5730, #5731, #5732, #5733, #5734,
+#5735, #5736, #5737, #5738, #5739 and #5740. Gate step 1 was clean on all
+three detectors before the finding: `bun knip` reports no unused files or
+exports (the same three standing config hints), `bun lint` passes every rule,
+`bun type-check` passes.
+
+**The finding.** #5740 introduced `GUEST_NAME_MAX_LENGTH` (256),
+`GUEST_EMAIL_MAX_LENGTH` (320) and `GUEST_NOTES_MAX_LENGTH` (4000) and pointed
+`CreateBookingReservationInputSchema` and the guest form at them, under the
+comment "Same shape the guest form and public reservation service enforce."
+The accepting end moved; the rest of the path did not. The same stored values
+were still bounded by literals on `BookingReservationRecordSchema`,
+`CreateBookingOperationRecordSchema`, `EditBookingOperationRecordSchema`,
+`PublicGetBookingReservationResponseSchema`,
+`PatchBookingReservationInputSchema`, `HostUpcomingBookingReservationSchema`
+and `BookingNewMeetingsClaimReservationSchema`. Verified: raising
+`GUEST_NAME_MAX_LENGTH` to 512 made the create input accept a 300-character
+name while the stored record, the guest's own confirmation response and the
+host inbox row each rejected it with "Too big: expected string to have <=256
+characters", and `bun test:core` plus `bun test:backend:fast` stayed green, so
+nothing caught it. The symptom is a booking taken and then unreadable:
+`PublicGetBookingReservationResponseSchema.parse` runs in
+`public-booking.service.ts` and again in `public-booking.api.ts`, so the guest's
+confirmation page and the host's inbox both fail on a name the product just
+accepted. Closed by pointing those seven shapes at the owning constants and
+pinning the whole path in `booking-guest-field-bounds.test.ts`, which checks
+each field at exactly the maximum and one past it, so a future bump that misses
+a site fails there and names it. Behavior preserving: every bound is the same
+number it was.
+
+**Examined and left alone.**
+
+- **`BookingGuestRsvpClaimReplySchema.guestName`.** Reachable only through the
+  RSVP observation record, which the 2026-11 entry keeps as "the detector's
+  output plus identity fields": that name is a provider attendee display name,
+  not the guest name the booking path stores. Different source, so it may
+  legitimately differ. Left as a literal.
+
+- **`hostDisplayName`, `meetingTypeLabel`, `token`, `eventId`, `cancelToken`.**
+  All `max(256)` beside the guest fields, and all different concepts: a host's
+  own name, a host-authored label, and opaque identifiers. Shared number, not a
+  shared rule. Folding them would couple decisions that change separately.
+
+- **`accountEmail` (`max(320)`) and the `contact` / `event-attendance` email
+  bounds.** 320 is the general address limit, not the guest-email rule.
+  `GUEST_EMAIL_MAX_LENGTH` is guest-specific and is what `isGuestEmail` checks.
+  A shared address primitive is a wider contract decision, not sweep work.
+
+- **The campaign-tag cluster (#5729, #5734, #5737, #5738, #5739).** Five PRs in
+  one window on one behavior looks like the churn the guard exists for, but
+  #5729 built `guideCampaignHref` plus `guide-campaign.dom.ts` as the owner and
+  every later PR reuses it: the HTML pages add `data-guide-campaign` and the
+  script tag, and `MeetLandingPage.tsx` imports the function. No second copy of
+  the allowlist. Its synthetic `https://compass.invalid` origin is deliberate,
+  since the helper only compares origins. Model of reuse, not a lead.
+
+- **#5731 recurrence presets.** `formatBYDAY` sits beside `formatUNTIL` and
+  `formatCount` in the same class and follows their shape; the identical
+  formatter chain in `toString` and `toRecurrence` predates the PR and is a
+  two-line repeat. `recurrence.presets.ts` imports `WEEKDAYS` and
+  `WEEKDAY_RRULE_MAP` from the owning constants. `WORK_WEEK` is a Monday-Friday
+  product subset and `microsoft-recurrence.ts` is a provider name mapping:
+  different intent from the seven-day owner.
+
+- **#5736 unbookable meeting length.** Reads `localTimeToMinutes` from the
+  contracts rather than re-deriving minutes. No copy.
+
+- **#5713, #5730, #5733, #5735, #5725, #5728, #5727, #5732, #5724.** Carousel
+  markup and CSS, marketing copy alignment, a resumable-draft hint, a timezone
+  abbreviation, week-header month naming, series-start projection, a copy-button
+  effect, and an analytics counter. No drifted product constant.
+
+**Residual, for a human, not a sweep.** `bun test:core` fails on
+`http-server.test.ts` "does not reject a request that exceeds maxHeadersCount"
+(expects 200, gets 431). It fails identically on a clean tree at `origin/main`,
+so it is not this PR's. This container runs Bun 1.4.5 while the repo pins
+1.3.14 (`packageManager`, and `bun-version: 1.3.14` across the workflows), and
+1.4.5 enforces `maxHeadersCount`. `bun lint` pins Bun versions in files but
+cannot see the runtime it is run under, so a sweep on a newer Bun reads a
+green CI suite as red. Worth a decision about whether local runs should pin
+the runtime too.
+
 ## 2026-12-22
 
 One finding, one PR: #5718's `/calendar` page hardcodes `$7.99/mo` and
