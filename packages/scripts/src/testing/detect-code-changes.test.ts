@@ -70,6 +70,7 @@ const OUTPUT_KEYS = [
   "sync",
   "scripts",
   "static_web",
+  "booking-web",
 ] as const;
 
 const ALL_ON = [...OUTPUT_KEYS.map((key) => `${key}=true`), ""].join("\n");
@@ -109,6 +110,10 @@ describe("detect-code-changes", () => {
     expect(e2e).not.toContain("needs.changes.outputs.code");
     expect(unit).toContain("code: ${{ steps.filter.outputs.code }}");
     expect(unit).toContain("web: ${{ steps.filter.outputs.web }}");
+    expect(unit).toContain(
+      "booking-web: ${{ steps.filter.outputs['booking-web'] }}",
+    );
+    expect(unit).toContain("project: booking-web");
     expect(unit).toContain("needs.changes.outputs[matrix.project]");
     // The step loops over every `*.test.sh` rather than naming them, so the
     // contract is the loop plus the file being there to be picked up.
@@ -208,7 +213,7 @@ describe("detect-code-changes", () => {
     }
   });
 
-  it("runs only the web unit legs for a web-only pull request", () => {
+  it("runs both web unit suites when the shared calendar web app changes", () => {
     const result = runDetector(
       "pull_request",
       "docs/testing.md\napps/calendar-web/src/app.tsx",
@@ -216,11 +221,39 @@ describe("detect-code-changes", () => {
 
     expect(result.status, result.stderr).toBe(0);
     expect(result.output).toBe(
-      flags({ code: true, e2e: true, web: true, static_web: true }),
+      flags({
+        code: true,
+        e2e: true,
+        web: true,
+        static_web: true,
+        "booking-web": true,
+      }),
     );
     expect(result.command).toContain(
       "api --paginate repos/example/compass/pulls/42/files --jq .[].filename",
     );
+  });
+
+  it("runs booking web unit tests on booking-only changes without running unrelated suites", () => {
+    const result = runDetector(
+      "pull_request",
+      "apps/booking-web/src/booking/MeetCheckoutReturn.tsx",
+    );
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.output).toBe(flags({ code: true, "booking-web": true }));
+  });
+
+  it("runs booking web unit tests when its CI leg changes", () => {
+    for (const file of [
+      ".github/workflows/test-unit.yml",
+      ".github/scripts/detect-code-changes.sh",
+    ]) {
+      const result = runDetector("pull_request", file);
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.output, file).toBe(
+        flags({ code: true, e2e: true, "booking-web": true }),
+      );
+    }
   });
 
   it("runs every unit leg when core, the lockfile, or a root tsconfig changes", () => {
