@@ -203,6 +203,25 @@ describe("MeetAppView on a computer", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("offers to resume a saved guest draft after refresh", async () => {
+    setSessionResolved(true);
+    writeGuestMeetingSetupDraft({
+      ...buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+      slug: "saved-guest-address",
+    });
+    await renderGuestView();
+
+    expect(
+      screen.getByText("Your meeting page draft is saved in this browser."),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Resume meeting setup" }),
+    );
+    expect(await screen.findByLabelText("Page address")).toHaveValue(
+      "saved-guest-address",
+    );
+  });
+
   it("names the tab Compass Meet", async () => {
     setSessionResolved(true);
     await renderGuestView();
