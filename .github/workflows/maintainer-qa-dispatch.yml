@@ -1,0 +1,76 @@
+name: Maintainer QA dispatch
+
+# A narrow, auditable entry point for the locked maintainer operations issue.
+# No checkout, arbitrary refs, arbitrary inputs, or repository secrets.
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    if: >-
+      github.repository == 'KeepSoftwareSimple/compass-calendar' &&
+      github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 &&
+      !github.event.issue.pull_request &&
+      github.event.issue.number == 5762 &&
+      github.event.issue.state == 'closed' &&
+      github.event.issue.locked == true &&
+      github.actor == 'tyler-dane' &&
+      github.event.sender.id == 30163055 &&
+      github.event.comment.user.id == 30163055 &&
+      (github.event.comment.author_association == 'OWNER' ||
+       github.event.comment.author_association == 'MEMBER' ||
+       github.event.comment.author_association == 'COLLABORATOR') &&
+      (github.event.comment.body == '/compass-ci production-visitors' ||
+       github.event.comment.body == '/compass-ci staging-journey' ||
+       github.event.comment.body == '/compass-ci provider-smoke' ||
+       github.event.comment.body == '/compass-ci staging-calendar-read')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch one approved workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = KeepSoftwareSimple/compass-calendar
+          test "$GITHUB_REF" = refs/heads/main
+          test "$GITHUB_EVENT_NAME" = issue_comment
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          jq -e '
+            .action == "created" and
+            .repository.full_name == "KeepSoftwareSimple/compass-calendar" and
+            .issue.number == 5762 and .issue.id == 7193463263 and
+            .issue.state == "closed" and .issue.locked == true and
+            (.issue | has("pull_request") | not) and
+            .sender.id == 30163055 and .sender.login == "tyler-dane" and
+            .comment.user.id == 30163055 and .comment.user.login == "tyler-dane" and
+            (.comment.author_association == "OWNER" or
+             .comment.author_association == "MEMBER" or
+             .comment.author_association == "COLLABORATOR")
+          ' "$GITHUB_EVENT_PATH" >/dev/null
+          case "$(jq -r '.comment.body' "$GITHUB_EVENT_PATH")" in
+            '/compass-ci production-visitors')
+              gh workflow run prod-product-journey.yml --repo KeepSoftwareSimple/compass-calendar --ref main
+              ;;
+            '/compass-ci staging-journey')
+              gh workflow run staging-journey.yml --repo KeepSoftwareSimple/compass-calendar --ref main -f artifact_probe=false
+              ;;
+            '/compass-ci provider-smoke')
+              gh workflow run live-provider-smoke.yml --repo KeepSoftwareSimple/compass-calendar --ref main
+              ;;
+            '/compass-ci staging-calendar-read')
+              gh workflow run staging-mobile-booking.yml --repo KeepSoftwareSimple/compass-calendar --ref main -f book=false
+              ;;
+            *)
+              echo 'Unsupported maintainer QA command.' >&2
+              exit 1
+              ;;
+          esac
+          echo 'Approved QA workflow requested on main.'
