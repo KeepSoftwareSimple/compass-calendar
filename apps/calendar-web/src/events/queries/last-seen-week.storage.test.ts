@@ -75,7 +75,7 @@ describe("last-seen week", () => {
 
     expect(next.getQueryData(calendarQueryKeys.all)).toEqual(calendars);
     const week = next.getQueryData<NormalizedEvents>(weekKey(thisWeek));
-    expect(week?.ids).toEqual(["evt-1"]);
+    expect(week?.ids).toEqual(events.ids);
     expect(week?.duplicateCopies?.get(events.ids[0])).toEqual([
       { label: "Work", backgroundColor: "#fff" },
     ]);
@@ -94,7 +94,7 @@ describe("last-seen week", () => {
 
     expect(
       reload().getQueryData<NormalizedEvents>(weekKey(thisWeek))?.ids,
-    ).toEqual(["evt-1"]);
+    ).toEqual(events.ids);
   });
 
   it("never shows one account's week to another", async () => {
