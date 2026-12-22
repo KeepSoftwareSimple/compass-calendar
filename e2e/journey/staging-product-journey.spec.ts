@@ -136,3 +136,51 @@ test("guide CTAs carry only incoming campaign tags through the handoff", async (
     "/week?from=calendar_product&utm_source=external_qa&utm_campaign=guide_check&gclid=sample",
   );
 });
+
+test("comparison links carry attribution into signed-out Meet setup", async ({
+  page,
+}) => {
+  const tags = "utm_source=external_qa&utm_campaign=compare_check&gclid=sample";
+  const incoming = `${tags}&token=ignore`;
+  const setupHref = `/meetings?meetingSetup=1&${tags}`;
+  const comparisonHref = `/calendly-alternative?${tags}`;
+  const guideHref = `/for/switch-from-calendly?${tags}`;
+
+  await page.goto(`/for/switch-from-calendly?${incoming}`);
+  await page
+    .getByRole("link", { name: "Compare Compass Meet and Calendly" })
+    .click();
+  await expect(page).toHaveURL(
+    (url) => url.pathname + url.search === comparisonHref,
+  );
+  await page
+    .getByRole("link", { name: "Read the step-by-step switching guide" })
+    .click();
+  await expect(page).toHaveURL(
+    (url) => url.pathname + url.search === guideHref,
+  );
+
+  for (const competitor of ["calendly", "savvycal", "tidycal"]) {
+    await page.goto(`/${competitor}-alternative?${incoming}`);
+    const actions = page.getByRole("link", {
+      name: "Get a free booking link",
+      exact: true,
+    });
+    await expect(actions.first()).toHaveAttribute("href", setupHref);
+    await expect(actions.last()).toHaveAttribute("href", setupHref);
+    // The app may consume setup and attribution parameters after startup.
+    await Promise.all([
+      page.waitForRequest((request) => {
+        const url = new URL(request.url());
+        return (
+          request.isNavigationRequest() &&
+          url.pathname + url.search === setupHref
+        );
+      }),
+      actions.first().click(),
+    ]);
+    await expect(
+      page.getByRole("heading", { name: "Pick your address" }),
+    ).toBeVisible();
+  }
+});
