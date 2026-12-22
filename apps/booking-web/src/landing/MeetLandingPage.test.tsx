@@ -125,4 +125,23 @@ describe("MeetLandingPage", () => {
       expect(cta).toHaveAttribute("href", "/meetings?meetingSetup=1");
     }
   });
+  it("preserves campaign tags on product handoffs without forwarding a token", async () => {
+    renderBookingRoute(
+      "/meet?utm_source=qa&utm_campaign=meet&gclid=dummy&token=ignore",
+    );
+    await screen.findByRole("heading", {
+      level: 1,
+      name: MEET_LANDING_HEADLINE,
+    });
+
+    const tags = "utm_source=qa&utm_campaign=meet&gclid=dummy";
+    for (const cta of screen.getAllByRole("link", {
+      name: MEET_LANDING_CTA_LABEL,
+    })) {
+      expect(cta).toHaveAttribute("href", `/meetings?meetingSetup=1&${tags}`);
+    }
+    expect(
+      screen.getByRole("link", { name: "Read the Calendly switch guide" }),
+    ).toHaveAttribute("href", `/for/switch-from-calendly?${tags}`);
+  });
 });

@@ -48,8 +48,10 @@ import {
   trackBookingLandingViewed,
   trackBookingSetupCtaClicked,
 } from "@booking-web/telemetry/guest-booking-funnel";
+import { useRouterState } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { meetingSetupRootHref } from "@web/booking/meeting-setup.search";
+import { guideCampaignHref } from "@web/landing/guide-campaign";
 import { CompassRose } from "@web/landing/marketing/CompassRose";
 import { MarketingSiteShell } from "@web/landing/marketing/MarketingSiteShell";
 import { MEET_LANDING_MASTHEAD } from "@web/landing/marketing/marketing-masthead.presets";
@@ -75,7 +77,11 @@ const comparisonCell = (value: string) => {
 };
 
 export function MeetLandingPage() {
-  const setupHref = meetingSetupRootHref();
+  const search = useRouterState({
+    select: (state) => state.location.searchStr,
+  });
+  const campaignSource = new URL(`/meet${search}`, "https://compass.invalid");
+  const setupHref = guideCampaignHref(campaignSource, meetingSetupRootHref());
   const viewedRef = useRef(false);
   const pageRef = useRef<HTMLDivElement>(null);
   const uptime = useMeetUptime();
@@ -339,7 +345,10 @@ export function MeetLandingPage() {
               {setupCta("landing")}
               <a
                 className="meet-link c-focus-ring"
-                href="/for/switch-from-calendly"
+                href={guideCampaignHref(
+                  campaignSource,
+                  "/for/switch-from-calendly",
+                )}
               >
                 Read the Calendly switch guide
               </a>
