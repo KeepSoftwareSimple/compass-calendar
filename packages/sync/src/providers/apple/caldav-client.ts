@@ -155,6 +155,9 @@ class CaldavClientImpl implements CaldavClient {
 
     let currentUrl = url;
     for (let redirects = 0; redirects <= MAX_REDIRECTS; redirects++) {
+      // Every hop carries the app password, so check every hop: the first
+      // URL, each redirect target, and hrefs taken from server responses.
+      assertTrustedCaldavUrl(currentUrl);
       let response: Response;
       try {
         response = await this.fetchImpl(currentUrl, {
@@ -473,6 +476,38 @@ export function stripAppleColorAlpha(color: string | null): string | null {
   const match = /^#([0-9a-fA-F]{8})$/.exec(color);
   if (match) return `#${match[1]!.slice(0, 6)}`;
   return color;
+}
+
+/**
+ * The Apple ID app password may only go to Apple's CalDAV servers over
+ * https: caldav.icloud.com and its partition hosts like p42-caldav.icloud.com.
+ */
+function isTrustedCaldavUrl(url: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.port !== "" ||
+    parsed.username !== "" ||
+    parsed.password !== ""
+  ) {
+    return false;
+  }
+  return (
+    parsed.hostname === "icloud.com" || parsed.hostname.endsWith(".icloud.com")
+  );
+}
+
+function assertTrustedCaldavUrl(url: string): void {
+  if (isTrustedCaldavUrl(url)) return;
+  throw new CaldavClientError(
+    "discoveryFailed",
+    "CalDAV refused to send credentials outside https iCloud hosts",
+  );
 }
 
 function basicAuthHeader(credential: CaldavCredential): string {
