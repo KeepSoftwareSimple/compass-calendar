@@ -1,6 +1,35 @@
 import { expect, test } from "@playwright/test";
 
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({
+  storageState: { cookies: [], origins: [] },
+  serviceWorkers: "block",
+});
+
+// Production can reuse the same visitor checks without customer mutations or
+// artificial analytics. Prevent all network writes and third-party requests;
+// only anonymous GET/HEAD requests to the actual public site may leave Chromium.
+test.beforeEach(async ({ page, baseURL }) => {
+  if (!baseURL) throw new Error("Visitor journey requires a deployment URL");
+  const target = new URL(baseURL);
+  if (target.hostname === "staging.compasscalendar.com") return;
+  const allowedHosts = ["compasscalendar.com", "www.compasscalendar.com"];
+  if (target.protocol !== "https:" || !allowedHosts.includes(target.hostname)) {
+    throw new Error("Visitor journey target is not a supported deployment");
+  }
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (
+      url.protocol !== "https:" ||
+      !allowedHosts.includes(url.hostname) ||
+      !["GET", "HEAD"].includes(request.method())
+    ) {
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+});
 
 test("homepage → Calendar product → usable guest week", async ({ page }) => {
   // Keep the whole week visible so a Friday or Saturday save is in view.
