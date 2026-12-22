@@ -1,0 +1,44 @@
+name: Production visitor journey
+
+# No credentials, signup, booking, or billing writes. The shared browser spec
+# permits only HTTPS GET/HEAD to the public production hosts and blocks analytics.
+on:
+  schedule:
+    - cron: "10 8 * * *"
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/prod-product-journey.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prod-product-journey
+  cancel-in-progress: false
+
+jobs:
+  visitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      # Avoid artificial campaign tags; those assertions run against staging.
+      - run: >-
+          bunx playwright test --config e2e/playwright.prod-product-journey.config.ts
+          --grep "homepage → Calendar product|Meet bottom CTA|Meet mobile draft|Meet pricing"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: prod-product-journey-${{ github.run_id }}
+          path: e2e/test-results/prod-product-journey/
+          retention-days: 7
+          if-no-files-found: warn

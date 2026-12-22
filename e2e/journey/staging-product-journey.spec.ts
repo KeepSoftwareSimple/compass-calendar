@@ -1,6 +1,35 @@
 import { expect, test } from "@playwright/test";
 
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({
+  storageState: { cookies: [], origins: [] },
+  serviceWorkers: "block",
+});
+
+// Production can reuse the same visitor checks without customer mutations or
+// artificial analytics. Prevent all network writes and third-party requests;
+// only anonymous GET/HEAD requests to the actual public site may leave Chromium.
+test.beforeEach(async ({ page, baseURL }) => {
+  if (!baseURL) throw new Error("Visitor journey requires a deployment URL");
+  const target = new URL(baseURL);
+  if (target.hostname === "staging.compasscalendar.com") return;
+  const allowedHosts = ["compasscalendar.com", "www.compasscalendar.com"];
+  if (target.protocol !== "https:" || !allowedHosts.includes(target.hostname)) {
+    throw new Error("Visitor journey target is not a supported deployment");
+  }
+  await page.route("**/*", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (
+      url.protocol !== "https:" ||
+      !allowedHosts.includes(url.hostname) ||
+      !["GET", "HEAD"].includes(request.method())
+    ) {
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
+});
 
 test("homepage → Calendar product → usable guest week", async ({ page }) => {
   // Keep the whole week visible so a Friday or Saturday save is in view.
@@ -43,6 +72,35 @@ test("homepage → Calendar product → usable guest week", async ({ page }) => 
   await expect(savedEvent).toBeVisible();
   await page.reload();
   await expect(savedEvent).toBeVisible();
+
+  // The mouse path must also persist edits and deletions in guest storage.
+  await savedEvent.click();
+  await expect(editor.getByRole("textbox", { name: "Title" })).toHaveValue(
+    title,
+  );
+  await editor
+    .getByRole("textbox", { name: "Title" })
+    .fill("Visitor journey edited event");
+  await editor.getByRole("button", { name: "Save", exact: true }).click();
+  const editedEvent = page.getByRole("button", {
+    name: /^Timed event: Visitor journey edited event\s*,/,
+  });
+  await expect(editedEvent).toBeVisible();
+  await page.reload();
+  await expect(editedEvent).toBeVisible();
+  await expect(savedEvent).toHaveCount(0);
+  await editedEvent.click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await editor
+    .getByRole("group", { name: "Event actions" })
+    .getByRole("button", { name: "Delete" })
+    .click();
+  await expect(editedEvent).toHaveCount(0);
+  await page.reload();
+  await expect(
+    page.getByRole("region", { name: "Timed events grid" }),
+  ).toBeVisible();
+  await expect(editedEvent).toHaveCount(0);
 
   await page
     .getByRole("button", { name: "Getting started", exact: true })
@@ -94,6 +152,25 @@ test("Meet bottom CTA reaches account signup without asking for a card", async (
     ),
   ).toBeVisible();
   await expect(signup.getByRole("textbox", { name: "Email" })).toBeVisible();
+});
+
+test("Meet mobile draft survives refresh and resume", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 851 });
+  await page.goto("/meetings?meetingSetup=1");
+  const setup = page.getByRole("main");
+  const address = `visitor-journey-${Date.now()}`;
+  await setup.getByLabel("Page address").fill(address);
+  await setup.getByRole("button", { name: "Use this address" }).click();
+  await expect(
+    setup.getByRole("heading", { name: "When can people meet with you?" }),
+  ).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Resume meeting setup" }).click();
+  await expect(
+    setup.getByRole("heading", { name: "Pick your address" }),
+  ).toBeVisible();
+  await expect(setup.getByLabel("Page address")).toHaveValue(address);
 });
 
 test("Meet pricing and bottom action fit a narrow phone", async ({ page }) => {
