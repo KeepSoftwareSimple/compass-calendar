@@ -7,7 +7,7 @@ export const MARKETING_PRODUCTS_OVERVIEW_HREF = "/";
 export type MarketingMastheadLeaf =
   | "Landing page"
   | "Calendar"
-  | "Meet"
+  | "Meetings"
   | "For"
   | "BuJo"
   | "Guides"
@@ -33,7 +33,7 @@ export const CALENDAR_PRODUCT_MASTHEAD = {
 
 export const MEET_LANDING_MASTHEAD = {
   currentProduct: "meet",
-  leaf: "Meet",
+  leaf: "Meetings",
 } satisfies MarketingMastheadConfig;
 
 export const FOR_INDEX_MASTHEAD = {
@@ -55,7 +55,7 @@ export const ABOUT_MASTHEAD = {
 export const COMPARE_MASTHEAD = {
   currentProduct: "meet",
   leaf: "Compare",
-  pathPrefix: [{ label: "Meet", href: "/meet" }],
+  pathPrefix: [{ label: "Meetings", href: "/meet" }],
 } satisfies MarketingMastheadConfig;
 
 export const GUIDES_MASTHEAD = {
@@ -71,6 +71,6 @@ export const CALENDAR_GUIDE_MASTHEAD = {
 
 export const MEET_GUIDE_MASTHEAD = {
   currentProduct: "meet",
-  leaf: "Meet",
+  leaf: "Meetings",
   pathPrefix: [{ label: "Guides", href: "/guides" }],
 } satisfies MarketingMastheadConfig;

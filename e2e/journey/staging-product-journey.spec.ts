@@ -225,7 +225,7 @@ test("comparison links carry attribution into signed-out Meet setup", async ({
 
   await page.goto(`/for/calendly-users?${incoming}`);
   await page
-    .getByRole("link", { name: "Compare Compass Meet and Calendly" })
+    .getByRole("link", { name: "Compare Compass Meetings and Calendly" })
     .click();
   await expect(page).toHaveURL(
     (url) => url.pathname + url.search === comparisonHref,
@@ -282,7 +282,7 @@ test("Calendar product links preserve campaign tags and guest entry", async ({
       name: /How to see work and personal calendars together/,
     }),
   ).toHaveAttribute("href", `/guides/work-and-personal-calendars?${tags}`);
-  const meet = page.getByRole("link", { name: "Explore Compass Meet" });
+  const meet = page.getByRole("link", { name: "Explore Compass Meetings" });
   await expect(meet).toHaveAttribute("href", `/meet?${tags}`);
   await meet.click();
   await expect(page).toHaveURL(
@@ -307,7 +307,7 @@ test("homepage plan links retain campaign tags", async ({ page }) => {
     page.getByRole("link", { name: "See Compass Calendar" }),
   ).toHaveAttribute("href", `/calendar?from=homepage_plan&${tags}`);
   await expect(
-    page.getByRole("link", { name: "See Compass Meet" }),
+    page.getByRole("link", { name: "See Compass Meetings" }),
   ).toHaveAttribute("href", `/meet?from=homepage_plan&${tags}`);
   await Promise.all([
     page.waitForRequest((request) => {

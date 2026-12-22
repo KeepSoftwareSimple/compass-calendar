@@ -17,9 +17,12 @@ test("records a verified switch and manual rollback without changing either URL"
       target: { value: "https://calendly.com/solo/discovery" },
     },
   );
-  fireEvent.change(screen.getByRole("textbox", { name: "Compass Meet link" }), {
-    target: { value: "https://compasscalendar.com/meet/solo?type=discovery" },
-  });
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Compass Meetings link" }),
+    {
+      target: { value: "https://compasscalendar.com/meet/solo?type=discovery" },
+    },
+  );
   click("Prepare checklist");
   expect(
     screen.queryByRole("button", { name: "I replaced this link" }),

@@ -26,6 +26,7 @@ test.describe("on a desktop", () => {
     await prompt.fill("help");
     await prompt.press("Enter");
     await expect(output).toContainText("Commands: about, pricing");
+    await expect(output).toContainText("open meetings");
 
     await prompt.fill("about");
     await prompt.press("Enter");
@@ -44,10 +45,10 @@ test.describe("on a desktop", () => {
 
     await prompt.fill("open meet");
     await prompt.press("Enter");
-    const meet = page.getByRole("region", { name: "Compass Meet" });
+    const meet = page.getByRole("region", { name: "Compass Meetings" });
     await expect(meet).toBeVisible();
     await expect(
-      meet.getByRole("link", { name: /Learn about Compass Meet/ }),
+      meet.getByRole("link", { name: /Learn about Compass Meetings/ }),
     ).toHaveAttribute("href", /\/meet\?from=homepage/);
 
     await page.keyboard.press("Escape");
@@ -57,10 +58,28 @@ test.describe("on a desktop", () => {
     await expect(quote).toBeVisible();
     await expect(quote).toHaveText(/^“.+” \(.+\)$/);
     const first = await quote.textContent();
-    await page.getByRole("button", { name: "Open Meet" }).click();
+    await page.getByRole("button", { name: "Open Meetings" }).click();
     await page.keyboard.press("Escape");
     await expect(quote).toBeVisible();
     await expect(quote).not.toHaveText(first ?? "");
+  });
+
+  test("the renamed terminal app opens without changing the booking URL", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const prompt = page.getByRole("textbox", { name: "Terminal command" });
+    const output = page.getByRole("log", { name: "Terminal output" });
+    await prompt.fill("ls");
+    await prompt.press("Enter");
+    await expect(output).toContainText("Meetings.app");
+    await prompt.fill("open meetings");
+    await prompt.press("Enter");
+    const meetings = page.getByRole("region", { name: "Compass Meetings" });
+    await expect(meetings).toBeVisible();
+    await expect(
+      meetings.getByRole("link", { name: /Learn about Compass Meetings/ }),
+    ).toHaveAttribute("href", /\/meet\?from=homepage/);
   });
 
   test("the prompt keeps the focus and the menubar menus work", async ({
@@ -79,12 +98,14 @@ test.describe("on a desktop", () => {
     await expect(prompt).toBeFocused();
 
     await page.getByText("File", { exact: true }).click();
-    await page.getByRole("button", { name: "Meet.app", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Meetings.app", exact: true })
+      .click();
     await expect(
-      page.getByRole("region", { name: "Compass Meet" }),
+      page.getByRole("region", { name: "Compass Meetings" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Meet.app", exact: true }),
+      page.getByRole("button", { name: "Meetings.app", exact: true }),
     ).toBeHidden();
   });
 
@@ -260,7 +281,7 @@ test.describe("on a phone", () => {
     await expect(
       page
         .getByRole("region", { name: "Notes" })
-        .getByRole("link", { name: /Learn about Compass Meet/ }),
+        .getByRole("link", { name: /Learn about Compass Meetings/ }),
     ).toHaveAttribute("href", /\/meet\?from=homepage/);
 
     const menuItem = page.getByRole("button", { name: "What is this?" });
@@ -277,10 +298,10 @@ test.describe("on a phone", () => {
     await expect(output).toContainText("We do not sell your personal data.");
     await expect(output).not.toContainText("ABOUT COMPASS");
 
-    await page.getByRole("button", { name: "Open Meet" }).tap();
+    await page.getByRole("button", { name: "Open Meetings" }).tap();
     await page
-      .getByRole("region", { name: "Compass Meet" })
-      .getByRole("link", { name: /Learn about Compass Meet/ })
+      .getByRole("region", { name: "Compass Meetings" })
+      .getByRole("link", { name: /Learn about Compass Meetings/ })
       .tap();
     await expect(page).toHaveURL(/\/meet\?from=homepage/);
     await expect(

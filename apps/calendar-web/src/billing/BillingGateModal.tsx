@@ -44,7 +44,7 @@ export const BillingGateModal: FC<BillingGateModalProps> = ({ status }) => {
     : "Subscribe to keep using Compass";
   const body = isAwaitingCheckout
     ? null
-    : "Your trial has ended. Subscribe to keep editing your calendar. Your Meet booking page stays free. Your paid plan starts when you complete checkout.";
+    : "Your trial has ended. Subscribe to keep editing your calendar. Your Compass Meetings booking page stays free. Your paid plan starts when you complete checkout.";
   const primaryLabel = isAwaitingCheckout ? null : "Subscribe";
 
   useEffect(() => {

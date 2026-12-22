@@ -165,7 +165,7 @@ const CompassConfigSchema = z
         syntheticJourneyDiscountId: optionalString,
       })
       .nullish(),
-    // Zoom links for Compass Meet bookings. Both values come from a Zoom
+    // Zoom links for Compass Meetings bookings. Both values come from a Zoom
     // Marketplace OAuth app; omit the block to hide Zoom everywhere.
     // `webhookSecretToken` verifies Zoom's deauthorization webhook.
     zoom: z

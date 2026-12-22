@@ -6,10 +6,10 @@ export const MEET_LANDING_CANONICAL_URL =
 
 /** Browser tab title segment (brand suffix added by useBookingDocumentTitle). */
 export const MEET_LANDING_DOCUMENT_TITLE =
-  "Compass Meet: Free Calendly alternative";
+  "Compass Meetings: Free Calendly alternative";
 
 /** Full HTML document title for static shell and crawlers. */
-export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass Calendar`;
+export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass`;
 
 export const MEET_LANDING_HEADLINE = "One free booking link for your business";
 
@@ -70,7 +70,7 @@ export const MEET_FREE_SUMMARY = "Unlimited bookings. No card or trial.";
 
 export const MEET_COMPARE_HEADING = "The Calendly alternative";
 export const MEET_COMPARE_LEDE =
-  "Compass Meet is a Calendly alternative for small businesses, coaches, consultants and anyone else who meets with clients often. You get the booking link, the reminders and the calendar checks, without Calendly’s complexity or its monthly bill.";
+  "Compass Meetings is a Calendly alternative for small businesses, coaches, consultants and anyone else who meets with clients often. You get the booking link, the reminders and the calendar checks, without Calendly’s complexity or its monthly bill.";
 
 export const MEET_COMPARISON_ROWS = [
   ["Price", "$0", "$0"],
@@ -89,11 +89,11 @@ export const MEET_COMPARISON_ROWS = [
 export const MEET_PRICING_HEADING =
   "One link free. Everything for one small price.";
 export const MEET_PRICING_LEDE =
-  "Start free with up to three meeting types and stay free for as long as you like. When you want more, one subscription covers Meet and the full Compass Calendar.";
+  "Start free with up to three meeting types and stay free for as long as you like. When you want more, one subscription covers both Compass Meetings and Compass Calendar.";
 
 export const MEET_PRICING_PLANS = [
   {
-    name: "Meet Free",
+    name: "Meetings Free",
     price: "$0",
     cadence: "forever",
     summary: "Everything you need to take bookings.",
@@ -111,9 +111,9 @@ export const MEET_PRICING_PLANS = [
     name: "Compass Pro",
     price: monthlyPrice,
     cadence: "per month",
-    summary: `Meet plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
+    summary: `Compass Meetings plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
     features: [
-      "Everything in Meet Free",
+      "Everything in Meetings Free",
       "One-time booking links",
       "Remove Compass branding from invites",
       "Compass Calendar, the fast calendar",
@@ -158,7 +158,7 @@ export const MEET_FAQ_HEADING = "Questions, answered";
 
 export const MEET_FAQS = [
   {
-    question: "Is Compass Meet really free?",
+    question: "Is Compass Meetings really free?",
     answer:
       "Yes. Up to three meeting types with unlimited bookings and reminders are free for as long as you use them. You don’t need a card, and there’s no trial that runs out.",
   },
@@ -213,9 +213,9 @@ export const MEET_CLOSING_BODY =
   "One link, unlimited bookings, reminders included. Set it up now and book your first client this week.";
 
 export const MEET_LANDING_META_DESCRIPTION =
-  "Compass Meet is a Calendly alternative with one free booking link, up to three meeting types, unlimited bookings, and email reminders. No card needed.";
+  "Compass Meetings is a Calendly alternative with one free booking link, up to three meeting types, unlimited bookings, and email reminders. No card needed.";
 
-export const MEET_LANDING_EYEBROW = "Compass Meet · Part of Compass Calendar";
+export const MEET_LANDING_EYEBROW = "Compass Meetings";
 
 export const MEET_LANDING_STEPS = [
   {

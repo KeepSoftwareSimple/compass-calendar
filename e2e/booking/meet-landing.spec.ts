@@ -3,7 +3,7 @@ import { expectNoAxeViolations } from "../utils/axe-assertion";
 import { publicBookingAppUrl } from "./booking-harness";
 
 const HEADING = "One free booking link for your business";
-const DOCUMENT_TITLE = "Compass Meet: Free Calendly alternative - Compass";
+const DOCUMENT_TITLE = "Compass Meetings: Free Calendly alternative - Compass";
 
 test.describe("meeting landing page", () => {
   test("bare /meet renders the landing page with one page shell", async ({

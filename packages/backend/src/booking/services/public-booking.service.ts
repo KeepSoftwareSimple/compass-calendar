@@ -417,7 +417,7 @@ const bookingEventDescription = (
     trimmed ? `${escapeHtml(trimmed).replace(/\n/g, "<br>")}<br><br>` : ""
   }`;
   const attribution = showAttribution
-    ? `<br><br>Booked with Compass Meet. <a href="${escapeHtml(BOOKING_ATTRIBUTION_URL)}">Make your own free booking page</a>`
+    ? `<br><br>Booked with Compass Meetings. <a href="${escapeHtml(BOOKING_ATTRIBUTION_URL)}">Make your own free booking page</a>`
     : "";
   return `${heading}${links}${attribution}`;
 };

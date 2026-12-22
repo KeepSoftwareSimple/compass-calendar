@@ -147,7 +147,7 @@ describe("welcome sequence scheduling", () => {
   });
 });
 
-describe("Compass Meet steps", () => {
+describe("Compass Meetings steps", () => {
   const step = (key: string) => {
     const found = WELCOME_SEQUENCE.find((s) => s.key === key);
     if (!found) throw new Error(`missing step ${key}`);

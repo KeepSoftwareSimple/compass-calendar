@@ -22,7 +22,7 @@ const MEET_LANDING_OG_IMAGE_URL =
   "https://www.compasscalendar.com/og-image.png";
 
 const MEET_LANDING_OG_TITLE =
-  "Compass Meet | A free booking link for your calendar";
+  "Compass Meetings | A free booking link for your calendar";
 
 /**
  * Signed-in hosts skip the landing page and open the Meet app, the same way
@@ -73,7 +73,7 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "@id": `${MEET_LANDING_CANONICAL_URL}#app`,
-      name: "Compass Meet",
+      name: "Compass Meetings",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: MEET_LANDING_CANONICAL_URL,
@@ -81,7 +81,7 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
       publisher: { "@id": "https://www.compasscalendar.com/#organization" },
       offers: {
         "@type": "Offer",
-        name: "Meet Free",
+        name: "Meetings Free",
         price: "0",
         priceCurrency: "USD",
         url: "https://www.compasscalendar.com/pricing",
@@ -117,15 +117,15 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
   const noscript = `
     <noscript>
       <main>
-        <p>Compass Meet · Part of <a href="/calendar">Compass Calendar</a></p>
+        <p>Compass Meetings · From the makers of <a href="/calendar">Compass Calendar</a></p>
         <h1>${escapeHtml(MEET_LANDING_HEADLINE)}</h1>
         <p>${escapeHtml(MEET_LANDING_SUPPORTING)}</p>
         <p>${escapeHtml(MEET_FREE_SUMMARY)}</p>
         <ul>${MEET_LANDING_FEATURES.map((feature) => `<li><strong>${escapeHtml(feature.title)}</strong> ${escapeHtml(feature.body)}</li>`).join("")}</ul>
         <h2>${escapeHtml(MEET_COMPARE_HEADING)}</h2>
         <p>${escapeHtml(MEET_COMPARE_LEDE)}</p>
-        <table aria-label="Compass Meet Free and Calendly Free comparison">
-          <thead><tr><th scope="col">Feature</th><th scope="col">Compass Meet Free</th><th scope="col">Calendly Free</th></tr></thead>
+        <table aria-label="Compass Meetings Free and Calendly Free comparison">
+          <thead><tr><th scope="col">Feature</th><th scope="col">Compass Meetings Free</th><th scope="col">Calendly Free</th></tr></thead>
           <tbody>${MEET_COMPARISON_ROWS.map(([feature, compass, calendly]) => `<tr><th scope="row">${escapeHtml(feature)}</th><td>${escapeHtml(compass)}</td><td>${escapeHtml(calendly)}</td></tr>`).join("")}</tbody>
         </table>
         <p>${escapeHtml(MEET_PRICING_LEDE)} <a href="/pricing">See pricing</a>.</p>

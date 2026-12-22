@@ -17,27 +17,25 @@ test.describe("Compass product menu", () => {
     const menu = page.getByRole("menu");
     await expect(menu).toBeVisible();
     await expect(
-      menu.getByRole("menuitem", { name: "Calendar" }),
+      menu.getByRole("menuitem", { name: "Compass Calendar" }),
     ).toHaveAttribute("aria-current", "page");
-    await expect(menu.getByRole("menuitem", { name: "Meet" })).toHaveAttribute(
-      "href",
-      "/meet",
-    );
+    await expect(
+      menu.getByRole("menuitem", { name: "Compass Meetings" }),
+    ).toHaveAttribute("href", "/meet");
     await page.keyboard.press("Escape");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("meet landing masthead shows / Meet and marks Meet in the menu", async ({
+  test("meet landing masthead shows / Meetings and marks Compass Meetings in the menu", async ({
     page,
   }) => {
     await page.goto(publicBookingAppUrl("/meet"));
     const masthead = page.locator("header.masthead");
-    await expect(masthead).toContainText("Meet");
+    await expect(masthead).toContainText("Meetings");
     await masthead.getByRole("button", { name: /COMPASS/i }).click();
-    await expect(page.getByRole("menuitem", { name: "Meet" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      page.getByRole("menuitem", { name: "Compass Meetings" }),
+    ).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("contentinfo")).toContainText("Pricing");
   });
 
@@ -48,7 +46,7 @@ test.describe("Compass product menu", () => {
       {
         slug: "meet",
         goto: async (page: Page) => page.goto(publicBookingAppUrl("/meet")),
-        pattern: /Compass\s+\/\s+Meet/,
+        pattern: /Compass\s+\/\s+Meetings/,
       },
       {
         slug: "bujo",
@@ -202,7 +200,9 @@ test.describe("Compass product menu", () => {
     await expect(
       plan.getByText("Compass Calendar", { exact: true }),
     ).toBeVisible();
-    await expect(plan.getByText("Compass Meet", { exact: true })).toBeVisible();
+    await expect(
+      plan.getByText("Compass Meetings", { exact: true }),
+    ).toBeVisible();
     await expect(plan.getByText("$7.99/mo")).toBeVisible();
   });
 });

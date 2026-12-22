@@ -3,7 +3,7 @@
 A fast calendar and a free booking link, made by SIMPLE SOFTWARE LLC.
 
 - **[Compass Calendar](https://www.compasscalendar.com/calendar)**: the fast calendar.
-- **[Compass Calendar Meet](https://www.compasscalendar.com/meet)**: let people book time with you.
+- **[Compass Meetings](https://www.compasscalendar.com/meet)**: let people book time with you.
 
 ## Compass Calendar
 
@@ -17,7 +17,7 @@ The [life view](https://www.compasscalendar.com/life?utm_source=github&utm_mediu
 
 [Try the calendar as a guest](https://www.compasscalendar.com/week?utm_source=github&utm_medium=referral&utm_campaign=readme). No signup required.
 
-## Compass Calendar Meet
+## Compass Meetings
 
 A simple Calendly alternative for people who book their own meetings. Share one free link with up to three meeting types. Guests pick an open time, and the meeting lands on your calendar. No card or trial.
 

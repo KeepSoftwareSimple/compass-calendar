@@ -1594,7 +1594,7 @@ export async function prepareGuestMeetingSetup(
     if (path.endsWith("/api/booking/page") && request.method() === "PUT") {
       const body = request.postDataJSON() as Record<string, unknown>;
       putBodies.push(body);
-      // Meet Free can publish independently of Calendar trial status.
+      // Meetings Free can publish independently of Calendar trial status.
       if (options.takenSlug != null && body.slug === options.takenSlug) {
         return route.fulfill(
           jsonResponse({ code: "SLUG_TAKEN", message: "taken" }, 409),

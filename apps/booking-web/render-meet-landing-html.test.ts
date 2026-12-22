@@ -8,7 +8,7 @@ import {
 } from "./src/landing/meet-landing.copy";
 
 const MEET_LANDING_OG_TITLE =
-  "Compass Meet | A free booking link for your calendar";
+  "Compass Meetings | A free booking link for your calendar";
 
 import { describe, expect, it } from "bun:test";
 import path from "node:path";
@@ -31,9 +31,9 @@ describe("renderMeetLandingHtml", () => {
     )?.[1];
     expect(JSON.parse(jsonLd ?? "null")).toMatchObject({
       "@type": "WebApplication",
-      name: "Compass Meet",
+      name: "Compass Meetings",
       url: MEET_LANDING_CANONICAL_URL,
-      offers: { name: "Meet Free", price: "0", priceCurrency: "USD" },
+      offers: { name: "Meetings Free", price: "0", priceCurrency: "USD" },
     });
     expect(html).toContain('<a href="/calendar">Compass Calendar</a>');
     expect(html).toContain('<a href="/pricing">See pricing</a>');

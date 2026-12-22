@@ -29,7 +29,7 @@ export function mountZoomWebhook(app: express.Application): void {
   );
 }
 
-/** Zoom links for Compass Meet: connect, status, and disconnect. */
+/** Zoom links for Compass Meetings: connect, status, and disconnect. */
 export class ZoomRoutes extends CommonRoutesConfig {
   constructor(app: express.Application) {
     super(app, "ZoomRoutes");

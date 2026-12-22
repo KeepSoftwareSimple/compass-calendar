@@ -78,7 +78,7 @@ export const lifeRoute = createRoute({
   ),
 });
 
-/** Compass Meet as its own app; /meet sends signed-in hosts here. */
+/** Compass Meetings as its own app; /meet sends signed-in hosts here. */
 export const meetingsRoute = createRoute({
   getParentRoute: () => calendarShellRoute,
   path: ROOT_ROUTES.MEETINGS,

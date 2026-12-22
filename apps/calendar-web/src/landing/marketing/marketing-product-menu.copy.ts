@@ -17,12 +17,12 @@ export const MARKETING_PRODUCT_MENU_ITEMS: MarketingProductMenuItem[] = [
   },
   {
     id: "calendar",
-    label: "Calendar",
+    label: "Compass Calendar",
     href: "/calendar",
   },
   {
     id: "meet",
-    label: "Meet",
+    label: "Compass Meetings",
     href: "/meet",
   },
 ];

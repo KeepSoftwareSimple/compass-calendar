@@ -99,7 +99,7 @@ export function calendlyImportPatch(
   }
   if (result.skippedEventTypes.length > 0) {
     summary.push(
-      `Not imported: ${result.skippedEventTypes.join(", ")}. Compass Meet offers up to ${BOOKING_MAX_MEETING_TYPES} one-on-one meeting types.`,
+      `Not imported: ${result.skippedEventTypes.join(", ")}. Compass Meetings offers up to ${BOOKING_MAX_MEETING_TYPES} one-on-one meeting types.`,
     );
   }
   return { patch, summary };

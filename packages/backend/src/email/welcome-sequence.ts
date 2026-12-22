@@ -12,11 +12,11 @@ export type WelcomeSequenceUser = {
   billing?: Schema_UserBilling;
   emailPreferences?: Schema_User["emailPreferences"];
   isSynthetic?: boolean;
-  /** The host's Compass Meet page at send time, when they have saved one. */
+  /** The host's Compass Meetings page at send time, when they have saved one. */
   meet?: { enabled: boolean; bookings: number };
 };
 
-/** Someone who set up Compass Meet came for booking, not keyboard tips. */
+/** Someone who set up Compass Meetings came for booking, not keyboard tips. */
 const hasMeetPage = (user: WelcomeSequenceUser): boolean => !!user.meet;
 const hasLiveMeetPage = (user: WelcomeSequenceUser): boolean =>
   user.meet?.enabled === true;
@@ -42,7 +42,7 @@ export const WELCOME_SEQUENCE = [
   { key: "adjusting-times", delayDays: 3, skipIf: hasMeetPage },
   { key: "roundup", delayDays: 4, skipIf: hasMeetPage },
   { key: "weekly-review", delayDays: 5 },
-  // Compass Meet: share the live link, turn a saved page on, a nudge when
+  // Compass Meetings: share the live link, turn a saved page on, a nudge when
   // nothing is booked yet, and a check-in whose replies reach Tyler.
   { key: "meet-share", delayDays: 1, skipIf: (user) => !hasLiveMeetPage(user) },
   {

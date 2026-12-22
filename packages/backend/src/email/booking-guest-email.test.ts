@@ -10,7 +10,7 @@ import { describe, expect, it } from "bun:test";
 const slotStart = new Date("2027-01-08T16:00:00Z");
 const slotEnd = new Date("2027-01-08T16:30:00Z");
 
-describe("Compass Meet reminders", () => {
+describe("Compass Meetings reminders", () => {
   it("uses the same 24-hour schedule for both recipients", () => {
     const booking = {
       slotStart,

@@ -3,7 +3,7 @@ import { SUPPORT_EMAIL } from "@web/auth/providers/connect.util";
 const reportHref = (): string => {
   const page = typeof window === "undefined" ? "" : window.location.href;
   const params = new URLSearchParams({
-    subject: "Problem with a Compass Meet page",
+    subject: "Problem with a Compass Meetings page",
     body: `Page: ${page}\n\nWhat happened:\n`,
   });
   // URLSearchParams writes spaces as "+", which mail apps show literally.

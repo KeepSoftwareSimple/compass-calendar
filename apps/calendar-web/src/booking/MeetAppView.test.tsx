@@ -222,7 +222,7 @@ describe("MeetAppView on a computer", () => {
     );
   });
 
-  it("names the tab Compass Meet", async () => {
+  it("names the tab Compass Meetings", async () => {
     setSessionResolved(true);
     await renderGuestView();
 
