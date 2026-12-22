@@ -212,3 +212,36 @@ test("Calendar product links preserve campaign tags and guest entry", async ({
     (url) => url.pathname + url.search === `/meet?${tags}`,
   );
 });
+
+test("homepage plan links retain campaign tags", async ({ page }) => {
+  const tags =
+    "utm_source=external_qa&utm_campaign=homepage_check&gclid=sample";
+  await page.goto(`/?${tags}&unused=ignore`);
+  const setupHref = `/meetings?meetingSetup=1&from=homepage_plan&${tags}`;
+  const setup = page.getByRole("link", {
+    name: "Get started free",
+    exact: true,
+  });
+  await expect(setup).toHaveAttribute("href", setupHref);
+  await expect(
+    page.getByRole("link", { name: "Start 7-day trial", exact: true }),
+  ).toHaveAttribute("href", `/?auth=signup&from=homepage_plan&${tags}`);
+  await expect(
+    page.getByRole("link", { name: "See Compass Calendar" }),
+  ).toHaveAttribute("href", `/calendar?from=homepage_plan&${tags}`);
+  await expect(
+    page.getByRole("link", { name: "See Compass Meet" }),
+  ).toHaveAttribute("href", `/meet?from=homepage_plan&${tags}`);
+  await Promise.all([
+    page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return (
+        request.isNavigationRequest() && url.pathname + url.search === setupHref
+      );
+    }),
+    setup.click(),
+  ]);
+  await expect(
+    page.getByRole("heading", { name: "Pick your address" }),
+  ).toBeVisible();
+});
