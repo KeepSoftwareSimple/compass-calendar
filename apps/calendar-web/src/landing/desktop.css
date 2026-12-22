@@ -972,12 +972,6 @@ button.todo:hover span + span {
 .desk .hero-actions {
   margin-top: 22px;
 }
-.desk .hero-plan {
-  margin-top: 14px;
-}
-.hero-plan a {
-  color: var(--accent);
-}
 .menubar .plan-link {
   text-decoration: underline;
 }
