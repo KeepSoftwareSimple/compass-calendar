@@ -15,14 +15,12 @@ describe("CompassProductMenu", () => {
     expect(trigger).toHaveAttribute("aria-expanded", "true");
 
     expect(screen.getByRole("menu")).toBeVisible();
-    expect(screen.getByRole("menuitem", { name: "Calendar" })).toHaveAttribute(
-      "href",
-      "/calendar",
-    );
-    expect(screen.getByRole("menuitem", { name: "Meet" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(
+      screen.getByRole("menuitem", { name: "Compass Calendar" }),
+    ).toHaveAttribute("href", "/calendar");
+    expect(
+      screen.getByRole("menuitem", { name: "Compass Meetings" }),
+    ).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("menuitem", { name: "Compass" })).toHaveAttribute(
       "href",
       "/",

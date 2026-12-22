@@ -30,7 +30,7 @@ export function CalendlyCutoverPreview() {
     const next = makeCutoverDraft({ calendlyUrl, compassUrl, placement });
     if (!next) {
       setFeedback(
-        "Enter a Calendly event link and a Compass Meet link without private details.",
+        "Enter a Calendly event link and a Compass Meetings link without private details.",
       );
       return;
     }
@@ -63,7 +63,7 @@ export function CalendlyCutoverPreview() {
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
-            Compass Meet link
+            Compass Meetings link
             <input
               className={BOOKING_TEXT_INPUT_CLASS_NAME}
               type="url"

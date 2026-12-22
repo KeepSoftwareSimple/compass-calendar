@@ -27,7 +27,10 @@ export async function beginMeetHostOnboarding(
 ): Promise<{ url: string }> {
   const gateway = meetStripeGateway();
   if (!gateway || !acceptsNewMeetCheckouts()) {
-    throw bookingError("PAYMENT_UNAVAILABLE", "Meet payments are unavailable.");
+    throw bookingError(
+      "PAYMENT_UNAVAILABLE",
+      "Compass Meetings payments are unavailable.",
+    );
   }
   const page = await bookingPageRepository.findByUserId(userId);
   if (!page) {

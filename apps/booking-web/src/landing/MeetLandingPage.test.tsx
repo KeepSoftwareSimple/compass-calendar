@@ -82,7 +82,7 @@ describe("MeetLandingPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/Tasks and your/)).not.toBeInTheDocument();
     expect(screen.getByRole("table")).toHaveAccessibleName(
-      "Compass Meet Free and Calendly Free comparison",
+      "Compass Meetings Free and Calendly Free comparison",
     );
     expect(screen.queryByText(/Already use Compass/i)).not.toBeInTheDocument();
 
@@ -100,7 +100,7 @@ describe("MeetLandingPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows Compass / Meet in the masthead path", async () => {
+  it("shows Compass / Meetings in the masthead path", async () => {
     renderBookingRoute("/meet");
     await screen.findByRole("heading", {
       level: 1,
@@ -109,7 +109,7 @@ describe("MeetLandingPage", () => {
 
     const masthead = document.querySelector("header.masthead");
     expect(masthead).not.toBeNull();
-    expect(masthead).toHaveTextContent("Meet");
+    expect(masthead).toHaveTextContent("Meetings");
   });
 
   it("links the setup CTA to guest meeting setup", async () => {

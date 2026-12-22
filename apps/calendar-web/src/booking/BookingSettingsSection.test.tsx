@@ -1480,7 +1480,7 @@ describe("BookingSettingsSection", () => {
         .map((row) => row.getAttribute("aria-label")),
     ).toEqual(["Intro", "Deep dive", "Check-in"]);
     expect(
-      screen.queryByText(/Meet Free includes one/),
+      screen.queryByText(/Meetings Free includes one/),
     ).not.toBeInTheDocument();
   });
 

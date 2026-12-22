@@ -46,7 +46,7 @@ describe("PublicBookingLayout", () => {
       "href",
       "/meet?utm_source=compass_meet&utm_medium=booking_page&utm_campaign=booked_with&utm_content=other",
     );
-    expect(footer).toHaveTextContent("Made with Compass Meet.");
+    expect(footer).toHaveTextContent("Made with Compass Meetings.");
   });
 
   it("drops the guest footer when a paid host removed the Compass line", () => {

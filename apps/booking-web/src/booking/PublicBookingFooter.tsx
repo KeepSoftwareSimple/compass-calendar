@@ -10,7 +10,7 @@ const FOOTER_LINK_CLASS =
   "c-focus-ring inline-flex min-h-11 items-center rounded-md text-text underline";
 
 /**
- * Tagged so guests who find Compass Meet on a host's page show up as their
+ * Tagged so guests who find Compass Meetings on a host's page show up as their
  * own channel. The /meet landing carries these params on to its setup links.
  */
 export function bookingFooterHref(surface: BookingFooterSurface): string {
@@ -55,8 +55,8 @@ export function PublicBookingFooter({
           <PixelPirate className="size-5 shrink-0" decorative />
           <span>
             {surface === "confirmation"
-              ? "Booked with Compass Meet."
-              : "Made with Compass Meet."}
+              ? "Booked with Compass Meetings."
+              : "Made with Compass Meetings."}
           </span>
           <a
             className={FOOTER_LINK_CLASS}

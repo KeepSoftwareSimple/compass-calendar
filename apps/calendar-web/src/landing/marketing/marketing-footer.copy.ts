@@ -16,7 +16,7 @@ export const MARKETING_FOOTER_GROUPS: {
     title: "Product",
     links: [
       { label: "Compass Calendar", href: "/calendar" },
-      { label: "Compass Meet", href: "/meet" },
+      { label: "Compass Meetings", href: "/meet" },
       { label: "Pricing", href: "/pricing" },
       { label: "Changelog", href: "/changelog" },
     ],

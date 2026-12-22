@@ -575,7 +575,7 @@ export const PublicBookingPageSchema = z.strictObject({
   meetingLocation: BookingMeetingLocationSchema.default(null),
   /** The host's color and logo; absent when they kept the Compass look. */
   branding: BookingBrandingSchema.optional(),
-  /** False when a paying host removed the Compass Meet line for guests. */
+  /** False when a paying host removed the Compass Meetings line for guests. */
   showAttribution: z.boolean().default(true),
 });
 export type PublicBookingPage = z.infer<typeof PublicBookingPageSchema>;
@@ -793,7 +793,7 @@ export const PublicGetBookingReservationResponseSchema = z.strictObject({
    */
   meetLink: z.url().nullable().default(null),
   branding: BookingBrandingSchema.optional(),
-  /** False when a paying host removed the Compass Meet line for guests. */
+  /** False when a paying host removed the Compass Meetings line for guests. */
   showAttribution: z.boolean().default(true),
 });
 export type PublicGetBookingReservationResponse = z.infer<

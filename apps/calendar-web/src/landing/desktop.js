@@ -404,15 +404,15 @@ function dragWindow(win, event) {
 // Terminal
 const log = $("#log");
 const SITE = "https://www.compasscalendar.com";
-const PRICING = `Free         $0         Calendar in this browser, plus a Meet booking page.
-Compass Pro  $7.99/mo   Calendar and Meet on one plan. 7-day trial.
+const PRICING = `Free         $0         Calendar in this browser, plus a Meetings booking page.
+Compass Pro  $7.99/mo   Calendar and Meetings on one plan. 7-day trial.
 Self-host    $0         MIT source on GitHub.
 
 Scroll down or type plan for what's included.`;
 const ONE = `Compass is a suite of scheduling apps for people who want to master their time.
 
 Calendar  The fast calendar.
-Meet      Share a link and let people book time with you. Type 4 to see it.`;
+Meetings  Share a link and let people book time with you. Type 4 to see it.`;
 const PHONE_COPY = [
   ["Type 4 to see it.", "Tap Setup meetings to see it."],
   ["Type gift.", "Tap the Gift icon."],
@@ -482,18 +482,21 @@ const OPENS = {
   meet: "meet",
   "open meet": "meet",
   "open meet.app": "meet",
+  meetings: "meet",
+  "open meetings": "meet",
+  "open meetings.app": "meet",
   "open trash": "trash",
   gift: "gift",
   "open gift": "gift",
   promo: "gift",
   discount: "gift",
 };
-const LS_A = ".   ..   .secrets   Calendar.app   Meet.app   readme.txt";
+const LS_A = ".   ..   .secrets   Calendar.app   Meetings.app   readme.txt";
 const REPLIES = {
-  help: "Commands: about, pricing, plan, gift, open calendar, open meet, ls, whoami, date, status, clear",
+  help: "Commands: about, pricing, plan, gift, open calendar, open meetings, ls, whoami, date, status, clear",
   1: ONE,
   "what is this?": ONE,
-  ls: "Calendar.app   Meet.app   readme.txt",
+  ls: "Calendar.app   Meetings.app   readme.txt",
   "ls -a": LS_A,
   "ls -la": LS_A,
   "cat readme.txt":
@@ -632,7 +635,7 @@ function run(raw) {
     print("Mounting floppy...");
     openWindow("floppy");
   } else if (c.startsWith("sudo")) {
-    print("Permission denied. Meetings need consent. Try: open meet");
+    print("Permission denied. Meetings need consent. Try: open meetings");
   } else if (REPLIES[c]) {
     print(REPLIES[c]);
   } else {

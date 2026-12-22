@@ -29,7 +29,9 @@ describe("PublicBookingFooter", () => {
   it("tags the link with the page it was shown on", () => {
     render(<PublicBookingFooter surface="confirmation" />);
 
-    expect(screen.getByText("Booked with Compass Meet.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Booked with Compass Meetings."),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Make your own free booking page" }),
     ).toHaveAttribute(

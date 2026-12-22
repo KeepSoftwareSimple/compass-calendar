@@ -56,7 +56,7 @@ test("the BuJo masthead links to /for and the Calendar product page", async ({
   const compass = path.getByRole("button", { name: /COMPASS/i });
   await expect(compass).toBeVisible();
   await compass.click();
-  await page.getByRole("menuitem", { name: "Calendar" }).click();
+  await page.getByRole("menuitem", { name: "Compass Calendar" }).click();
   await expect(page).toHaveURL("/calendar");
 
   await page.goto("/for/bujo", { waitUntil: "domcontentloaded" });

@@ -245,14 +245,14 @@ export function MeetLandingPage() {
           </div>
           <div className="meet-panel meet-reveal">
             <table
-              aria-label="Compass Meet Free and Calendly Free comparison"
+              aria-label="Compass Meetings Free and Calendly Free comparison"
               className="meet-table"
             >
               <thead>
                 <tr>
                   <th scope="col">Feature</th>
                   <th scope="col" className="meet-col-compass">
-                    Compass Meet
+                    Compass Meetings
                   </th>
                   <th scope="col">Calendly</th>
                 </tr>

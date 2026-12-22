@@ -30,7 +30,7 @@ interface PublicBookingLayoutProps extends PropsWithChildren {
   /** The host's color and logo, when they set them. */
   branding?: BookingBranding | null;
   /**
-   * False when a paying host removed the Compass Meet line. Guests then see
+   * False when a paying host removed the Compass Meetings line. Guests then see
    * no footer; the owner still gets their link home.
    */
   showAttribution?: boolean;

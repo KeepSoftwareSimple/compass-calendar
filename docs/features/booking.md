@@ -143,7 +143,7 @@ signed-in host. While guest setup is active (including the sign-up
 hand-off) the first-visit welcome modal stays out of the way: that visitor
 came for a meeting page, not the keyboard pitch.
 
-Compass Meet also runs as its own app at `/meetings`: `MeetAppView`
+Compass Meetings also runs as its own app at `/meetings`: `MeetAppView`
 shows Meeting settings full screen, with no calendar around it. A
 signed-in visitor to `/meet` goes straight there, the same way the
 homepage sends signed-in visitors to `/week` (an inline script in the
@@ -153,7 +153,7 @@ Calendar link and the footer a line that opens Compass Calendar, so a
 Meet user never has to set the calendar up to use Meet. Signed-out
 visitors at `/meetings` see a Log in prompt and a **Get a free booking
 link** button that starts the guest wizard, so a reload mid-setup is not a
-dead end. The tab title there is "Compass Meet".
+dead end. The tab title there is "Compass Meetings".
 
 On a phone the calendar is not available, so `MeetAppView` also shows in
 place of the mobile gate for anyone signed in and for a visitor who
@@ -475,7 +475,7 @@ Compass sends separate reminders to the host and guest regardless of calendar pr
 
 Each reminder shows the time in the recipient's time zone, gives the video link or location when available, and links directly to reschedule and cancel. Rescheduled bookings get reminders for the new time; canceled bookings and expired reminders are not sent.
 
-New calendar invitations end with “Booked with Compass Meet. Make your own free booking page”, linking to the `/meet` landing. Guest pages (booking, confirmation, cancel, reschedule, and the embed) show the same invitation in their footer: a small pixel pirate, “Made with Compass Meet.” (“Booked with Compass Meet.” on the confirmation) and a **Make your own free booking page** link to `/meet?utm_source=compass_meet&utm_medium=booking_page&utm_campaign=booked_with&utm_content=<page>`. The `/meet` landing passes those UTM params on to its setup links. Clicks send `booking_footer_clicked` with `surface` (`booking`, `confirmation`, `cancel`, `reschedule`, `other`) and `embedded`.
+New calendar invitations end with “Booked with Compass Meetings. Make your own free booking page”, linking to the `/meet` landing. Guest pages (booking, confirmation, cancel, reschedule, and the embed) show the same invitation in their footer: a small pixel pirate, “Made with Compass Meetings.” (“Booked with Compass Meetings.” on the confirmation) and a **Make your own free booking page** link to `/meet?utm_source=compass_meet&utm_medium=booking_page&utm_campaign=booked_with&utm_content=<page>`. The `/meet` landing passes those UTM params on to its setup links. Clicks send `booking_footer_clicked` with `surface` (`booking`, `confirmation`, `cancel`, `reschedule`, `other`) and `embedded`.
 
 Paid hosts can remove the line from invitations and guest pages in Meeting Settings without changing their reminders or management links. The public page and reservation responses carry `showAttribution: false` for them, and guests then see no footer. The owner viewing their own page still gets **Back to your calendar**.
 
@@ -583,7 +583,7 @@ import still brings the types.
 
 ## Meeting types
 
-A page offers one to three meeting types on every plan, Meet Free included
+A page offers one to three meeting types on every plan, Meetings Free included
 (`meetingTypes`: `id`, `label`,
 `durationMinutes` of 15, 20, 30, 45, 60, 90 or 120). `durationMinutes` stays on the page
 and always mirrors type #1. Pages saved before meeting types derive one

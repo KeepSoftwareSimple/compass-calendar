@@ -40,12 +40,12 @@ export const MEET_APP_SIGNED_OUT = "Log in to see your meeting page.";
 /** Same words as the landing and comparison page CTAs that lead here. */
 export const MEET_APP_START_SETUP = "Get a free booking link";
 
-export const MEET_APP_DOCUMENT_TITLE = "Compass Meet";
+export const MEET_APP_DOCUMENT_TITLE = "Compass Meetings";
 
 const LOADING = <MeetSettingsLoading />;
 
 /**
- * Compass Meet as its own app: the Meeting settings page on its own, full
+ * Compass Meetings as its own app: the Meeting settings page on its own, full
  * width, with no calendar around it. Signed-in hosts reach it at /meetings
  * (the /meet landing sends them here, as the homepage sends them to /week),
  * and a phone shows it in place of the calendar. A visitor from a /meet page
@@ -88,7 +88,7 @@ export function MeetAppView() {
       <div className="mx-auto flex w-full max-w-md flex-col gap-6 md:max-w-2xl">
         <header className="flex items-center justify-between gap-3">
           <p className="font-[VT323,monospace] text-2xl text-text leading-none">
-            Compass Meet
+            Compass Meetings
           </p>
           <div className="flex items-center gap-1">
             {authenticated && !isMobile ? (
