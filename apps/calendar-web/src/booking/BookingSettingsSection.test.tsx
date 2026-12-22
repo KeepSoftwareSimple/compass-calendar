@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 import { HotkeysProvider, resolveModifier } from "@tanstack/react-hotkeys";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import {
@@ -280,6 +280,55 @@ describe("BookingSettingsSection", () => {
       screen.queryByRole("switch", { name: "Meeting page" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Duration")).not.toBeInTheDocument();
+  });
+
+  it("waits for initial metadata and calendar discovery instead of asking for another connection", async () => {
+    userMetadataActions.clear();
+    userMetadataActions.setLoading();
+    server.use(
+      http.get(bookingPageUrl, () => HttpResponse.json(unconfiguredPage())),
+    );
+    const { wrapper, queryClient } = createStoreWrapper();
+    queryClient.setQueryData(calendarQueryKeys.all, []);
+    render(
+      <HotkeysProvider>
+        <BookingSettingsSection />
+      </HotkeysProvider>,
+      { wrapper },
+    );
+
+    expect(
+      await screen.findByText("Getting your calendars ready…"),
+    ).toBeInTheDocument();
+    act(() => {
+      userMetadataActions.set({
+        connections: [
+          createMockConnection("host@example.com", {
+            connectionState: "IMPORTING",
+            state: "importing",
+          }),
+        ],
+      });
+    });
+    expect(
+      screen.getByText("Getting your calendars ready…"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: CONNECT_CALENDAR_LABEL.google }),
+    ).not.toBeInTheDocument();
+
+    act(() => userMetadataActions.set(healthyGoogleMetadata));
+    expect(
+      screen.getByText("Getting your calendars ready…"),
+    ).toBeInTheDocument();
+    act(() => {
+      queryClient.setQueryData(calendarQueryKeys.all, [writableCalendar]);
+    });
+
+    expect(
+      await screen.findByRole("heading", { name: "Pick your address" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Page address")).toHaveValue("hostuser");
   });
 
   it("shows provider-neutral empty-env copy when no connect provider is configured", async () => {
