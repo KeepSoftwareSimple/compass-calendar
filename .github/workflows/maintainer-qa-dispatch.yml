@@ -16,7 +16,6 @@ jobs:
       github.run_attempt == 1 &&
       !github.event.issue.pull_request &&
       github.event.issue.number == 5762 &&
-      github.event.issue.id == 7193463263 &&
       github.event.issue.state == 'closed' &&
       github.event.issue.locked == true &&
       github.actor == 'tyler-dane' &&
