@@ -409,3 +409,110 @@ describe("stripAppleColorAlpha", () => {
     expect(stripAppleColorAlpha(null)).toBeNull();
   });
 });
+
+describe("caldav-client credential hosts", () => {
+  const credential = { username: "user@icloud.com", password: "app-specific" };
+
+  /** Records each request's URL and Authorization header. */
+  function recordingFetch(handlers: Array<(url: string) => Response>): {
+    fetchImpl: CaldavFetch;
+    requests: { url: string; auth: string }[];
+  } {
+    const requests: { url: string; auth: string }[] = [];
+    let call = 0;
+    const fetchImpl: CaldavFetch = async (url, init) => {
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      requests.push({ url: String(url), auth: headers["Authorization"] ?? "" });
+      const handler = handlers[call];
+      call += 1;
+      if (!handler) throw new Error(`Unscripted request to ${String(url)}`);
+      return handler(String(url));
+    };
+    return { fetchImpl, requests };
+  }
+
+  function redirectTo(location: string): () => Response {
+    return () =>
+      new Response("", { status: 302, headers: { Location: location } });
+  }
+
+  it.each([
+    "https://attacker.example/collect",
+    "https://icloud.com.attacker.example/",
+    "https://noticloud.com/",
+    "https://p42-caldav.icloud.com:8443/",
+  ])("does not follow a redirect to %s", async (location) => {
+    const { fetchImpl, requests } = recordingFetch([redirectTo(location)]);
+    const client = createCaldavClient(credential, fetchImpl);
+
+    await expect(
+      client.propfind("https://caldav.icloud.com/", ["displayname"], 0),
+    ).rejects.toBeInstanceOf(CaldavClientError);
+    expect(requests.map((request) => request.url)).toEqual([
+      "https://caldav.icloud.com/",
+    ]);
+  });
+
+  it("does not follow a redirect that downgrades to http", async () => {
+    const { fetchImpl, requests } = recordingFetch([
+      redirectTo("http://p42-caldav.icloud.com/"),
+    ]);
+    const client = createCaldavClient(credential, fetchImpl);
+
+    await expect(
+      client.put("https://caldav.icloud.com/event.ics", "ICS"),
+    ).rejects.toBeInstanceOf(CaldavClientError);
+    expect(requests).toHaveLength(1);
+  });
+
+  it("does not request a discovery href outside iCloud", async () => {
+    const outsidePrincipal = PRINCIPAL_XML.replace(
+      "/123456789/principal/",
+      "https://attacker.example/principal/",
+    );
+    const { fetchImpl, requests } = recordingFetch([
+      () => xmlResponse(outsidePrincipal),
+    ]);
+    const client = createCaldavClient(credential, fetchImpl);
+
+    await expect(discoverCalendars(client, credential)).rejects.toBeInstanceOf(
+      CaldavClientError,
+    );
+    expect(requests.map((request) => request.url)).toEqual([
+      "https://caldav.icloud.com/",
+    ]);
+  });
+
+  it("refuses an http URL before sending anything", async () => {
+    const { fetchImpl, requests } = recordingFetch([]);
+    const client = createCaldavClient(credential, fetchImpl);
+
+    await expect(
+      client.get("http://caldav.icloud.com/event.ics"),
+    ).rejects.toBeInstanceOf(CaldavClientError);
+    expect(requests).toHaveLength(0);
+  });
+
+  it("keeps the credential on the iCloud partition redirect", async () => {
+    const { fetchImpl, requests } = recordingFetch([
+      () =>
+        new Response("", {
+          status: 301,
+          headers: { Location: "https://p42-caldav.icloud.com/" },
+        }),
+      () => xmlResponse(PRINCIPAL_XML),
+      () => xmlResponse(HOME_SET_XML),
+      () => xmlResponse(CALENDARS_XML),
+    ]);
+    const client = createCaldavClient(credential, fetchImpl);
+
+    const calendars = await discoverCalendars(client, credential);
+
+    expect(calendars).toHaveLength(2);
+    expect(requests[1]?.url).toBe("https://p42-caldav.icloud.com/");
+    expect(requests[1]?.auth).toStartWith("Basic ");
+    expect(
+      requests.every((request) => request.auth === requests[0]?.auth),
+    ).toBe(true);
+  });
+});
