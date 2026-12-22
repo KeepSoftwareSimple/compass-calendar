@@ -326,16 +326,8 @@ END:VEVENT</pre>
           </div>
 
           <div class="quotes">
-            <div class="quotes-head">
-              <h2 id="quotes-title">What people say</h2>
-              <div class="quotes-controls" data-quotes-controls hidden>
-                <button type="button" data-quotes-pause>Pause</button>
-                <button type="button" data-quotes-prev aria-label="Previous quote">‹</button>
-                <button type="button" data-quotes-next aria-label="Next quote">›</button>
-              </div>
-            </div>
-            <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: the row scrolls sideways, so keyboard users need to be able to reach it. -->
-            <div class="quotes-track" id="quotes" tabindex="0" aria-live="polite">
+            <h2 id="quotes-title">What people say</h2>
+            <div class="quotes-stage">
               <figure class="quote"><blockquote><p>“I really like its simplicity. It forces you to focus on a few things, nothing else.”</p></blockquote><figcaption>Reinaldo</figcaption></figure>
               <figure class="quote"><blockquote><p>“I am very satisfied with the app and its features, and see myself using it for a long time to come!”</p></blockquote><figcaption>Michael</figcaption></figure>
               <figure class="quote"><blockquote><p>“I can see myself using Compass as the main tool to plan, do and reflect.”</p></blockquote><figcaption>Cris</figcaption></figure>
@@ -343,6 +335,7 @@ END:VEVENT</pre>
               <figure class="quote"><blockquote><p>“It was really cool! Love the terminal style UI.”</p></blockquote><figcaption>Shagun</figcaption></figure>
               <figure class="quote"><blockquote><p>“I’m happy I’ve been able to watch Compass grow and evolve over the years. It gets better with every iteration!”</p></blockquote><figcaption>Spencer, Founding Engineer</figcaption></figure>
             </div>
+            <div class="quotes-dots" data-quotes-dots hidden></div>
           </div>
 
           <div class="plan-tiers">
