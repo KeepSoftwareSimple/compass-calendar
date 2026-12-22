@@ -686,18 +686,15 @@ export function BookingSettingsSection({
           clearGuestMeetingSetupDraft();
           settingsActions.clearGuestMeetingSetup();
           if (!isSavedBookingPage(page)) return;
-          copyMeetingLinkThenToast(
-            page.bookingUrl,
-            wasLive
-              ? {
-                  onCopy: "Saved. Meeting link copied.",
-                  onFail: "Saved. Use Copy to share your link.",
-                }
-              : {
-                  onCopy: "Your meeting page is live. Link copied.",
-                  onFail: "Live. Use Copy to share your link.",
-                },
-          );
+          if (wasLive) {
+            if (!silent)
+              showStatusToast("booking-link-copied", "Changes saved.");
+            return;
+          }
+          copyMeetingLinkThenToast(page.bookingUrl, {
+            onCopy: "Your meeting page is live. Link copied.",
+            onFail: "Live. Use Copy to share your link.",
+          });
         },
       },
     );
