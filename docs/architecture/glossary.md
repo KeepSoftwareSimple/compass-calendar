@@ -155,15 +155,15 @@ Browsers connect with `GET /api/events/stream`.
 ## Booking
 
 **Booking page**:
-The one v1 scheduling page owned by a Compass user, shown to users as
+The scheduling page owned by a Compass user, shown to users as
 Meeting page. Settings configure it; guests open it at `/meet/:username`.
 Old `/book` username links redirect client-side. Host weekly hours are a
 per-day list; a weekday can hold several blocks. Meeting timezone is
 edited under More options. First-run uses a guided wizard. A signed-in
 host whose page is not live sees a sidebar card to set it up. A live page
 shows whether guests can book right now.
-_Avoid_: event type (v1 has one duration per user, not Calendly-style
-multiple event types)
+A page offers one to three meeting types, each with its own name and duration.
+_Avoid_: event type when referring to a Compass meeting type.
 
 **Booking slug**:
 The public username segment in `/meet/:username`. Allocated from the
@@ -177,9 +177,10 @@ It references a Calendar event id after confirm. It is not itself a
 calendar Event.
 
 **Host** (booking):
-The Google-connected Compass user who owns the booking page.
+The Compass user who owns the booking page and connects a writable calendar
+to receive bookings.
 _Avoid_: organizer when you mean the Compass account rather than the
-Google event organizer field
+calendar event organizer field
 
 **Guest** (booking):
 The unauthenticated person who picks a day and time on a public booking
