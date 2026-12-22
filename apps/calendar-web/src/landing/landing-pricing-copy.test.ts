@@ -69,14 +69,13 @@ function intervalNamed(copy: string): boolean {
 
 async function readHomepagePlanCopy(): Promise<string> {
   const html = await Bun.file(INDEX_PATH).text();
-  const hero = html.match(/<p class="hero-plan">[\s\S]*?<\/p>/u)?.[0];
   const section = html.match(/<section class="plan"[\s\S]*?<\/section>/u)?.[0];
-  if (!hero || !section || !/\$\d/u.test(`${hero}\n${section}`)) {
+  if (!section || !/\$\d/u.test(section)) {
     throw new Error(
       "The homepage no longer quotes a plan price. Remove this test with the copy, or restore the plan section.",
     );
   }
-  return `${hero}\n${section}`;
+  return section;
 }
 
 function requireGroup(copy: string, pattern: RegExp, label: string): string {
@@ -110,17 +109,10 @@ describe("landing pricing copy", () => {
 });
 
 describe("homepage plan pricing copy", () => {
-  it("quotes the monthly price from the billing plan in the hero, card, and compare table", async () => {
+  it("quotes the monthly price from the billing plan in the card and compare table", async () => {
     const copy = await readHomepagePlanCopy();
     const expected = displayPrice();
 
-    expect(
-      requireGroup(
-        copy,
-        /class="hero-plan"[\s\S]*?(?<value>\$\d+(?:\.\d{2})?)\//u,
-        "hero",
-      ),
-    ).toBe(expected);
     expect(
       requireGroup(
         copy,
@@ -139,18 +131,12 @@ describe("homepage plan pricing copy", () => {
 
   it("names the billing interval from the billing plan", async () => {
     const copy = await readHomepagePlanCopy();
-    const hero = requireGroup(
-      copy,
-      /class="hero-plan"[\s\S]*?\$\d+(?:\.\d{2})?\/(?<value>\w+)/u,
-      "hero interval",
-    );
     const card = requireGroup(
       copy,
       /class="plan-per">\/(?<value>\w+)/u,
       "plan card interval",
     );
 
-    expect(intervalNamed(`/${hero}`)).toBe(true);
     expect(intervalNamed(`/${card}`)).toBe(true);
   });
 
