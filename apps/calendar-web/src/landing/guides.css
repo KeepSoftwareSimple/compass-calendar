@@ -1031,3 +1031,130 @@
     scale: 1.6;
   }
 }
+
+/* Audience pages under /for: each sample booking page has its own color. */
+.guide-brand-sage {
+  --brand: #2f5d50;
+  --on-brand: #f4fbf7;
+}
+
+.guide-brand-teal {
+  --brand: #1d5f73;
+  --on-brand: #f2fafc;
+}
+
+.guide-types {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-types li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.guide-types li > span:last-child {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.guide-types .is-picked {
+  border-color: var(--brand);
+  border-left-width: 4px;
+  font-weight: 500;
+}
+
+.guide-continue {
+  display: inline-block;
+  margin-top: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 500;
+}
+
+.guide-site-head {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dashed var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.guide-site-head strong {
+  color: var(--brand);
+  font-size: 1.1rem;
+}
+
+.guide-shop {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.guide-moves {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-moves li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.guide-moves li > span:first-child {
+  color: var(--text);
+}
+
+.guide-moves .is-done {
+  border-color: var(--accent);
+}
+
+.guide-moves .is-done > span:last-child {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.guide-moves .is-done > span:last-child::before {
+  content: "✓ ";
+}
+
+.guide-moves .is-now > span:last-child::before {
+  content: "… ";
+}
+
+@media (max-width: 36rem) {
+  .guide-shop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .guide-moves li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .guide-moves li > span:last-child {
+    grid-column: 1 / -1;
+  }
+}

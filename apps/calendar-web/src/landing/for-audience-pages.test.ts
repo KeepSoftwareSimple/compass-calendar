@@ -1,0 +1,57 @@
+import { BILLING_PLAN } from "@core/constants/billing.constants";
+import { formatBillingMoney } from "@web/billing/billing-display";
+import { FOR_GUIDE_PAGES, forPageHtml } from "../../landing-static-path";
+import { describe, expect, it } from "bun:test";
+
+const origin = "https://www.compasscalendar.com";
+const newPages = Object.entries(FOR_GUIDE_PAGES).filter(
+  ([pathname]) => pathname !== "/for/calendly-users",
+);
+
+async function source(file: string): Promise<string> {
+  return Bun.file(`${import.meta.dir}/${file.replace("for/", "")}`).text();
+}
+
+describe("audience pages under /for", () => {
+  it.each(newPages)(
+    "serves %s with and without ad parameters",
+    (pathname, file) => {
+      expect(forPageHtml(new URL(pathname, origin))).toBe(file);
+      expect(
+        forPageHtml(new URL(`${pathname}/?utm_source=google`, origin)),
+      ).toBe(file);
+    },
+  );
+
+  it.each(newPages)(
+    "%s is canonical, listed, and sends visitors to set up a free link",
+    async (pathname, file) => {
+      const html = await source(file);
+      const forIndex = await source("for.html");
+      const sitemap = await Bun.file(
+        `${import.meta.dir}/../sitemap.xml`,
+      ).text();
+
+      expect(html).toContain(`rel="canonical" href="${origin}${pathname}"`);
+      expect(html).toContain(
+        'data-guide-campaign href="/meetings?meetingSetup=1"',
+      );
+      expect(html).toContain("<!-- compass-marketing-footer -->");
+      expect(html).not.toContain("—");
+      expect(forIndex).toContain(`href="${pathname}"`);
+      expect(sitemap).toContain(`<loc>${origin}${pathname}</loc>`);
+    },
+  );
+
+  it("quotes the monthly price from the billing plan where it names one", async () => {
+    const price = formatBillingMoney(
+      BILLING_PLAN.DISPLAY_PRICE.amount,
+      BILLING_PLAN.DISPLAY_PRICE.currency,
+    );
+    for (const [, file] of newPages) {
+      const html = await source(file);
+      const named = html.match(/\$\d+(\.\d+)? a month/g) ?? [];
+      for (const quote of named) expect(quote).toBe(`${price} a month`);
+    }
+  });
+});

@@ -25,8 +25,8 @@ import {
   BUJO_LANDING_ASSET_DIR,
   BUJO_LANDING_HTML,
   CALENDAR_PRODUCT_HTML,
-  CALENDLY_SWITCH_HTML,
   COMPARE_PAGES,
+  FOR_GUIDE_PAGES,
   FOR_INDEX_HTML,
   GUIDES_INDEX_HTML,
   LANDING_ASSET_DIR,
@@ -231,19 +231,23 @@ async function copyForPages(
     throw new Error("guide-campaign bundle produced no output");
   }
 
-  await Bun.write(
-    path.join(outdir, CALENDLY_SWITCH_HTML),
-    withAnalytics(
-      withStatus(
-        injectMarketingChrome(
-          await Bun.file(path.join(landingDir, "calendly-users.html")).text(),
-          { masthead: MEET_GUIDE_MASTHEAD, campaign: "meet" },
+  for (const forPage of Object.values(FOR_GUIDE_PAGES)) {
+    await Bun.write(
+      path.join(outdir, forPage),
+      withAnalytics(
+        withStatus(
+          injectMarketingChrome(
+            await Bun.file(
+              path.join(landingDir, path.basename(forPage)),
+            ).text(),
+            { masthead: MEET_GUIDE_MASTHEAD, campaign: "meet" },
+          ),
+          statusOrigin,
         ),
-        statusOrigin,
+        analyticsDefine,
       ),
-      analyticsDefine,
-    ),
-  );
+    );
+  }
 
   // Comparison pages are ad landing pages, so they load analytics: the first
   // pageview records the visitor's UTMs and ad click id (see

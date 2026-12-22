@@ -4,6 +4,13 @@ export const LANDING_ASSET_DIR = "start";
 
 export const FOR_INDEX_HTML = "for.html";
 export const CALENDLY_SWITCH_HTML = "for/calendly-users.html";
+/** Audience pages under /for that share the guide layout, keyed by path. */
+export const FOR_GUIDE_PAGES = {
+  "/for/calendly-users": CALENDLY_SWITCH_HTML,
+  "/for/savvycal-users": "for/savvycal-users.html",
+  "/for/coaches": "for/coaches.html",
+  "/for/small-businesses": "for/small-businesses.html",
+} as const;
 export const BUJO_LANDING_HTML = "for/bujo.html";
 export const BUJO_LANDING_ASSET_DIR = "for/bujo";
 export const CALENDAR_PRODUCT_HTML = "calendar.html";
@@ -20,7 +27,7 @@ export const COMPARE_PAGES = {
 // Static marketing pages keyed by path.
 const marketingPages: Record<string, string> = {
   "/for": FOR_INDEX_HTML,
-  "/for/calendly-users": CALENDLY_SWITCH_HTML,
+  ...FOR_GUIDE_PAGES,
   "/for/bujo": BUJO_LANDING_HTML,
   "/calendar": CALENDAR_PRODUCT_HTML,
   "/guides": GUIDES_INDEX_HTML,
