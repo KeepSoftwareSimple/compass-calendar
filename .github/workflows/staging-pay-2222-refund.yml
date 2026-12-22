@@ -1,0 +1,130 @@
+name: Refund staging PAY-2222
+on:
+  workflow_dispatch:
+    inputs:
+      refund:
+        description: Refund the exact canceled $1 sandbox test (off verifies only)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  refund:
+    if: github.repository == 'KeepSoftwareSimple/compass-calendar' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging-cloud
+    timeout-minutes: 8
+    concurrency:
+      group: meet-paid-qa-staging-cloud
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - name: Verify or refund only PAY-2222
+        working-directory: packages/backend
+        env:
+          APPLY: ${{ inputs.refund && 'true' || 'false' }}
+          STAGING_MONGO_URI: ${{ secrets.MONGO_URI }}
+          STAGING_MONGO_HOST: ${{ vars.MEET_QA_MONGO_HOST }}
+          FIXTURE_STRIPE_MERCHANT: ${{ vars.MEET_QA_STRIPE_MERCHANT_ID }}
+          STRIPE_TEST_KEY: ${{ secrets.MEET_STRIPE_SECRET_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import { MongoClient, ObjectId } from "mongodb";
+          import Stripe from "stripe";
+
+          const { APPLY, STAGING_MONGO_URI, STAGING_MONGO_HOST, FIXTURE_STRIPE_MERCHANT, STRIPE_TEST_KEY } = process.env;
+          const account = "acct_1U9A1lQS1nFaMJmM";
+          const payment = "pi_3UpShZQS1nFaMJmM1vn8HVxa";
+          const operationId = new ObjectId("6b2a73cd308465b136bc338c");
+          const reservationId = new ObjectId("6b2a73cd308465b136bc338d");
+          const pageId = new ObjectId("6a9a16354eaefc980a466aef");
+          const slotStart = new Date("2026-12-23T17:30:00Z");
+          const slotEnd = new Date("2026-12-23T17:45:00Z");
+          const marker = "Compass QA PAY-2222";
+          let phase = "verify staging configuration";
+          let mongo;
+          const require = (condition) => { if (!condition) throw Error(); };
+          try {
+            const uri = new URL(STAGING_MONGO_URI);
+            require(
+              /^staging1\.[a-z0-9]+\.mongodb\.net$/.test(STAGING_MONGO_HOST ?? "") &&
+              uri.protocol === "mongodb+srv:" && uri.host === STAGING_MONGO_HOST &&
+              ["", "/", "/prod_calendar"].includes(uri.pathname) &&
+              FIXTURE_STRIPE_MERCHANT === account &&
+              /^(sk|rk)_test_/.test(STRIPE_TEST_KEY ?? "") &&
+              ["true", "false"].includes(APPLY)
+            );
+
+            phase = "verify exact canceled reservation and confirmed payment operation";
+            mongo = new MongoClient(STAGING_MONGO_URI, { serverSelectionTimeoutMS: 10000 });
+            const db = mongo.db("prod_calendar");
+            const reservation = await db.collection("bookingReservation").findOne({
+              _id: reservationId, pageId, slotStart, slotEnd, guestName: marker,
+              status: "cancelled",
+            }, { projection: { _id: 1 } });
+            const operation = await db.collection("bookingOperation").findOne({
+              _id: operationId, reservationId, pageId, slotStart, slotEnd,
+              guestName: marker, kind: "create", status: "confirmed",
+              "payment.stripeAccountId": account,
+              "payment.paymentIntentId": payment,
+              "payment.amountMinor": 100,
+              "payment.currency": "usd",
+              "payment.livemode": false,
+            }, { projection: { _id: 1 } });
+            const page = await db.collection("bookingPage").findOne({
+              _id: pageId, bookingSlug: "lanceessert2a", stripeMerchantId: account,
+            }, { projection: { _id: 1 } });
+            require(reservation && operation && page);
+            require(await db.collection("bookingReservation").countDocuments({ pageId, slotStart, guestName: marker }) === 1);
+
+            phase = "verify the exact sandbox payment";
+            const stripe = new Stripe(STRIPE_TEST_KEY, { timeout: 12000, maxNetworkRetries: 0 });
+            const options = { stripeAccount: account };
+            const intent = await stripe.paymentIntents.retrieve(payment, { expand: ["latest_charge"] }, options);
+            const charge = intent.latest_charge;
+            require(intent.id === payment && intent.livemode === false && intent.status === "succeeded" &&
+              intent.amount_received === 100 && intent.currency === "usd" &&
+              charge && typeof charge === "object" && charge.livemode === false &&
+              charge.amount === 100 && charge.currency === "usd" &&
+              charge.payment_intent === payment && charge.paid && charge.captured);
+
+            phase = "verify previous refunds";
+            const refunds = await stripe.refunds.list({ payment_intent: payment, limit: 10 }, options);
+            require(!refunds.has_more);
+            if (refunds.data.length) {
+              require(refunds.data.length === 1 && refunds.data[0].livemode === false &&
+                refunds.data[0].amount === 100 && refunds.data[0].currency === "usd" &&
+                refunds.data[0].payment_intent === payment &&
+                refunds.data[0].status === "succeeded" && charge.amount_refunded === 100);
+              console.log("PAY-2222 already fully refunded; no additional refund created.");
+            } else {
+              require(charge.amount_refunded === 0 && !charge.refunded);
+              if (APPLY === "false") {
+                console.log("PAY-2222 verified as canceled and eligible for the exact $1 sandbox refund; no write made.");
+              } else {
+                phase = "refund the exact sandbox payment";
+                const refund = await stripe.refunds.create(
+                  { payment_intent: payment, amount: 100 },
+                  { ...options, idempotencyKey: "compass-staging-pay-2222-refund-v1" },
+                );
+                require(refund.livemode === false && refund.status === "succeeded" &&
+                  refund.amount === 100 && refund.currency === "usd" && refund.payment_intent === payment);
+                phase = "verify final refunded charge";
+                const updated = await stripe.charges.retrieve(charge.id, {}, options);
+                require(updated.livemode === false && updated.amount_refunded === 100 && updated.refunded);
+                console.log("PAY-2222 exact $1 sandbox refund succeeded.");
+              }
+            }
+          } catch {
+            console.error("PAY-2222 refund check stopped at: " + phase);
+            process.exitCode = 1;
+          } finally {
+            await mongo?.close().catch(() => {});
+          }
+          JS
