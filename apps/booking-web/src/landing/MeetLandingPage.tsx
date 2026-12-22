@@ -77,7 +77,9 @@ const comparisonCell = (value: string) => {
 };
 
 export function MeetLandingPage() {
-  const search = useRouterState({ select: (state) => state.location.searchStr });
+  const search = useRouterState({
+    select: (state) => state.location.searchStr,
+  });
   const campaignSource = new URL(`/meet${search}`, "https://compass.invalid");
   const setupHref = guideCampaignHref(campaignSource, meetingSetupRootHref());
   const viewedRef = useRef(false);
@@ -343,7 +345,10 @@ export function MeetLandingPage() {
               {setupCta("landing")}
               <a
                 className="meet-link c-focus-ring"
-                href={guideCampaignHref(campaignSource, "/for/switch-from-calendly")}
+                href={guideCampaignHref(
+                  campaignSource,
+                  "/for/switch-from-calendly",
+                )}
               >
                 Read the Calendly switch guide
               </a>
