@@ -14,6 +14,7 @@ const base = {
   firstEventCelebrating: false,
   writeCount: 0,
   shortcutEngagementCount: 0,
+  dwellReached: false,
 };
 
 describe("selectLocalModeConnectPromptEligible", () => {
@@ -40,6 +41,26 @@ describe("selectLocalModeConnectPromptEligible", () => {
         firstEventPromptVisible: true,
       }),
     ).toBe(false);
+  });
+
+  it("waits for engagement before the dwell time", () => {
+    expect(selectLocalModeConnectPromptEligible(base)).toBe(false);
+  });
+
+  it("shows after the dwell time even without a write", () => {
+    expect(
+      selectLocalModeConnectPromptEligible({ ...base, dwellReached: true }),
+    ).toBe(true);
+  });
+
+  it("shows beside the first-event card once the dwell time passes", () => {
+    expect(
+      selectLocalModeConnectPromptEligible({
+        ...base,
+        firstEventPromptVisible: true,
+        dwellReached: true,
+      }),
+    ).toBe(true);
   });
 
   it("defers to the first-event celebration", () => {

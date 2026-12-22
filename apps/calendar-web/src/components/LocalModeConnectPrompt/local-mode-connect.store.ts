@@ -96,7 +96,15 @@ export type LocalModeConnectPromptEligibility = {
   googleSignInAvailable: boolean;
   firstEventPromptVisible: boolean;
   firstEventCelebrating: boolean;
+  /** The guest has had the calendar open for a while without writing. */
+  dwellReached: boolean;
 };
+
+/**
+ * Most guests never add an event, so waiting for a write meant almost none
+ * ever saw the connect notice. After this long on the calendar it shows anyway.
+ */
+export const LOCAL_MODE_CONNECT_PROMPT_DWELL_MS = 45_000;
 
 export const selectLocalModeConnectPromptEligible = (
   input: LocalModeConnectPromptEligibility,
@@ -106,9 +114,12 @@ export const selectLocalModeConnectPromptEligible = (
     input.hasUserEverAuthenticated ||
     !input.storageAvailable ||
     input.isDismissed ||
-    !isAnonymousExplorerEngaged(
-      input.writeCount,
-      input.shortcutEngagementCount,
+    !(
+      input.dwellReached ||
+      isAnonymousExplorerEngaged(
+        input.writeCount,
+        input.shortcutEngagementCount,
+      )
     ) ||
     input.isAuthModalOpen ||
     input.isShowcaseActive ||
@@ -119,7 +130,11 @@ export const selectLocalModeConnectPromptEligible = (
     return false;
   }
 
-  if (input.firstEventPromptVisible && input.writeCount === 0) {
+  if (
+    input.firstEventPromptVisible &&
+    input.writeCount === 0 &&
+    !input.dwellReached
+  ) {
     return false;
   }
 

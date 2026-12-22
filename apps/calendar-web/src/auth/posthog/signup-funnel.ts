@@ -50,6 +50,8 @@ export type SignupSource =
   | "command_palette"
   | "calendar_guide"
   | "connect_chooser"
+  /** Guest calendar's sidebar connect button, always visible to guests. */
+  | "guest_sidebar"
   | "shortcut_showcase"
   | "meeting_page_setup"
   /** Auth modal trial step (WP-02); Checkout attributes `trial_converted` with this source. */

@@ -13,7 +13,10 @@ import {
   providerDisplayName,
 } from "@core/types/sync/identity.contracts";
 import { useSession } from "@web/auth/compass/session/useSession";
-import { trackSignupStartedAtClick } from "@web/auth/posthog/signup-funnel";
+import {
+  type SignupSource,
+  trackSignupStartedAtClick,
+} from "@web/auth/posthog/signup-funnel";
 import { ConnectICloudFallbackLink } from "@web/auth/providers/ConnectICloudFallbackLink";
 import {
   primaryConnectProviderKinds,
@@ -37,6 +40,10 @@ const SIDEBAR_PRIMARY_CLASSNAME =
 
 type ConnectProviderChooserBaseProps = {
   newAccount?: boolean;
+  /** Signed-out only: OAuth returns to the signup trial step for new accounts. */
+  signupFlow?: boolean;
+  /** Signed-out only: `signup_started` source, so each entry point is measurable. */
+  signupSource?: SignupSource;
   showShortcut?: boolean;
   shortcut?: string;
   shortcutAttrs?: Record<string, string>;
@@ -54,13 +61,15 @@ type ConnectProviderChooserProps = ConnectProviderChooserBaseProps &
 export const ConnectProviderChooser: FC<ConnectProviderChooserProps> = ({
   idleLabel,
   newAccount,
+  signupFlow = false,
+  signupSource = "connect_chooser",
   variant = "overlay-primary",
   showShortcut = false,
   shortcut,
   shortcutAttrs,
 }) => {
   const { authenticated } = useSession();
-  const signIn = useSignInProviders();
+  const signIn = useSignInProviders({ signupFlow });
   const available = useAvailableConnectProviders();
   const google = useConnectProvider("google", { newAccount });
   const microsoft = useConnectProvider("microsoft", { newAccount });
@@ -112,7 +121,7 @@ export const ConnectProviderChooser: FC<ConnectProviderChooserProps> = ({
       byKind[kind].connect();
       return;
     }
-    void trackSignupStartedAtClick("connect_chooser");
+    void trackSignupStartedAtClick(signupSource);
     signIn.startSignIn(kind);
   };
 

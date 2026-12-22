@@ -26,6 +26,7 @@ import { type ApiRequestConfig } from "@web/api/api.types";
 import { BaseApi } from "@web/api/base/base.api";
 import { createApiError } from "@web/api/util/api.util";
 import { session } from "@web/auth/compass/session/Session";
+import { setProviderAvailabilityForTests } from "@web/auth/providers/useIsProviderAvailable";
 import { userMetadataActions } from "@web/auth/state/user-metadata.store";
 import { calendarQueryKeys } from "@web/calendars/calendar.query";
 import { isCalendarHidden } from "@web/calendars/calendar-visibility.storage";
@@ -269,6 +270,40 @@ describe("CalendarList", () => {
         name: "On this device only. Start your trial to save this calendar",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("gives guests a visible connect button and the trial terms above their calendar", () => {
+    const local = makeCalendar({
+      name: "Compass",
+      provider: "local",
+      isPrimary: true,
+    });
+
+    mockUserEmail = undefined;
+    setProviderAvailabilityForTests("google", "available");
+    renderCalendarList([local], { authenticated: false });
+
+    expect(
+      screen.getByRole("button", { name: /connect/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("7-day trial. No card required."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the guest connect button out of signed-in calendar lists", () => {
+    const work = makeCalendar({
+      name: "Work",
+      accountEmail: "tyler@switchback.tech",
+    });
+
+    renderCalendarList([work], {
+      connections: [makeConnection("tyler@switchback.tech")],
+    });
+
+    expect(
+      screen.queryByText("7-day trial. No card required."),
+    ).not.toBeInTheDocument();
   });
 
   it("uses the Compass row instead of the anonymous trial row when signed in without a profile email", () => {
