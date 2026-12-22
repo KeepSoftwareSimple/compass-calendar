@@ -664,6 +664,37 @@ describe("PublicBookingService", () => {
     },
   );
 
+  it("shows guests the Compass line unless a paid host removed it", async () => {
+    const { slug, userId, pageId } = await enableBookingPage();
+    expect((await service.getPublicPage(slug)).showAttribution).toBe(true);
+
+    await mongoService.bookingPage.updateOne(
+      { _id: pageId },
+      { $set: { hideInviteAttribution: true } },
+    );
+    // A free host's hidden choice does not count: the line stays.
+    expect((await service.getPublicPage(slug)).showAttribution).toBe(true);
+
+    await mongoService.user.updateOne(
+      { _id: userId },
+      { $set: { "billing.subscriptionStatus": "active" } },
+    );
+    expect((await service.getPublicPage(slug)).showAttribution).toBe(false);
+
+    const response = await service.createReservation(slug, {
+      slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "Europe/London",
+      durationMinutes: 30,
+    });
+    const reservation = await service.getPublicReservation(
+      new ObjectId(response.reservationId),
+      guestReadToken(response.cancelUrl),
+    );
+    expect(reservation.showAttribution).toBe(false);
+  });
+
   it("puts the page location on the event and skips the video link", async () => {
     const { slug } = await enableBookingPage("Host User", {
       meetingLocation: "12 Main St",
@@ -2733,7 +2764,7 @@ describe("PublicBookingService", () => {
       description: string;
     };
     expect(eventInput.description).toBe(
-      `bring coffee<br><br><a href="${created.cancelUrl.replace(/&/g, "&amp;")}">Cancel</a> | <a href="${created.rescheduleUrl.replace(/&/g, "&amp;")}">Reschedule</a><br><br>Booked with <a href="https://www.compasscalendar.com/meet?utm_source=compass_meet&amp;utm_medium=invite&amp;utm_campaign=booked_with">Compass Calendar Meet</a>`,
+      `bring coffee<br><br><a href="${created.cancelUrl.replace(/&/g, "&amp;")}">Cancel</a> | <a href="${created.rescheduleUrl.replace(/&/g, "&amp;")}">Reschedule</a><br><br>Booked with Compass Meet. <a href="https://www.compasscalendar.com/meet?utm_source=compass_meet&amp;utm_medium=invite&amp;utm_campaign=booked_with">Make your own free booking page</a>`,
     );
   });
 
@@ -2917,7 +2948,7 @@ describe("PublicBookingService", () => {
       }
     ).description;
     expect(description).toMatch(
-      /^bring tea<br><br><a href=".+">Cancel<\/a> \| <a href=".+">Reschedule<\/a><br><br>Booked with <a href="https:\/\/www\.compasscalendar\.com\/meet\?utm_source=compass_meet&amp;utm_medium=invite&amp;utm_campaign=booked_with">Compass Calendar Meet<\/a>$/,
+      /^bring tea<br><br><a href=".+">Cancel<\/a> \| <a href=".+">Reschedule<\/a><br><br>Booked with Compass Meet\. <a href="https:\/\/www\.compasscalendar\.com\/meet\?utm_source=compass_meet&amp;utm_medium=invite&amp;utm_campaign=booked_with">Make your own free booking page<\/a>$/,
     );
     const stored = await bookingReservationRepository.findById(reservationId);
     expect(stored?.guestName).toBe("Grace Hopper");

@@ -1,6 +1,7 @@
 import { PublicBookingFooter } from "@booking-web/booking/PublicBookingFooter";
 import { publicBookingBrandStyle } from "@booking-web/booking/public-booking-branding";
 import { isBookingPageFramed } from "@booking-web/common/embed/booking-frame";
+import { type BookingFooterSurface } from "@booking-web/telemetry/guest-booking-funnel";
 import { type PropsWithChildren } from "react";
 import {
   BOOKING_LOGO_DATA_URL_PATTERN,
@@ -28,6 +29,13 @@ interface PublicBookingLayoutProps extends PropsWithChildren {
   isOwner?: boolean;
   /** The host's color and logo, when they set them. */
   branding?: BookingBranding | null;
+  /**
+   * False when a paying host removed the Compass Meet line. Guests then see
+   * no footer; the owner still gets their link home.
+   */
+  showAttribution?: boolean;
+  /** Which guest page this is, for footer click tracking. */
+  footerSurface?: BookingFooterSurface;
 }
 
 /**
@@ -48,7 +56,10 @@ export function PublicBookingLayout({
   showFooter = true,
   isOwner = false,
   branding = null,
+  showAttribution = true,
+  footerSurface = "other",
 }: PublicBookingLayoutProps) {
+  const footer = showFooter && (isOwner || showAttribution);
   // Inside a host's iframe the frame is the viewport: same single
   // scrollport, less top space.
   const framed = isBookingPageFramed();
@@ -65,7 +76,7 @@ export function PublicBookingLayout({
     >
       <main
         className={`mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-4 ${framed ? "pt-4" : "pt-10"} ${
-          showFooter ? "" : framed ? "pb-4" : "pb-10"
+          footer ? "" : framed ? "pb-4" : "pb-10"
         } ${wide ? "max-w-3xl" : "max-w-lg"}`}
       >
         {logoSrc ? (
@@ -78,8 +89,12 @@ export function PublicBookingLayout({
           />
         ) : null}
         {children}
-        {showFooter ? (
-          <PublicBookingFooter isOwner={isOwner} framed={framed} />
+        {footer ? (
+          <PublicBookingFooter
+            isOwner={isOwner}
+            framed={framed}
+            surface={footerSurface}
+          />
         ) : null}
       </main>
     </div>

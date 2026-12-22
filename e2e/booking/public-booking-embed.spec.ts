@@ -34,7 +34,7 @@ test.describe("public booking page in a host's iframe", () => {
       frame.getByRole("heading", { name: "Meet with Tyler Dane" }),
     ).toBeVisible({ timeout: 15000 });
     await expect(
-      frame.getByRole("link", { name: "Set up your own meeting page" }),
+      frame.getByRole("link", { name: "Make your own free booking page" }),
     ).toHaveAttribute("target", "_blank");
 
     await frame

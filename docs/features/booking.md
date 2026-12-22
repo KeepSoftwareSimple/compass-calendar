@@ -475,7 +475,9 @@ Compass sends separate reminders to the host and guest regardless of calendar pr
 
 Each reminder shows the time in the recipient's time zone, gives the video link or location when available, and links directly to reschedule and cancel. Rescheduled bookings get reminders for the new time; canceled bookings and expired reminders are not sent.
 
-New calendar invitations include a “Booked with Compass Calendar Meet” footer. Paid hosts can remove it in Meeting Settings without changing their reminders or management links.
+New calendar invitations end with “Booked with Compass Meet. Make your own free booking page”, linking to the `/meet` landing. Guest pages (booking, confirmation, cancel, reschedule, and the embed) show the same invitation in their footer: a small pixel pirate, “Made with Compass Meet.” (“Booked with Compass Meet.” on the confirmation) and a **Make your own free booking page** link to `/meet?utm_source=compass_meet&utm_medium=booking_page&utm_campaign=booked_with&utm_content=<page>`. The `/meet` landing passes those UTM params on to its setup links. Clicks send `booking_footer_clicked` with `surface` (`booking`, `confirmation`, `cancel`, `reschedule`, `other`) and `embedded`.
+
+Paid hosts can remove the line from invitations and guest pages in Meeting Settings without changing their reminders or management links. The public page and reservation responses carry `showAttribution: false` for them, and guests then see no footer. The owner viewing their own page still gets **Back to your calendar**.
 
 **Send guests a thank-you email after the meeting** is still optional. This queues a follow-up an hour after the meeting with a link to book again. It is skipped when the booking page is off.
 
@@ -519,8 +521,8 @@ framed page calls it with `fetch`.
 
 Inside a frame (`window.self !== window.top`) the page tightens its top and
 bottom spacing and keeps its single inner scroll. Links that leave the
-booking flow open in a new tab: the "Set up your own meeting page" footer
-link (kept on every plan), cancel and reschedule on the confirmation, and
+booking flow open in a new tab: the "Make your own free booking page" footer
+link, cancel and reschedule on the confirmation, and
 the `/meet` link on not-found pages. `booking_page_viewed` carries
 `embedded: true` for framed views. A signed-in host viewing their page
 inside a frame on another site usually sees the guest view: browsers do
@@ -532,7 +534,7 @@ Under **Your brand** in Meeting settings, a host with a saved page can pick
 an accent color and upload a logo or photo. Both save on their own, apart
 from the settings form, and show on the guest booking page, the
 confirmation, cancel and reschedule pages, and the website embed. The
-"Set up your own meeting page" footer link stays.
+"Make your own free booking page" footer link stays unless a paid host removed it.
 
 - The color drives buttons, selected days, borders and links. When it reads
   below 4.5:1 on the guest's background (light or dark theme), guests see a

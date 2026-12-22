@@ -228,6 +228,7 @@ describe("PublicBookingPageSchema", () => {
       "guestQuestion",
       "meetingLocation",
       "branding",
+      "showAttribution",
     ]);
   });
 
@@ -249,6 +250,7 @@ describe("PublicBookingPageSchema", () => {
       conference: "meet",
       guestQuestion: null,
       meetingLocation: null,
+      showAttribution: true,
     });
     expect(Object.keys(pub)).not.toContain("destinationCalendarId");
     expect(Object.keys(pub)).not.toContain("blockingCalendarIds");

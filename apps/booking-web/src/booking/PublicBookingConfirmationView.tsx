@@ -34,6 +34,7 @@ interface PublicBookingConfirmationViewProps {
   rescheduleUrl?: string;
   onEditDetails?: () => void;
   branding?: BookingBranding | null;
+  showAttribution?: boolean;
 }
 
 export function PublicBookingConfirmationView({
@@ -53,11 +54,16 @@ export function PublicBookingConfirmationView({
   rescheduleUrl,
   onEditDetails,
   branding = null,
+  showAttribution = true,
 }: PublicBookingConfirmationViewProps) {
   const headingRef = useBookingHeadingFocus(hostDisplayName);
 
   return (
-    <PublicBookingLayout branding={branding}>
+    <PublicBookingLayout
+      branding={branding}
+      showAttribution={showAttribution}
+      footerSurface="confirmation"
+    >
       <section
         aria-labelledby="booking-confirmation-heading"
         className="c-welcome-step-in flex flex-col gap-4"

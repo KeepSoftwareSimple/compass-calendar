@@ -1168,7 +1168,8 @@ export function BookingSettingsSection({
                 updateForm({ hideInviteAttribution })
               }
             >
-              Remove Compass Meet attribution from booking invitations
+              Remove the Compass Meet line from your booking page and
+              invitations
             </BookingCheckboxRow>
           ) : null}
 

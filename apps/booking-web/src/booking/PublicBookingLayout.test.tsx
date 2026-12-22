@@ -40,9 +40,35 @@ describe("PublicBookingLayout", () => {
     expect(footer).not.toHaveTextContent("the keyboard calendar");
     expect(
       within(footer).getByRole("link", {
-        name: "Set up your own meeting page",
+        name: "Make your own free booking page",
       }),
-    ).toHaveAttribute("href", "/meetings?meetingSetup=1");
+    ).toHaveAttribute(
+      "href",
+      "/meet?utm_source=compass_meet&utm_medium=booking_page&utm_campaign=booked_with&utm_content=other",
+    );
+    expect(footer).toHaveTextContent("Made with Compass Meet.");
+  });
+
+  it("drops the guest footer when a paid host removed the Compass line", () => {
+    render(
+      <PublicBookingLayout showAttribution={false}>
+        <p>Booking content</p>
+      </PublicBookingLayout>,
+    );
+
+    expect(screen.queryByRole("contentinfo")).toBeNull();
+  });
+
+  it("keeps the owner's link home when the Compass line is off", () => {
+    render(
+      <PublicBookingLayout isOwner showAttribution={false}>
+        <p>Booking content</p>
+      </PublicBookingLayout>,
+    );
+
+    expect(
+      screen.getByRole("link", { name: "Back to your calendar" }),
+    ).toHaveAttribute("href", "/");
   });
 
   it("links the page owner back to their calendar instead of setup", () => {
@@ -58,7 +84,7 @@ describe("PublicBookingLayout", () => {
     ).toHaveAttribute("href", "/");
     expect(
       within(footer).queryByRole("link", {
-        name: "Set up your own meeting page",
+        name: "Make your own free booking page",
       }),
     ).toBeNull();
   });

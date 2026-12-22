@@ -82,7 +82,12 @@ export function PublicBookingReschedulePage() {
   const busy = flow.rescheduleReservation.isPending;
 
   return (
-    <PublicBookingLayout wide branding={reservation.branding}>
+    <PublicBookingLayout
+      wide
+      branding={reservation.branding}
+      showAttribution={reservation.showAttribution}
+      footerSurface="reschedule"
+    >
       <PublicBookingSkipLink
         href="#booking-slots-heading"
         label="Skip to open times"
