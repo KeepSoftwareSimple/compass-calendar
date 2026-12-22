@@ -639,6 +639,13 @@ function run(raw) {
     print(`command not found: ${raw.trim()}. Try help.`);
   }
   log.scrollTop = log.scrollHeight;
+  markScrolled();
+  // A clicked menu or output button would otherwise keep the focus.
+  focusPrompt();
+}
+
+function markScrolled() {
+  log.classList.toggle("scrolled", log.scrollTop > 0);
 }
 
 // Email form for phones
@@ -760,6 +767,8 @@ function wire() {
       .addEventListener("click", () => openWindow(null));
   }
 
+  log.addEventListener("scroll", markScrolled, { passive: true });
+
   const cmd = $("#cmd");
   const echo = $("#cmd-echo");
   cmd.addEventListener("input", () => {
@@ -817,6 +826,15 @@ function wire() {
     ) {
       event.preventDefault();
       run(event.key);
+    } else if (
+      openName === "terminal" &&
+      !event.altKey &&
+      event.key.length === 1 &&
+      event.key !== " " &&
+      !event.target.closest?.("input, textarea, select, [contenteditable]")
+    ) {
+      // Typing while the focus sits elsewhere still reaches the prompt.
+      focusPrompt();
     }
   });
 
