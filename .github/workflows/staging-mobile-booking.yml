@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       book:
-        description: Create, move, and cancel one test booking (off checks access only)
+        description: Create, move, and cancel one test booking (off checks calendar access only)
         type: boolean
         default: false
 permissions:
@@ -81,6 +81,7 @@ jobs:
           fi
           echo "Read-only staging calendar probe passed; no event data logged."
       - name: Check isolated staging inbox settings
+        if: github.event_name == 'workflow_dispatch' && inputs.book == true
         env:
           INBOX: ${{ secrets.UPTIME_MOBILE_GUEST_EMAIL }}
           INBOX_KEY: ${{ secrets.UPTIME_MOBILE_RESEND_API_KEY }}
@@ -96,11 +97,11 @@ jobs:
             missing=1
           fi
           [ "$missing" -eq 0 ]
-      - name: Verify access or run the mobile booking journey
+      - name: Run the mobile booking journey
+        if: github.event_name == 'workflow_dispatch' && inputs.book == true
         env:
           FRONTEND_URL: https://staging.compasscalendar.com
           UPTIME_MOBILE: "true"
-          UPTIME_VERIFY_ONLY: ${{ github.event_name != 'workflow_dispatch' || inputs.book != true }}
           UPTIME_HOST_ACCESS_TOKEN: ${{ steps.calendar.outputs.access_token }}
           UPTIME_CALENDAR_ID: ${{ secrets.UPTIME_CALENDAR_ID }}
           UPTIME_MEET_SLUG: ${{ vars.UPTIME_MEET_SLUG }}
