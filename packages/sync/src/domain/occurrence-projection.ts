@@ -2,6 +2,7 @@ import { rrulestr } from "rrule";
 import { GCAL_MAX_RECURRENCES } from "@core/constants/core.constants";
 import { type DateTime, type EventId } from "@core/types/domain-primitives";
 import { type EventSchedule } from "@core/types/event.contracts";
+import { type RecurrenceEdit } from "@core/types/event-command.contracts";
 import { type OccurrenceKey } from "@core/types/sync/event.contracts";
 import dayjs from "@core/util/date/dayjs";
 import { occurrenceScheduleAt } from "@core/util/event/occurrence-schedule";
@@ -321,6 +322,35 @@ export function stripRuleBounds(rules: readonly string[]): string[] {
       .filter((part) => !/^COUNT=/i.test(part) && !/^UNTIL=/i.test(part))
       .join(";"),
   );
+}
+
+// The schedule an update gives its event: the edit's own schedule, or the
+// current one when the edit omits it. DTSTART is always an instance, here and
+// at Google, so switching a Tuesday series to "weekly on Wednesday" without
+// moving its start would leave that Tuesday behind as an extra copy. When an
+// edit sets new rules and keeps the start where it was, move the start to the
+// first day the rules name, keeping its time and length. A start the edit
+// moves on purpose is the user's choice and stays put.
+export function scheduleForRulesEdit(
+  incoming: EventSchedule | undefined,
+  current: EventSchedule,
+  recurrence: RecurrenceEdit,
+): EventSchedule {
+  const schedule = incoming ?? current;
+  if (recurrence.kind !== "series") return schedule;
+  if (
+    scheduleStartAt(schedule).getTime() !== scheduleStartAt(current).getTime()
+  ) {
+    return schedule;
+  }
+  const line = recurrence.rules.find(isRRuleLine);
+  if (!line) return schedule;
+  const anchor = floatingAnchor(schedule);
+  const first = rrulestr(floatingRules(line, schedule), {
+    dtstart: anchor,
+  }).after(anchor, true);
+  if (!first || first.getTime() === anchor.getTime()) return schedule;
+  return occurrenceScheduleAt(schedule, localizeInstant(first, schedule));
 }
 
 // Schedule for a former override after an edit-all. Applies the master's start

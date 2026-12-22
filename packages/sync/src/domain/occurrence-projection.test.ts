@@ -23,6 +23,7 @@ import {
   occurrenceScheduleAfterSeriesEdit,
   type ProjectionHorizon,
   projectOccurrences,
+  scheduleForRulesEdit,
   truncateRulesBefore,
 } from "@sync/domain/occurrence-projection";
 import { type EventRecord } from "@sync/storage/contracts/event.contracts";
@@ -616,5 +617,58 @@ describe("projectOccurrences", () => {
         timed("2026-07-21T10:00:00-06:00", "2026-07-21T11:00:00-06:00"),
       );
     });
+  });
+});
+
+describe("scheduleForRulesEdit", () => {
+  // Tuesday 3 to 7 PM Denver.
+  const tuesday = timed(
+    "2027-01-05T15:00:00-07:00",
+    "2027-01-05T19:00:00-07:00",
+  );
+  const wednesdays = {
+    kind: "series" as const,
+    rules: ["RRULE:FREQ=WEEKLY;BYDAY=WE;UNTIL=20270128T055959Z"],
+  };
+
+  it("moves a start the new rules skip to their first day", () => {
+    const wednesday = timed(
+      "2027-01-06T15:00:00-07:00",
+      "2027-01-06T19:00:00-07:00",
+    );
+    expect(scheduleForRulesEdit(undefined, tuesday, wednesdays)).toEqual(
+      wednesday,
+    );
+    expect(scheduleForRulesEdit(tuesday, tuesday, wednesdays)).toEqual(
+      wednesday,
+    );
+  });
+
+  it("keeps a start the rules already land on", () => {
+    expect(
+      scheduleForRulesEdit(undefined, tuesday, {
+        kind: "series",
+        rules: ["RRULE:FREQ=WEEKLY;BYDAY=TU,TH"],
+      }),
+    ).toEqual(tuesday);
+  });
+
+  it("keeps a start the edit moves on purpose", () => {
+    const thursday = timed(
+      "2027-01-07T15:00:00-07:00",
+      "2027-01-07T19:00:00-07:00",
+    );
+    expect(scheduleForRulesEdit(thursday, tuesday, wednesdays)).toEqual(
+      thursday,
+    );
+  });
+
+  it("leaves edits that do not set rules alone", () => {
+    expect(
+      scheduleForRulesEdit(undefined, tuesday, { kind: "preserve" }),
+    ).toEqual(tuesday);
+    expect(
+      scheduleForRulesEdit(undefined, tuesday, { kind: "single" }),
+    ).toEqual(tuesday);
   });
 });

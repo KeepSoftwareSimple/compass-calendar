@@ -2,11 +2,9 @@ import { type DateTime } from "@core/types/domain-primitives";
 import { type SyncEventRecurrence } from "@core/types/sync/event.contracts";
 import { occurrenceScheduleAt } from "@core/util/event/occurrence-schedule";
 import { remainderMasterId } from "@core/util/series-split";
+import { resolveUpdateContent } from "@sync/domain/merge-update-content";
 import {
-  resolveUpdateContent,
-  resolveUpdateSchedule,
-} from "@sync/domain/merge-update-content";
-import {
+  scheduleForRulesEdit,
   stripRuleBounds,
   truncateRulesBefore,
 } from "@sync/domain/occurrence-projection";
@@ -185,9 +183,10 @@ export function buildRemainderMaster(
     // A content-only edit omits schedule. Fall back to the split
     // occurrence's own slot, never the master's first occurrence: that would
     // start the remainder in the past and duplicate every earlier instance.
-    schedule: resolveUpdateSchedule(
+    schedule: scheduleForRulesEdit(
       input.schedule,
       occurrenceScheduleAt(master.schedule, input.recurrenceId as DateTime),
+      input.recurrence,
     ),
     recurrence,
     createdAt: now,
