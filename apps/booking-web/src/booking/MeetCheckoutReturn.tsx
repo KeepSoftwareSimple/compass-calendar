@@ -1,8 +1,8 @@
 import { PublicBookingApi } from "@booking-web/api/public-booking.api";
 import {
+  isMeetCheckoutSettling,
   MEET_PAYMENT_POLL_MS,
   MEET_PAYMENT_STORAGE_KEY,
-  isMeetCheckoutSettling,
   meetCheckoutRefetchInterval,
   meetCheckoutStatusDescription,
 } from "@booking-web/booking/meet-checkout.util";
