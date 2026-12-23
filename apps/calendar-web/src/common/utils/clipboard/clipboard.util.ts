@@ -21,3 +21,29 @@ export async function copyText(text: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Copy text that is still being made, such as a message that waits on a
+ * network call. Where the browser takes a pending ClipboardItem, the write
+ * starts inside the click or key press, so Safari keeps the user gesture.
+ * Elsewhere it waits for the text and falls back to `copyText`.
+ */
+export async function copyTextFrom(text: Promise<string>): Promise<boolean> {
+  const canWritePending =
+    typeof ClipboardItem !== "undefined" &&
+    typeof navigator.clipboard?.write === "function";
+  if (canWritePending) {
+    try {
+      const item = new ClipboardItem({
+        "text/plain": text.then(
+          (value) => new Blob([value], { type: "text/plain" }),
+        ),
+      });
+      await navigator.clipboard.write([item]);
+      return true;
+    } catch {
+      // Fall through to the plain write.
+    }
+  }
+  return copyText(await text);
+}

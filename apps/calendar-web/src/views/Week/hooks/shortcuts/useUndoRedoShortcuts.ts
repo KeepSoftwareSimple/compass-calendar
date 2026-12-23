@@ -1,4 +1,5 @@
 import { KEYMAP } from "@core/shortcuts/keymap";
+import { isPickingAvailability } from "@web/availability/availability.store";
 import { type EventMutationDependencies } from "@web/events/mutations/useEventMutations";
 import { useUndoRedo } from "@web/events/mutations/useUndoRedo";
 import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
@@ -22,13 +23,22 @@ export function useUndoRedoShortcuts(
       // Never undo on a shifted press, regardless of how the hotkey
       // library matches Mod+Z vs Mod+Shift+Z.
       if (event.shiftKey) return;
+      // While picking times to share, Mod+Z steps back a pick instead.
+      if (isPickingAvailability()) return;
       undo();
     },
     { ignoreInputs: true, shortcutId: "other-undo" },
   );
 
-  useAppShortcut(KEYMAP.redo.hotkey, () => redo(), {
-    ignoreInputs: true,
-    shortcutId: "other-redo",
-  });
+  useAppShortcut(
+    KEYMAP.redo.hotkey,
+    () => {
+      if (isPickingAvailability()) return;
+      redo();
+    },
+    {
+      ignoreInputs: true,
+      shortcutId: "other-redo",
+    },
+  );
 }

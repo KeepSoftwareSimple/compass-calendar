@@ -17,12 +17,20 @@ sending a booking link: the times you don't pick stay yours.
   the event form.
 - **Review:** the panel lists each picked time with a remove button and shows
   the message exactly as it will paste.
+- **Undo:** `Mod+Z` steps back the last add, remove or restore. Event undo
+  waits until you leave picking.
 - **Copy:** `Mod+Enter` or **Copy message** copies the message and leaves
-  picking. **Close** (`Escape`, or `A` again) leaves without copying and keeps
-  the picks, so pressing `A` again brings them back.
+  picking. A second press while the link is being made does nothing, so only
+  one link is made. **Close** (`Escape`, or `A` again) leaves without copying.
+- **Start fresh, or bring the last picks back:** each time you press `A` the
+  panel starts empty. The last round's picks (closed or copied) wait behind
+  **Bring back your last N times**, or `Mod+Z` on an empty panel. Times that
+  have already started are left out.
 
 Picks change weeks with `J` / `K` like everything else, so one message can
-cover more than one week. A share holds at most 20 times.
+cover more than one week. A share holds at most 20 times, and times that
+have already started can't be picked; both say so in a toast. Leaving for
+Month or Life view ends the round (the picks can still be brought back).
 
 ## Booking link
 

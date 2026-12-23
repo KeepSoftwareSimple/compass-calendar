@@ -57,3 +57,81 @@ describe("availability store", () => {
     expect(useAvailabilityStore.getState().windows).toEqual([]);
   });
 });
+
+describe("availability rounds", () => {
+  const MONDAY = {
+    start: "2027-01-04T16:00:00.000Z",
+    end: "2027-01-04T17:00:00.000Z",
+  };
+  const TUESDAY = {
+    start: "2027-01-05T16:00:00.000Z",
+    end: "2027-01-05T17:00:00.000Z",
+  };
+
+  it("starts fresh after closing, and can bring the last picks back", () => {
+    availabilityActions.start();
+    availabilityActions.add(MONDAY);
+    availabilityActions.stop();
+
+    availabilityActions.start();
+    expect(useAvailabilityStore.getState().windows).toEqual([]);
+
+    expect(availabilityActions.restore()).toBe(true);
+    expect(useAvailabilityStore.getState().windows).toEqual([MONDAY]);
+  });
+
+  it("offers the copied picks to restore next time", () => {
+    availabilityActions.start();
+    availabilityActions.add(MONDAY);
+    availabilityActions.finish();
+
+    availabilityActions.start();
+    expect(useAvailabilityStore.getState().windows).toEqual([]);
+    expect(useAvailabilityStore.getState().restorable).toEqual([MONDAY]);
+  });
+
+  it("keeps the last picks when a round closes with none", () => {
+    availabilityActions.start();
+    availabilityActions.add(MONDAY);
+    availabilityActions.stop();
+    availabilityActions.start();
+    availabilityActions.stop();
+
+    availabilityActions.start();
+    expect(availabilityActions.restore()).toBe(true);
+    expect(useAvailabilityStore.getState().windows).toEqual([MONDAY]);
+  });
+
+  it("won't restore times that have already started", () => {
+    availabilityActions.start();
+    availabilityActions.add(MONDAY);
+    availabilityActions.stop();
+    availabilityActions.start();
+
+    expect(availabilityActions.restore(Date.parse(MONDAY.start))).toBe(false);
+    expect(useAvailabilityStore.getState().windows).toEqual([]);
+  });
+
+  it("undoes adds and removes in order", () => {
+    availabilityActions.start();
+    availabilityActions.add(MONDAY);
+    availabilityActions.add(TUESDAY);
+    availabilityActions.remove(0);
+    expect(useAvailabilityStore.getState().windows).toEqual([TUESDAY]);
+
+    expect(availabilityActions.undo()).toBe(true);
+    expect(useAvailabilityStore.getState().windows).toEqual([MONDAY, TUESDAY]);
+    expect(availabilityActions.undo()).toBe(true);
+    expect(useAvailabilityStore.getState().windows).toEqual([MONDAY]);
+    expect(availabilityActions.undo()).toBe(true);
+    expect(availabilityActions.undo()).toBe(false);
+    expect(useAvailabilityStore.getState().windows).toEqual([]);
+  });
+
+  it("refuses times that have already started", () => {
+    expect(
+      availabilityActions.add(MONDAY, Date.parse("2027-01-04T16:30:00.000Z")),
+    ).toBe("past");
+    expect(useAvailabilityStore.getState().windows).toEqual([]);
+  });
+});

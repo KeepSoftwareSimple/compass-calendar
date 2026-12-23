@@ -1,9 +1,7 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
-import {
-  availabilityActions,
-  isPickingAvailability,
-} from "@web/availability/availability.store";
+import { isPickingAvailability } from "@web/availability/availability.store";
+import { offerWindow } from "@web/availability/offer-window";
 import { IS_DEV } from "@web/common/constants/env.constants";
 import { Categories_Event } from "@web/common/types/web.event.types";
 import { type GridEventDraft } from "@web/events/event-draft.types";
@@ -157,10 +155,7 @@ function offerPlacedDraftAsAvailability(): boolean {
   }
   const { schedule } = gridDraft.values;
   if (schedule.kind !== "timed") return false;
-  availabilityActions.add({
-    start: schedule.start.toISOString(),
-    end: schedule.end.toISOString(),
-  });
+  offerWindow(schedule.start, schedule.end);
   useDraftStore.setState(initialDraftState, true, {
     type: "offerAvailability",
   });

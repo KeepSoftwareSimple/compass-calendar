@@ -54,6 +54,27 @@ describe("copyAvailability", () => {
     expect(useAvailabilityStore.getState().windows).toEqual([]);
   });
 
+  it("makes one link when Copy is pressed twice", async () => {
+    let resolveLink: (value: { url: string }) => void = () => {};
+    createLink.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveLink = resolve;
+        }),
+    );
+
+    const first = copyAvailability({ withLink: true });
+    const second = copyAvailability({ withLink: true });
+    expect(useAvailabilityStore.getState().isCopying).toBe(true);
+    resolveLink({ url: "https://compasscalendar.com/meet/ada?once=abc" });
+
+    expect(await first).toBe(true);
+    expect(await second).toBe(true);
+    expect(createLink).toHaveBeenCalledTimes(1);
+    expect(mockWriteText).toHaveBeenCalledTimes(1);
+    expect(useAvailabilityStore.getState().isCopying).toBe(false);
+  });
+
   it("still copies the times when the link can't be made", async () => {
     createLink.mockRejectedValue(new Error("billing"));
 
