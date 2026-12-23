@@ -6,6 +6,7 @@ import {
 import dayjs, { type Dayjs } from "@core/util/date/dayjs";
 import { shouldShowContextualLoadError } from "@web/api/util/api.util";
 import { useConnectGoogle } from "@web/auth/providers/useConnectProvider";
+import { GridOfferedWindows } from "@web/availability/GridOfferedWindows";
 import { useCalendarsQuery } from "@web/calendars/calendar.query";
 import { getWritableCalendars } from "@web/calendars/calendar.util";
 import {
@@ -469,6 +470,10 @@ export function DayCalendarGrid() {
           draft={gridDraft}
           measurements={measurements}
           onOpenEvent={openEventFormForEvent}
+          visibleDates={visibleDates}
+        />
+        <GridOfferedWindows
+          measurements={measurements}
           visibleDates={visibleDates}
         />
       </>

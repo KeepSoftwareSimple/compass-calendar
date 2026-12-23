@@ -34,6 +34,7 @@ How Compass works, for anyone curious and for people building or self-hosting it
 - [Calendar providers](./features/calendar-providers.md)
 - [Google Sync And SSE Flow](./features/google-sync-and-sse-flow.md)
 - [Hidden Events](./features/hidden-events.md)
+- [Share Availability](./features/share-availability.md)
 - [Shortcut Levels](./features/shortcut-levels.md)
 - [Undo of recurring-series writes (v1)](./features/undo-series.md)
 - [Offline Storage And Migrations](./features/offline-storage-and-migrations.md)

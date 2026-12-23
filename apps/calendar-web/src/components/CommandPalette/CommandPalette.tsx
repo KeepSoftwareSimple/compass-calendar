@@ -10,6 +10,7 @@ import {
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowCounterClockwise";
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/csr/CalendarBlank";
+import { CalendarCheckIcon } from "@phosphor-icons/react/dist/csr/CalendarCheck";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useRef, useState } from "react";
 import { YEAR_MONTH_DAY_FORMAT } from "@core/constants/date.constants";
@@ -17,7 +18,9 @@ import {
   EVENT_TITLE_SEARCH_PALETTE_LIMIT,
   eventTitle,
 } from "@core/event/search-events-by-title";
+import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import dayjs from "@core/util/date/dayjs";
+import { startPickingAvailability } from "@web/availability/copy-availability";
 import { promptShortcutUpgrade } from "@web/billing/prompt-shortcut-upgrade";
 import { useShortcutWriteLockedAtIntent } from "@web/billing/useBillingWriteLock";
 import { Z_INDEX_MODAL } from "@web/common/constants/web.constants";
@@ -58,7 +61,10 @@ import {
   getGoToDateCommandItem,
   getNavigationCommandItems,
 } from "@web/components/CommandPalette/navigation.cmd.constants";
-import { pulsePaletteTaughtShortcut } from "@web/components/CommandPalette/palette-shortcut-telemetry";
+import {
+  pulsePaletteTaughtShortcut,
+  withPaletteShortcut,
+} from "@web/components/CommandPalette/palette-shortcut-telemetry";
 import {
   recordRecentCommand,
   useRecentCommandIds,
@@ -537,6 +543,22 @@ export const CommandPalette = ({
       heading: "Common Actions",
       items: [
         ...eventItems,
+        ...(currentView === "month"
+          ? []
+          : [
+              {
+                id: "share-availability",
+                label: "Share availability",
+                icon: CalendarCheckIcon,
+                shortcut: [
+                  ...APP_SHORTCUT_BINDINGS.otherShareAvailability.keycaps,
+                ],
+                keywords: ["availability", "times", "free", "offer", "slots"],
+                onClick: withPaletteShortcut("other-share-availability", () =>
+                  startPickingAvailability("palette"),
+                ),
+              },
+            ]),
         ...demoEventsCmdItems,
         {
           id: "undo-last-change",
