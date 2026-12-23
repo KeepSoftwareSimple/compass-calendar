@@ -221,3 +221,34 @@ it("highlights every day of a multi-day event while one day is hovered", async (
     expect(segment).not.toHaveAttribute("data-month-linked-hover");
   }
 });
+
+it("draws an unsaved draft across its days and names it as a draft", () => {
+  const draft = (date: string) => ({
+    id: "draft",
+    event: { isAllDay: true, title: "Offsite" } as GridEvent,
+    startMinute: 0,
+    endMinute: 1440,
+    continuesBefore: date !== "2026-07-28",
+    continuesAfter: date !== "2026-07-30",
+  });
+  render(
+    <MonthGrid
+      {...basicProps}
+      draftId="draft"
+      occurrences={
+        new Map(
+          ["2026-07-28", "2026-07-29", "2026-07-30"].map((date) => [
+            date,
+            [draft(date)],
+          ]),
+        )
+      }
+    />,
+  );
+  const pieces = screen.getAllByRole("button", { name: /draft, not saved/ });
+  expect(pieces).toHaveLength(3);
+  for (const piece of pieces) {
+    expect(piece.style.boxShadow).toContain("var(--text)");
+  }
+  expect(screen.queryByText("Draft")).not.toBeInTheDocument();
+});

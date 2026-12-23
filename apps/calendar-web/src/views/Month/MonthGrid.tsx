@@ -35,7 +35,8 @@ export interface MonthGridProps {
     occurrence: MonthGridOccurrence,
   ): void;
   dayJump?: boolean;
-  preview?: { date: string; occurrence: MonthGridOccurrence };
+  /** The unsaved new or edited event, drawn like Week's draft. */
+  draftId?: string | null;
   onSelectedCell?: Ref<HTMLTableCellElement>;
   dropTargetDate?: string | null;
   dragSourceId?: string | null;
@@ -61,7 +62,7 @@ export function MonthGrid({
   onOpenEvent,
   onEventContextMenu,
   dayJump,
-  preview,
+  draftId = null,
   onSelectedCell,
   dropTargetDate = null,
   dragSourceId = null,
@@ -71,16 +72,16 @@ export function MonthGrid({
   const { monthKey, weeks } = window;
   const layouts = useMemo(
     () =>
-      layoutMonthWeeks(weeks, occurrences).map(
+      layoutMonthWeeks(weeks, occurrences, draftId).map(
         (week) =>
           new Map(
             [...week].map(([date, day]) => [
               date,
-              visibleMonthDay(day, capacity),
+              visibleMonthDay(day, capacity, draftId),
             ]),
           ),
       ),
-    [weeks, occurrences, capacity],
+    [weeks, occurrences, capacity, draftId],
   );
   const weekdays = useMemo(
     () => weeks[0]?.map((day) => dayjs.utc(day)) ?? [],
@@ -173,9 +174,7 @@ export function MonthGrid({
                   onOpenDate={onOpenDate}
                   onOpenEvent={onOpenEvent}
                   onSelectDate={onSelectDate}
-                  preview={
-                    preview?.date === date ? preview.occurrence : undefined
-                  }
+                  draftId={draftId}
                   selectedRef={
                     date === selectedDate ? onSelectedCell : undefined
                   }

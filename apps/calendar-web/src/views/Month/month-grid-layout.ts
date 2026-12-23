@@ -30,6 +30,7 @@ export function packMonthWeek(
   days: readonly string[],
   occurrences: ReadonlyMap<string, readonly MonthGridOccurrence[]>,
   previousLanes: ReadonlyMap<string, number>,
+  draftId: string | null = null,
 ) {
   const layoutByDay = new Map<string, MonthDayLayout>();
   const spans = new Map<string, { from: number; through: number }>();
@@ -56,7 +57,9 @@ export function packMonthWeek(
   const usedThrough = new Map<number, number>();
   const lanes = new Map<string, number>();
   const bySpan = [...spans].sort(
+    // An unsaved draft takes the top lane so it is never folded away.
     ([idA, a], [idB, b]) =>
+      Number(idB === draftId) - Number(idA === draftId) ||
       a.from - b.from ||
       Number(!previousLanes.has(idA)) - Number(!previousLanes.has(idB)) ||
       b.through - a.through ||
@@ -93,10 +96,11 @@ export function packMonthWeek(
 export function layoutMonthWeeks(
   weeks: readonly (readonly string[])[],
   occurrences: ReadonlyMap<string, readonly MonthGridOccurrence[]>,
+  draftId: string | null = null,
 ) {
   let lanes: ReadonlyMap<string, number> = new Map();
   return weeks.map((days) => {
-    const week = packMonthWeek(days, occurrences, lanes);
+    const week = packMonthWeek(days, occurrences, lanes, draftId);
     lanes = week.lanes;
     return week.layoutByDay;
   });
@@ -105,6 +109,7 @@ export function layoutMonthWeeks(
 export function visibleMonthDay(
   day: MonthDayLayout = EMPTY_DAY,
   capacity: number,
+  draftId: string | null = null,
 ) {
   const fit = (limit: number) => {
     const allDay = day.allDay.filter(({ lane }) => lane < limit);
@@ -117,10 +122,17 @@ export function visibleMonthDay(
   };
   const count = day.allDay.length + day.timed.length;
   const full = fit(capacity);
-  const visible =
+  const fitted =
     full.allDay.length + full.timed.length === count
       ? full
       : fit(Math.max(0, capacity - 1));
+  // A timed draft past the fold takes the last visible row, so it stays in
+  // view while it is edited. It still sorts after the rows above it.
+  const draft = day.timed.find(({ id }) => id === draftId);
+  const visible =
+    draft && fitted.timed.length > 0 && !fitted.timed.includes(draft)
+      ? { ...fitted, timed: [...fitted.timed.slice(0, -1), draft] }
+      : fitted;
   return {
     ...visible,
     count,
