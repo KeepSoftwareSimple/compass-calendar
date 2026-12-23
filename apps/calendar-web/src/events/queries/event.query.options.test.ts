@@ -1,11 +1,20 @@
 import dayjs from "@core/util/date/dayjs";
+import { createMockCalendar } from "@web/__tests__/utils/factories/calendar.factory";
 import { type ApiError } from "@web/api/api.types";
+import { createCompassQueryClient } from "@web/api/query-client";
+import {
+  readAuthenticated,
+  resetAuthSessionStoreForTests,
+  setAuthSessionAuthenticated,
+} from "@web/auth/compass/session/auth-session.store";
+import { calendarQueryKeys } from "@web/calendars/calendar.query";
 import { toUTCOffset } from "@web/common/utils/datetime/web.date.util";
 import {
+  prefetchRangeEvents,
   weekEventsQueryOptions,
   weekEventsViewQueryOptions,
 } from "./event.query.options";
-import { describe, expect, it } from "bun:test";
+import { beforeEach, describe, expect, it, spyOn } from "bun:test";
 
 const options = weekEventsQueryOptions({
   source: "remote",
@@ -51,6 +60,38 @@ describe("event query retry policy", () => {
     const error = new Error("The operation was aborted");
     error.name = "AbortError";
     expect(shouldRetry(0, error)).toBe(false);
+  });
+});
+
+describe("prefetchRangeEvents", () => {
+  beforeEach(() => {
+    resetAuthSessionStoreForTests();
+  });
+
+  it("does not start a remote prefetch until the session store is authenticated", () => {
+    const client = createCompassQueryClient();
+    client.setQueryData(calendarQueryKeys.all, [createMockCalendar()]);
+    const prefetch = spyOn(client, "prefetchQuery");
+
+    prefetchRangeEvents(client, "remote", false, () =>
+      weekEventsQueryOptions({
+        source: "remote",
+        startDate: "2026-04-25T00:00:00.000Z",
+        endDate: "2026-06-08T00:00:00.000Z",
+      }),
+    );
+    expect(prefetch).not.toHaveBeenCalled();
+    expect(readAuthenticated()).toBe(false);
+
+    setAuthSessionAuthenticated(true);
+    prefetchRangeEvents(client, "remote", false, () =>
+      weekEventsQueryOptions({
+        source: "remote",
+        startDate: "2026-04-25T00:00:00.000Z",
+        endDate: "2026-06-08T00:00:00.000Z",
+      }),
+    );
+    expect(prefetch).toHaveBeenCalled();
   });
 });
 

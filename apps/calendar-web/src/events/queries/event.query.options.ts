@@ -7,7 +7,10 @@ import {
   READ_RETRY_ATTEMPTS,
   readRetryDelay,
 } from "@web/api/util/backend-unavailable-error.util";
-import { setAuthSessionAuthenticated } from "@web/auth/compass/session/auth-session.store";
+import {
+  readAuthenticated,
+  setAuthSessionAuthenticated,
+} from "@web/auth/compass/session/auth-session.store";
 import {
   calendarQueryKeys,
   ensureRemoteCalendars,
@@ -120,6 +123,11 @@ export function prefetchRangeEvents(
   ) => ReturnType<typeof dayEventsQueryOptions>,
 ): void {
   if (authenticated) setAuthSessionAuthenticated(true);
+
+  // Unauthenticated remote prefetch is aborted and repeated when auth arrives.
+  if (source === "remote" && !authenticated && !readAuthenticated()) {
+    return;
+  }
 
   const start = (calendarIds?: CalendarId[]) => {
     void client.prefetchQuery(optionsFor(calendarIds)).catch(() => undefined);
