@@ -59,7 +59,6 @@ let awaitingReconnect = false;
 let reconnectGeneration = 0;
 let stoppedReason: SseStoppedReason | undefined;
 let pendingServerCloseReconnect = false;
-let expectReconcileOnNextOpen = false;
 
 const DEGRADED_AFTER_MS = 15_000;
 const RECONNECT_BASE_MS = 1_000;
@@ -331,12 +330,6 @@ export const openStream = (): EventSource => {
   // missed window and resets the episode error budget.
   openHandler = () => {
     const degradedSinceMs = sseDegradedSinceStore.get();
-    const shouldReconcile =
-      expectReconcileOnNextOpen ||
-      awaitingReconnect ||
-      reconnectCount > 0 ||
-      degradedSinceMs !== null;
-    expectReconcileOnNextOpen = false;
     clearDegradedTimer();
     resetEpisodeDiagnostics();
     connectionOpenedAtMs = Date.now();
@@ -347,10 +340,8 @@ export const openStream = (): EventSource => {
         reconnect_count: reconnectCount,
       });
     }
-    if (shouldReconcile) {
-      for (const listener of reopenListeners) {
-        listener();
-      }
+    for (const listener of reopenListeners) {
+      listener();
     }
   };
   errorHandler = () => {
@@ -363,16 +354,12 @@ export const openStream = (): EventSource => {
 };
 
 export const closeStream = (): void => {
-  const hadOpenStream = es !== null;
   reconnectGeneration += 1;
   clearDegradedTimer();
   clearReconnectTimer();
   sseDegradedSinceStore.set(null);
   teardownEventSource();
   resetConnectionDiagnostics();
-  if (hadOpenStream) {
-    expectReconcileOnNextOpen = true;
-  }
 };
 
 export const getStream = (): EventSource | null => es;

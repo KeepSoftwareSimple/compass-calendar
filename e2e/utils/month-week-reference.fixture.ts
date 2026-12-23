@@ -291,16 +291,6 @@ export async function setupMonthReferenceCalendarPage(
     if (route.request().method() !== "GET") {
       return route.fulfill({ status: 405 });
     }
-    if (path === "/api/events/stream") {
-      return route.fulfill({
-        status: 200,
-        headers: {
-          "content-type": "text/event-stream; charset=utf-8",
-          "cache-control": "no-cache",
-        },
-        body: "retry: 5000\n\n: keep-alive\n\n",
-      });
-    }
     const json =
       path === "/api/event"
         ? { events: eventsForRange(url.searchParams) }

@@ -124,10 +124,7 @@ export function prefetchRangeEvents(
 ): void {
   if (authenticated) setAuthSessionAuthenticated(true);
 
-  // Match useRemoteEventsEnabled: do not start a remote range read while the
-  // session flag is still false. E2E calls setAuthenticated after navigation;
-  // an eager prefetch otherwise emits a range request that aborts when auth
-  // flips, which looks like a duplicate read to network counters.
+  // Unauthenticated remote prefetch is aborted and repeated when auth arrives.
   if (source === "remote" && !authenticated && !readAuthenticated()) {
     return;
   }

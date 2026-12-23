@@ -62,25 +62,6 @@ describe("useSSEConnection", () => {
     mockUseUser.mockReturnValue({ userId: "test-user-id" });
   });
 
-  it("does not invalidate on mount before the stream open event", async () => {
-    const queryClient = createCompassQueryClient();
-    const invalidateSpy = mock(queryClient.invalidateQueries.bind(queryClient));
-    queryClient.invalidateQueries = invalidateSpy;
-
-    render(
-      <QueryClientProvider client={queryClient}>
-        <Host />
-      </QueryClientProvider>,
-    );
-
-    await waitFor(() => {
-      expect(openStream).toHaveBeenCalled();
-      expect(onStreamReopen).toHaveBeenCalled();
-    });
-    expect(invalidateSpy).not.toHaveBeenCalled();
-    expect(mockRefreshUserMetadata).not.toHaveBeenCalled();
-  });
-
   it("invalidates event and calendar queries when the stream reopens", async () => {
     const queryClient = createCompassQueryClient();
     const invalidateSpy = mock(queryClient.invalidateQueries.bind(queryClient));
@@ -107,31 +88,5 @@ describe("useSSEConnection", () => {
       queryKey: calendarQueryKeys.all,
     });
     expect(mockRefreshUserMetadata).toHaveBeenCalledWith({ force: true });
-  });
-
-  it("does not reconcile again when only userId changes while the stream stays open", async () => {
-    const queryClient = createCompassQueryClient();
-    const invalidateSpy = mock(queryClient.invalidateQueries.bind(queryClient));
-    queryClient.invalidateQueries = invalidateSpy;
-
-    mockUseUser.mockReturnValue({ userId: undefined });
-    const view = render(
-      <QueryClientProvider client={queryClient}>
-        <Host />
-      </QueryClientProvider>,
-    );
-
-    await waitFor(() => expect(openStream).toHaveBeenCalled());
-    reopenHandler?.();
-    invalidateSpy.mockClear();
-
-    mockUseUser.mockReturnValue({ userId: "late-user-id" });
-    view.rerender(
-      <QueryClientProvider client={queryClient}>
-        <Host />
-      </QueryClientProvider>,
-    );
-
-    expect(invalidateSpy).not.toHaveBeenCalled();
   });
 });

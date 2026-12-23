@@ -34,14 +34,11 @@ export const useSSEConnection = () => {
       return;
     }
 
-    // Register before openStream so the first `open` event cannot land before
-    // the listener exists. Reconcile only on stream open/reopen — not again
-    // when this effect re-runs while the EventSource is already connected
-    // (e.g. userId arrives after authenticated), which duplicated event reads.
-    const unsubscribe = onStreamReopen(() => {
+    openStream();
+    // Open and native reconnect can both follow a disconnect gap.
+    reconcileAfterStreamGap(queryClient);
+    return onStreamReopen(() => {
       reconcileAfterStreamGap(queryClient);
     });
-    openStream();
-    return unsubscribe;
   }, [authenticated, userId, queryClient]);
 };
