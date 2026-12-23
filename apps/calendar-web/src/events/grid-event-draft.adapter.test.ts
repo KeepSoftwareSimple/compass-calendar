@@ -18,10 +18,11 @@ import {
   duplicateGridEventDraft,
   editGridEventDraft,
   gridEventDraftToGridEvent,
+  isSuppressedByDraft,
   parseGridEventDraft,
   replaceGridDraftSchedule,
   resolveDraftRecurrenceRules,
-  suppressedSeriesIdForDraft,
+  suppressedSeriesForDraft,
   timedGridSchedule,
 } from "./grid-event-draft.adapter";
 import { patchGridDraftRecurrence } from "./recurrence/recurrence-rules-equal";
@@ -447,27 +448,27 @@ test("clearing recurrence on an edit draft produces an explicit single, not pres
   expect(updated.values.recurrence).toEqual({ kind: "single" });
 });
 
-test("suppressedSeriesIdForDraft: null for a null draft", () => {
-  expect(suppressedSeriesIdForDraft(null)).toBeNull();
+test("suppressedSeriesForDraft: null for a null draft", () => {
+  expect(suppressedSeriesForDraft(null)).toBeNull();
 });
 
-test("suppressedSeriesIdForDraft: null for a create draft", () => {
+test("suppressedSeriesForDraft: null for a create draft", () => {
   const draft = createGridEventDraft({
     kind: "allDay",
     start: new Date("2026-07-11"),
     end: new Date("2026-07-12"),
   });
 
-  expect(suppressedSeriesIdForDraft(draft)).toBeNull();
+  expect(suppressedSeriesForDraft(draft)).toBeNull();
 });
 
-test("suppressedSeriesIdForDraft: null for an untouched edit draft (preserve)", () => {
+test("suppressedSeriesForDraft: null for an untouched edit draft (preserve)", () => {
   const draft = editGridEventDraft(occurrenceEvent);
 
-  expect(suppressedSeriesIdForDraft(draft)).toBeNull();
+  expect(suppressedSeriesForDraft(draft)).toBeNull();
 });
 
-test("suppressedSeriesIdForDraft: the series id once an occurrence's recurrence is explicitly edited", () => {
+test("suppressedSeriesForDraft: the series id once an occurrence's recurrence is explicitly edited", () => {
   const draft = editGridEventDraft(occurrenceEvent);
   if (!draft) throw new Error("Expected scheduled event draft");
 
@@ -477,19 +478,25 @@ test("suppressedSeriesIdForDraft: the series id once an occurrence's recurrence 
     SERIES_RULES,
   );
 
-  expect(suppressedSeriesIdForDraft(edited)).toEqual(SERIES_ID);
+  expect(suppressedSeriesForDraft(edited)).toEqual({
+    seriesId: SERIES_ID,
+    from: occurrenceEvent.schedule.start,
+  });
 });
 
-test("suppressedSeriesIdForDraft: the series id once an occurrence's recurrence is cleared entirely", () => {
+test("suppressedSeriesForDraft: the series id once an occurrence's recurrence is cleared entirely", () => {
   const draft = editGridEventDraft(occurrenceEvent);
   if (!draft) throw new Error("Expected scheduled event draft");
 
   const cleared = patchGridDraftRecurrence(draft, [], SERIES_RULES);
 
-  expect(suppressedSeriesIdForDraft(cleared)).toEqual(SERIES_ID);
+  expect(suppressedSeriesForDraft(cleared)).toEqual({
+    seriesId: SERIES_ID,
+    from: null,
+  });
 });
 
-test("suppressedSeriesIdForDraft: the base event's own id once a series base's recurrence is edited", () => {
+test("suppressedSeriesForDraft: the base event's own id once a series base's recurrence is edited", () => {
   const seriesEvent = {
     ...(timedEvent as object),
     recurrence: { kind: "series" as const, rules: SERIES_RULES },
@@ -499,7 +506,55 @@ test("suppressedSeriesIdForDraft: the base event's own id once a series base's r
 
   const edited = patchGridDraftRecurrence(draft, ["RRULE:FREQ=DAILY"]);
 
-  expect(suppressedSeriesIdForDraft(edited)).toEqual(seriesEvent.id);
+  expect(suppressedSeriesForDraft(edited)).toEqual({
+    seriesId: seriesEvent.id,
+    from: seriesEvent.schedule.start,
+  });
+});
+
+test("isSuppressedByDraft: removing a weekday from one occurrence keeps the earlier days", () => {
+  const draft = editGridEventDraft(occurrenceEvent);
+  if (!draft) throw new Error("Expected scheduled event draft");
+  const edited = patchGridDraftRecurrence(
+    draft,
+    ["RRULE:FREQ=WEEKLY;BYDAY=MO,TU"],
+    SERIES_RULES,
+  );
+  const suppressed = suppressedSeriesForDraft(edited);
+  const sibling = (startDate: string) => ({
+    startDate,
+    recurrence: { eventId: SERIES_ID },
+  });
+
+  // occurrenceEvent starts 2026-07-11T09:00:00-06:00.
+  expect(
+    isSuppressedByDraft(sibling("2026-07-09T09:00:00-06:00"), suppressed),
+  ).toBe(false);
+  expect(
+    isSuppressedByDraft(sibling("2026-07-13T09:00:00-06:00"), suppressed),
+  ).toBe(true);
+  expect(
+    isSuppressedByDraft(
+      { startDate: "2026-07-13T09:00:00-06:00", recurrence: { eventId: "x" } },
+      suppressed,
+    ),
+  ).toBe(false);
+});
+
+test("isSuppressedByDraft: turning Repeat off hides the whole series", () => {
+  const draft = editGridEventDraft(occurrenceEvent);
+  if (!draft) throw new Error("Expected scheduled event draft");
+  const cleared = patchGridDraftRecurrence(draft, [], SERIES_RULES);
+
+  expect(
+    isSuppressedByDraft(
+      {
+        startDate: "2026-07-09T09:00:00-06:00",
+        recurrence: { eventId: SERIES_ID },
+      },
+      suppressedSeriesForDraft(cleared),
+    ),
+  ).toBe(true);
 });
 
 test("all-day YMD stays on the pinned calendar day when it is west of the runtime", () => {

@@ -349,23 +349,48 @@ export function scheduleDatesFromDraft(draft: GridEventDraft) {
 // series being edited still come through the normal week query and render
 // on their own - unaffected by an in-progress edit to the shared rule. Once
 // the user has actually changed the recurrence (weekdays, frequency, until,
-// or cleared it), those siblings are stale: they reflect the rule as it
-// stood before this edit, not the draft's live preview. This returns the
-// series id whose OTHER occurrences should be hidden from the grid while
-// that's true, so the draft's own previews are the only thing shown for the
-// series - and null whenever recurrence hasn't been touched (the draft's
-// "preserve" kind), so dragging/editing non-recurrence fields never hides
-// anything.
-export function suppressedSeriesIdForDraft(
+// or cleared it), some of those siblings are stale, so the draft's own
+// previews replace them. Null whenever recurrence hasn't been touched (the
+// draft's "preserve" kind), so dragging/editing non-recurrence fields never
+// hides anything.
+//
+// A rules change saves as "this and following" (recurrence-scope-decision),
+// so only siblings from the edited occurrence on change. Earlier ones keep
+// the old rule and stay visible, matching the previews, which only run
+// forward from the draft. `from` is that cutoff; null means the whole series
+// (turning Repeat off detaches the event from the entire series).
+export type SuppressedSeries = { seriesId: string; from: string | null };
+
+export function suppressedSeriesForDraft(
   draft: GridEventDraft | null,
-): string | null {
+): SuppressedSeries | null {
   if (draft?.kind !== "edit") return null;
   if (draft.values.recurrence.kind === "preserve") return null;
 
   const { recurrence } = draft.source;
-  if (recurrence.kind === "occurrence") return recurrence.seriesId;
-  if (recurrence.kind === "series") return draft.source.id;
-  return null;
+  const seriesId =
+    recurrence.kind === "occurrence"
+      ? recurrence.seriesId
+      : recurrence.kind === "series"
+        ? draft.source.id
+        : null;
+  if (!seriesId) return null;
+
+  const from =
+    draft.values.recurrence.kind === "series"
+      ? draft.source.schedule.start
+      : null;
+  return { seriesId, from };
+}
+
+export function isSuppressedByDraft(
+  event: { recurrence?: { eventId?: string | null } | null; startDate: string },
+  suppressed: SuppressedSeries | null,
+): boolean {
+  if (!suppressed) return false;
+  if (event.recurrence?.eventId !== suppressed.seriesId) return false;
+  if (suppressed.from === null) return true;
+  return !dayjs(event.startDate).isBefore(dayjs(suppressed.from));
 }
 
 export function patchGridDraftFields(

@@ -971,6 +971,78 @@ describe("projectSeriesMaterialization", () => {
     expect(timedSlotCount(cache, movedStart)).toBe(1);
   });
 
+  describe("removing a weekday from the occurrence being edited", () => {
+    // Thu Jul 9, Fri Jul 10 and Sat Jul 11 2026, then Mon Jul 13.
+    const twoWeeks = {
+      start: "2026-07-05T00:00:00.000Z",
+      end: "2026-07-19T00:00:00.000Z",
+    };
+    const weekly = (days: string) => [`RRULE:FREQ=WEEKLY;BYDAY=${days}`];
+    const thu = occurrence(9);
+    const fri = occurrence(10);
+    const sat = occurrence(11);
+    const cachedSeries = [thu, fri, sat];
+    const cacheOf = (result: RecurringEditProjection) =>
+      applyProjection(
+        {
+          ids: cachedSeries.map(({ id }) => id),
+          entities: Object.fromEntries(
+            cachedSeries.map((event) => [event.id, event]),
+          ),
+        },
+        result,
+      );
+
+    test("keeps the earlier days and drops the removed day right away", async () => {
+      const edited = {
+        ...sat,
+        recurrence: { kind: "series" as const, rules: weekly("MO,TH,FR") },
+      };
+
+      const result = await projectSeriesRulesChange({
+        scope: "thisAndFollowing",
+        edited,
+        original: sat,
+        seriesId: SERIES_ID,
+        seriesEvents: cachedSeries,
+        ranges: [twoWeeks],
+      });
+
+      expect(result.removeIds.has(thu.id)).toBe(false);
+      expect(result.removeIds.has(fri.id)).toBe(false);
+      const cache = cacheOf(result);
+      expect(timedSlotCount(cache, "2026-07-09")).toBe(1);
+      expect(timedSlotCount(cache, "2026-07-10")).toBe(1);
+      expect(timedSlotCount(cache, "2026-07-11")).toBe(0);
+      expect(timedSlotCount(cache, "2026-07-13")).toBe(1);
+      expect(timedSlotCount(cache, "2026-07-18")).toBe(0);
+    });
+
+    test("keeps the edited day when the edit also moves its start", async () => {
+      const movedStart = "2026-07-11T18:00:00.000Z";
+      const edited = {
+        ...sat,
+        schedule: {
+          ...sat.schedule,
+          start: movedStart,
+          end: "2026-07-11T19:00:00.000Z",
+        } as Event["schedule"],
+        recurrence: { kind: "series" as const, rules: weekly("MO,TH,FR") },
+      };
+
+      const result = await projectSeriesRulesChange({
+        scope: "thisAndFollowing",
+        edited,
+        original: sat,
+        seriesId: SERIES_ID,
+        seriesEvents: cachedSeries,
+        ranges: [twoWeeks],
+      });
+
+      expect(timedSlotCount(cacheOf(result), "2026-07-11")).toBe(1);
+    });
+  });
+
   test("returns only the base when there are no ranges", async () => {
     const base = dailyBase();
 

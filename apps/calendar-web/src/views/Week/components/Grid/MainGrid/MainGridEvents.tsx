@@ -1,7 +1,10 @@
 import { useMemo } from "react";
 import { useCalendarLookup } from "@web/calendars/useCalendarLookup";
 import { ID_GRID_EVENTS_TIMED } from "@web/common/constants/web.constants";
-import { suppressedSeriesIdForDraft } from "@web/events/grid-event-draft.adapter";
+import {
+  isSuppressedByDraft,
+  suppressedSeriesForDraft,
+} from "@web/events/grid-event-draft.adapter";
 import { isEventIdHidden } from "@web/events/hidden/hidden-event-id";
 import { useHiddenEventIds } from "@web/events/hidden/hidden-events.query";
 import {
@@ -48,12 +51,16 @@ export const MainGridEvents = ({ measurements, weekProps }: Props) => {
   // One lookup build for the whole list (packet 08 step 5) - not per card.
   const calendarLookup = useCalendarLookup();
   const hiddenEventIds = useHiddenEventIds();
-  // While the user is actively changing a series' recurrence, its saved
-  // sibling occurrences are stale (they reflect the rule before this edit) -
-  // the draft's own recurring-preview cards are the live truth for the
-  // series until the edit is saved or discarded. Null whenever recurrence
-  // hasn't been touched, so unrelated edits/drags never hide anything.
-  const suppressedSeriesId = suppressedSeriesIdForDraft(gridDraft);
+  // While the user is actively changing a series' recurrence, the saved
+  // sibling occurrences the edit will change are stale - the draft's own
+  // recurring-preview cards are the live truth for them until the edit is
+  // saved or discarded. Siblings before the edited occurrence keep showing.
+  // Null whenever recurrence hasn't been touched, so unrelated edits/drags
+  // never hide anything.
+  const suppressedSeries = useMemo(
+    () => suppressedSeriesForDraft(gridDraft),
+    [gridDraft],
+  );
   // The query covers the full week; only mount events for the visible window
   // so off-window events never land in the DOM or the interaction registry.
   const visibleTimedEvents = useMemo(
@@ -63,9 +70,8 @@ export const MainGridEvents = ({ measurements, weekProps }: Props) => {
           isTimedEventInVisibleDays(event, weekDays) &&
           !(event._id === draftId && draftOverlay?.isAllDay) &&
           !(
-            suppressedSeriesId &&
-            event.recurrence?.eventId === suppressedSeriesId &&
-            event._id !== draftId
+            event._id !== draftId &&
+            isSuppressedByDraft(event, suppressedSeries)
           ) &&
           // The draft overlay is the only representation of an opened hidden
           // event; its strip would stick out beside the full-size draft.
@@ -77,7 +83,7 @@ export const MainGridEvents = ({ measurements, weekProps }: Props) => {
       draftOverlay?.isAllDay,
       draftId,
       hiddenEventIds,
-      suppressedSeriesId,
+      suppressedSeries,
       timedEvents,
       weekDays,
     ],
