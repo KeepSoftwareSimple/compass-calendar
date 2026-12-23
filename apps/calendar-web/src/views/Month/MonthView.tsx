@@ -84,6 +84,7 @@ import { NotificationPermissionBannerGate } from "@web/notifications/Notificatio
 import { isAppLocked } from "@web/shortcuts/app-lock";
 import { isFloatingLayerOpen } from "@web/shortcuts/floating-layer";
 import { getShortcutMenuSections } from "@web/shortcuts/shortcuts.registry";
+import { shortcutHintProgressActions } from "@web/shortcuts/tips/shortcut-tips.progress.store";
 import { useCalendarUiFocusLeftShortcut } from "@web/shortcuts/ui-focus/useUiFocusShortcuts";
 import {
   useAppShortcut,
@@ -99,7 +100,6 @@ import { TimezoneMismatchBannerGate } from "@web/timezone/TimezoneMismatchBanner
 import { DiscardUnsavedChangesDialog } from "@web/views/Forms/EventForm/DiscardUnsavedChangesDialog";
 import { MonthAgenda } from "@web/views/Month/MonthAgenda";
 import { MonthAllDayRangeControls } from "@web/views/Month/MonthAllDayRangeControls";
-import { MonthDateHints } from "@web/views/Month/MonthDateHints";
 import { MonthDragPreviewLayer } from "@web/views/Month/MonthDragPreview";
 import { MonthGrid } from "@web/views/Month/MonthGrid";
 import {
@@ -822,10 +822,17 @@ export function MonthView() {
     ...WRITE_CREATE_SHORTCUT,
     shortcutId: "create-timed",
   });
-  useAppShortcutUp("Shift+C", createAllDay, {
-    ...WRITE_CREATE_SHORTCUT,
-    shortcutId: "create-allday",
-  });
+  useAppShortcutUp(
+    "Shift+C",
+    () => {
+      createAllDay();
+      shortcutHintProgressActions.demonstrate("month-create-all-day");
+    },
+    {
+      ...WRITE_CREATE_SHORTCUT,
+      shortcutId: "create-allday",
+    },
+  );
 
   const { announcement, dayJump, handleCalendarKey, resetJump, typedTime } =
     useMonthKeys({
@@ -871,6 +878,7 @@ export function MonthView() {
           focusOccurrence(activeId ?? agendaOccurrences[0]?.id ?? null);
         } else {
           openDate(dateString);
+          shortcutHintProgressActions.demonstrate("month-open-day");
         }
       },
       onJumpDate: (day) => {
@@ -905,7 +913,10 @@ export function MonthView() {
         if (next) focusOccurrence(next.id);
       },
       onCloseAgenda: closeAgenda,
-      onCreateAt: createAt,
+      onCreateAt: (start) => {
+        createAt(start);
+        shortcutHintProgressActions.demonstrate("month-type-time");
+      },
     });
 
   const adjustAllDayDates = () => {
@@ -1128,11 +1139,6 @@ export function MonthView() {
                   }}
                   onConfirm={() => void confirmRange()}
                   onCancel={() => cancelRange()}
-                />
-              ) : !isFormOpen && !isAgendaOpen && !dayJump ? (
-                <MonthDateHints
-                  canCreate={canShowWriteHints}
-                  onCreateAllDay={createAllDay}
                 />
               ) : undefined
             }

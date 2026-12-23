@@ -207,9 +207,21 @@ describe("selectShortcutHint", () => {
     ).toBe("command-palette");
   });
 
+  it("teaches the month's own moves first, one at a time", () => {
+    const month = { ...afterFirstEvent, isMonthView: true };
+    expect(hintFor(month, []).id).toBe("month-open-day");
+    expect(hintFor(month, ["month-open-day"]).id).toBe("month-type-time");
+    expect(hintFor(month, ["month-open-day", "month-type-time"]).id).toBe(
+      "month-create-all-day",
+    );
+  });
+
   it("teaches month navigation on month view instead of week scroll tips", () => {
     expect(
       hintFor({ ...afterFirstEvent, isMonthView: true }, [
+        "month-open-day",
+        "month-type-time",
+        "month-create-all-day",
         "page-jump",
         "command-palette",
         "create-event",

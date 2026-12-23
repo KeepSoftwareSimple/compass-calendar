@@ -5,7 +5,6 @@ import userEvent from "@testing-library/user-event";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { getPartsPlainText } from "@web/shortcuts/tips/shortcut-tips.data";
 import { MonthAgenda } from "@web/views/Month/MonthAgenda";
-import { MonthDateHints } from "@web/views/Month/MonthDateHints";
 import { type MonthOccurrence } from "@web/views/Month/month-occurrences";
 import { MONTH_MOVE_A_DAY_HINT_PARTS } from "@web/views/Month/month-status-hints";
 
@@ -26,17 +25,6 @@ const agendaProps = {
   onOpen: () => {},
   agendaRef: null,
 };
-
-it("only teaches date creation when permitted", () => {
-  const { rerender } = render(<MonthDateHints canCreate={false} />);
-  expect(screen.getByText("Open day")).toBeInTheDocument();
-  expect(screen.queryByText("Type a time")).not.toBeInTheDocument();
-  expect(screen.queryByText("Create all-day")).not.toBeInTheDocument();
-
-  rerender(<MonthDateHints canCreate />);
-  expect(screen.getByText("Type a time")).toBeInTheDocument();
-  expect(screen.getByText("Create all-day")).toBeInTheDocument();
-});
 
 it("keeps a click route to Adjust dates for a focused all-day event", async () => {
   const user = userEvent.setup();
@@ -73,13 +61,6 @@ it("keeps the focused-event status line to one hint", () => {
   expect(text).toContain("move a day");
   expect(text).not.toContain("open details");
   expect(text).not.toContain("adjust dates");
-});
-
-it("shows the header hints as keycaps like every other shortcut hint", () => {
-  render(<MonthDateHints canCreate />);
-  for (const key of ["Enter", "1130", "Shift"]) {
-    expect(screen.getByText(key).closest(".c-keycap")).not.toBeNull();
-  }
 });
 
 it("shows actionable empty-day shortcuts only when editing is allowed", async () => {

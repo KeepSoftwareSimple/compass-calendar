@@ -431,7 +431,10 @@ test.describe("Month calendar", () => {
     await agenda.getByRole("button", { name: "Close day agenda" }).click();
     await expect(agenda).toBeHidden();
     await expect(date).toBeFocused();
-    await page.getByRole("button", { name: /Create all-day/ }).click();
+    await date
+      .getByRole("button", { name: /open agenda for Tuesday, February 2/ })
+      .click();
+    await agenda.getByRole("button", { name: /New all-day event/ }).click();
     await expect(
       page.getByRole("region", { name: "New all-day event" }),
     ).toBeVisible();
