@@ -1,0 +1,64 @@
+import { BookingApi } from "@web/api/booking.api";
+import {
+  availabilityActions,
+  useAvailabilityStore,
+} from "@web/availability/availability.store";
+import { copyAvailability } from "@web/availability/copy-availability";
+import { setPinnedTimeZone } from "@web/timezone/effective-timezone.store";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
+
+const WINDOW = {
+  start: "2027-01-04T16:00:00.000Z",
+  end: "2027-01-04T17:30:00.000Z",
+};
+
+describe("copyAvailability", () => {
+  const mockWriteText = mock((_text: string) => Promise.resolve());
+  let createLink: ReturnType<typeof spyOn>;
+
+  beforeEach(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: mockWriteText },
+    });
+    setPinnedTimeZone("America/Chicago");
+    availabilityActions.start();
+    availabilityActions.add(WINDOW);
+    createLink = spyOn(BookingApi, "createOneTimeLink");
+  });
+
+  afterEach(() => {
+    createLink.mockRestore();
+    mockWriteText.mockClear();
+  });
+
+  it("ends the message with a link that offers only the picked times", async () => {
+    createLink.mockResolvedValue({
+      url: "https://compasscalendar.com/meet/ada?once=abc",
+    });
+
+    expect(await copyAvailability({ withLink: true })).toBe(true);
+
+    expect(createLink).toHaveBeenCalledWith({ windows: [WINDOW] });
+    expect(mockWriteText.mock.calls[0]?.[0]).toEndWith(
+      "Pick one here and it's booked: https://compasscalendar.com/meet/ada?once=abc",
+    );
+    expect(useAvailabilityStore.getState().windows).toEqual([]);
+  });
+
+  it("still copies the times when the link can't be made", async () => {
+    createLink.mockRejectedValue(new Error("billing"));
+
+    expect(await copyAvailability({ withLink: true })).toBe(true);
+
+    expect(mockWriteText.mock.calls[0]?.[0]).not.toContain("Pick one here");
+  });
+});

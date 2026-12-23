@@ -2507,6 +2507,70 @@ describe("PublicBookingService", () => {
     expect(createBookingEvent).toHaveBeenCalledTimes(1);
   });
 
+  it("books only inside the times a one-time link offers", async () => {
+    const { userId, slug } = await enableBookingPage("Offered Times Host");
+    // After the page's weekly hours: offered times replace them.
+    const { url } = await bookingPageService.createOneTimeLink(userId, {
+      windows: [
+        {
+          start: `${BOOKING_MONDAY}T18:00:00.000Z`,
+          end: `${BOOKING_MONDAY}T19:00:00.000Z`,
+        },
+      ],
+    });
+    const link = new URL(url);
+    const oneTimeToken = link.searchParams.get("once") ?? "";
+    expect(link.searchParams.get("date")).toBe(BOOKING_MONDAY);
+
+    expect(await service.getPublicPage(slug, oneTimeToken)).toMatchObject({
+      offeredTimes: true,
+    });
+    const slots = await service.getSlots(slug, {
+      start: `${BOOKING_MONDAY}T00:00:00.000Z`,
+      end: `${BOOKING_TUESDAY}T00:00:00.000Z`,
+      timeZone: "UTC",
+      oneTimeToken,
+    });
+    expect(slots.slots.map((slot) => slot.slotStart)).toEqual([
+      `${BOOKING_MONDAY}T18:00:00Z`,
+      `${BOOKING_MONDAY}T18:30:00Z`,
+    ] as DateTime[]);
+
+    const booking = {
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "UTC",
+      durationMinutes: 30,
+      oneTimeToken,
+    };
+    await expect(
+      service.createReservation(slug, {
+        ...booking,
+        slotStart: `${BOOKING_MONDAY}T09:00:00.000Z`,
+      }),
+    ).rejects.toMatchObject({ bookingCode: "SLOT_UNAVAILABLE" });
+    await expect(
+      service.createReservation(slug, {
+        ...booking,
+        slotStart: `${BOOKING_MONDAY}T18:30:00.000Z`,
+      }),
+    ).resolves.toMatchObject({ reservationId: expect.any(String) });
+  });
+
+  it("refuses a one-time link whose times end before they start", async () => {
+    const { userId } = await enableBookingPage("Backwards Times Host");
+    await expect(
+      bookingPageService.createOneTimeLink(userId, {
+        windows: [
+          {
+            start: `${BOOKING_MONDAY}T19:00:00.000Z`,
+            end: `${BOOKING_MONDAY}T18:00:00.000Z`,
+          },
+        ],
+      }),
+    ).rejects.toMatchObject({ bookingCode: "INVALID_INPUT" });
+  });
+
   it("treats an unknown one-time token as a missing page", async () => {
     const { slug } = await turnPageOffWithOneTimeLink("Unknown Once Host");
 

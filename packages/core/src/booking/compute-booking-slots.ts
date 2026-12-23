@@ -39,6 +39,12 @@ export interface ComputeBookingSlotsInput {
   now: Date;
   windowStart: Date;
   windowEnd: Date;
+  /**
+   * Times the host picked to share (a one-time link with offered times).
+   * When set, these replace weekly hours, time off and the daily limit;
+   * busy calendars, buffer and minimum notice still apply.
+   */
+  offeredWindows?: readonly BookingBusyInterval[];
 }
 
 // Matches packages/sync/src/domain/busy-query.service.ts mergeBusyIntervals:
@@ -179,7 +185,12 @@ export const computeBookingSlots = (
     now,
     windowStart,
     windowEnd,
+    offeredWindows,
   } = input;
+
+  if (offeredWindows) {
+    return computeOfferedSlots(input, offeredWindows);
+  }
 
   if (weeklyAvailability.length === 0) {
     return [];
@@ -269,4 +280,57 @@ export const computeBookingSlots = (
 
   slots.sort();
   return slots;
+};
+
+/**
+ * Slots inside the host's offered windows: starts step from each window's
+ * start by the meeting length (capped at 30 minutes) and must end inside it.
+ */
+const computeOfferedSlots = (
+  input: ComputeBookingSlotsInput,
+  offeredWindows: readonly BookingBusyInterval[],
+): string[] => {
+  const {
+    durationMinutes,
+    minNoticeHours,
+    bufferMinutes = 0,
+    busyIntervals,
+    now,
+    windowStart,
+    windowEnd,
+  } = input;
+  const slotStepMs = Math.min(durationMinutes, MAX_SLOT_STEP_MINUTES) * 60_000;
+  const durationMs = durationMinutes * 60_000;
+  const earliestStartMs = now.getTime() + minNoticeHours * 60 * 60_000;
+  const bufferMs = bufferMinutes * 60_000;
+  const blockedIntervals = mergeBookingBusyIntervals(
+    busyIntervals.map((interval) => ({
+      start: new Date(interval.start.getTime() - bufferMs),
+      end: new Date(interval.end.getTime() + bufferMs),
+    })),
+  );
+
+  const starts = new Set<number>();
+  for (const offered of mergeBookingBusyIntervals(offeredWindows)) {
+    for (
+      let startMs = offered.start.getTime();
+      startMs + durationMs <= offered.end.getTime();
+      startMs += slotStepMs
+    ) {
+      const slotStart = new Date(startMs);
+      const slotEnd = new Date(startMs + durationMs);
+      if (
+        startMs >= windowStart.getTime() &&
+        startMs < windowEnd.getTime() &&
+        startMs >= earliestStartMs &&
+        !isSlotBlocked(slotStart, slotEnd, blockedIntervals)
+      ) {
+        starts.add(startMs);
+      }
+    }
+  }
+
+  return [...starts]
+    .sort((left, right) => left - right)
+    .map((startMs) => dayjs(startMs).utc().format());
 };

@@ -8,6 +8,7 @@ import {
   copyAvailability,
   startPickingAvailability,
 } from "@web/availability/copy-availability";
+import { useOfferedTimesLink } from "@web/availability/useOfferedTimesLink";
 import { useDraftStore } from "@web/events/stores/draft.store";
 import { isHigherEscapeOwner } from "@web/shortcuts/escape-ownership";
 import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
@@ -20,6 +21,7 @@ const nav = APP_SHORTCUT_BINDINGS;
  */
 export function useAvailabilityShortcuts() {
   const isPicking = useAvailabilityStore(selectIsPickingAvailability);
+  const { canLink } = useOfferedTimesLink(isPicking);
 
   useAppShortcut(
     nav.otherShareAvailability.hotkey,
@@ -36,7 +38,7 @@ export function useAvailabilityShortcuts() {
   useAppShortcut(
     "Mod+Enter",
     () => {
-      void copyAvailability();
+      void copyAvailability({ withLink: canLink });
     },
     { enabled: isPicking, preventDefault: true },
   );

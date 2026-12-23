@@ -490,6 +490,15 @@ the first booking through it uses it up; after that the page answers
 "This link was already used". The guest flow keeps `?once=` in the URL
 and sends it with the page, slots, and booking requests.
 
+A one-time link can also carry **offered times** (`windows`, up to 20),
+made by Share availability in the calendar (see
+[Share Availability](./share-availability.md)). Those times replace the
+page's weekly hours, time off and daily limit for that link; busy calendars,
+buffer and minimum notice still apply, and booking re-checks the slot
+against them. The link opens on the first offered day (`?month=&date=`), and
+the page reads "Pick one of the times {host} offered." (`offeredTimes` on
+the public page response).
+
 Only a hash of each token is stored, on the page record
 (`oneTimeLinks`, newest 50 kept). Cancel, edit, and reschedule work from
 the booking's own links as usual. Two guests booking through the same link
@@ -821,7 +830,7 @@ Authenticated (host session + writable billing, same as event writes):
   A disabled page, or no record, answers `{ bookable: true, reasons: [] }`.
 - `POST /api/booking/page/import/calendly`: `{ token }`, returns a Meeting page
   draft from the host's Calendly account. Saves nothing.
-- `POST /api/booking/page/one-time-links` — `{ url }`: a new one-time link
+- `POST /api/booking/page/one-time-links` — body `{ windows? }` (offered times), returns `{ url }`: a new one-time link
   for a page with a saved address.
 - `PUT /api/booking/page` — replace settings. Accepts optional `slug`.
   Allocates slug on first enable when none is stored. `409` with

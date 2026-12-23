@@ -1,4 +1,5 @@
 import { formatAvailabilityMessage } from "@core/booking/availability-message";
+import { BookingApi } from "@web/api/booking.api";
 import { track } from "@web/auth/posthog/track";
 import {
   availabilityActions,
@@ -23,11 +24,28 @@ export const buildAvailabilityMessage = (bookingUrl: string | null = null) =>
 const pluralTimes = (count: number) =>
   count === 1 ? "1 time" : `${count} times`;
 
+/** A one-time link that books only the picked times, or null when it can't be made. */
+const mintOfferedTimesLink = async (): Promise<string | null> => {
+  try {
+    const { url } = await BookingApi.createOneTimeLink({
+      windows: useAvailabilityStore.getState().windows,
+    });
+    return url;
+  } catch {
+    return null;
+  }
+};
+
 /**
- * Copy the picked times and leave picking. The picks are kept when the copy
- * fails so nothing is lost.
+ * Copy the picked times and leave picking. With `withLink`, the message ends
+ * with a link that books one of them. The picks are kept when the copy fails
+ * so nothing is lost.
  */
-export const copyAvailability = async (): Promise<boolean> => {
+export const copyAvailability = async ({
+  withLink = false,
+}: {
+  withLink?: boolean;
+} = {}): Promise<boolean> => {
   const { windows } = useAvailabilityStore.getState();
   if (windows.length === 0) {
     showStatusToast(
@@ -36,7 +54,8 @@ export const copyAvailability = async (): Promise<boolean> => {
     );
     return false;
   }
-  const message = buildAvailabilityMessage();
+  const bookingUrl = withLink ? await mintOfferedTimesLink() : null;
+  const message = buildAvailabilityMessage(bookingUrl);
   const didCopy = await copyText(message);
   if (!didCopy) {
     showStatusToast(
@@ -47,11 +66,16 @@ export const copyAvailability = async (): Promise<boolean> => {
   }
   track("availability_copied", {
     windows: windows.length,
-    with_link: false,
+    with_link: bookingUrl !== null,
   });
+  const times = pluralTimes(windows.length);
   showStatusToast(
     AVAILABILITY_TOAST_ID,
-    `Copied ${pluralTimes(windows.length)}. Paste it anywhere.`,
+    bookingUrl
+      ? `Copied ${times}. The link books one of them.`
+      : withLink
+        ? `Copied ${times}. The booking link couldn't be made, so the message has none.`
+        : `Copied ${times}. Paste it anywhere.`,
   );
   availabilityActions.finish();
   return true;

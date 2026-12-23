@@ -9,10 +9,15 @@ import {
   buildAvailabilityMessage,
   copyAvailability,
 } from "@web/availability/copy-availability";
+import { useOfferedTimesLink } from "@web/availability/useOfferedTimesLink";
 import { getTimesLabel } from "@web/common/utils/datetime/web.date.util";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
+import { settingsActions } from "@web/settings/settings.store";
 import { useEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { useTimeTravelZone } from "@web/timezone/time-travel.store";
+
+/** Stands in for the link in the preview; Copy makes the real one. */
+const OFFERED_TIMES_LINK_PREVIEW = "(a link that books one of these times)";
 
 const BUTTON_CLASS =
   "c-button-compact inline-flex items-center gap-2 rounded-xs px-2 py-1 text-s";
@@ -26,7 +31,10 @@ export function AvailabilityPanel() {
   const windows = useAvailabilityStore(selectOfferedWindows);
   const timeZone = useEffectiveTimeZone();
   useTimeTravelZone();
-  const message = buildAvailabilityMessage();
+  const { canLink, checking } = useOfferedTimesLink(true);
+  const message = buildAvailabilityMessage(
+    canLink ? OFFERED_TIMES_LINK_PREVIEW : null,
+  );
 
   return (
     <section
@@ -79,11 +87,26 @@ export function AvailabilityPanel() {
         </div>
       ) : null}
 
+      {!canLink && !checking ? (
+        <div className="flex flex-col gap-2 rounded-xs bg-surface-overlay p-2">
+          <p className="text-text leading-relaxed">
+            Add a link so they can book one of these times in one click.
+          </p>
+          <button
+            className={`${BUTTON_CLASS} c-button-secondary self-start`}
+            onClick={() => settingsActions.openSettings("booking")}
+            type="button"
+          >
+            Set up Meetings
+          </button>
+        </div>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-2">
         <button
           className={`${BUTTON_CLASS} c-button-primary`}
           disabled={windows.length === 0}
-          onClick={() => void copyAvailability()}
+          onClick={() => void copyAvailability({ withLink: canLink })}
           type="button"
         >
           Copy message
