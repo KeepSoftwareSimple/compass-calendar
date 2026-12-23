@@ -57,6 +57,7 @@ import {
   allDayGridSchedule,
   createGridEventDraft,
   editGridEventDraft,
+  getGridDraftId,
   gridEventDraftToGridEvent,
 } from "@web/events/grid-event-draft.adapter";
 import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
@@ -111,10 +112,7 @@ import {
   shiftMonthRangeDate,
   toggleMonthRangeEdge,
 } from "@web/views/Month/month-all-day-range";
-import {
-  type MonthOccurrence,
-  monthOccurrences,
-} from "@web/views/Month/month-occurrences";
+import { type MonthOccurrence } from "@web/views/Month/month-occurrences";
 import {
   MONTH_DATE_JUMP_HINT_PARTS,
   MONTH_MOVE_A_DAY_HINT_PARTS,
@@ -129,7 +127,12 @@ import { Dedication } from "@web/views/Week/components/Dedication/Dedication";
 
 const DATE_FORMAT = dayjs.DateFormat.YEAR_MONTH_DAY_FORMAT;
 const EMPTY: readonly MonthOccurrence[] = [];
-const NO_HIDDEN = new Set<string>();
+// Draws a draft on the grid before it has an id of its own.
+const MONTH_DRAFT_ID = "month-draft";
+function monthDraftEvent(draft: GridEventDraft): GridEvent {
+  const event = gridEventDraftToGridEvent(draft);
+  return { ...event, _id: event._id ?? MONTH_DRAFT_ID };
+}
 const RANGE_STEPS: Readonly<Partial<Record<string, number>>> = {
   ArrowLeft: -1,
   ArrowRight: 1,
@@ -185,8 +188,10 @@ export function MonthView() {
         endDate: exclusiveEnd,
       };
     }
-    return draft?.kind === "edit" ? gridEventDraftToGridEvent(draft) : null;
+    return draft ? monthDraftEvent(draft) : null;
   }, [draft, rangeSession]);
+  // A new or edited event that is not saved yet, styled like Week's draft.
+  const draftId = draft ? (getGridDraftId(draft) ?? MONTH_DRAFT_ID) : null;
   const {
     occurrences,
     gridOccurrences,
@@ -1072,21 +1077,6 @@ export function MonthView() {
     focusRangeDate(range.moving);
   };
 
-  const preview = useMemo(() => {
-    if (!draft) return undefined;
-    const item = gridEventDraftToGridEvent(draft);
-    const entries = monthOccurrences(
-      window.weeks.flat(),
-      [item],
-      timeZone,
-      NO_HIDDEN,
-    );
-    const first = entries.entries().next().value;
-    return first?.[1][0]
-      ? { date: first[0], occurrence: first[1][0] }
-      : undefined;
-  }, [draft, timeZone, window]);
-
   return (
     <ContextMenuWrapper
       id="month-context-menu"
@@ -1220,7 +1210,7 @@ export function MonthView() {
               }}
               onOpenEvent={openOccurrence}
               dayJump={dayJump}
-              preview={preview}
+              draftId={draftId}
               onSelectedCell={setSelectedCell}
             />
           </div>

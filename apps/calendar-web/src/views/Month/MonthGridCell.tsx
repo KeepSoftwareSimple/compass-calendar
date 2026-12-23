@@ -48,13 +48,32 @@ type Props = {
   onOpenDate(date: string): void;
   onOpenEvent(date: string, occurrence: MonthGridOccurrence): void;
   onSelectDate(date: string): void;
-  preview?: MonthGridOccurrence;
+  /** The unsaved new or edited event, drawn like Week's draft. */
+  draftId?: string | null;
   selectedRef?: Ref<HTMLTableCellElement>;
   isDropTarget?: boolean;
   dragSourceId?: string | null;
 };
 
 const EMPTY_LOOKUP = new Map<CalendarId, Calendar>();
+
+// Week marks the event open in the form with a text-colored outline and a
+// light lift. Month draws the outline inside each day's piece and leaves the
+// sides open where a multi-day piece joins the next day, so the pieces read
+// as one outlined bar.
+const DRAFT_EDGE = "2px";
+const MONTH_DRAFT_LIFT = "drop-shadow(0 1px 2px rgb(0 0 0 / 0.28))";
+const DRAFT_SUFFIX = ", draft, not saved yet";
+function monthDraftOutline(joinsLeft: boolean, joinsRight: boolean) {
+  return [
+    `inset 0 ${DRAFT_EDGE} 0 var(--text)`,
+    `inset 0 -${DRAFT_EDGE} 0 var(--text)`,
+    !joinsLeft && `inset ${DRAFT_EDGE} 0 0 var(--text)`,
+    !joinsRight && `inset -${DRAFT_EDGE} 0 0 var(--text)`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
 
 function titleFor({ event }: MonthGridOccurrence) {
   if (event.isBusy) return "Busy";
@@ -100,7 +119,7 @@ export const MonthGridCell = memo(function MonthGridCell({
   onOpenDate,
   onOpenEvent,
   onSelectDate,
-  preview,
+  draftId = null,
   selectedRef,
   isDropTarget = false,
   dragSourceId = null,
@@ -211,11 +230,6 @@ export const MonthGridCell = memo(function MonthGridCell({
         >
           {showJumpKey ? Number(date.slice(-2)) : dayNumber}
         </button>
-        {preview && !dayJump && (
-          <span className="truncate text-text-muted text-xs" aria-hidden>
-            Draft
-          </span>
-        )}
         {edgeLabel && (
           <span
             className="truncate font-medium text-accent text-xs"
@@ -225,11 +239,6 @@ export const MonthGridCell = memo(function MonthGridCell({
           </span>
         )}
       </div>
-      {preview && (
-        <span className="sr-only">
-          Event preview: {titleFor(preview) || "Untitled event"}
-        </span>
-      )}
       <div
         className="relative"
         style={{ height: layout.used * MONTH_EVENT_TARGET_SIZE }}
@@ -240,9 +249,12 @@ export const MonthGridCell = memo(function MonthGridCell({
           const continuesFromPreviousWeek = item.continuesBefore && isRowStart;
           const continuesIntoNextWeek = item.continuesAfter && isRowEnd;
           const title = titleFor(item);
+          const isDraft = item.id === draftId;
           // The week's all-day rule: dim only once the whole event has ended,
           // so a bar spanning today keeps full color on its past days too.
-          const isInPast = dayjs().isAfter(dayjs(item.event.endDate));
+          // Like Week, a draft keeps full color.
+          const isInPast =
+            !isDraft && dayjs().isAfter(dayjs(item.event.endDate));
           const chrome = chromeFor(calendarLookup, item, isInPast);
           return (
             <button
@@ -262,6 +274,10 @@ export const MonthGridCell = memo(function MonthGridCell({
                 backgroundColor: chrome.fillImage ? undefined : chrome.fill,
                 backgroundImage: chrome.fillImage,
                 color: theme.getContrastText(chrome.fillStops),
+                ...(isDraft && {
+                  boxShadow: monthDraftOutline(joinsLeft, joinsRight),
+                  filter: MONTH_DRAFT_LIFT,
+                }),
               }}
               tabIndex={-1}
               type="button"
@@ -290,6 +306,7 @@ export const MonthGridCell = memo(function MonthGridCell({
                 {item.continuesBefore && ", continues from earlier"}
                 {item.continuesAfter && ", continues after today"}
                 {chrome.labelSuffix}
+                {isDraft && DRAFT_SUFFIX}
               </span>
               {continuesIntoNextWeek && (
                 <span aria-hidden className="ml-auto shrink-0">
@@ -304,13 +321,23 @@ export const MonthGridCell = memo(function MonthGridCell({
         const title = titleFor(item);
         const time = item.continuesBefore ? null : timeFor(item.startMinute);
         const chrome = chromeFor(calendarLookup, item);
+        const isDraft = item.id === draftId;
         return (
           <button
             className={cn(
               "c-focus-ring flex h-6 w-full min-w-6 items-center gap-1 overflow-hidden px-0.5 text-left text-text text-xs hover:bg-surface data-month-linked-hover:bg-surface",
               dragSourceId === item.id && "opacity-40",
+              isDraft && "rounded-sm",
             )}
             key={item.id}
+            style={
+              isDraft
+                ? {
+                    boxShadow: monthDraftOutline(false, false),
+                    filter: MONTH_DRAFT_LIFT,
+                  }
+                : undefined
+            }
             tabIndex={-1}
             type="button"
             {...activatable(item)}
@@ -334,8 +361,11 @@ export const MonthGridCell = memo(function MonthGridCell({
             <span className="min-w-0 truncate">
               <EventTitleText title={title} />
             </span>
-            {chrome.labelSuffix && (
-              <span className="sr-only">{chrome.labelSuffix}</span>
+            {(chrome.labelSuffix || isDraft) && (
+              <span className="sr-only">
+                {chrome.labelSuffix}
+                {isDraft && DRAFT_SUFFIX}
+              </span>
             )}
           </button>
         );

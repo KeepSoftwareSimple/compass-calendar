@@ -72,4 +72,39 @@ describe("Month view layout", () => {
     expect(visibleMonthDay(day, 4).overflow).toBe(0);
     expect(visibleMonthDay(undefined, 1).overflow).toBe(0);
   });
+
+  it("keeps an unsaved draft in view: top all-day lane, last visible timed row", () => {
+    const hold = occurrence("hold", 0, 1440, true);
+    const draftAllDay = occurrence("draft", 0, 1440, true);
+    const allDay = layoutMonthWeeks(
+      [["a", "b"]],
+      new Map([
+        ["a", [hold]],
+        ["b", [hold, draftAllDay]],
+      ]),
+      "draft",
+    )[0];
+    expect(
+      allDay?.get("b")?.allDay.map(({ item, lane }) => [item.id, lane]),
+    ).toEqual([
+      ["draft", 0],
+      ["hold", 1],
+    ]);
+
+    const timed = [
+      occurrence("early", 300, 360),
+      occurrence("mid", 400, 460),
+      occurrence("late", 500, 560),
+      occurrence("draft", 900, 960),
+    ];
+    const day = layoutMonthWeeks([["a"]], new Map([["a", timed]]))[0]?.get("a");
+    expect(visibleMonthDay(day, 3).timed.map(({ id }) => id)).toEqual([
+      "early",
+      "mid",
+    ]);
+    expect(visibleMonthDay(day, 3, "draft").timed.map(({ id }) => id)).toEqual([
+      "early",
+      "draft",
+    ]);
+  });
 });

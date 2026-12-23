@@ -258,6 +258,39 @@ test.describe("Month calendar", () => {
     await expect(day).toBeFocused();
   });
 
+  test("draws a new all-day draft across its dates until it is saved", async ({
+    page,
+  }) => {
+    await page.goto("/month/2027-03-09", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("gridcell", { name: /March 9, 2027/ }),
+    ).toBeFocused();
+    await page.keyboard.press("Shift+c");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    const details = page.getByRole("region", { name: "Event details" });
+    await expect(details).toBeVisible();
+    const grid = page.getByRole("grid", { name: "March 2027 calendar" });
+    const draft = grid.getByRole("button", { name: /draft, not saved yet/ });
+    await expect(draft).toHaveCount(3);
+
+    const title = "Spring offsite";
+    await details.getByRole("textbox").first().fill(title);
+    await expect(
+      grid.getByRole("button", {
+        name: new RegExp(`${title}.*draft, not saved yet`),
+      }),
+    ).toHaveCount(3);
+
+    await pressModEnterOnFocusedElement(page);
+    await expect(details).toBeHidden();
+    await expect(draft).toHaveCount(0);
+    await expect(
+      grid.getByRole("button", { name: new RegExp(title) }),
+    ).toHaveCount(3);
+  });
+
   test("creates, flips, shrinks and resizes an all-day range with the keyboard", async ({
     page,
   }) => {
