@@ -43,6 +43,15 @@ describe("audience pages under /for", () => {
     },
   );
 
+  it.each(Object.entries(FOR_GUIDE_PAGES))(
+    "%s explains the last-minute reminder exception",
+    async (_pathname, file) => {
+      const html = await source(file);
+      expect(html).toMatch(/less than an hour (ahead|away)/);
+      expect(html).not.toContain("before every meeting");
+    },
+  );
+
   it("quotes the monthly price from the billing plan where it names one", async () => {
     const price = formatBillingMoney(
       BILLING_PLAN.DISPLAY_PRICE.amount,
