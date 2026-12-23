@@ -74,7 +74,7 @@ export const copyAvailability = async ({
     bookingUrl
       ? `Copied ${times}. The link books one of them.`
       : withLink
-        ? `Copied ${times}. The booking link couldn't be made, so the message has none.`
+        ? `Copied ${times}. Set up Meetings to add a booking link.`
         : `Copied ${times}. Paste it anywhere.`,
   );
   availabilityActions.finish();
