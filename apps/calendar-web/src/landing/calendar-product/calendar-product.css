@@ -1432,12 +1432,6 @@
   padding: 20px;
 }
 
-@media (min-width: 720px) {
-  .cal-share-body {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
 .cal-offer {
   position: absolute;
   z-index: 1;
@@ -1463,6 +1457,7 @@
   font-size: 0.875rem;
   line-height: 1.5;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .cal-share-message figcaption {
