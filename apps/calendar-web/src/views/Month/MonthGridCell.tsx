@@ -57,20 +57,19 @@ type Props = {
 
 const EMPTY_LOOKUP = new Map<CalendarId, Calendar>();
 
-// Week marks the event open in the form with a text-colored outline and a
-// light lift. Month draws the outline inside each day's piece and leaves the
-// sides open where a multi-day piece joins the next day, so the pieces read
-// as one outlined bar.
-const DRAFT_EDGE = "2px";
-const MONTH_DRAFT_LIFT = "drop-shadow(0 1px 2px rgb(0 0 0 / 0.28))";
+// Week marks the event open in the form with a text-colored ring and a
+// background-colored gap, so it shows on dark and light fills alike. Month
+// draws the same two lines inside each day's piece and leaves the sides open
+// where a multi-day piece joins the next day, so the pieces read as one bar.
 const DRAFT_SUFFIX = ", draft, not saved yet";
 function monthDraftOutline(joinsLeft: boolean, joinsRight: boolean) {
-  return [
-    `inset 0 ${DRAFT_EDGE} 0 var(--text)`,
-    `inset 0 -${DRAFT_EDGE} 0 var(--text)`,
-    !joinsLeft && `inset ${DRAFT_EDGE} 0 0 var(--text)`,
-    !joinsRight && `inset -${DRAFT_EDGE} 0 0 var(--text)`,
-  ]
+  const line = (width: number, color: string) => [
+    `inset 0 ${width}px 0 ${color}`,
+    `inset 0 -${width}px 0 ${color}`,
+    !joinsLeft && `inset ${width}px 0 0 ${color}`,
+    !joinsRight && `inset -${width}px 0 0 ${color}`,
+  ];
+  return [...line(2, "var(--text)"), ...line(3, "var(--background)")]
     .filter(Boolean)
     .join(", ");
 }
@@ -276,7 +275,6 @@ export const MonthGridCell = memo(function MonthGridCell({
                 color: theme.getContrastText(chrome.fillStops),
                 ...(isDraft && {
                   boxShadow: monthDraftOutline(joinsLeft, joinsRight),
-                  filter: MONTH_DRAFT_LIFT,
                 }),
               }}
               tabIndex={-1}
@@ -334,7 +332,6 @@ export const MonthGridCell = memo(function MonthGridCell({
               isDraft
                 ? {
                     boxShadow: monthDraftOutline(false, false),
-                    filter: MONTH_DRAFT_LIFT,
                   }
                 : undefined
             }
