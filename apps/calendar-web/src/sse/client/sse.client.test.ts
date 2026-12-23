@@ -5,6 +5,7 @@ import {
   closeStream,
   getSseDegradedSinceMs,
   isSseDegraded,
+  onStreamReopen,
   openStream,
   subscribeSseDegraded,
 } from "./sse.client";
@@ -512,5 +513,52 @@ describe("sse.client degraded state", () => {
     await flush();
 
     expect(reconnectTimers().at(-1)?.delayMs).toBe(1_000);
+  });
+});
+
+describe("sse.client stream reopen listeners", () => {
+  const originalEventSource = globalThis.EventSource;
+  let fakeEs: FakeEventSource;
+  let eventSourceMock: ReturnType<typeof mock>;
+
+  afterAll(() => {
+    globalThis.EventSource = originalEventSource;
+  });
+
+  beforeEach(() => {
+    closeStream();
+    capture.mockClear();
+    fakeEs = new FakeEventSource();
+    eventSourceMock = mock(() => fakeEs);
+    globalThis.EventSource = eventSourceMock as unknown as typeof EventSource;
+  });
+
+  afterEach(() => {
+    closeStream();
+  });
+
+  it("does not notify reopen listeners on the first cold open", () => {
+    const listener = mock();
+    onStreamReopen(listener);
+    openStream();
+    fakeEs.readyState = FakeEventSource.OPEN;
+    fakeEs.dispatch("open");
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it("notifies reopen listeners after a stream that was closed reconnects", () => {
+    const listener = mock();
+    onStreamReopen(listener);
+    openStream();
+    fakeEs.readyState = FakeEventSource.OPEN;
+    fakeEs.dispatch("open");
+    listener.mockClear();
+
+    closeStream();
+    openStream();
+    fakeEs.readyState = FakeEventSource.OPEN;
+    fakeEs.dispatch("open");
+
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 });
