@@ -7,7 +7,10 @@ import {
   READ_RETRY_ATTEMPTS,
   readRetryDelay,
 } from "@web/api/util/backend-unavailable-error.util";
-import { setAuthSessionAuthenticated } from "@web/auth/compass/session/auth-session.store";
+import {
+  readAuthenticated,
+  setAuthSessionAuthenticated,
+} from "@web/auth/compass/session/auth-session.store";
 import {
   calendarQueryKeys,
   ensureRemoteCalendars,
@@ -120,6 +123,14 @@ export function prefetchRangeEvents(
   ) => ReturnType<typeof dayEventsQueryOptions>,
 ): void {
   if (authenticated) setAuthSessionAuthenticated(true);
+
+  // Match useRemoteEventsEnabled: do not start a remote range read while the
+  // session flag is still false. E2E calls setAuthenticated after navigation;
+  // an eager prefetch otherwise emits a range request that aborts when auth
+  // flips, which looks like a duplicate read to network counters.
+  if (source === "remote" && !authenticated && !readAuthenticated()) {
+    return;
+  }
 
   const start = (calendarIds?: CalendarId[]) => {
     void client.prefetchQuery(optionsFor(calendarIds)).catch(() => undefined);
