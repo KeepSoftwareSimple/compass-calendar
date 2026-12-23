@@ -41,11 +41,16 @@ const IDLE_POOL = [
   "week-nav",
 ] as const satisfies readonly ShortcutHintId[];
 
+/** The month's own moves come first, so a newcomer learns how to open a day
+ * and add to it before the app-wide tips. Each drops out once it is used. */
 const MONTH_IDLE_POOL = [
+  "month-open-day",
+  "month-type-time",
+  "month-create-all-day",
+  "month-nav",
   "page-jump",
   "command-palette",
   "create-event",
-  "month-nav",
 ] as const satisfies readonly ShortcutHintId[];
 
 const FOCUSED_POOL = [
