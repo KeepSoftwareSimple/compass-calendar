@@ -28,6 +28,9 @@ export type ShortcutHintId =
   | "grid-scroll"
   | "week-nav"
   | "month-nav"
+  | "month-open-day"
+  | "month-type-time"
+  | "month-create-all-day"
   | "command-palette";
 
 export type ShortcutActionId =
@@ -38,6 +41,9 @@ export type ShortcutActionId =
   | "calendar.grid_scroll"
   | "calendar.week_nav"
   | "calendar.month_nav"
+  | "calendar.month_open_day"
+  | "calendar.month_type_time"
+  | "calendar.create_all_day_event"
   | "command_palette.open"
   | "event.edge_focus"
   | "event.edit_title"
@@ -292,6 +298,27 @@ export const SHORTCUT_HINTS: Record<ShortcutHintId, ShortcutHint> = {
       { key: "T" },
       " today",
     ],
+    suggestionReason: "calendar_idle",
+  },
+  "month-open-day": {
+    id: "month-open-day",
+    actionId: "calendar.month_open_day",
+    featureArea: "calendar_navigation",
+    parts: [{ key: "Enter" }, " opens the selected day"],
+    suggestionReason: "calendar_idle",
+  },
+  "month-type-time": {
+    id: "month-type-time",
+    actionId: "calendar.month_type_time",
+    featureArea: "event_creation",
+    parts: ["Type a time like ", { key: "1130" }, " to add an event"],
+    suggestionReason: "calendar_idle",
+  },
+  "month-create-all-day": {
+    id: "month-create-all-day",
+    actionId: "calendar.create_all_day_event",
+    featureArea: "event_creation",
+    parts: [{ keys: ["Shift", "C"] }, " creates an all-day event"],
     suggestionReason: "calendar_idle",
   },
 };
