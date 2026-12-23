@@ -11,6 +11,122 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-23
+
+No finding, no PR beyond this record. The daily 01:00 UTC sweep. The window
+after #5741 (that sweep's own output, excluded) is 28 merges: #5742, #5743,
+#5744, #5745, #5746, #5747, #5748, #5749, #5750, #5751, #5752, #5753, #5754,
+#5755, #5756, #5757, #5758, #5759, #5760, #5761, #5763, #5764, #5765, #5766,
+#5767, #5768, #5769 and #5770. Gate step 1 was clean on all three detectors
+before any diff was read: `bun knip` reports no unused files or exports (the
+same three standing config hints), `bun lint` passes every rule, `bun
+type-check` passes.
+
+**Examined and left alone.**
+
+- **#5761 `/for` audience pages.** `coaches.html` and `small-businesses.html`
+  quote `$7.99 a month`. That looks like the billed-term leftover class, but
+  `for-audience-pages.test.ts` already pins every `$… a month` quote on those
+  pages to `BILLING_PLAN.DISPLAY_PRICE`. Changing the amount fails the pin.
+  `calendly-users.html` and `savvycal-users.html` do not name a monthly
+  price. The lesson from the 12-18 through 12-22 leftovers landed in the
+  same PR that added the pages. Not a silent pin hole.
+
+- **`up to three meeting types` / `15 minutes to 2 hours` on the new `/for`
+  pages and Meet landing.** Marketing prose, not second owners of
+  `BOOKING_MAX_MEETING_TYPES` / `BOOKING_DURATION_MINUTES`. Same keep as
+  2026-12-13 through 12-22. Meet landing still interpolates `monthlyPrice`
+  and `BILLING_PLAN.TRIAL_LENGTH_DAYS`.
+
+- **Annual `$79.99`.** No yearly amount exists on `BILLING_PLAN`. Same keep
+  as homepage, bujo, comparison pages, and `/calendar`.
+
+- **#5759 guest connect CTA vs `LocalModeConnectPrompt`.** The new sidebar
+  CTA interpolates `welcomeTrialCardTermsLine(trialLengthDays)`. The bottom
+  notice still says "Start a free 7-day trial" as its own sentence. That
+  number is the same billed term, but the 2026-12-19 entry already examined
+  this file for trial copy and kept its named constants as a separate
+  surface (a palette item or toast can diverge from the trial ask). The
+  notice is a different ask from the terms line, and #5759 changed
+  eligibility (the 45s dwell), not the sentence. Re-opening it to
+  interpolate the number would be the fifth billed-term leftover in six
+  days, against a file a prior sweep already judged. Leave.
+
+- **#5760 invite attribution vs the guest footer.**
+  `BOOKING_ATTRIBUTION_URL` is the invite (`utm_medium=invite`).
+  `bookingFooterHref` is the page footer (`utm_medium=booking_page`, plus
+  `utm_content` for the surface). Same campaign name, different medium, by
+  design. There is no owning module for the `(source, campaign)` pair, and
+  extracting one for two call sites is a new abstraction to remove a
+  two-line repeat. Leave.
+
+- **#5770 product share previews.** Homepage, `/calendar`, comparison pages,
+  and the Meet shell each point at their own preview PNG. `copy-static-assets.ts`
+  copies the three files from the landing owner list; compare pages pin the
+  Meetings URL. `/for` audience pages have `og:title` / `og:description` /
+  `og:url` and no `og:image`. Adding a Meetings preview there would change
+  how those pages look when shared, which is a product call, not a drifted
+  constant. `about.html` still uses `/og-image.png`; that page is not a
+  product landing. Churn-guarded: `copy-static-assets.ts` (#5513).
+
+- **#5756 last-seen week.** New snapshot of the calendar list and the week
+  that holds "now", keyed on `STORAGE_KEYS.LAST_SEEN_WEEK`. Event and
+  calendar reads already import `READ_RETRY_ATTEMPTS` / `isRetryableReadError`
+  rather than restating the deploy-restart budget. The 165-line storage
+  module is new behavior, not a copy of another cache. Taste to shrink it
+  is not a finding.
+
+- **#5748 wait chrome.** `BusyLabel`, `PublicBookingLoadingPirate`, and
+  `MeetSettingsLoading` are three different waits (a button label, the
+  guest scouting pirate, the host compass). Shared shape, different intent.
+
+- **#5746 OAuth exchange bound / #5758 Meet setup discovery.**
+  `OAUTH_EXCHANGE_TIMEOUT_MS` is 60s on the sign-in POST.
+  `BookingSettingsSection` waits 60s for the first calendar import, polling
+  every 5s. Shared number, different knobs: one aborts a hung token
+  exchange, the other stops waiting for CalDAV/Google discovery. Folding
+  them would couple two independently tunable budgets.
+
+- **#5767 checkout return.** `meetCheckoutRefetchInterval` and the
+  `pollEnded` timer both read `MEET_PAYMENT_POLL_MS`. `3500` is the refetch
+  cadence, not a second owner of the 90s window. Status copy lives in
+  `meetCheckoutStatusDescription`. No parallel.
+
+- **#5766 Apple CalDAV https.** `assertTrustedCaldavUrl` allows
+  `*.icloud.com` over https with no port or userinfo, checked on every hop.
+  `CALDAV_ORIGIN` remains the discovery start (`https://caldav.icloud.com`).
+  The allowlist is wider than the origin on purpose (partition hosts). New
+  security behavior, not a copy.
+
+- **#5749 month all-day range edges.** `toggleMonthRangeEdge` /
+  `chooseMonthRangeEdge` are month-grid date strings. Week's edge focus is
+  a different draft model. The comment naming the similarity is the
+  evidence a later reader needs. Not a shared export being re-implemented.
+
+- **#5768 Compass Meetings rename.** Production TS/HTML/JS no longer
+  contains `Compass Meet` as a leftover product name. Copy only.
+
+- **#5751 / #5755 homepage copy.** Hero price line removed; paid-before-book
+  is "coming soon" on the homepage and the new `/for` pages. Meet checkout
+  and refunds exist for hosts who already take payment; tightening that
+  sentence is a product call. Churn-guarded: `landing-pricing-copy.test.ts`
+  (#5487 / #5632).
+
+- **CI / ops (#5742, #5747, #5753, #5757, #5763, #5765, #5769).** Workflows,
+  sandbox refund proofs, journey coverage, and running the booking web suite
+  in required CI. No drifted product constant.
+
+- **Churn-guarded files.** `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495 / #5741),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  (#5487 / #5632). Dead `<!-- footer-pirate -->` still waits until
+  2027-01-12.
+
+**Pattern.** The billed-term leftover class that occupied four of the last
+five daily sweeps did not recur: #5761 pinned `$7.99 a month` in the same
+PR that added the pages. That is the bar holding, not a reason to hunt the
+next `$7.99`. This window was 28 merges and the detectors stayed clean.
+
 ## 2026-12-22 (second sweep)
 
 One finding, one PR: the guest name, email, and notes bounds that #5740 had
