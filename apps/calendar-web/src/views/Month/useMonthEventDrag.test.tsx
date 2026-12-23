@@ -1,8 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, renderHook } from "@testing-library/react";
 import { act, createElement, type PropsWithChildren } from "react";
+import { type Event } from "@core/types/event.contracts";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { eventQueryKeys } from "@web/events/queries/event.query.keys";
+import { eventToGridEvent } from "@web/events/queries/event.view-model";
+import { hasLearnedModMoveThisOnly } from "@web/events/recurrence/mod-move-this-only-hint";
 import {
   recurrenceScopeOpportunityActions,
   useRecurrenceScopeOpportunityStore,
@@ -16,6 +19,7 @@ import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 // share a bun process with every other web test.
 const EVENT_ID = "64b000000000000000000001";
 const CALENDAR_ID = "64b000000000000000000099";
+const SERIES_ID = "64b000000000000000000002";
 const WEEK_KEY = eventQueryKeys.week({
   source: "local",
   start: "2026-05-03T00:00:00.000Z",
@@ -56,15 +60,40 @@ afterEach(() => {
   });
 });
 
-function setup({ enabled = true }: { enabled?: boolean } = {}) {
+// One occurrence of a daily series, with its master cached beside it.
+const cachedOccurrence = {
+  ...cachedEvent,
+  recurrence: { kind: "occurrence", seriesId: SERIES_ID },
+};
+const cachedSeries = {
+  ...cachedEvent,
+  id: SERIES_ID,
+  recurrence: { kind: "series", rules: ["RRULE:FREQ=DAILY;COUNT=5"] },
+};
+
+function setup({
+  enabled = true,
+  recurring = false,
+}: {
+  enabled?: boolean;
+  recurring?: boolean;
+} = {}) {
   let currentEnabled = enabled;
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  client.setQueryData(WEEK_KEY, {
-    ids: [EVENT_ID],
-    entities: { [EVENT_ID]: cachedEvent },
-  });
+  client.setQueryData(
+    WEEK_KEY,
+    recurring
+      ? {
+          ids: [EVENT_ID, SERIES_ID],
+          entities: { [EVENT_ID]: cachedOccurrence, [SERIES_ID]: cachedSeries },
+        }
+      : { ids: [EVENT_ID], entities: { [EVENT_ID]: cachedEvent } },
+  );
+  const sourceEvent = recurring
+    ? eventToGridEvent(cachedOccurrence as unknown as Event)
+    : gridEvent;
   const wrapper = ({ children }: PropsWithChildren) =>
     createElement(QueryClientProvider, { client }, children);
 
@@ -94,7 +123,7 @@ function setup({ enabled = true }: { enabled?: boolean } = {}) {
     () =>
       useMonthEventDrag({
         gridRef,
-        eventsById: new Map([[EVENT_ID, gridEvent]]),
+        eventsById: new Map([[EVENT_ID, sourceEvent]]),
         enabled: currentEnabled,
         onNudgeApplied,
         onNudgeRolledBack: () => {},
@@ -122,6 +151,7 @@ const pointer = (
   type: string,
   x: number,
   pointerId = 1,
+  modifiers: { metaKey?: boolean } = {},
 ) => {
   const fire = () => {
     target.dispatchEvent(
@@ -132,6 +162,7 @@ const pointer = (
         clientY: 0,
         pointerId,
         pointerType: "mouse",
+        ...modifiers,
       }),
     );
   };
@@ -193,6 +224,58 @@ describe("useMonthEventDrag", () => {
     expect(settle).toHaveBeenCalledTimes(1);
     expect(hook.result.current.isDragging).toBe(false);
     settle.mockRestore();
+  });
+
+  it("asks whether a moved repeat applies to the series", async () => {
+    const { button, cachedStart } = setup({ recurring: true });
+
+    pointer(button, "pointerdown", 10, 43);
+    pointer(window, "pointermove", 30, 43);
+    pointer(window, "pointerup", 30, 43);
+    await settleAsync();
+
+    expect(cachedStart()).toBe("2026-05-07");
+    expect(
+      useRecurrenceScopeOpportunityStore.getState().opportunity?.kind,
+    ).toBe("replace");
+    expect(hasLearnedModMoveThisOnly()).toBe(false);
+  });
+
+  it("moves only this repeat, with no series ask, when Mod is held", async () => {
+    const { button, cachedStart } = setup({ recurring: true });
+
+    pointer(button, "pointerdown", 10, 44, { metaKey: true });
+    pointer(window, "pointermove", 30, 44, { metaKey: true });
+    pointer(window, "pointerup", 30, 44, { metaKey: true });
+    await settleAsync();
+
+    expect(cachedStart()).toBe("2026-05-07");
+    expect(
+      useRecurrenceScopeOpportunityStore.getState().opportunity,
+    ).toBeNull();
+    expect(hasLearnedModMoveThisOnly()).toBe(true);
+  });
+
+  it("counts Mod pressed during the drag, not only at pickup", async () => {
+    const { button } = setup({ recurring: true });
+
+    pointer(button, "pointerdown", 10, 45);
+    pointer(window, "pointermove", 30, 45);
+    pointer(window, "pointerup", 30, 45, { metaKey: true });
+    await settleAsync();
+
+    expect(
+      useRecurrenceScopeOpportunityStore.getState().opportunity,
+    ).toBeNull();
+  });
+
+  it("colors the move preview with the dragged event", () => {
+    const { button, hook } = setup();
+
+    pointer(button, "pointerdown", 10, 46);
+    pointer(window, "pointermove", 30, 46);
+
+    expect(hook.result.current.preview?.event._id).toBe(EVENT_ID);
   });
 
   it("shows a grab cursor on the page only while a move is live", async () => {

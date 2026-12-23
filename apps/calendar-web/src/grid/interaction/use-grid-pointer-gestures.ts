@@ -12,10 +12,12 @@ import { refocusEventElement } from "@web/common/utils/event/event.util";
 import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
 import { findEventInCache } from "@web/events/queries/event.query.cache";
 import { eventToGridEvent } from "@web/events/queries/event.view-model";
+import { noteModMoveThisOnlyUsed } from "@web/events/recurrence/mod-move-this-only-hint";
 import { recurrenceScopeOpportunityActions } from "@web/events/recurrence/recurrence-scope-opportunity.store";
 import { useEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
 import { useDraftStore } from "@web/events/stores/draft.store";
 import {
+  type ColumnBox,
   GRID_POINTER_CURSOR,
   GRID_POINTER_GRIP,
   gridPointerGeometry,
@@ -34,6 +36,7 @@ import {
   readCalendarEventIdFromElement,
 } from "@web/grid/interaction/view-event-registry";
 import { isAppLocked } from "@web/shortcuts/app-lock";
+import { isModKeyHeld } from "@web/shortcuts/keyboard-modifiers.util";
 import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { gridPointerTargetFromEvent } from "@web/views/Week/pointer-intent/grid-pointer-target";
@@ -65,7 +68,12 @@ type Gesture = {
   source?: GridEvent;
   sourceElement?: HTMLElement;
   sourceTop?: number;
+  // The source card's offset into its column and width, so a moving timed
+  // card keeps the width the overlap layout gave it.
+  sourceBox?: ColumnBox;
   edge?: PointerResizeEdge;
+  // Mod held at pickup: change only this occurrence, with no series ask.
+  thisOnly: boolean;
   moved: boolean;
   originWindow?: string;
   repositorySource: ReturnType<typeof useEventRepositorySource>;
@@ -78,6 +86,7 @@ export type GridPointerPreview = {
   >;
   title: string;
   schedule: Range;
+  source?: GridEvent;
 };
 
 export type GridPointerGestureOptions = {
@@ -191,6 +200,7 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
         value.to,
         getEffectiveTimeZone(),
         active?.from.row === "all-day" ? active.sourceTop : undefined,
+        active?.sourceBox,
       );
       const next =
         value && rect
@@ -198,6 +208,7 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
               rect,
               schedule: value.schedule,
               title: active?.source?.title || "New event",
+              source: active?.source,
             }
           : null;
       const key = next
@@ -291,21 +302,22 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
         e.button !== 0 ||
         e.pointerType === "touch" ||
         e.altKey ||
-        e.ctrlKey ||
-        e.metaKey ||
         e.shiftKey
       )
         return;
+      // Mod only means something on an event: "this occurrence only".
+      const thisOnly = isModKeyHeld(e);
       suppressClick = false;
       if (active || !(e.target instanceof Element) || blocked()) return;
       const point = pointOf(e);
-      const from = gridPointerGeometry(root).slotAt(point);
+      const geometry = gridPointerGeometry(root);
+      const from = geometry.slotAt(point);
       if (!from) return;
       const el = e.target.closest<HTMLElement>(
         calendarEventIdElementSelector(),
       );
       const target = gridPointerTargetFromEvent(e);
-      if (!el && (!target || target.kind === "card")) return;
+      if (!el && (thisOnly || !target || target.kind === "card")) return;
       const sourceId = el && readCalendarEventIdFromElement(el);
       const source = sourceId
         ? latest.current.eventsById.get(sourceId)
@@ -342,7 +354,12 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
         source,
         sourceElement: el ?? undefined,
         sourceTop: el?.getBoundingClientRect().top,
+        sourceBox:
+          el && from.row === "timed"
+            ? geometry.boxIn(from.key, el.getBoundingClientRect())
+            : undefined,
         edge,
+        thisOnly,
         moved: false,
         originWindow: latest.current.paging?.windowKey,
         repositorySource: latest.current.repositorySource,
@@ -424,6 +441,8 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
         )
           return;
         const { startDate, endDate, isAllDay, calendarId } = value.movedEvent;
+        // Mod at pickup or at release: this occurrence only, no series ask.
+        const thisOnly = gesture.thisOnly || isModKeyHeld(e);
         if (
           startDate === latestSource.startDate &&
           endDate === latestSource.endDate &&
@@ -441,7 +460,7 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
                 isAllDay,
                 calendarId,
               },
-              scopeAsk: "deferred",
+              scopeAsk: thisOnly ? "skip" : "deferred",
             },
             true,
             {
@@ -450,8 +469,11 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
               },
             },
           )
-        )
+        ) {
           recurrenceScopeOpportunityActions.settle();
+          if (thisOnly && isRecurringEvent(latestSource))
+            noteModMoveThisOnlyUsed();
+        }
       }
     };
 

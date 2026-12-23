@@ -1,11 +1,13 @@
 import { type ReactNode } from "react";
 import { type Id } from "react-toastify";
+import { eventSchedulesEqual } from "@core/util/event/event-schedule-equal";
 import {
   EVENT_DELETED_TOAST_ID,
   getToastDefaultOptions,
 } from "@web/common/constants/toast.constants";
 import { getToast } from "@web/common/utils/toast/toast.port";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
+import { hasLearnedModMoveThisOnly } from "@web/events/recurrence/mod-move-this-only-hint";
 import { type RecurrenceScopePromotion } from "@web/events/recurrence/recurrence-scope";
 import {
   type RecurrenceScopeOpportunity,
@@ -38,6 +40,16 @@ const eventNameForToast = (opportunity: RecurrenceScopeOpportunity) => {
   return truncateEventName(content.kind === "details" ? content.title : "");
 };
 
+// A moved repeat teaches Mod (this one only, no ask) until it has been used.
+const shouldShowModMoveHint = (opportunity: RecurrenceScopeOpportunity) =>
+  opportunity.kind === "replace" &&
+  opportunity.input.schedule !== undefined &&
+  !eventSchedulesEqual(
+    opportunity.original.schedule,
+    opportunity.input.schedule,
+  ) &&
+  !hasLearnedModMoveThisOnly();
+
 // Neutral (not accent) so the ask stays quiet; justify-between keeps every
 // keycap in one column on the right.
 const SCOPE_OPTION_BUTTON_CLASS =
@@ -59,6 +71,7 @@ function ScopeToastContent({
 }) {
   const verb = opportunity.kind === "delete" ? "Deleted" : "Changed";
   const eventName = eventNameForToast(opportunity);
+  const showModMoveHint = shouldShowModMoveHint(opportunity);
 
   return (
     <div className="min-w-0" data-notice="">
@@ -86,6 +99,11 @@ function ScopeToastContent({
           </button>
         ))}
       </div>
+      {showModMoveHint && (
+        <p className="mt-2 flex items-center gap-1 text-text-muted text-xs">
+          Hold <ShortcutKeys keys="Mod" /> while moving to skip this.
+        </p>
+      )}
     </div>
   );
 }

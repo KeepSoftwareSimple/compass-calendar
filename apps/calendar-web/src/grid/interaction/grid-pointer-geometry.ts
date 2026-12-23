@@ -24,6 +24,8 @@ export const GRID_POINTER_GRIP = "data-grid-pointer-grip";
 // flicker back to an arrow once the pointer leaves the grip or the card.
 export const GRID_POINTER_CURSOR = "data-grid-pointer-cursor";
 export type Point = { x: number; y: number };
+/** A card's horizontal place inside its timed column. */
+export type ColumnBox = { inset: number; width: number };
 type Column = { date: string; key: string; rect: DOMRect };
 
 const columnsOf = (element: Element | null): Column[] =>
@@ -88,6 +90,7 @@ export function gridPointerGeometry(root: HTMLElement) {
     slot: GridPointerSlot,
     zone: string,
     sourceTop?: number,
+    box?: ColumnBox,
   ) => {
     if (!event.startDate || !event.endDate) return null;
     const day = event.isAllDay ? event.startDate.slice(0, 10) : slot.date;
@@ -135,12 +138,19 @@ export function gridPointerGeometry(root: HTMLElement) {
         DRAFT_PADDING_BOTTOM,
     );
     if (bottom <= top) return null;
+    const { inset, width } = timedPreviewBox(col.rect.width, box);
     return {
-      left: col.rect.left - gridRect.left + TIMED_EVENT_COLUMN_INSET,
+      left: col.rect.left - gridRect.left + inset,
       top: top - gridRect.top,
-      width: col.rect.width - TIMED_EVENT_COLUMN_INSET * 2,
+      width,
       height: bottom - top,
     };
+  };
+  const boxIn = (columnKey: string, rect: DOMRect): ColumnBox | undefined => {
+    const col = timedColumns.find(({ key }) => key === columnKey);
+    if (!col) return undefined;
+    const inset = Math.max(0, rect.left - col.rect.left);
+    return { inset, width: Math.min(rect.width, col.rect.width - inset) };
   };
   // Nothing sits below the timed grid, so a pointer past its bottom keeps
   // aiming at the last visible minute. A gesture pinned to one column
@@ -169,10 +179,39 @@ export function gridPointerGeometry(root: HTMLElement) {
     return point.x >= gridRect.right - zone ? 1 : null;
   };
 
-  return { pageDirection, pinToTimed, position, slotAt, timed, timedRect };
+  return {
+    boxIn,
+    pageDirection,
+    pinToTimed,
+    position,
+    slotAt,
+    timed,
+    timedRect,
+  };
 }
 
 type Box = Pick<DOMRect, "top" | "bottom" | "left" | "right">;
+
+/**
+ * Where a timed preview sits across its column. A new range fills the
+ * column; a moved or resized card keeps the place and width the overlap
+ * layout gave it, so a narrow card doesn't balloon to full width mid-drag.
+ */
+export function timedPreviewBox(
+  columnWidth: number,
+  box?: ColumnBox,
+): ColumnBox {
+  if (!box)
+    return {
+      inset: TIMED_EVENT_COLUMN_INSET,
+      width: columnWidth - TIMED_EVENT_COLUMN_INSET * 2,
+    };
+  const inset = Math.min(box.inset, Math.max(0, columnWidth - 1));
+  return {
+    inset,
+    width: Math.max(1, Math.min(box.width, columnWidth - inset)),
+  };
+}
 
 export function pinPointToTimedGrid(
   point: Point,

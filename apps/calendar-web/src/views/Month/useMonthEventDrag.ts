@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { isRecurringEvent } from "@core/util/event/event.util";
 import { isWriteLockedAtIntent } from "@web/billing/billing-write-lock";
 import {
   isGridEventInteractionReadOnly,
@@ -14,6 +15,7 @@ import {
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { refocusEventElement } from "@web/common/utils/event/event.util";
 import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
+import { noteModMoveThisOnlyUsed } from "@web/events/recurrence/mod-move-this-only-hint";
 import { recurrenceScopeOpportunityActions } from "@web/events/recurrence/recurrence-scope-opportunity.store";
 import {
   GRID_POINTER_CURSOR,
@@ -30,6 +32,7 @@ import {
 } from "@web/grid/interaction/view-event-registry";
 import { isAppLocked } from "@web/shortcuts/app-lock";
 import { isFloatingLayerOpen } from "@web/shortcuts/floating-layer";
+import { isModKeyHeld } from "@web/shortcuts/keyboard-modifiers.util";
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import {
   MONTH_EVENT_DRAG_THRESHOLD_PX,
@@ -42,6 +45,7 @@ const blocked = () =>
   isWriteLockedAtIntent() || isAppLocked() || isFloatingLayerOpen();
 
 export type MonthDragPreview = {
+  event: GridEvent;
   label: string;
   x: number;
   y: number;
@@ -56,6 +60,8 @@ type ActiveDrag = {
   startX: number;
   startY: number;
   didMove: boolean;
+  // Mod held at pickup: change only this occurrence, with no series ask.
+  thisOnly: boolean;
 };
 
 export function useMonthEventDrag({
@@ -178,7 +184,11 @@ export function useMonthEventDrag({
       row: "all-day" as const,
     });
 
-    const commitDrop = (session: ActiveDrag, targetDate: string) => {
+    const commitDrop = (
+      session: ActiveDrag,
+      targetDate: string,
+      thisOnly: boolean,
+    ) => {
       if (blocked()) return;
       if (!session.eventId || !session.event) {
         const start =
@@ -216,7 +226,7 @@ export function useMonthEventDrag({
         return;
       let started = true;
       started = updateEventRef.current(
-        { event: moved, scopeAsk: "deferred" },
+        { event: moved, scopeAsk: thisOnly ? "skip" : "deferred" },
         true,
         {
           onOptimisticApplied: () => {
@@ -232,6 +242,7 @@ export function useMonthEventDrag({
       if (started) {
         // Keyboard nudges settle on Shift release; a drag drop is one gesture.
         recurrenceScopeOpportunityActions.settle();
+        if (thisOnly && isRecurringEvent(original)) noteModMoveThisOnlyUsed();
       }
     };
 
@@ -244,7 +255,12 @@ export function useMonthEventDrag({
         event.preventDefault();
         suppressClickForId.current = session.eventId;
         suppressBlankClick = !session.eventId;
-        if (targetDate) commitDrop(session, targetDate);
+        if (targetDate)
+          commitDrop(
+            session,
+            targetDate,
+            session.thisOnly || isModKeyHeld(event),
+          );
       }
 
       sessionRef.current = null;
@@ -306,6 +322,7 @@ export function useMonthEventDrag({
         setDragDateRange({ start, last: end });
       } else {
         setPreview({
+          event: session.event,
           label: session.event.title ?? "",
           x: event.clientX,
           y: event.clientY,
@@ -355,14 +372,9 @@ export function useMonthEventDrag({
     detachWindowTrackingRef.current = detachWindowTracking;
 
     const onPointerDown = (event: PointerEvent) => {
-      if (
-        event.button !== 0 ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey
-      )
-        return;
+      if (event.button !== 0 || event.altKey || event.shiftKey) return;
+      // Mod only means something on an event: "this occurrence only".
+      const thisOnly = isModKeyHeld(event);
       suppressBlankClick = false;
       if (blocked()) return;
       if (event.pointerType === "touch") return;
@@ -373,6 +385,7 @@ export function useMonthEventDrag({
       const eventModel = eventId
         ? eventsByIdRef.current.get(eventId)
         : undefined;
+      if (thisOnly && !eventId) return;
       if (eventId) {
         if (
           !eventModel?._id ||
@@ -417,6 +430,7 @@ export function useMonthEventDrag({
         startX: event.clientX,
         startY: event.clientY,
         didMove: false,
+        thisOnly,
       };
       setIsPointerSession(true);
       attachWindowTracking();
