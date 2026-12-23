@@ -3,43 +3,25 @@ import { type CalendarId } from "@core/types/domain-primitives";
 import { resolveCalendarCardIdentity } from "@web/calendars/useCalendarLookup";
 import { getEventPalette } from "@web/common/styles/theme.util";
 import { type GridEvent } from "@web/common/types/web.event.types";
-import { EMPTY_HIDDEN_EVENT_IDS } from "@web/events/hidden/hidden-event-id";
-import { eventCardFill } from "@web/grid/components/calendar-accent.util";
-import { resolveGridEventCardChrome } from "@web/grid/grid-event-card-chrome";
+import {
+  type EventCardFill,
+  eventCardFill,
+} from "@web/grid/components/calendar-accent.util";
+import { pastEventFill } from "@web/grid/components/grid-event-card-shell";
 
-/** Fill color for month grid dots and all-day bars (matches week event cards). */
-export function monthEventChromeFill(
+/**
+ * Fill for month grid dots and all-day bars, the same as the week's event
+ * cards: full color, dimmed by the week's own past-event rule when isInPast.
+ */
+export function monthEventCardFill(
   lookup: ReadonlyMap<CalendarId, Calendar>,
   event: GridEvent,
-): string {
-  const chrome = resolveGridEventCardChrome(
-    lookup,
-    event,
-    EMPTY_HIDDEN_EVENT_IDS,
-  );
-  const calendar = event.isBusy ? null : chrome.calendarIdentity;
-  const { base: baseColor } = getEventPalette(event.color, event.colorHex);
-  const cardFill = eventCardFill(
-    calendar,
-    baseColor,
-    (fill) => fill,
-    (fill) => fill,
-  );
-  return cardFill.bgColor;
-}
-
-export function monthEventChromeImage(
-  lookup: ReadonlyMap<CalendarId, Calendar>,
-  event: GridEvent,
-): string | undefined {
+  isInPast = false,
+): EventCardFill {
   const calendar = event.isBusy
     ? null
     : resolveCalendarCardIdentity(lookup, event);
   const { base: baseColor } = getEventPalette(event.color, event.colorHex);
-  return eventCardFill(
-    calendar,
-    baseColor,
-    (fill) => fill,
-    (fill) => fill,
-  ).imageVars?.["--event-bg-image"];
+  const adjust = (fill: string) => (isInPast ? pastEventFill(fill) : fill);
+  return eventCardFill(calendar, baseColor, adjust, adjust);
 }
