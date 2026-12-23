@@ -37,6 +37,8 @@ describe("renderMeetLandingHtml", () => {
     });
     expect(html).toContain('<a href="/calendar">Compass Calendar</a>');
     expect(html).toContain('<a href="/pricing">See pricing</a>');
+    expect(html).not.toContain("before every meeting");
+    expect(html).toContain("If the meeting is less than an hour away");
     for (const faq of MEET_FAQS) {
       expect(html).toContain(`<dt>${faq.question}</dt>`);
     }

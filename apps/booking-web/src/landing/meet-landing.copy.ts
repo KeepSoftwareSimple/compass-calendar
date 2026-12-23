@@ -14,14 +14,14 @@ export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass
 export const MEET_LANDING_HEADLINE = "One free booking link for your business";
 
 export const MEET_LANDING_SUPPORTING =
-  "Share one link for up to three meeting types. Clients pick a time, and you both get a reminder.";
+  "Share one link for up to three meeting types. Clients pick a time, with invites and reminders for both of you.";
 
 /** Feature cards. Only list features that ship (docs/features/booking.md). */
 export const MEET_LANDING_FEATURES = [
   {
     icon: "envelope",
     title: "Reminders, both ways",
-    body: "You and your guest get an email reminder before every meeting, with links to reschedule or cancel. Included free.",
+    body: "Email reminders for you and your guest, with links to reschedule or cancel. Included free.",
   },
   {
     icon: "calendar",
@@ -180,6 +180,11 @@ export const MEET_FAQS = [
     question: "Do my clients need an account?",
     answer:
       "No. They pick a time, enter their name and email, and get a calendar invite. Every invite and reminder has links to reschedule or cancel.",
+  },
+  {
+    question: "When do reminders go out?",
+    answer:
+      "If you book more than a day ahead, reminders go out 24 hours before. For bookings closer in, they go out an hour before. If the meeting is less than an hour away, the calendar invite is your heads-up.",
   },
   {
     question: "How do I move over from Calendly?",
