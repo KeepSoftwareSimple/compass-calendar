@@ -6,22 +6,19 @@ import dayjs from "@core/util/date/dayjs";
 import {
   isGridEventInteractionReadOnly,
   isGridEventScheduleLocked,
+  resolveCalendarCardIdentity,
 } from "@web/calendars/useCalendarLookup";
+import { theme } from "@web/common/styles/theme";
 import { useEventPalette } from "@web/common/styles/theme.util";
 import { EventTitleText } from "@web/events/EventTitleText";
-import { EMPTY_HIDDEN_EVENT_IDS } from "@web/events/hidden/hidden-event-id";
 import { calendarAccentAccessibleSuffix } from "@web/grid/components/calendar-accent.util";
 import { EventPointerGrips } from "@web/grid/components/EventPointerGrips";
-import { resolveGridEventCardChrome } from "@web/grid/grid-event-card-chrome";
 import { GRID_EVENT_READ_ONLY_ATTRIBUTE } from "@web/grid/interaction/view-event-registry";
 import { useNowCuePulse } from "@web/grid/now-cue/useNowCuePulse";
 import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
 import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
 import { MONTH_GRID_DATE_ATTRIBUTE } from "@web/views/Month/month-event-drag.util";
-import {
-  monthEventChromeFill,
-  monthEventChromeImage,
-} from "@web/views/Month/month-grid-chrome";
+import { monthEventCardFill } from "@web/views/Month/month-grid-chrome";
 import {
   MONTH_EVENT_TARGET_SIZE,
   type MonthGridOccurrence,
@@ -71,16 +68,16 @@ function timeFor(minute: number) {
 function chromeFor(
   lookup: ReadonlyMap<CalendarId, Calendar>,
   item: MonthGridOccurrence,
+  isInPast = false,
 ) {
-  const chrome = resolveGridEventCardChrome(
-    lookup,
-    item.event,
-    EMPTY_HIDDEN_EVENT_IDS,
-  );
-  const calendar = item.event.isBusy ? null : chrome.calendarIdentity;
+  const fill = monthEventCardFill(lookup, item.event, isInPast);
+  const calendar = item.event.isBusy
+    ? null
+    : resolveCalendarCardIdentity(lookup, item.event);
   return {
-    fill: monthEventChromeFill(lookup, item.event),
-    fillImage: monthEventChromeImage(lookup, item.event),
+    fill: fill.bgColor,
+    fillImage: fill.imageVars?.["--event-bg-image"],
+    fillStops: fill.fillStops,
     labelSuffix: calendar ? calendarAccentAccessibleSuffix(calendar) : "",
   };
 }
@@ -243,11 +240,14 @@ export const MonthGridCell = memo(function MonthGridCell({
           const continuesFromPreviousWeek = item.continuesBefore && isRowStart;
           const continuesIntoNextWeek = item.continuesAfter && isRowEnd;
           const title = titleFor(item);
-          const chrome = chromeFor(calendarLookup, item);
+          // The week's all-day rule: dim only once the whole event has ended,
+          // so a bar spanning today keeps full color on its past days too.
+          const isInPast = dayjs().isAfter(dayjs(item.event.endDate));
+          const chrome = chromeFor(calendarLookup, item, isInPast);
           return (
             <button
               className={cn(
-                "absolute flex h-6 min-w-6 items-center gap-1 overflow-hidden border-border px-1 text-left text-text text-xs hover:brightness-110 focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1 data-month-linked-hover:brightness-110",
+                "absolute flex h-6 min-w-6 items-center gap-1 overflow-hidden border-border px-1 text-left text-xs hover:brightness-110 focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1 data-month-linked-hover:brightness-110",
                 dragSourceId === item.id && "opacity-40",
                 joinsLeft
                   ? "-left-2 rounded-l-none"
@@ -259,10 +259,9 @@ export const MonthGridCell = memo(function MonthGridCell({
               key={item.id}
               style={{
                 top: lane * MONTH_EVENT_TARGET_SIZE,
-                backgroundColor: chrome.fillImage
-                  ? undefined
-                  : `color-mix(in srgb, ${chrome.fill} 35%, var(--color-background))`,
+                backgroundColor: chrome.fillImage ? undefined : chrome.fill,
                 backgroundImage: chrome.fillImage,
+                color: theme.getContrastText(chrome.fillStops),
               }}
               tabIndex={-1}
               type="button"
