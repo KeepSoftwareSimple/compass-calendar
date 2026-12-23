@@ -1,4 +1,5 @@
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
+import { readAuthenticated } from "@web/auth/compass/session/auth-session.store";
 import {
   availabilityActions,
   selectIsPickingAvailability,
@@ -8,6 +9,7 @@ import {
   copyAvailability,
   startPickingAvailability,
 } from "@web/availability/copy-availability";
+import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
 import { useDraftStore } from "@web/events/stores/draft.store";
 import { isHigherEscapeOwner } from "@web/shortcuts/escape-ownership";
 import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
@@ -36,7 +38,11 @@ export function useAvailabilityShortcuts() {
   useAppShortcut(
     "Mod+Enter",
     () => {
-      void copyAvailability();
+      // Signed-in hosts get a link when they have a Meetings page; the copy
+      // falls back to plain times when the link can't be made.
+      void copyAvailability({
+        withLink: IS_BOOKING_ENABLED && readAuthenticated(),
+      });
     },
     { enabled: isPicking, preventDefault: true },
   );

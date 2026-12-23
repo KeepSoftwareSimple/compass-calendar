@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderWithStore } from "@web/__tests__/render-with-store";
 import { AvailabilityPanel } from "@web/availability/AvailabilityPanel";
 import {
   availabilityActions,
@@ -32,15 +33,19 @@ describe("AvailabilityPanel", () => {
   });
 
   it("asks for times before any are picked", () => {
-    render(<AvailabilityPanel />);
+    renderWithStore(<AvailabilityPanel />);
     expect(screen.getByText("No times picked yet.")).toBeInTheDocument();
+    // Signed out: no Meetings page, so the copy has no link yet.
+    expect(
+      screen.getByRole("button", { name: "Set up Meetings" }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Copy message/ })).toBeDisabled();
   });
 
   it("previews and copies the message, then leaves picking", async () => {
     availabilityActions.add(TUESDAY_2_TO_4_CST);
     availabilityActions.add(MONDAY_10_TO_1130_CST);
-    render(<AvailabilityPanel />);
+    renderWithStore(<AvailabilityPanel />);
 
     const expected = [
       "Here are a few times that work for me (CST):",
@@ -63,7 +68,7 @@ describe("AvailabilityPanel", () => {
   it("removes a picked time", async () => {
     const user = userEvent.setup({ delay: null });
     availabilityActions.add(MONDAY_10_TO_1130_CST);
-    render(<AvailabilityPanel />);
+    renderWithStore(<AvailabilityPanel />);
 
     await user.click(
       screen.getByRole("button", { name: /^Remove Mon, Jan 4/ }),
@@ -75,7 +80,7 @@ describe("AvailabilityPanel", () => {
   it("keeps the picks when the copy fails", async () => {
     mockWriteText.mockImplementationOnce(() => Promise.reject(new Error("no")));
     availabilityActions.add(MONDAY_10_TO_1130_CST);
-    render(<AvailabilityPanel />);
+    renderWithStore(<AvailabilityPanel />);
 
     fireEvent.click(screen.getByRole("button", { name: /Copy message/ }));
 

@@ -10,6 +10,7 @@ import {
   type BookingPageStatusResponse,
   BookingPageStatusResponseSchema,
   type CancelBookingReservationInput,
+  type CreateBookingOneTimeLinkInput,
   type CreateBookingOneTimeLinkResponse,
   CreateBookingOneTimeLinkResponseSchema,
   isSavedBookingPage,
@@ -81,9 +82,13 @@ const BookingApi = {
     return BookingBrandingSchema.parse(response.data);
   },
 
-  async createOneTimeLink(): Promise<CreateBookingOneTimeLinkResponse> {
+  /** A link that books once; with `windows`, only inside those times. */
+  async createOneTimeLink(
+    input: CreateBookingOneTimeLinkInput = {},
+  ): Promise<CreateBookingOneTimeLinkResponse> {
     const response = await BaseApi.post<unknown>(
       `/booking/page/one-time-links`,
+      input,
     );
     return CreateBookingOneTimeLinkResponseSchema.parse(response.data);
   },

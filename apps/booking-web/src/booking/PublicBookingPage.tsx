@@ -229,6 +229,11 @@ function PublicBookingPageContent() {
           )}
           location={page.meetingLocation}
         />
+        {page.offeredTimes ? (
+          <p className="text-sm text-text">
+            Pick one of the times {page.hostDisplayName} offered.
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-text-muted">
           <p>Times shown in your timezone</p>
           <PublicBookingTimezoneControl

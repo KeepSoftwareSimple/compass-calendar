@@ -24,6 +24,17 @@ sending a booking link: the times you don't pick stay yours.
 Picks change weeks with `J` / `K` like everything else, so one message can
 cover more than one week. A share holds at most 20 times.
 
+## Booking link
+
+When you are signed in and have saved a Meetings page address (the page
+itself can be off), Copy also makes a one-time link that books only the
+times you picked and adds it as the message's last line:
+`Pick one here and it's booked: <link>`. The guest lands on the first
+offered day and can book one time, once. Without a Meetings page, the panel
+offers **Set up Meetings** and the message has no link. If the link can't be
+made (for example, the account has no full plan), the times are still
+copied without it.
+
 ## Message format
 
 One line per day, in order, with times in the calendar's timezone:

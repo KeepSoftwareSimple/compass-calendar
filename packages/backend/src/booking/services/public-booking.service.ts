@@ -321,11 +321,26 @@ const ONE_TIME_LINK_USED_MESSAGE =
  * passes `allowUsedOneTimeLink` so a retried confirm can still find the
  * booking it already made; it checks the link itself after that.
  */
+interface OfferedInterval {
+  start: Date;
+  end: Date;
+}
+
+/**
+ * A guest's page. `offeredWindows` is set when the one-time link offers only
+ * the times its host picked; slots and the booking re-check then use those
+ * instead of weekly hours.
+ */
+type GuestBookingPage = BookingPageRecord & {
+  bookingSlug: string;
+  offeredWindows?: OfferedInterval[];
+};
+
 const resolveGuestPage = async (
   slug: string,
   rawOneTimeToken: unknown,
   options: { allowUsedOneTimeLink?: boolean } = {},
-): Promise<BookingPageRecord & { bookingSlug: string }> => {
+): Promise<GuestBookingPage> => {
   const record = await bookingPageRepository.findBySlug(slug);
   if (!record?.bookingSlug) {
     throw bookingError("PAGE_NOT_FOUND", "Meeting page not found");
@@ -345,7 +360,9 @@ const resolveGuestPage = async (
   if (link.usedAt && !options.allowUsedOneTimeLink) {
     throw bookingError("ONE_TIME_LINK_USED", ONE_TIME_LINK_USED_MESSAGE);
   }
-  return page;
+  return link.windows?.length
+    ? { ...page, offeredWindows: link.windows }
+    : page;
 };
 
 const findOneTimeLink = (page: BookingPageRecord, token: string) => {
@@ -794,7 +811,7 @@ const slotContextWindows = (
  * field literals drifting apart.
  */
 const slotEngineInputForPage = (
-  page: BookingPageRecord,
+  page: BookingPageRecord & { offeredWindows?: readonly OfferedInterval[] },
   durationMinutes: number,
   availability: BusyAvailabilityResponse,
   confirmedReservations: readonly { start: Date; end: Date }[],
@@ -821,6 +838,7 @@ const slotEngineInputForPage = (
   now: window.now,
   windowStart: window.windowStart,
   windowEnd: window.windowEnd,
+  ...(page.offeredWindows ? { offeredWindows: page.offeredWindows } : {}),
 });
 
 export class PublicBookingService {
@@ -884,6 +902,7 @@ export class PublicBookingService {
       ),
       ...publicBookingBranding(page),
       showAttribution: await resolveBookingInviteAttribution(page),
+      offeredTimes: Boolean(page.offeredWindows),
     });
   }
 

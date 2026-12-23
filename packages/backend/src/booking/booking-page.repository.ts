@@ -161,13 +161,22 @@ class BookingPageRepository {
   }
 
   /** Remember a new one-time link, keeping only the newest few. */
-  async addOneTimeLink(userId: ObjectId, tokenHash: string): Promise<void> {
+  async addOneTimeLink(
+    userId: ObjectId,
+    tokenHash: string,
+    windows?: readonly { start: Date; end: Date }[],
+  ): Promise<void> {
+    const link = {
+      tokenHash,
+      createdAt: new Date(),
+      ...(windows?.length ? { windows: [...windows] } : {}),
+    };
     await mongoService.bookingPage.updateOne(
       { userId },
       {
         $push: {
           oneTimeLinks: {
-            $each: [{ tokenHash, createdAt: new Date() }],
+            $each: [link],
             $slice: -BOOKING_ONE_TIME_LINKS_KEPT,
           },
         },
