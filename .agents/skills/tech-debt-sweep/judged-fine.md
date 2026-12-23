@@ -11,6 +11,74 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-23 (second sweep)
+
+No finding, no PR beyond this record. The routine fired again at 11:00 UTC,
+ten hours after the 01:09 sweep that recorded #5771. The window after that
+record (its own output, excluded) is 2 merges: #5772 and #5773. Gate step 1
+was clean on all three detectors before any diff was read: `bun knip` reports
+no unused files or exports (the same three standing config hints), `bun lint`
+passes every rule, `bun type-check` passes.
+
+**Examined and left alone.**
+
+- **#5772 last-minute reminder copy.** Clarifies that a booking made under an
+  hour out gets the invite as its heads-up, across the Meet landing and all
+  four `/for` pages. The lead times it quotes (24 hours, an hour) are
+  literals in `bookingReminderAt` in `booking-guest-email.ts`, not an
+  exported constant, and the `/for` pages are static HTML that cannot import
+  one. Pinning prose to a lead time would be a new export plus a build step
+  to remove a prose repeat, which is a fix larger than the problem. The PR
+  added its own pins instead: `for-audience-pages.test.ts` now asserts
+  `/less than an hour (ahead|away)/` and the absence of "before every
+  meeting" on every `/for` page, and `render-meet-landing-html.test.ts` does
+  the same for the Meet landing. Same keep as the standing marketing-prose
+  entries from 12-13 onward.
+
+- **#5773 Mod-drag and drag-preview fill.** The gesture reaches for owning
+  modules rather than re-implementing them: `isModKeyHeld` from
+  `keyboard-modifiers.util` (whose flags are structural precisely so
+  PointerEvent passes without a cast), `isRecurringEvent` from core,
+  `eventSchedulesEqual` from core for the toast's hint condition, and
+  `ShortcutKeys` for the keycap. The preview fill that Week, Day and Month
+  all needed was extracted to `drag-preview-fill.ts` in the same PR rather
+  than copied three ways. No drifted copy to name.
+
+- **`session.thisOnly || isModKeyHeld(e)` in three gesture paths.**
+  `use-grid-pointer-gestures.ts`, `useMonthEventDrag.ts` and
+  `useGridEventEditShortcuts.ts` each read Mod and then call
+  `noteModMoveThisOnlyUsed` behind `isRecurringEvent`. Shared shape over
+  three unrelated session models (a keyboard nudge with no session, a timed
+  pointer gesture, a month drag) and two event types. An abstraction over
+  all three to remove a two-line repeat is a loss, and the sites would
+  diverge the moment one of them grows a different pickup rule.
+
+- **`mod-move-this-only-hint.ts` as a third learned-once flag.**
+  `pointer-hint.storage.ts` already holds a read/write pair for
+  `POINTER_HINT_DISMISSED_PERMANENTLY` and `EVENT_JUMP_COACH_LEARNED`. The
+  new file is the same four lines against a recurrence key. Folding it into
+  the keyboard-only module would couple a recurrence hint to the
+  keyboard-only pointer hint's lifecycle, and a generic
+  `learnedOnceFlag(key)` factory is a rename for consistency, not a
+  correctness or discoverability fix. Checked the one mechanism that would
+  have made it admissible: the new key has no
+  `resetPointerHintPersistenceForTests` counterpart, but
+  `setup/test-lifecycle.ts` already calls `localStorage.clear()` between
+  tests, so a flag set by one web test cannot hide the toast hint in a
+  later one. No order-dependent failure to prevent.
+
+- **Overlap layout.** `timedPreviewBox` reads the box the overlap layout
+  already gave the card and clamps it to the column; it does not change how
+  cards are laid out, so no `overlap-scenarios/` case is owed. `bun lint`'s
+  agent-constraints check agrees.
+
+**Pattern.** Two merges in ten hours, both of which shipped their own pins
+or their own shared helper. #5772 pinned its copy claim in the same PR that
+changed it and #5773 extracted `drag-preview-fill.ts` rather than letting
+three views copy a fill, which is the authoring habit that leaves a sweep
+nothing to do. The second sweep of the day on a two-merge window is the
+cheapest possible null result; that is the cadence working, not a gap.
+
 ## 2026-12-23
 
 No finding, no PR beyond this record. The daily 01:00 UTC sweep. The window
