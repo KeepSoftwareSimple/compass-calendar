@@ -79,7 +79,8 @@ export const filterShortcutsByContext = (
         shortcut.id === "create-place-timed" ||
         shortcut.id === "focus-week-day" ||
         shortcut.id === "focus-page-jump" ||
-        shortcut.id === "other-time-travel")
+        shortcut.id === "other-time-travel" ||
+        shortcut.id === "other-share-availability")
     )
       return false;
     if (
@@ -117,7 +118,10 @@ export const filterShortcutsByContext = (
           shortcut.id === "nav-week-view"
         );
       }
-      if (shortcut.id === "other-time-travel") {
+      if (
+        shortcut.id === "other-time-travel" ||
+        shortcut.id === "other-share-availability"
+      ) {
         return false;
       }
     } else {

@@ -625,6 +625,12 @@ export const SHORTCUTS_REGISTRY = [
     requiresWrite: true,
   },
   {
+    id: "other-share-availability",
+    keys: [...B.otherShareAvailability.keycaps],
+    label: "Share availability",
+    section: "other",
+  },
+  {
     id: "other-time-travel",
     keys: [...B.otherTimeTravel.keycaps],
     label: "Show second timezone",

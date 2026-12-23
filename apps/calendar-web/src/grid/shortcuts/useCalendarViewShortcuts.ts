@@ -1,5 +1,6 @@
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { KEYMAP } from "@core/shortcuts/keymap";
+import { useAvailabilityShortcuts } from "@web/availability/useAvailabilityShortcuts";
 import {
   isShowcaseHandoffEligible,
   selectFirstEventCelebrating,
@@ -54,6 +55,7 @@ export interface CalendarViewShortcutsConfig {
 export function useCalendarViewShortcuts(config: CalendarViewShortcutsConfig) {
   const timeTravelZone = useTimeTravelZone();
   useGridScrollShortcuts();
+  useAvailabilityShortcuts();
 
   const firstEventPromptOwnsCreate = (): boolean => {
     const firstEventState = useFirstEventPromptStore.getState();

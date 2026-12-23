@@ -12,6 +12,7 @@ import {
   initialUserMetadataState,
   useUserMetadataStore,
 } from "@web/auth/state/user-metadata.store";
+import { resetAvailabilityStoreForTests } from "@web/availability/availability.store";
 import { resetBillingGateAttentionForTests } from "@web/billing/billing-gate-attention";
 import { resetBillingGateShownOnceForTests } from "@web/billing/billing-gate-shown-once";
 import {
@@ -113,6 +114,7 @@ const storeResets: StoreReset[] = [
   () => useViewStore.setState(initialViewState, true),
   () => useUserMetadataStore.setState(initialUserMetadataState, true),
   () => useDraftStore.setState(initialDraftState, true),
+  resetAvailabilityStoreForTests,
   () => useEventFormCmdStore.setState(initialEventFormCmdState, true),
   () => useEventClipboardStore.setState(initialEventClipboardState, true),
   () => useEventPastePreviewStore.setState(initialEventPastePreviewState, true),

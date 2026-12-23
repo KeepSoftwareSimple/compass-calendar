@@ -148,6 +148,7 @@ export const APP_SHORTCUT_BINDINGS = {
   // Same key the sidebar's "Set up meeting page" nudge shows.
   otherMeetingSettings: { keycaps: [MEETING_PAGE_NUDGE_LETTER] },
   otherTimeTravel: { hotkey: "Z", keycaps: [letterKeycap("Z")] },
+  otherShareAvailability: { hotkey: "A", keycaps: [letterKeycap("A")] },
 } as const;
 
 /** Legend rows whose keycaps must match a binding table entry. */
@@ -237,6 +238,8 @@ export const REGISTRY_RUNTIME_KEY_SOURCES: Record<string, readonly string[]> = {
   "other-meeting-settings": APP_SHORTCUT_BINDINGS.otherMeetingSettings.keycaps,
   "other-undo": hotkeyKeycaps(KEYMAP.undo.hotkey),
   "other-redo": hotkeyKeycaps(KEYMAP.redo.hotkey),
+  "other-share-availability":
+    APP_SHORTCUT_BINDINGS.otherShareAvailability.keycaps,
   "other-time-travel": APP_SHORTCUT_BINDINGS.otherTimeTravel.keycaps,
   "other-timezone-mismatch-switch": ["H"],
   "other-timezone-mismatch-keep": ["P"],
