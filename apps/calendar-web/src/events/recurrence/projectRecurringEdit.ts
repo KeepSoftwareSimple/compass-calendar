@@ -365,6 +365,12 @@ type ProjectSeriesMaterializationInput = {
   ranges: readonly { start: string; end: string }[];
   /** Occurrence starts (in the base's schedule format) to skip. */
   exdates?: readonly string[];
+  /**
+   * A rules edit that keeps the start: sync moves the series start to the
+   * rule's first match (scheduleForRulesEdit), so a start the new rule no
+   * longer matches (unchecking Saturday from a Saturday) is not an instance.
+   */
+  alignStartToRule?: boolean;
 };
 
 // rrule expands BYDAY against dtstart's UTC fields. Timed dtstart must be
@@ -406,6 +412,7 @@ export async function projectSeriesMaterialization({
   cachedSeriesEvents = [],
   ranges,
   exdates = [],
+  alignStartToRule = false,
 }: ProjectSeriesMaterializationInput): Promise<RecurringEditProjection> {
   const removeIds = new Set<string>(
     cachedSeriesEvents.map((event) => event.id),
@@ -450,10 +457,15 @@ export async function projectSeriesMaterialization({
     });
 
     // CompassEventRRule.all prepends the series start when the first expanded
-    // instant is not dtstart (or when expansion yields nothing).
+    // instant is not dtstart (or when expansion yields nothing). A rules edit
+    // that keeps the start does not: sync re-anchors the series on the rule's
+    // first match, so the unmatched start would only linger until refetch.
     const includesDtStart =
       hits[0] !== undefined && dayjs(hits[0]).tz(timezone).isSame(startWall);
-    const dates = includesDtStart ? hits : [startWall.valueOf(), ...hits];
+    const dates =
+      includesDtStart || alignStartToRule
+        ? hits
+        : [startWall.valueOf(), ...hits];
 
     // The prefix a new instance's id composes against. `base.id` is itself
     // already a composite occurrence id for a "thisAndFollowing" split (the
@@ -530,6 +542,18 @@ export async function projectSeriesRulesChange({
     scope === "thisAndFollowing"
       ? seriesEvents.filter((event) => isAtOrAfter(event, original.schedule))
       : seriesEvents;
+  // Mirrors scheduleForRulesEdit: an unchanged start is re-anchored on the
+  // new rule's first match. Scope "all" rebases onto the series master at
+  // submit, so its occurrence-relative start is left as it was.
+  const alignStartToRule =
+    scope !== "all" &&
+    dayjs(edited.schedule.start).valueOf() ===
+      dayjs(original.schedule.start).valueOf();
 
-  return projectSeriesMaterialization({ base, cachedSeriesEvents, ranges });
+  return projectSeriesMaterialization({
+    base,
+    cachedSeriesEvents,
+    ranges,
+    alignStartToRule,
+  });
 }

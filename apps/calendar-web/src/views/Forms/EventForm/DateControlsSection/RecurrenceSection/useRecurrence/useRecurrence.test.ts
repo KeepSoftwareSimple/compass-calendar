@@ -10,7 +10,7 @@ import {
   createGridEventDraft,
   editGridEventDraft,
   resolveDraftRecurrenceRules,
-  suppressedSeriesIdForDraft,
+  suppressedSeriesForDraft,
 } from "@web/events/grid-event-draft.adapter";
 import { useRecurrence } from "./useRecurrence";
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
@@ -45,7 +45,7 @@ const mountPreserveOccurrence = (
   if (!editedDraft) throw new Error("expected edit draft");
 
   expect(editedDraft.values.recurrence).toEqual({ kind: "preserve" });
-  expect(suppressedSeriesIdForDraft(editedDraft)).toBeNull();
+  expect(suppressedSeriesForDraft(editedDraft)).toBeNull();
 
   let draft: GridEventDraft = editedDraft;
   let setDraftCalls = 0;
@@ -69,7 +69,7 @@ const mountPreserveOccurrence = (
     assertUntouched: () => {
       expect(setDraftCalls).toBe(0);
       expect(draft.values.recurrence).toEqual({ kind: "preserve" });
-      expect(suppressedSeriesIdForDraft(draft)).toBeNull();
+      expect(suppressedSeriesForDraft(draft)).toBeNull();
     },
   };
 };
@@ -329,7 +329,7 @@ describe("useRecurrence hook", () => {
 
     expect(setDraftCalls()).toBe(0);
     expect(draft().values.recurrence).toEqual({ kind: "preserve" });
-    expect(suppressedSeriesIdForDraft(draft())).toBeNull();
+    expect(suppressedSeriesForDraft(draft())).toBeNull();
 
     act(() => {
       result.current.setWeekDays([
@@ -343,7 +343,7 @@ describe("useRecurrence hook", () => {
 
     expect(setDraftCalls()).toBeGreaterThan(0);
     expect(draft().values.recurrence).toMatchObject({ kind: "series" });
-    expect(suppressedSeriesIdForDraft(draft())).toBe(seriesId);
+    expect(suppressedSeriesForDraft(draft())?.seriesId).toBe(seriesId);
   });
 
   // Regression for React error #185 (max update depth exceeded): a timed
