@@ -1423,3 +1423,50 @@
     transition: none;
   }
 }
+
+/* Share times: picked windows over a mini week, and the copied message */
+.cal-share-body {
+  display: grid;
+  gap: 16px;
+  align-items: center;
+  padding: 20px;
+}
+
+@media (min-width: 720px) {
+  .cal-share-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.cal-offer {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--start) * var(--q));
+  left: calc(var(--day) * 100% / var(--days, 4));
+  width: calc(100% / var(--days, 4));
+  height: calc(var(--len, 4) * var(--q));
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.cal-share-message {
+  margin: 0;
+}
+
+.cal-share-message pre {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--accent);
+  background: var(--on-accent);
+  box-shadow: 3px 3px 0 var(--accent);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.cal-share-message figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
