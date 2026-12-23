@@ -78,6 +78,10 @@ export const BookingPageRecordSchema = z.object({
         tokenHash: z.string(),
         createdAt: z.date(),
         usedAt: z.date().optional(),
+        /** Times the host offered; the link books only inside them. */
+        windows: z
+          .array(z.object({ start: z.date(), end: z.date() }))
+          .optional(),
       }),
     )
     .optional(),

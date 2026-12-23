@@ -1,4 +1,5 @@
 import { type FC } from "react";
+import { GridOfferedWindows } from "@web/availability/GridOfferedWindows";
 import { toUTCOffset } from "@web/common/utils/datetime/web.date.util";
 import { GridBusyPeriods } from "@web/grid/components/GridBusyPeriods";
 import { type GridVisibleDate } from "@web/grid/types/grid.types";
@@ -34,5 +35,9 @@ export const MainGridTimedEventsLayer: FC<Props> = ({
     />
     <MainGridQuickTimeSlots measurements={measurements} weekProps={weekProps} />
     <MainGridEvents measurements={measurements} weekProps={weekProps} />
+    <GridOfferedWindows
+      measurements={measurements}
+      visibleDates={visibleDates}
+    />
   </>
 );

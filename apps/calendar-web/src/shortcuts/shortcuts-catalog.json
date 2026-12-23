@@ -526,6 +526,12 @@
         "requiresWrite": true
       },
       {
+        "id": "other-share-availability",
+        "keys": ["a"],
+        "label": "Share availability",
+        "section": "other"
+      },
+      {
         "id": "other-time-travel",
         "keys": ["z"],
         "label": "Show second timezone",

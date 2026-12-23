@@ -1,5 +1,9 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
+import {
+  availabilityActions,
+  isPickingAvailability,
+} from "@web/availability/availability.store";
 import { IS_DEV } from "@web/common/constants/env.constants";
 import { Categories_Event } from "@web/common/types/web.event.types";
 import { type GridEventDraft } from "@web/events/event-draft.types";
@@ -120,8 +124,10 @@ export const draftActions = {
     ),
 
   // No-op when already at the requested value so redundant callers do not
-  // re-render every status subscriber.
-  setFormOpen: (isFormOpen: boolean) =>
+  // re-render every status subscriber. While picking availability, Enter on
+  // a place-create block offers that time instead of opening the form.
+  setFormOpen: (isFormOpen: boolean) => {
+    if (isFormOpen && offerPlacedDraftAsAvailability()) return;
     useDraftStore.setState(
       (state) =>
         Boolean(state.status?.isFormOpen) === isFormOpen
@@ -134,8 +140,32 @@ export const draftActions = {
             },
       false,
       { type: "setFormOpen" },
-    ),
+    );
+  },
 };
+
+/**
+ * Place-create (Shift+Arrows) while picking availability: the placed block
+ * becomes an offered window and the draft goes away. False when the draft is
+ * anything else, so the form opens as usual.
+ */
+function offerPlacedDraftAsAvailability(): boolean {
+  if (!isPickingAvailability()) return false;
+  const { gridDraft, status } = useDraftStore.getState();
+  if (status?.activity !== "keyboardPlace" || gridDraft?.kind !== "create") {
+    return false;
+  }
+  const { schedule } = gridDraft.values;
+  if (schedule.kind !== "timed") return false;
+  availabilityActions.add({
+    start: schedule.start.toISOString(),
+    end: schedule.end.toISOString(),
+  });
+  useDraftStore.setState(initialDraftState, true, {
+    type: "offerAvailability",
+  });
+  return true;
+}
 
 export const selectGridDraft = (state: State_DraftEvent) => state.gridDraft;
 

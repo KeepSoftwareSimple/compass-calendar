@@ -140,7 +140,10 @@ class BookingController {
   createOneTimeLink = async (req: SessionRequest, res: Response) => {
     try {
       const userId = zObjectId.parse(req.session?.getUserId());
-      const response = await bookingPageService.createOneTimeLink(userId);
+      const response = await bookingPageService.createOneTimeLink(
+        userId,
+        req.body,
+      );
       res.status(Status.OK).json(response);
     } catch (error) {
       respondBookingError(res, error);

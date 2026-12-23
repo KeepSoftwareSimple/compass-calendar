@@ -1,4 +1,5 @@
 import { type ObjectId } from "mongodb";
+import { mergeOfferedWindows } from "@core/booking/availability-message";
 import { nextOptedOutBlockingCalendarIds } from "@core/booking/merge-blocking-calendars";
 import {
   type AdminGetBookingPageResult,
@@ -8,10 +9,12 @@ import {
   type BookingNewMeetingsClaimResponse,
   BookingNewMeetingsClaimResponseSchema,
   buildDefaultAdminPutInput,
+  CreateBookingOneTimeLinkInputSchema,
   type CreateBookingOneTimeLinkResponse,
   CreateBookingOneTimeLinkResponseSchema,
 } from "@core/types/booking.contracts";
 import { type TimeZone, TimeZoneSchema } from "@core/types/domain-primitives";
+import dayjs from "@core/util/date/dayjs";
 import { isDuplicateKeyError } from "@core/util/mongo-duplicate-key.util";
 import { bookingError } from "@backend/booking/booking.error";
 import {
@@ -339,7 +342,12 @@ class BookingPageService {
    */
   async createOneTimeLink(
     userId: ObjectId,
+    rawInput: unknown = {},
   ): Promise<CreateBookingOneTimeLinkResponse> {
+    const input = CreateBookingOneTimeLinkInputSchema.safeParse(rawInput ?? {});
+    if (!input.success) {
+      throw bookingError("INVALID_INPUT", "Those times can't be offered");
+    }
     if ((await resolveMeetAccess(userId)) !== "full") {
       throw bookingError(
         "BILLING_REQUIRED",
@@ -351,9 +359,26 @@ class BookingPageService {
       throw bookingError("PAGE_NOT_FOUND", "Save a meeting page address first");
     }
     const token = generateCancelToken();
-    await bookingPageRepository.addOneTimeLink(userId, hashCancelToken(token));
+    const windows = input.data.windows
+      ? mergeOfferedWindows(input.data.windows).map((window) => ({
+          start: new Date(window.start),
+          end: new Date(window.end),
+        }))
+      : undefined;
+    await bookingPageRepository.addOneTimeLink(
+      userId,
+      hashCancelToken(token),
+      windows,
+    );
     const url = new URL(buildBookingUrl(page.bookingSlug));
     url.searchParams.set("once", token);
+    const firstStart = windows?.[0]?.start;
+    if (firstStart) {
+      // Open on the first offered day so the guest lands on the picked times.
+      const firstDay = dayjs(firstStart).tz(page.timeZone);
+      url.searchParams.set("month", firstDay.format("YYYY-MM"));
+      url.searchParams.set("date", firstDay.format("YYYY-MM-DD"));
+    }
     return CreateBookingOneTimeLinkResponseSchema.parse({ url: url.href });
   }
 

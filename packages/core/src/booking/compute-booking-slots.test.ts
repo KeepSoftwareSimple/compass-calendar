@@ -316,3 +316,46 @@ describe("computeBookingSlots", () => {
     expect(slots).toEqual([]);
   });
 });
+
+describe("computeBookingSlots with offered windows", () => {
+  it("offers only inside the windows, even outside weekly hours", () => {
+    const slots = computeBookingSlots(
+      baseInput({
+        // Monday Sep 7, 2:00 to 3:15 PM Denver: after the 9 to 12 hours.
+        offeredWindows: [
+          {
+            start: new Date("2026-09-07T20:00:00.000Z"),
+            end: new Date("2026-09-07T21:15:00.000Z"),
+          },
+        ],
+      }),
+    );
+    expect(slots).toEqual(["2026-09-07T20:00:00Z", "2026-09-07T20:30:00Z"]);
+  });
+
+  it("still skips busy time and minimum notice", () => {
+    const slots = computeBookingSlots(
+      baseInput({
+        now: new Date("2026-09-07T19:00:00.000Z"),
+        minNoticeHours: 1,
+        offeredWindows: [
+          {
+            start: new Date("2026-09-07T19:30:00.000Z"),
+            end: new Date("2026-09-07T22:00:00.000Z"),
+          },
+        ],
+        busyIntervals: [
+          {
+            start: new Date("2026-09-07T20:30:00.000Z"),
+            end: new Date("2026-09-07T21:00:00.000Z"),
+          },
+        ],
+      }),
+    );
+    expect(slots).toEqual([
+      "2026-09-07T20:00:00Z",
+      "2026-09-07T21:00:00Z",
+      "2026-09-07T21:30:00Z",
+    ]);
+  });
+});

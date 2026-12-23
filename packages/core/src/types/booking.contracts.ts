@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { OfferedWindowsSchema } from "@core/booking/availability-message";
 import { BookingBrandingSchema } from "@core/types/booking-branding.contracts";
 import {
   CalendarConferenceSchema,
@@ -163,6 +164,14 @@ export type BookingAfterBookingUrl = z.infer<
  * even while it is off, and the first booking through it uses it up.
  */
 export const BookingOneTimeTokenSchema = z.string().trim().min(1).max(128);
+
+/** Optional times to offer: the link then books only inside them. */
+export const CreateBookingOneTimeLinkInputSchema = z.strictObject({
+  windows: OfferedWindowsSchema.optional(),
+});
+export type CreateBookingOneTimeLinkInput = z.infer<
+  typeof CreateBookingOneTimeLinkInputSchema
+>;
 
 export const CreateBookingOneTimeLinkResponseSchema = z.strictObject({
   url: z.url(),
@@ -577,6 +586,8 @@ export const PublicBookingPageSchema = z.strictObject({
   branding: BookingBrandingSchema.optional(),
   /** False when a paying host removed the Compass Meetings line for guests. */
   showAttribution: z.boolean().default(true),
+  /** True when the guest opened a link that offers only times the host picked. */
+  offeredTimes: z.boolean().default(false),
 });
 export type PublicBookingPage = z.infer<typeof PublicBookingPageSchema>;
 
