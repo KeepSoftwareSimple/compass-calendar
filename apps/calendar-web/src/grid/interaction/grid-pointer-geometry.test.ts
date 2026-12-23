@@ -1,4 +1,8 @@
-import { pinPointToTimedGrid } from "@web/grid/interaction/grid-pointer-geometry";
+import { TIMED_EVENT_COLUMN_INSET } from "@web/grid/grid.constants";
+import {
+  pinPointToTimedGrid,
+  timedPreviewBox,
+} from "@web/grid/interaction/grid-pointer-geometry";
 import { describe, expect, it } from "bun:test";
 
 const timed = { top: 100, bottom: 600, left: 50, right: 750 };
@@ -31,6 +35,29 @@ describe("pinPointToTimedGrid", () => {
     expect(pinPointToTimedGrid({ x: 200, y: 300 }, timed, column)).toEqual({
       x: 200,
       y: 300,
+    });
+  });
+});
+
+describe("timedPreviewBox", () => {
+  it("fills the column for a new range", () => {
+    expect(timedPreviewBox(200)).toEqual({
+      inset: TIMED_EVENT_COLUMN_INSET,
+      width: 200 - TIMED_EVENT_COLUMN_INSET * 2,
+    });
+  });
+
+  it("keeps a moved card's place and width from the overlap layout", () => {
+    expect(timedPreviewBox(200, { inset: 100, width: 96 })).toEqual({
+      inset: 100,
+      width: 96,
+    });
+  });
+
+  it("never runs a kept width past the column's edge", () => {
+    expect(timedPreviewBox(150, { inset: 100, width: 96 })).toEqual({
+      inset: 100,
+      width: 50,
     });
   });
 });

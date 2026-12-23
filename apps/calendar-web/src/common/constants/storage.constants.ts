@@ -112,6 +112,9 @@ export const STORAGE_KEYS = {
     "compass.pointer-hint.dismissed-permanently",
   // "true" once the user opened a clicked event by typing its jump label.
   EVENT_JUMP_COACH_LEARNED: "compass.shortcuts.event-jump-coach-learned",
+  // "true" once the user moved one repeat with Mod held. Hides the hint in
+  // the "Apply to series?" toast for good on this browser.
+  MOD_MOVE_THIS_ONLY_LEARNED: "compass.shortcuts.mod-move-this-only-learned",
   /** Session-only dismiss for the awaiting_checkout explore banner. */
   AWAITING_CHECKOUT_BANNER_DISMISSED:
     "compass.billing.awaiting-checkout-banner-dismissed-session",

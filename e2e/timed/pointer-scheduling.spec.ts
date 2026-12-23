@@ -137,6 +137,45 @@ for (const path of ["/week", "/day"]) {
   });
 }
 
+test("Week: a moved event's preview keeps its width and color", async ({
+  page,
+}) => {
+  await prepare(page, "/week");
+  const grid = page.getByRole("region", { name: "Timed events grid" });
+  await grid.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const title = "Preview color test";
+  await drag(
+    page,
+    await timedPoint(page, 0, 180),
+    await timedPoint(page, 0, 255),
+  );
+  await fillTitleAndSaveEventForm(page, title);
+  const card = page.getByRole("button", { name: `Timed event: ${title}` });
+  const cardBox = await card.boundingBox();
+  if (!cardBox) throw new Error("Missing saved event");
+  const x = cardBox.x + cardBox.width / 2;
+  const y = cardBox.y + cardBox.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 60, { steps: 8 });
+  const preview = page.locator("[data-grid-pointer-preview]");
+  await expect(preview).toBeVisible();
+  const previewBox = await preview.boundingBox();
+  expect(Math.abs((previewBox?.width ?? 0) - cardBox.width)).toBeLessThan(2);
+  const fill = await preview.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  const pageFill = await page.evaluate(
+    () => getComputedStyle(document.body).backgroundColor,
+  );
+  expect(fill).not.toBe(pageFill);
+  expect(fill).not.toBe("rgb(255, 255, 255)");
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+});
+
 for (const path of ["/week", "/day"]) {
   test(`${path}: a click outside a new draft discards it`, async ({ page }) => {
     await prepare(page, path);

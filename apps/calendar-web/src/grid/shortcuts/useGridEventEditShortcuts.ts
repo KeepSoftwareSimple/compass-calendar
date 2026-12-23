@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { KEYMAP } from "@core/shortcuts/keymap";
 import { type Event } from "@core/types/event.contracts";
 import dayjs, { type Dayjs } from "@core/util/date/dayjs";
+import { isRecurringEvent } from "@core/util/event/event.util";
 import { useCalendarsQuery } from "@web/calendars/calendar.query";
 import {
   isGridEventInteractionReadOnly,
@@ -62,6 +63,7 @@ import {
 import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
 import { duplicateDraftForPastePlacement } from "@web/events/paste-preview/paste-placement.util";
 import { findEventInCache } from "@web/events/queries/event.query.cache";
+import { noteModMoveThisOnlyUsed } from "@web/events/recurrence/mod-move-this-only-hint";
 import {
   draftActions,
   isEventFormOpen,
@@ -583,6 +585,8 @@ export function useGridEventEditShortcuts({
     original?: GridEvent,
   ) => {
     const scopeAsk = isModKeyHeld(keyboardEvent) ? "skip" : "deferred";
+    if (scopeAsk === "skip" && isRecurringEvent(nudgedEvent))
+      noteModMoveThisOnlyUsed();
     let started = true;
     started = updateEvent({ event: nudgedEvent, scopeAsk }, true, {
       onOptimisticApplied: () => {

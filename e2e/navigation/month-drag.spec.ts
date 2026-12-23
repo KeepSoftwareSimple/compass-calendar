@@ -37,9 +37,10 @@ async function setupMonthDragPage(
 async function dragChipToCell(
   chip: import("@playwright/test").Locator,
   targetCell: import("@playwright/test").Locator,
+  { metaKey = false }: { metaKey?: boolean } = {},
 ) {
   await chip.evaluate(
-    (button, target) => {
+    (button, [target, metaKey]) => {
       if (!(target instanceof HTMLElement)) {
         throw new Error("Expected a month grid cell target.");
       }
@@ -57,6 +58,7 @@ async function dragChipToCell(
         pointerId,
         button: 0,
         pointerType: "mouse",
+        metaKey,
       });
       button.dispatchEvent(down);
       for (let step = 1; step <= 12; step += 1) {
@@ -68,6 +70,7 @@ async function dragChipToCell(
             clientY: startY + (endY - startY) * t,
             pointerId,
             pointerType: "mouse",
+            metaKey,
           }),
         );
       }
@@ -79,10 +82,11 @@ async function dragChipToCell(
           pointerId,
           button: 0,
           pointerType: "mouse",
+          metaKey,
         }),
       );
     },
-    await targetCell.elementHandle(),
+    [await targetCell.elementHandle(), metaKey] as const,
   );
 }
 
@@ -141,6 +145,34 @@ test.describe("Month drag move", () => {
         page.getByText("Only this one so far. Apply to series?").isVisible(),
       )
       .toBe(true);
+    await expect(page.getByText("while moving to skip this.")).toBeVisible();
+  });
+
+  test("moves one repeat without the series ask when Mod is held", async ({
+    page,
+  }) => {
+    await setupMonthDragPage(
+      page,
+      `/month/${monthReferenceDates.firstOccurrence}`,
+    );
+    const origin = page.getByRole("gridcell", {
+      name: /May 3, 2026, 1 event/,
+    });
+    const target = page.getByRole("gridcell", {
+      name: /May 4, 2026,/,
+    });
+    const chip = origin.getByRole("button", {
+      name: new RegExp(monthReferenceTitles.series, "i"),
+    });
+    await dragChipToCell(chip, target, { metaKey: true });
+    await expect(
+      origin.getByRole("button", {
+        name: new RegExp(monthReferenceTitles.series, "i"),
+      }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText("Only this one so far. Apply to series?"),
+    ).toBeHidden();
   });
 
   test("Escape cancels an in-flight drag without moving the event", async ({
