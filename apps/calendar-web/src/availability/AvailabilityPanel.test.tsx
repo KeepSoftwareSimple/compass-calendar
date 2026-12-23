@@ -59,10 +59,31 @@ describe("AvailabilityPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Copy message/ }));
 
     await waitFor(() => expect(mockWriteText).toHaveBeenCalledWith(expected));
-    expect(useAvailabilityStore.getState()).toEqual({
-      isPicking: false,
-      windows: [],
-    });
+    await waitFor(() =>
+      expect(useAvailabilityStore.getState()).toMatchObject({
+        isPicking: false,
+        windows: [],
+        isCopying: false,
+      }),
+    );
+  });
+
+  it("starts fresh on reopen and brings the last times back", async () => {
+    availabilityActions.add(MONDAY_10_TO_1130_CST);
+    availabilityActions.stop();
+    availabilityActions.start();
+    renderWithStore(<AvailabilityPanel />);
+
+    expect(screen.getByText("No times picked yet.")).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: /Bring back your last time/ }),
+    );
+
+    await waitFor(() =>
+      expect(useAvailabilityStore.getState().windows).toEqual([
+        MONDAY_10_TO_1130_CST,
+      ]),
+    );
   });
 
   it("removes a picked time", async () => {

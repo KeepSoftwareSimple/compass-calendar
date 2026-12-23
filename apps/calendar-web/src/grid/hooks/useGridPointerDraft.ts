@@ -2,10 +2,8 @@ import { useCallback } from "react";
 import { type CalendarId, EventIdSchema } from "@core/types/domain-primitives";
 import { startOfCivilDay } from "@core/util/date/civil-day";
 import dayjs, { type Dayjs } from "@core/util/date/dayjs";
-import {
-  availabilityActions,
-  isPickingAvailability,
-} from "@web/availability/availability.store";
+import { isPickingAvailability } from "@web/availability/availability.store";
+import { offerWindow } from "@web/availability/offer-window";
 import { isWriteLockedAtIntent } from "@web/billing/billing-write-lock";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import {
@@ -110,10 +108,7 @@ function offerPointerTime(
     end = timedDraftEnd(start);
   }
   if (!start || !end?.isAfter(start)) return false;
-  availabilityActions.add({
-    start: start.toISOString(),
-    end: end.toISOString(),
-  });
+  offerWindow(start.toDate(), end.toDate());
   eventJumpActions.setPointerDraftIntent(null);
   return true;
 }

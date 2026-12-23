@@ -1,11 +1,15 @@
-import { formatAvailabilityMessage } from "@core/booking/availability-message";
+import {
+  formatAvailabilityMessage,
+  type OfferedWindow,
+} from "@core/booking/availability-message";
 import { BookingApi } from "@web/api/booking.api";
 import { track } from "@web/auth/posthog/track";
 import {
   availabilityActions,
+  setCopying,
   useAvailabilityStore,
 } from "@web/availability/availability.store";
-import { copyText } from "@web/common/utils/clipboard/clipboard.util";
+import { copyTextFrom } from "@web/common/utils/clipboard/clipboard.util";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { getTimeTravelZone } from "@web/timezone/time-travel.store";
@@ -13,9 +17,12 @@ import { getTimeTravelZone } from "@web/timezone/time-travel.store";
 const AVAILABILITY_TOAST_ID = "availability-copied";
 
 /** The message as it would paste right now. */
-export const buildAvailabilityMessage = (bookingUrl: string | null = null) =>
+export const buildAvailabilityMessage = (
+  bookingUrl: string | null = null,
+  windows = useAvailabilityStore.getState().windows,
+) =>
   formatAvailabilityMessage({
-    windows: useAvailabilityStore.getState().windows,
+    windows,
     timeZone: getEffectiveTimeZone(),
     secondTimeZone: getTimeTravelZone(),
     bookingUrl,
@@ -25,27 +32,44 @@ const pluralTimes = (count: number) =>
   count === 1 ? "1 time" : `${count} times`;
 
 /** A one-time link that books only the picked times, or null when it can't be made. */
-const mintOfferedTimesLink = async (): Promise<string | null> => {
+const mintOfferedTimesLink = async (
+  windows: OfferedWindow[],
+): Promise<string | null> => {
   try {
-    const { url } = await BookingApi.createOneTimeLink({
-      windows: useAvailabilityStore.getState().windows,
-    });
+    const { url } = await BookingApi.createOneTimeLink({ windows });
     return url;
   } catch {
     return null;
   }
 };
 
+let copyInFlight: Promise<boolean> | null = null;
+
 /**
  * Copy the picked times and leave picking. With `withLink`, the message ends
  * with a link that books one of them. The picks are kept when the copy fails
  * so nothing is lost.
  */
-export const copyAvailability = async ({
+export const copyAvailability = async (
+  options: { withLink?: boolean } = {},
+): Promise<boolean> => {
+  // A second press while the link is being made would make a second link.
+  if (copyInFlight) return copyInFlight;
+  copyInFlight = runCopy(options);
+  setCopying(true);
+  try {
+    return await copyInFlight;
+  } finally {
+    copyInFlight = null;
+    setCopying(false);
+  }
+};
+
+const runCopy = async ({
   withLink = false,
 }: {
   withLink?: boolean;
-} = {}): Promise<boolean> => {
+}): Promise<boolean> => {
   const { windows } = useAvailabilityStore.getState();
   if (windows.length === 0) {
     showStatusToast(
@@ -54,9 +78,13 @@ export const copyAvailability = async ({
     );
     return false;
   }
-  const bookingUrl = withLink ? await mintOfferedTimesLink() : null;
-  const message = buildAvailabilityMessage(bookingUrl);
-  const didCopy = await copyText(message);
+  // Start the clipboard write now, inside the press; the text follows once
+  // the link is made.
+  const link = withLink ? mintOfferedTimesLink(windows) : Promise.resolve(null);
+  const didCopy = await copyTextFrom(
+    link.then((url) => buildAvailabilityMessage(url, windows)),
+  );
+  const bookingUrl = await link;
   if (!didCopy) {
     showStatusToast(
       AVAILABILITY_TOAST_ID,
@@ -77,7 +105,10 @@ export const copyAvailability = async ({
         ? `Copied ${times}. Set up Meetings to add a booking link.`
         : `Copied ${times}. Paste it anywhere.`,
   );
-  availabilityActions.finish();
+  // Close the round unless they already left it while the link was made.
+  if (useAvailabilityStore.getState().windows === windows) {
+    availabilityActions.finish();
+  }
   return true;
 };
 
@@ -86,3 +117,7 @@ export const startPickingAvailability = (source: "shortcut" | "palette") => {
   availabilityActions.start();
   track("availability_picking_started", { source });
 };
+
+/** Mod+Z while picking: step back a pick, or bring back the last round's. */
+export const undoAvailability = (): boolean =>
+  availabilityActions.undo() || availabilityActions.restore();

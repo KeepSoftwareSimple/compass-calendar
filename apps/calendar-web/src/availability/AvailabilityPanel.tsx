@@ -2,7 +2,9 @@ import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import dayjs from "@core/util/date/dayjs";
 import {
   availabilityActions,
+  selectIsCopyingAvailability,
   selectOfferedWindows,
+  selectRestorableWindows,
   useAvailabilityStore,
 } from "@web/availability/availability.store";
 import {
@@ -29,6 +31,10 @@ const BUTTON_CLASS =
  */
 export function AvailabilityPanel() {
   const windows = useAvailabilityStore(selectOfferedWindows);
+  const restorableCount = useAvailabilityStore(
+    (state) => selectRestorableWindows(state).length,
+  );
+  const isCopying = useAvailabilityStore(selectIsCopyingAvailability);
   const timeZone = useEffectiveTimeZone();
   useTimeTravelZone();
   const { canLink, checking } = useOfferedTimesLink(true);
@@ -45,7 +51,7 @@ export function AvailabilityPanel() {
         <h2 className="font-medium text-sm text-text">Share availability</h2>
         <p className="text-text-muted leading-relaxed">
           Drag on the calendar to pick times. From the keyboard, Shift+Arrows
-          places a block and Enter adds it.
+          places a block and Enter adds it. Undo steps back a pick.
         </p>
       </div>
 
@@ -73,9 +79,21 @@ export function AvailabilityPanel() {
           })}
         </ul>
       ) : (
-        <p className="rounded-xs border border-border border-dashed px-2 py-3 text-center text-text-muted">
-          No times picked yet.
-        </p>
+        <div className="flex flex-col items-center gap-2 rounded-xs border border-border border-dashed px-2 py-3 text-center text-text-muted">
+          <p>No times picked yet.</p>
+          {restorableCount > 0 ? (
+            <button
+              className={`${BUTTON_CLASS} c-button-secondary`}
+              onClick={() => availabilityActions.restore()}
+              type="button"
+            >
+              {restorableCount === 1
+                ? "Bring back your last time"
+                : `Bring back your last ${restorableCount} times`}
+              <ShortcutKeys keys={["Mod", "Z"]} />
+            </button>
+          ) : null}
+        </div>
       )}
 
       {message ? (
@@ -105,11 +123,12 @@ export function AvailabilityPanel() {
       <div className="flex flex-wrap items-center gap-2">
         <button
           className={`${BUTTON_CLASS} c-button-primary`}
-          disabled={windows.length === 0}
+          aria-busy={isCopying}
+          disabled={windows.length === 0 || isCopying}
           onClick={() => void copyAvailability({ withLink: canLink })}
           type="button"
         >
-          Copy message
+          {isCopying ? "Copying" : "Copy message"}
           <ShortcutKeys keys={["Mod", "Enter"]} />
         </button>
         <button
