@@ -92,7 +92,7 @@
             <button type="button" class="ico" data-open="terminal"><span class="sr-only">Open </span><span class="glyph desk-only" data-pixel="terminal"></span><span class="glyph phone-only" data-pixel="notes"></span><span class="lab"><span class="desk-only">Terminal</span><span class="phone-only">Notes</span></span></button>
             <button type="button" class="ico" data-open="calendar" aria-label="Open Calendar"><span class="glyph" data-pixel="calendar"></span><span class="lab">Calendar</span></button>
             <button type="button" class="ico" data-open="meet" aria-label="Open Meetings"><span class="glyph" data-pixel="meet"></span><span class="lab">Meetings</span></button>
-            <button type="button" class="ico" data-open="mystery" aria-label="Open Mystery box"><span class="glyph" data-pixel="mystery"></span><span class="lab">Mystery</span></button>
+            <button type="button" class="ico" data-open="mystery" aria-label="Open the mystery box"><span class="glyph" data-pixel="mystery"></span><span class="lab">Mystery</span></button>
             <button type="button" class="ico" data-open="gift" aria-label="Open Gift"><span class="glyph" data-pixel="gift"></span><span class="lab">Gift</span></button>
           </nav>
           <div class="stage-wrap">
@@ -275,46 +275,57 @@ END:VEVENT</pre>
                 </div>
               </section>
 
-              <section class="win narrow" data-win="mystery" aria-label="Mystery box" hidden>
-                <div class="tb"><button type="button" class="box" data-close aria-label="Close Mystery box"></button><span class="stripes"></span><span class="tbt">Mystery box</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
-                <div class="body stack">
-                  <p class="dim">2 mysteries inside. Pick one.</p>
-                  <button type="button" class="mystery-item" data-mystery="slop"><span class="big">slop.app</span><span class="small dim">The future of calendars, generated from one prompt.</span></button>
-                  <a class="mystery-item" href="/quiz"><span class="big">Quizzes</span><span class="small dim">Find your productivity archetype in 11 questions.</span></a>
-                </div>
-              </section>
-
               <section class="win" data-win="slop" aria-label="slop.app" hidden>
                 <div class="tb"><button type="button" class="box" data-close aria-label="Close slop.app"></button><span class="stripes"></span><span class="tbt">slop.app</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
                 <div class="body slop-scroll">
                   <div class="slop">
-                    <nav class="slop-nav" aria-label="slop.app"><span class="slop-logo">✨ {{APP_NAME}}</span><span>{{nav_item_1}}</span><span>Features</span><span>{{nav_item_3}}</span><span>Pricing (TBD)</span></nav>
-                    <p class="slop-badge">🚀 Now with 4 more AIs</p>
-                    <h3 class="slop-h">Revolutionize your calendar with AI-native time synergy</h3>
-                    <p class="slop-p">[INSERT VALUE PROPOSITION HERE]. Our cutting-edge, best-in-class platform leverages next-generation intelligence to unlock 10x productivity for the modern {{persona}}.</p>
-                    <div class="slop-row"><button type="button" class="slop-btn" data-slop-break>Get started free →</button><button type="button" class="slop-btn ghost" data-slop-break>Book a demo →</button></div>
-                    <p class="slop-toast" id="slop-toast" role="status" hidden></p>
-                    <ul class="slop-stats">
-                      <li><b>10M+</b> users (projected)</li>
-                      <li><b>99.9%</b> uptime (vibes)</li>
-                      <li><b>∞</b> integrations</li>
-                      <li><b>4.9★</b> from reviews we wrote</li>
-                    </ul>
-                    <div class="slop-card">
-                      <p class="slop-card-h">Your AI-optimized week ✨</p>
-                      <ul>
-                        <li><span class="slop-when">Mon 25:00</span> Deep focus 🧠 (overlaps with sleep)</li>
-                        <li><span class="slop-when">Feb 30</span> Meeting about the meeting</li>
-                        <li><span class="slop-when">Every 5 min</span> Sync to align on syncing</li>
-                        <li><span class="slop-when">undefined</span> Lunch with [Name]</li>
+                    <aside class="slop-side">
+                      <p class="slop-logo">✨ Synergy AI</p>
+                      <nav class="slop-nav" aria-label="Synergy AI">
+                        <span class="on">🏠 Dashboard</span>
+                        <span>✅ Tasks</span>
+                        <span>📅 Calendar</span>
+                        <span>🧠 AI Insights</span>
+                        <span>🎯 Goals <small>NEW</small></span>
+                        <span>⚙️ Settings <small>soon</small></span>
+                      </nav>
+                      <button type="button" class="slop-btn" data-slop-fail="Error 402: Payment required to view pricing">🚀 Upgrade to Pro</button>
+                      <p class="slop-foot">Built with ❤️ and AI<br />v0.0.1-beta-final-FINAL</p>
+                    </aside>
+                    <div class="slop-main">
+                      <div class="slop-top">
+                        <h3 class="slop-h">Good morning, {{user.firstName}}! 👋</h3>
+                        <button type="button" class="slop-pill" data-slop-fail="Dark mode isn't available in light mode">🌙 Dark mode (beta)</button>
+                      </div>
+                      <p class="slop-p">Here's your AI-powered productivity overview for Tuesday, February 30.</p>
+                      <p class="slop-toast" id="slop-toast" role="status" hidden></p>
+                      <ul class="slop-stats">
+                        <li>Productivity score<b>NaN%</b></li>
+                        <li>Focus streak 🔥<b>0 days</b></li>
+                        <li>Tasks done<b>12 of 0</b></li>
+                        <li>Time saved by AI<b>47 hrs (est.)</b></li>
                       </ul>
-                      <p class="slop-loading">Loading your personalized insights… 99%</p>
+                      <section class="slop-card" aria-label="Today's tasks">
+                        <div class="slop-top"><p class="slop-card-h">✅ Today's tasks</p><button type="button" class="slop-pill" id="slop-generate">✨ Generate with AI</button></div>
+                        <ul class="slop-tasks" id="slop-tasks"></ul>
+                        <form class="slop-add" id="slop-add"><label for="slop-add-input" class="sr-only">New task</label><input id="slop-add-input" autocomplete="off" placeholder="Add a task…" /><button type="submit" class="slop-btn">Add</button></form>
+                      </section>
+                      <div class="slop-split">
+                        <section class="slop-card" aria-label="Focus timer">
+                          <p class="slop-card-h">⏱️ Focus timer</p>
+                          <p class="slop-timer" id="slop-timer">25:00</p>
+                          <button type="button" class="slop-btn" id="slop-timer-start">Start focus</button>
+                        </section>
+                        <section class="slop-card" aria-label="AI insight">
+                          <p class="slop-card-h">🧠 AI insight</p>
+                          <p>You're 247% more productive than yesterday. Consider being more productive.</p>
+                          <p class="slop-loading">Loading your weekly report… 99%</p>
+                        </section>
+                      </div>
                     </div>
-                    <blockquote class="slop-quote">“As an AI language model, I don't have personal opinions about calendars, but this one is truly a game-changer!”<cite>Sarah J., CEO of Company Inc.</cite></blockquote>
-                    <p class="slop-foot">© {{current_year}} {{APP_NAME}}. All rights reversed. Lorem ipsum dolor sit amet, consectetur synergy.</p>
                     <div class="slop-chat">
                       <div class="slop-chat-panel" id="slop-chat" hidden>
-                        <div class="slop-chat-log" id="slop-chat-log"><p class="bot">Hi! 👋 I'm Synergy, your AI calendar assistant. Ask me anything!</p></div>
+                        <div class="slop-chat-log" id="slop-chat-log"><p class="bot">Hi! 👋 I'm Synergy, your AI productivity assistant. Ask me anything!</p></div>
                         <form id="slop-chat-form"><label for="slop-chat-input" class="sr-only">Message Synergy</label><input id="slop-chat-input" autocomplete="off" placeholder="Ask Synergy anything…" /><button type="submit">Send</button></form>
                       </div>
                       <button type="button" class="slop-chat-open" id="slop-chat-open">💬 Chat with Synergy</button>

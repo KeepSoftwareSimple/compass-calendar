@@ -1235,25 +1235,7 @@ button.todo:hover span + span {
   }
 }
 
-/* Mystery box */
-.mystery-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 10px 14px;
-  border: 1px solid var(--accent);
-  background: var(--background);
-  box-shadow: 3px 3px 0 var(--border);
-  color: var(--text);
-  text-align: left;
-  text-decoration: none;
-}
-.mystery-item:hover,
-.mystery-item:focus-visible {
-  background: var(--surface);
-}
-/* slop.app: a generated landing page, on purpose nothing like the desktop. */
+/* slop.app: a vibe-coded productivity app, on purpose nothing like the desktop. */
 .slop-scroll {
   max-height: min(72vh, 680px);
   overflow-y: auto;
@@ -1262,35 +1244,66 @@ button.todo:hover span + span {
 .slop {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px 72px;
+  flex-wrap: wrap;
+  min-height: 460px;
+  padding-bottom: 64px;
   background: linear-gradient(135deg, #f5e9ff, #e3edff 55%, #ffe8f3);
   color: #1d1440;
   font:
-    15px / 1.5 Rubik,
+    14px / 1.5 Rubik,
     system-ui,
     sans-serif;
 }
-.slop-nav {
+.slop-side {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  color: #6b5ca5;
-  font-size: 13px;
+  flex: 1 1 150px;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 190px;
+  padding: 16px 12px;
+  background: rgb(255 255 255 / 55%);
+  border-right: 1px solid #e9dcff;
 }
 .slop-logo {
   font-weight: 700;
-  color: #1d1440;
+  font-size: 16px;
 }
-.slop-badge {
-  align-self: flex-start;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: #fff;
-  color: #7c3aed;
-  font-size: 12px;
+.slop-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #4b3f7a;
+}
+.slop-nav > * {
+  padding: 5px 8px;
+  border-radius: 8px;
+}
+.slop-nav .on {
+  background: #ede4ff;
+  color: #6d28d9;
   font-weight: 600;
+}
+.slop-nav small {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fce7f3;
+  color: #be185d;
+  font-size: 10px;
+}
+.slop-main {
+  display: flex;
+  flex: 999 1 320px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px 18px;
+}
+.slop-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .desk .slop-h {
   margin: 0;
@@ -1298,33 +1311,36 @@ button.todo:hover span + span {
   background-clip: text;
   color: transparent;
   font:
-    700 28px / 1.15 Rubik,
+    700 22px / 1.2 Rubik,
     system-ui,
     sans-serif;
 }
-.slop-p {
-  max-width: 52ch;
-  color: #4b3f7a;
+.slop-p,
+.slop-loading,
+.slop-foot {
+  color: #6b5ca5;
 }
-.slop-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+.slop-foot {
+  margin-top: auto;
+  font-size: 11px;
 }
-.slop-btn {
-  padding: 9px 16px;
+.slop-btn,
+.slop-pill {
+  padding: 7px 14px;
   border: 0;
   border-radius: 999px;
   background: linear-gradient(90deg, #7c3aed, #db2777);
   color: #fff;
   font:
-    600 14px Rubik,
+    600 13px Rubik,
     system-ui,
     sans-serif;
 }
-.slop-btn.ghost {
+.slop-pill {
+  padding: 4px 10px;
   background: #fff;
   color: #7c3aed;
+  box-shadow: 0 2px 8px rgb(124 58 237 / 15%);
 }
 .slop-toast {
   align-self: flex-start;
@@ -1333,61 +1349,91 @@ button.todo:hover span + span {
   background: #fee2e2;
   color: #991b1b;
   font:
-    13px / 1.4 ui-monospace,
+    12px / 1.4 ui-monospace,
     Menlo,
     monospace;
 }
 .slop-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .slop-stats li,
-.slop-card,
-.slop-quote {
+.slop-card {
   padding: 10px 12px;
   border-radius: 14px;
-  background: rgb(255 255 255 / 70%);
+  background: rgb(255 255 255 / 75%);
   box-shadow: 0 8px 24px rgb(124 58 237 / 12%);
-  font-size: 13px;
+  color: #6b5ca5;
+  font-size: 12px;
 }
 .slop-stats b {
   display: block;
-  font-size: 20px;
+  color: #1d1440;
+  font-size: 18px;
 }
-.slop-card ul {
-  margin: 6px 0;
-  padding: 0;
-  list-style: none;
-}
-.slop-when {
-  display: inline-block;
-  min-width: 88px;
-  color: #7c3aed;
-  font-weight: 600;
+.slop-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #1d1440;
+  font-size: 13px;
 }
 .slop-card-h {
   font-weight: 700;
 }
-.slop-loading {
-  color: #6b5ca5;
-}
-.slop-quote {
+.slop-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   margin: 0;
-  font-style: italic;
+  padding: 0;
+  list-style: none;
 }
-.slop-quote cite {
-  display: block;
-  margin-top: 4px;
-  font-style: normal;
-  color: #6b5ca5;
+.slop-tasks li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }
-.slop-foot {
-  color: #6b5ca5;
-  font-size: 12px;
+.slop-tasks input {
+  accent-color: #7c3aed;
+}
+.slop-tag {
+  flex: none;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 11px;
+}
+.slop-add {
+  display: flex;
+  gap: 6px;
+}
+.slop-add input,
+#slop-chat-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid #e9dcff;
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+}
+.slop-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+.slop-timer {
+  font:
+    700 32px / 1 ui-monospace,
+    Menlo,
+    monospace;
+  color: #6d28d9;
 }
 .slop-chat {
   position: absolute;
@@ -1442,18 +1488,12 @@ button.todo:hover span + span {
 }
 #slop-chat-form {
   display: flex;
+  gap: 4px;
+  padding: 6px;
   border-top: 1px solid #ede9fe;
 }
-#slop-chat-input {
-  flex: 1;
-  min-width: 0;
-  padding: 8px 10px;
-  border: 0;
-  background: none;
-  font: inherit;
-}
 #slop-chat-form button {
-  padding: 0 12px;
+  padding: 0 10px;
   border: 0;
   background: none;
   color: #7c3aed;

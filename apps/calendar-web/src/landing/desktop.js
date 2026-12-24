@@ -1,5 +1,5 @@
 // The homepage desktop. The terminal only knows its own commands; nothing here runs on a server.
-import { wireMystery } from "/start/mystery.js";
+import { nextMystery, wireMystery } from "/start/mystery.js";
 import { readPublicStats } from "/start/public-stats.js";
 import {
   formatStatusReport,
@@ -368,6 +368,11 @@ function markTodo(key) {
 
 function openWindow(name) {
   if (name === "gift" && !giftOn()) return;
+  // The mystery box opens one mystery right away; the quizzes live on /quiz.
+  if (name === "mystery") {
+    name = nextMystery();
+    if (name === "quiz") return window.location.assign("/quiz");
+  }
   openName = name;
   for (const [key, win] of Object.entries(wins)) {
     win.hidden = key !== name;
@@ -375,7 +380,13 @@ function openWindow(name) {
     win.style.translate = "";
   }
   for (const icon of $$(".ico"))
-    icon.setAttribute("aria-pressed", String(icon.dataset.open === name));
+    icon.setAttribute(
+      "aria-pressed",
+      String(
+        icon.dataset.open === name ||
+          (icon.dataset.open === "mystery" && name === "slop"),
+      ),
+    );
   $("#empty").hidden = Boolean(name);
   if (!name) return showQuote();
   markTodo(name);
@@ -866,7 +877,7 @@ function wire() {
   });
 
   wireEmailForm();
-  wireMystery(openWindow);
+  wireMystery();
 }
 
 function start() {
