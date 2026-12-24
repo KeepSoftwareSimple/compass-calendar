@@ -1,16 +1,11 @@
-import { z } from "zod/v4";
 import {
   parseReferralCode,
   REFERRAL_QUERY_PARAM,
 } from "@core/util/referral-code.util";
-import { BaseApi } from "@web/api/base/base.api";
-import { isApiError } from "@web/api/util/api.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 
 type StoredReferral = { code: string; at: number };
-
-let claimInFlight: Promise<void> | null = null;
 
 /** A friend's link counts if they sign up within two months of clicking it. */
 const REFERRAL_TTL_MS = 60 * 24 * 60 * 60 * 1000;
@@ -65,25 +60,4 @@ export function captureReferralFromUrl(
   }
   const stored = readStoredReferralCode(now);
   return stored ? { code: stored, fromLink: false } : null;
-}
-
-/**
- * Hands a friend's code from this browser to the signed-in account. The
- * server decides whether it counts (only brand new accounts do), so an old
- * account that clicks a link is simply not attributed. The code is forgotten
- * once the server answers; a network failure keeps it for the next load.
- */
-export function claimStoredReferral(): Promise<void> {
-  const code = readStoredReferralCode();
-  if (!code) return Promise.resolve();
-  claimInFlight ??= BaseApi.post(`/billing/referral/claim`, { code })
-    .then((response) => z.object({ claimed: z.boolean() }).parse(response.data))
-    .then(() => clearStoredReferralCode())
-    .catch((error: unknown) => {
-      if (isApiError(error) && error.response) clearStoredReferralCode();
-    })
-    .finally(() => {
-      claimInFlight = null;
-    });
-  return claimInFlight;
 }
