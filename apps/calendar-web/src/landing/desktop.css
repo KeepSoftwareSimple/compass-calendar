@@ -432,13 +432,14 @@ button.todo:hover span + span {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-/* The page reads like a desktop app, so say quietly that it scrolls. */
+/* The page reads like a desktop app, so say quietly that it scrolls.
+   Sticky keeps it at the bottom of the first screen; windows cover it. */
 .scroll-hint {
-  position: absolute;
+  position: sticky;
   bottom: 12px;
-  left: 50%;
-  z-index: 1;
-  transform: translateX(-50%);
+  z-index: 0;
+  align-self: flex-start;
+  margin: -40px 0 0 24px;
   color: var(--muted);
   font-size: 18px;
   text-decoration: none;
