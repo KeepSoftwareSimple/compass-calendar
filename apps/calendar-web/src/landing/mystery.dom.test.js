@@ -73,5 +73,5 @@ test("the quiz walks through every question to a result", async () => {
     within(quiz)
       .getByRole("link", { name: /Open calendar/ })
       .getAttribute("href"),
-  ).toBe("/week?from=productivity_quiz");
+  ).toBe("/week?from=homepage");
 });

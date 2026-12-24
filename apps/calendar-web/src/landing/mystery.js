@@ -325,7 +325,7 @@ function wireQuiz(root) {
       el("div", { className: "row" }, [
         el("a", {
           className: "cta",
-          href: "/week?from=productivity_quiz",
+          href: "/week?from=homepage",
           textContent: "Open calendar →",
         }),
         el("button", {
