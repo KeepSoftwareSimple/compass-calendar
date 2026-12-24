@@ -96,7 +96,9 @@ test("description link preview stays inside the sidebar for a long trailing URL"
   await fillTitleAndSaveEventForm(page, title);
   await openEventForEditingWithKeyboard(page, title);
 
-  const link = page.getByRole("link", { name: /esmailcorp/i });
+  const link = page
+    .getByRole("textbox", { name: "Description" })
+    .getByRole("link", { name: /esmailcorp/i });
   await link.hover();
   const hint = page.getByRole("group", { name: "Link shortcut and copy" });
   await expect(hint).toBeVisible();
@@ -156,7 +158,9 @@ test("description link preview ellipsizes inside a minimum-width sidebar", async
     .poll(async () => sidebar.boundingBox())
     .toMatchObject({ width: SIDEBAR_MIN_WIDTH_PX });
 
-  const link = page.getByRole("link", { name: /esmailcorp/i });
+  const link = page
+    .getByRole("textbox", { name: "Description" })
+    .getByRole("link", { name: /esmailcorp/i });
   await link.hover();
   const hint = page.getByRole("group", { name: "Link shortcut and copy" });
   await expect(hint).toBeVisible();

@@ -22,7 +22,7 @@ test("description links are focusable and copy with Mod+Shift+C", async ({
   await fillTitleAndSaveEventForm(page, title);
   await openEventForEditingWithKeyboard(page, title);
 
-  const link = page.getByRole("link", { name: "example.com" });
+  const link = description.getByRole("link", { name: "example.com" });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("aria-label", /example\.com/);
   await link.focus();

@@ -41,7 +41,7 @@ test("shows meeting-link copy keycaps and copies with Mod+Shift+L", async ({
 
   const form = page.getByRole("form");
   await expect(form.getByRole("link", { name: "Google Meet" })).toBeVisible();
-  const meetCopy = form.getByRole("button", { name: "copy meeting link" });
+  const meetCopy = form.getByRole("button", { name: "copy Google Meet" });
   await expect(meetCopy).toBeVisible();
   await expect(
     meetCopy.locator("xpath=..").getByTestId("l-icon"),

@@ -35,7 +35,7 @@ describe("getEventLinks", () => {
     expect(
       getEventLinks({
         description:
-          '<a href="https://www.compasscalendar.com/meet/cancel/abc?token=t">Cancel</a> https://zoom.us/j/9.',
+          '<a href="https://www.compasscalendar.com/meet/cancel/abc?token=t">Cancel</a> <a href="https://compasscalendar.com/meet/host/reschedule?token=t">Reschedule</a> https://zoom.us/j/9.',
       }),
     ).toEqual([{ url: "https://zoom.us/j/9", label: null }]);
   });

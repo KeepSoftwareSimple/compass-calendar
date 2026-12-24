@@ -19,7 +19,8 @@ const DESCRIPTION_HREF_PATTERN = /href=["'](https?:[^"']+)["']/gi;
 const PLAIN_URL_PATTERN = /https?:\/\/[^\s<>"']+/gi;
 // Compass booking events carry their own cancel/reschedule links in the
 // description. Those manage the booking; they are not meeting links.
-const BOOKING_MANAGE_URL_PATTERN = /\/meet\/(cancel|reschedule)\/[^/?#]+\?/i;
+const BOOKING_MANAGE_URL_PATTERN =
+  /\/meet\/(?:[^?#]*\/)?(cancel|reschedule)\b[^?#]*\?(?:[^#]*&)?token=/i;
 
 function httpHref(raw: string): string | null {
   try {
