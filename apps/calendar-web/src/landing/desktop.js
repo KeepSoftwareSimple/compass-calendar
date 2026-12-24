@@ -1,4 +1,5 @@
 // The homepage desktop. The terminal only knows its own commands; nothing here runs on a server.
+import { wireMystery } from "/start/mystery.js";
 import { readPublicStats } from "/start/public-stats.js";
 import {
   formatStatusReport,
@@ -122,6 +123,23 @@ const PIXELS = {
     "  #sssrrrrsss#  ",
     "  #sssrrrrsss#  ",
     "  ############  ",
+  ],
+  mystery: [
+    " ############## ",
+    " #ssssssssssss# ",
+    " ############## ",
+    "  #ssssssssss#  ",
+    "  #ssss##ssss#  ",
+    "  #sss#ss#sss#  ",
+    "  #ssssss#sss#  ",
+    "  #sssss#ssss#  ",
+    "  #ssss#sssss#  ",
+    "  #ssssssssss#  ",
+    "  #ssss#sssss#  ",
+    "  #ssssssssss#  ",
+    "  ############  ",
+    "   oooooooooooo ",
+    "                ",
   ],
   notes: [
     " ############## ",
@@ -490,6 +508,14 @@ const OPENS = {
   "open gift": "gift",
   promo: "gift",
   discount: "gift",
+  mystery: "mystery",
+  "mystery box": "mystery",
+  "open mystery": "mystery",
+  "open mystery box": "mystery",
+  slop: "slop",
+  "open slop.app": "slop",
+  quiz: "quiz",
+  "open quiz": "quiz",
 };
 const LS_A = ".   ..   .secrets   Calendar.app   Meetings.app   readme.txt";
 const REPLIES = {
@@ -842,6 +868,7 @@ function wire() {
   });
 
   wireEmailForm();
+  wireMystery(openWindow);
 }
 
 function start() {

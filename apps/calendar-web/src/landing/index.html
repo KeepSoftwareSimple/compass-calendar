@@ -92,6 +92,7 @@
             <button type="button" class="ico" data-open="terminal"><span class="sr-only">Open </span><span class="glyph desk-only" data-pixel="terminal"></span><span class="glyph phone-only" data-pixel="notes"></span><span class="lab"><span class="desk-only">Terminal</span><span class="phone-only">Notes</span></span></button>
             <button type="button" class="ico" data-open="calendar" aria-label="Open Calendar"><span class="glyph" data-pixel="calendar"></span><span class="lab">Calendar</span></button>
             <button type="button" class="ico" data-open="meet" aria-label="Open Meetings"><span class="glyph" data-pixel="meet"></span><span class="lab">Meetings</span></button>
+            <button type="button" class="ico" data-open="mystery" aria-label="Open Mystery box"><span class="glyph" data-pixel="mystery"></span><span class="lab">Mystery</span></button>
             <button type="button" class="ico" data-open="gift" aria-label="Open Gift"><span class="glyph" data-pixel="gift"></span><span class="lab">Gift</span></button>
           </nav>
           <div class="stage-wrap">
@@ -272,6 +273,68 @@ END:VEVENT</pre>
                   <a class="cta" href="/week?checkout=1&amp;promo=AHAB30" data-calendar-link>Sign up with AHAB30 →</a>
                   <p class="small dim">The button adds the code for you at checkout.</p>
                 </div>
+              </section>
+
+              <section class="win narrow" data-win="mystery" aria-label="Mystery box" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close Mystery box"></button><span class="stripes"></span><span class="tbt">Mystery box</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body stack">
+                  <p class="dim">2 mysteries inside. Pick one.</p>
+                  <button type="button" class="mystery-item" data-mystery="slop"><span class="big">slop.app</span><span class="small dim">The future of calendars, generated from one prompt.</span></button>
+                  <button type="button" class="mystery-item" data-mystery="quiz"><span class="big">Productivity quiz</span><span class="small dim">11 yes or no questions. Find your work style.</span></button>
+                </div>
+              </section>
+
+              <section class="win" data-win="slop" aria-label="slop.app" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close slop.app"></button><span class="stripes"></span><span class="tbt">slop.app</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body slop-scroll">
+                  <div class="slop">
+                    <nav class="slop-nav" aria-label="slop.app"><span class="slop-logo">✨ {{APP_NAME}}</span><span>{{nav_item_1}}</span><span>Features</span><span>{{nav_item_3}}</span><span>Pricing (TBD)</span></nav>
+                    <p class="slop-badge">🚀 Now with 4 more AIs</p>
+                    <h3 class="slop-h">Revolutionize your calendar with AI-native time synergy</h3>
+                    <p class="slop-p">[INSERT VALUE PROPOSITION HERE]. Our cutting-edge, best-in-class platform leverages next-generation intelligence to unlock 10x productivity for the modern {{persona}}.</p>
+                    <div class="slop-row"><button type="button" class="slop-btn" data-slop-break>Get started free →</button><button type="button" class="slop-btn ghost" data-slop-break>Book a demo →</button></div>
+                    <p class="slop-toast" id="slop-toast" role="status" hidden></p>
+                    <ul class="slop-stats">
+                      <li><b>10M+</b> users (projected)</li>
+                      <li><b>99.9%</b> uptime (vibes)</li>
+                      <li><b>∞</b> integrations</li>
+                      <li><b>4.9★</b> from reviews we wrote</li>
+                    </ul>
+                    <div class="slop-card">
+                      <p class="slop-card-h">Your AI-optimized week ✨</p>
+                      <ul>
+                        <li><span class="slop-when">Mon 25:00</span> Deep focus 🧠 (overlaps with sleep)</li>
+                        <li><span class="slop-when">Feb 30</span> Meeting about the meeting</li>
+                        <li><span class="slop-when">Every 5 min</span> Sync to align on syncing</li>
+                        <li><span class="slop-when">undefined</span> Lunch with [Name]</li>
+                      </ul>
+                      <p class="slop-loading">Loading your personalized insights… 99%</p>
+                    </div>
+                    <blockquote class="slop-quote">“As an AI language model, I don't have personal opinions about calendars, but this one is truly a game-changer!”<cite>Sarah J., CEO of Company Inc.</cite></blockquote>
+                    <p class="slop-foot">© {{current_year}} {{APP_NAME}}. All rights reversed. Lorem ipsum dolor sit amet, consectetur synergy.</p>
+                    <div class="slop-chat">
+                      <div class="slop-chat-panel" id="slop-chat" hidden>
+                        <div class="slop-chat-log" id="slop-chat-log"><p class="bot">Hi! 👋 I'm Synergy, your AI calendar assistant. Ask me anything!</p></div>
+                        <form id="slop-chat-form"><label for="slop-chat-input" class="sr-only">Message Synergy</label><input id="slop-chat-input" autocomplete="off" placeholder="Ask Synergy anything…" /><button type="submit">Send</button></form>
+                      </div>
+                      <button type="button" class="slop-chat-open" id="slop-chat-open">💬 Chat with Synergy</button>
+                    </div>
+                  </div>
+                  <div class="human stack">
+                    <h2>COMPASS IS THE OPPOSITE OF SLOP</h2>
+                    <p class="copy">The first line of Compass was written in November 2021, and it's been meticulously tested by humans ever since.</p>
+                    <p class="copy">We use AI to help us build, but Compass is built for humans. There's no bolt-on chatbot and no nudge to hand your week to an AI. Just a fast calendar that you plan yourself.</p>
+                    <p class="small dim" id="human-stats"></p>
+                    <p class="dim">The humans who built it</p>
+                    <div class="humans" id="humans"></div>
+                    <div class="row"><a class="cta" href="/week?from=mystery_slop" data-calendar-link>Open calendar →</a><a href="https://github.com/KeepSoftwareSimple/compass-calendar" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a></div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="win narrow" data-win="quiz" aria-label="Productivity quiz" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close Productivity quiz"></button><span class="stripes"></span><span class="tbt">quiz.exe</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body stack quiz" id="quiz"></div>
               </section>
 
               <section class="win narrow" data-win="about" aria-label="About Compass" hidden>
