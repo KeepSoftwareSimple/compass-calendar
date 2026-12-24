@@ -1,8 +1,8 @@
-import { nauticalSlugFromSeed } from "@core/booking/nautical-slug";
 import {
   BOOKING_RESERVED_SLUGS,
   type BookingReservedSlug,
-} from "@core/types/booking.contracts";
+} from "@core/booking/booking-reserved-slugs";
+import { nauticalSlugFromSeed } from "@core/booking/nautical-slug";
 
 /** Fresh word pairs to try before a taken fun name gets a number. */
 const NAUTICAL_SLUG_RETRIES = 8;

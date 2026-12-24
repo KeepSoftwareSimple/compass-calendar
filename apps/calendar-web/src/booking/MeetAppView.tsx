@@ -7,7 +7,7 @@ import {
 } from "@web/auth/compass/session/auth-session.store";
 import { useSession } from "@web/auth/compass/session/useSession";
 import { LazyBookingSettingsSection as BookingSettingsSection } from "@web/booking/BookingSettingsSection.lazy";
-import { readGuestMeetingSetupDraft } from "@web/booking/guest-meeting-setup.util";
+import { readGuestMeetingSetupDraft } from "@web/booking/guest-meeting-setup-draft.util";
 import { MeetSettingsLoading } from "@web/booking/MeetSettingsLoading";
 import { isMeetingSetupRequested } from "@web/booking/meeting-setup.search";
 import { DEFAULT_CALENDAR_ROUTE } from "@web/common/constants/routes";

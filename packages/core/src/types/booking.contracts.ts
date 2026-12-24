@@ -1,5 +1,9 @@
 import { z } from "zod/v4";
 import { OfferedWindowsSchema } from "@core/booking/availability-message";
+import {
+  BOOKING_RESERVED_SLUGS,
+  type BookingReservedSlug,
+} from "@core/booking/booking-reserved-slugs";
 import { BookingBrandingSchema } from "@core/types/booking-branding.contracts";
 import {
   CalendarConferenceSchema,
@@ -17,29 +21,7 @@ import { ConnectionStateSchema } from "@core/types/sync/connection.contracts";
 import { ProviderKindSchema } from "@core/types/sync/identity.contracts";
 import { ObjectIdStringSchema } from "@core/types/type.utils";
 
-export const BOOKING_RESERVED_SLUGS = [
-  "week",
-  "day",
-  "life",
-  "auth",
-  "api",
-  "cleanup",
-  "book",
-  "meet",
-  "cancel",
-  "reschedule",
-  "confirmed",
-  "p",
-  "settings",
-  "admin",
-  "login",
-  "logout",
-  "signup",
-  "invite",
-  "calendar",
-] as const;
-
-export type BookingReservedSlug = (typeof BOOKING_RESERVED_SLUGS)[number];
+export { BOOKING_RESERVED_SLUGS, type BookingReservedSlug };
 
 export const BOOKING_MAX_HORIZON_DAYS = 60;
 /** Hours in the longest bookable horizon; notice beyond this can never yield a slot. */
