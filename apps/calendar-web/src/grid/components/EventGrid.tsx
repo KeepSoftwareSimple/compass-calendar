@@ -1,5 +1,9 @@
 import { type FC, type ReactNode, useRef } from "react";
 import { type Dayjs } from "@core/util/date/dayjs";
+import {
+  selectIsPickingAvailability,
+  useAvailabilityStore,
+} from "@web/availability/availability.store";
 import { ZIndex } from "@web/common/constants/web.constants";
 import { AbsoluteOverflowLoader } from "@web/components/AbsoluteOverflowLoader/AbsoluteOverflowLoader";
 import { PixelPirateScouting } from "@web/components/WelcomeModal/PixelPirateScouting";
@@ -68,12 +72,18 @@ export const EventGrid: FC<EventGridProps> = ({
   highlightedColumnKey = null,
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
+  const isPickingAvailability = useAvailabilityStore(
+    selectIsPickingAvailability,
+  );
   useAttachPointerIntentTracker(
     isErrorEvents || isImportFailed ? undefined : onCreateAtGridSlot,
   );
   return (
     <div
       ref={rootRef}
+      // While picking times, event cards let presses through to the grid
+      // (see gridEventCardClassName), so a pick never opens or moves one.
+      data-picking-availability={isPickingAvailability || undefined}
       className="relative flex min-h-0 w-full flex-1 flex-col data-[grid-pointer-active]:select-none [&_[data-grid-pointer-source]]:opacity-40!"
     >
       {pointerGestures && !isErrorEvents && !isImportFailed && (

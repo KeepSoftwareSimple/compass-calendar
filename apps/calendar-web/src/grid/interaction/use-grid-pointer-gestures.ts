@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { type CalendarId } from "@core/types/domain-primitives";
 import { isRecurringEvent } from "@core/util/event/event.util";
+import { isPickingAvailability } from "@web/availability/availability.store";
 import { isWriteLockedAtIntent } from "@web/billing/billing-write-lock";
 import {
   isGridEventScheduleLocked,
@@ -101,11 +102,11 @@ export type GridPointerGestureOptions = {
 };
 
 function blocked() {
-  return (
-    isAppLocked() ||
-    isWriteLockedAtIntent() ||
-    Boolean(useDraftStore.getState().gridDraft)
-  );
+  if (isAppLocked()) return true;
+  // Picking times makes no event, so an open draft doesn't stop it, the same
+  // as a click (useGridPointerDraft).
+  if (isPickingAvailability()) return false;
+  return isWriteLockedAtIntent() || Boolean(useDraftStore.getState().gridDraft);
 }
 
 export function useGridPointerGestures(options: GridPointerGestureOptions) {
@@ -207,7 +208,9 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
           ? {
               rect,
               schedule: value.schedule,
-              title: active?.source?.title || "New event",
+              title:
+                active?.source?.title ||
+                (isPickingAvailability() ? "New slot" : "New event"),
               source: active?.source,
             }
           : null;
