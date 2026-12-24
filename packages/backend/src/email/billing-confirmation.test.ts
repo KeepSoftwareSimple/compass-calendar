@@ -48,6 +48,9 @@ describe("billing confirmation email", () => {
     expect(subscribed.paragraphs.join(" ")).toContain(
       "until December 12, 2026",
     );
+    expect(subscribed.paragraphs.join(" ")).toContain(
+      "your invite link is in Settings > Billing",
+    );
 
     const canceled = billingConfirmationContent("canceled", {
       subscriptionStatus: "active",

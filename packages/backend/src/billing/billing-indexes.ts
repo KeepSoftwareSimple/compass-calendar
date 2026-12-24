@@ -12,4 +12,23 @@ export async function ensureBillingIndexes(): Promise<void> {
       expireAfterSeconds: BILLING_EVENT_RETENTION_SECONDS,
     },
   );
+
+  // One account per referral code; only rows that have one are indexed.
+  await mongoService.user.createIndex(
+    { "referral.code": 1 },
+    {
+      name: "user_referral_code_unique",
+      unique: true,
+      partialFilterExpression: { "referral.code": { $type: "string" } },
+    },
+  );
+  await mongoService.user.createIndex(
+    { "referral.referredByUserId": 1 },
+    {
+      name: "user_referral_referred_by",
+      partialFilterExpression: {
+        "referral.referredByUserId": { $type: "string" },
+      },
+    },
+  );
 }

@@ -23,6 +23,11 @@ import { getPosthogClient } from "@web/auth/posthog/posthog.bootstrap";
  * - `trial_converted`: `source`, optional `feature_area`, `action_id`, `trial`
  * - `checkout_opened`: `source` (embedded Checkout mounted)
  * - `checkout_back`: `source` (Back or Esc from embedded Checkout)
+ *
+ * Referrals (server adds `referral_signed_up`, `referral_converted`,
+ * `referral_credit_granted`):
+ * - `referral_link_visited`: `referral_code`, `path`
+ * - `referral_link_copied`: `surface`
  */
 export type ProductEvent =
   | "homepage_viewed"
@@ -140,7 +145,9 @@ export type ProductEvent =
   | "calendly_import_failed"
   | "reflection_invite_shown"
   | "reflection_invite_accepted"
-  | "reflection_invite_dismissed";
+  | "reflection_invite_dismissed"
+  | "referral_link_visited"
+  | "referral_link_copied";
 
 export type ProductEventProperties = Record<string, boolean | number | string>;
 

@@ -26,16 +26,27 @@ export function getWelcomeStepTemplateAlias(
   return welcomeStepValue(WELCOME_STEP_TEMPLATE_ALIAS, stepKey);
 }
 
+/**
+ * Steps whose Resend template ends with a referral P.S. linking to the invite
+ * link in Settings > Billing. Only these templates declare `REFERRAL_URL`.
+ */
+const REFERRAL_PS_STEPS = new Set<string>(["weekly-review"]);
+
 export function buildWelcomeResendTemplateVariables(input: {
   ctaUrl: string;
   unsubscribeUrl: string;
   firstName?: string;
+  /** Settings > Billing, where the invite link lives. */
+  referralUrl?: string;
 }): Record<string, string> {
   const variables: Record<string, string> = {
     CTA_URL: input.ctaUrl,
     CTA_LABEL: ctaLabelFromUrl(input.ctaUrl),
     UNSUBSCRIBE_URL: input.unsubscribeUrl,
   };
+  if (input.referralUrl) {
+    variables["REFERRAL_URL"] = input.referralUrl;
+  }
   const trimmedFirstName = input.firstName?.trim();
   if (trimmedFirstName) {
     variables["USER_FIRST_NAME"] = trimmedFirstName;
@@ -55,4 +66,8 @@ export function ctaLabelFromUrl(url: string): string {
   } catch {
     return "compasscalendar.com";
   }
+}
+
+export function hasReferralPostscript(stepKey: string): boolean {
+  return REFERRAL_PS_STEPS.has(stepKey);
 }

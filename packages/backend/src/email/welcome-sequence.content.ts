@@ -22,6 +22,9 @@ export const reflectionSettingsHref = (): string =>
 
 const billingSettingsHref = (): string => `${appUrl()}/?settings=billing`;
 
+/** Settings > Billing, where the "give a month, get a month" link lives. */
+export const referralSettingsHref = billingSettingsHref;
+
 /** Compass Meetings's own app (link, meeting types, hours, calendars). */
 const meetingsHref = (): string => `${appUrl()}/meetings`;
 
@@ -102,6 +105,7 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
       "Every Sunday at 10:30 a.m., Compass can email you a short reflection on your calendar: highlights from your week, memories from the same week in past years, your life in weeks, and a look at what's ahead so you can plan it.",
       "It takes about two minutes to read. If you turned it on while signing up, you're all set and your first one is on the way.",
       "If not, the button below opens Settings with the toggle ready: press Space or click to turn it on. You can pause it there any time.",
+      "P.S. If a friend would like Compass too, your invite link gives them their first month free, and you get a free month once they subscribe. It's in Settings > Billing.",
     ],
     cta: {
       label: "Turn on weekly reflections",

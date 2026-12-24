@@ -1,0 +1,45 @@
+import { GiftIcon } from "@phosphor-icons/react/dist/csr/Gift";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSession } from "@web/auth/compass/session/useSession";
+import { track } from "@web/auth/posthog/track";
+import { useStripePublishableKey } from "@web/billing/billing.query";
+import { copyTextFrom } from "@web/common/utils/clipboard/clipboard.util";
+import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
+import { type CommandItem } from "@web/components/CommandPalette/command-palette.types";
+import {
+  REFERRAL_COPIED_TOAST,
+  REFERRAL_COPY_FAILED_TOAST,
+} from "@web/referral/referral.copy";
+import { referralSummaryQueryOptions } from "@web/referral/referral.query";
+
+const REFERRAL_TOAST_ID = "referral-link-copied";
+
+/** "Refer a friend" copies the account's invite link in one keystroke. */
+export function useReferralCmdItems(): CommandItem[] {
+  const { authenticated } = useSession();
+  const publishableKey = useStripePublishableKey();
+  const queryClient = useQueryClient();
+
+  if (!authenticated || !publishableKey) return [];
+
+  return [
+    {
+      id: "refer-a-friend",
+      label: "Refer a friend",
+      icon: GiftIcon,
+      keywords: ["referral", "invite", "share", "friend", "free month"],
+      onClick: () => {
+        const url = queryClient
+          .fetchQuery(referralSummaryQueryOptions())
+          .then((summary) => summary.url);
+        void copyTextFrom(url).then((didCopy) => {
+          if (didCopy) track("referral_link_copied", { surface: "palette" });
+          showStatusToast(
+            REFERRAL_TOAST_ID,
+            didCopy ? REFERRAL_COPIED_TOAST : REFERRAL_COPY_FAILED_TOAST,
+          );
+        });
+      },
+    },
+  ];
+}

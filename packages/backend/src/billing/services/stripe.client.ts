@@ -63,6 +63,12 @@ export interface StripeBillingGateway {
     params?: Stripe.SubscriptionRetrieveParams,
   ): Promise<Stripe.Subscription>;
   retrievePrice(id: string): Promise<Stripe.Price>;
+  retrieveCoupon(id: string): Promise<Stripe.Coupon>;
+  createCustomerBalanceTransaction(
+    customer: string,
+    params: Stripe.CustomerCreateBalanceTransactionParams,
+    options?: Stripe.RequestOptions,
+  ): Promise<{ id: string }>;
   listInvoices(
     params?: Stripe.InvoiceListParams,
   ): Promise<{ data: Stripe.Invoice[] }>;
@@ -105,6 +111,9 @@ function createStripeBillingGateway(): StripeBillingGateway {
     retrieveSubscription: (id, params) =>
       getStripe().subscriptions.retrieve(id, params),
     retrievePrice: (id) => getStripe().prices.retrieve(id),
+    retrieveCoupon: (id) => getStripe().coupons.retrieve(id),
+    createCustomerBalanceTransaction: (customer, params, options) =>
+      getStripe().customers.createBalanceTransaction(customer, params, options),
     listInvoices: (params) => getStripe().invoices.list(params),
     constructWebhookEvent: (payload, header, secret) =>
       getStripe().webhooks.constructEventAsync(payload, header, secret),
