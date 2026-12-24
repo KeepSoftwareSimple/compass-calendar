@@ -1,4 +1,7 @@
-import { captureAdClickProperties } from "@web/auth/posthog/ad-click.util";
+import {
+  captureAdClickProperties,
+  hasAdClickParam,
+} from "@web/auth/posthog/ad-click.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 import { afterEach, describe, expect, it } from "bun:test";
@@ -28,5 +31,13 @@ describe("captureAdClickProperties", () => {
   it("forgets a click after 90 days", () => {
     captureAdClickProperties("?gclid=old", 0);
     expect(captureAdClickProperties("", 91 * 24 * 60 * 60 * 1000)).toEqual({});
+  });
+});
+
+describe("hasAdClickParam", () => {
+  it("is true only when the URL carries a click id", () => {
+    expect(hasAdClickParam("?gclid=abc&utm_source=google")).toBe(true);
+    expect(hasAdClickParam("?utm_source=google")).toBe(false);
+    expect(hasAdClickParam("?gclid=")).toBe(false);
   });
 });

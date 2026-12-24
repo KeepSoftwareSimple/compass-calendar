@@ -287,6 +287,9 @@ async function handleEvent(
       properties: {
         invoice_id: invoice.id,
         amount_paid: invoice.amount_paid ?? 0,
+        // Major units, so an ad platform destination can send it as the
+        // conversion value without arithmetic.
+        value: (invoice.amount_paid ?? 0) / 100,
         currency: invoice.currency ?? "unknown",
       },
     });
