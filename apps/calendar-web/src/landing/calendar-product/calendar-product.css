@@ -720,38 +720,33 @@
   color: var(--muted);
 }
 
-/* Cheat sheet */
-.cal-keylist {
+/* Switching */
+.cal-switch-list {
   display: grid;
   margin: 0;
   padding: 6px 0;
 }
 
-.cal-keylist > div {
+.cal-switch-list > div {
   display: grid;
-  grid-template-columns: minmax(8.5rem, auto) 1fr;
-  gap: 16px;
-  align-items: center;
-  padding: 10px 20px;
-  transition: background 0.15s ease;
+  gap: 4px;
+  padding: 14px 20px;
 }
 
-.cal-keylist > div + div {
+.cal-switch-list > div + div {
   border-top: 1px solid var(--border);
 }
 
-.cal-keylist > div:hover {
-  background: var(--surface);
+.cal-switch-list dt {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-weight: 600;
 }
 
-.cal-keylist dt {
-  color: var(--muted);
-  font: 1.125rem / 1 var(--font);
-  white-space: nowrap;
-}
-
-.cal-keylist dd {
+.cal-switch-list dd {
   margin: 0;
+  color: var(--muted);
 }
 
 .cal-meet-panel {
@@ -1121,9 +1116,7 @@
     font-size: 0.875rem;
   }
 
-  .cal-keylist > div {
-    grid-template-columns: 1fr;
-    gap: 6px;
+  .cal-switch-list > div {
     padding-inline: 16px;
   }
 }
