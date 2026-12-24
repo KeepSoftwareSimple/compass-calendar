@@ -5,7 +5,10 @@ import { type PostHog } from "posthog-js";
 // catch) was never reported.
 import "posthog-js/dist/exception-autocapture";
 import { isNonHumanUserAgent } from "@core/analytics/posthog-audience.util";
-import { captureAdClickProperties } from "@web/auth/posthog/ad-click.util";
+import {
+  captureAdClickProperties,
+  hasAdClickParam,
+} from "@web/auth/posthog/ad-click.util";
 import * as posthogUtil from "@web/auth/posthog/posthog.util";
 import {
   filterPosthogAudience,
@@ -156,7 +159,14 @@ export function initPosthog(): PostHog | undefined {
   // the ad click that brought this browser here (see docs/internal/ad-conversions.md).
   if (typeof window !== "undefined") {
     const adClick = captureAdClickProperties(window.location.search);
-    if (Object.keys(adClick).length > 0) posthog.register(adClick);
+    if (Object.keys(adClick).length > 0) {
+      posthog.register(adClick);
+      // Payments and received bookings are captured by the backend, which
+      // can't see browser super properties, so the person keeps the click too.
+      if (hasAdClickParam(window.location.search)) {
+        posthog.setPersonProperties(adClick);
+      }
+    }
   }
   // Every later event, sign-up included, carries the friend's code, so
   // insights can split traffic and sign-ups by whether a referral brought it.

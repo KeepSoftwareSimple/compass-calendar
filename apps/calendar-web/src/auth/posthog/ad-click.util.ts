@@ -56,3 +56,9 @@ export function captureAdClickProperties(
   }
   return { [`ad_${stored.param}`]: stored.id };
 }
+
+/** True when this page load itself came from an ad click. */
+export function hasAdClickParam(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return AD_CLICK_PARAMS.some((param) => Boolean(params.get(param)?.trim()));
+}
