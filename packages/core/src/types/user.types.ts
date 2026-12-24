@@ -79,6 +79,8 @@ export interface Schema_User {
    * for this schema.
    */
   billing?: Schema_UserBilling;
+  /** Referral link and attribution. Absent until either side is used. */
+  referral?: Schema_UserReferral;
   /**
    * Welcome-sequence email preferences. Optional and absent for users who
    * existed before this field shipped. Either timestamp stops the dispatch
@@ -134,6 +136,22 @@ export interface Schema_UserBilling {
   cancelAtPeriodEnd?: boolean;
   lastStripeEventAt?: Date;
   backfilledAt?: Date;
+}
+
+/**
+ * Both sides of a referral live on the user row:
+ * - `code` is this account's own link code, created the first time it's shown.
+ * - `referredBy*` record the friend whose link brought this account in. Set
+ *   once, only for a new account that never subscribed.
+ * - `rewardedAt` marks that the referrer has been credited for this account's
+ *   first real payment, so the credit is granted once.
+ */
+export interface Schema_UserReferral {
+  code?: string;
+  referredByUserId?: string;
+  referredByCode?: string;
+  referredAt?: Date;
+  rewardedAt?: Date;
 }
 
 // Intersection (not extends): SuperTokens JSONObject's string index signature

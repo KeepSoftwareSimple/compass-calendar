@@ -1,8 +1,9 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { useSession } from "@web/auth/compass/session/useSession";
 import { hasUserEverAuthenticated } from "@web/auth/compass/state/auth.state.util";
 import { useLoadProfile } from "@web/auth/compass/user/hooks/useLoadProfile";
 import { useIdentifyUser } from "@web/auth/posthog/useIdentifyUser";
+import { claimStoredReferral } from "@web/referral/claim-stored-referral";
 import { UserContext } from "./UserContext";
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
@@ -17,6 +18,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     profileNotFound,
   } = useLoadProfile(hasAuthenticatedBefore);
   useIdentifyUser(profileEmail, userId, profile?.isSynthetic);
+  useEffect(() => {
+    if (userId) void claimStoredReferral();
+  }, [userId]);
   return (
     <UserContext.Provider
       value={{

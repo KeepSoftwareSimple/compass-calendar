@@ -4,6 +4,7 @@ import { verifySession } from "@backend/auth/session/session.middleware";
 import { STRIPE_WEBHOOK_PATH } from "@backend/billing/billing.constants";
 import billingController from "@backend/billing/controllers/billing.controller";
 import billingWebhookController from "@backend/billing/controllers/billing.webhook.controller";
+import referralController from "@backend/billing/referral/referral.controller";
 import { CommonRoutesConfig } from "@backend/common/common.routes.config";
 
 export const sessionWriteLimiter = rateLimit({
@@ -92,6 +93,16 @@ export class BillingRoutes extends CommonRoutesConfig {
       .route(`/api/billing/subscription/resume`)
       .all(verifySession())
       .post(sessionWriteLimiter, billingController.resumeSubscription);
+
+    this.app
+      .route(`/api/billing/referral`)
+      .all(verifySession())
+      .get(billingReadLimiter, referralController.getSummary);
+
+    this.app
+      .route(`/api/billing/referral/claim`)
+      .all(verifySession())
+      .post(sessionWriteLimiter, referralController.claim);
 
     return this.app;
   }

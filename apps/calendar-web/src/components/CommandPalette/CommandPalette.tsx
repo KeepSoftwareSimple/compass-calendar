@@ -40,6 +40,7 @@ import {
   useMeetingPageCmdItems,
 } from "@web/components/CommandPalette/hooks/useMeetingPageCmdItems";
 import { usePaletteLegendCmdItems } from "@web/components/CommandPalette/hooks/usePaletteLegendCmdItems";
+import { useReferralCmdItems } from "@web/components/CommandPalette/hooks/useReferralCmdItems";
 import { useShortcutTipsCmdItems } from "@web/components/CommandPalette/hooks/useShortcutTipsCmdItems";
 import { useShowAccountsCmdItems } from "@web/components/CommandPalette/hooks/useShowAccountsCmdItems";
 import {
@@ -497,6 +498,7 @@ export const CommandPalette = ({
   const showAccountsCmdItems = useShowAccountsCmdItems();
   const showBillingCmdItems = useShowBillingCmdItems();
   const discountCodeCmdItems = useDiscountCodeCmdItems();
+  const referralCmdItems = useReferralCmdItems();
   const showBookingCmdItems = useShowBookingCmdItems();
   const meetingPageCmdItems = useMeetingPageCmdItems(open);
   const logoutCmdItems = useLogoutCmdItems();
@@ -598,6 +600,7 @@ export const CommandPalette = ({
         ...showAccountsCmdItems,
         ...showBillingCmdItems,
         ...discountCodeCmdItems,
+        ...referralCmdItems,
         ...showBookingCmdItems,
         ...meetingPageCmdItems,
         ...logoutCmdItems,
@@ -656,6 +659,7 @@ export const LifeCommandPalette = ({
   const navigateToCalendarView = useCalendarViewNavigation();
   const themeCmdItems = useThemeCmdItems();
   const discountCodeCmdItems = useDiscountCodeCmdItems();
+  const referralCmdItems = useReferralCmdItems();
   const timezoneCmdItems = useTimezoneCmdItems();
   const notificationCmdItems = useNotificationCmdItems();
   const legendCmdItems = usePaletteLegendCmdItems();
@@ -694,6 +698,7 @@ export const LifeCommandPalette = ({
             ...timezoneCmdItems,
             ...notificationCmdItems,
             ...discountCodeCmdItems,
+            ...referralCmdItems,
           ],
         },
         ...getMoreCommandPaletteSections("life"),

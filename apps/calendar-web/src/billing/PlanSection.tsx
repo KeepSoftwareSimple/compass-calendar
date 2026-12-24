@@ -54,6 +54,7 @@ import {
   OverlayPanelActions,
 } from "@web/components/OverlayPanel/OverlayPanel";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
+import { ReferralInvite } from "@web/referral/ReferralInvite";
 import {
   selectSettingsPage,
   useSettingsStore,
@@ -390,6 +391,8 @@ export const PlanSection: FC<PlanSectionProps> = ({
           ) : null}
         </>
       ) : null}
+
+      <ReferralInvite surface="billing" />
 
       {trialAskOpen ? (
         <OverlayPanel

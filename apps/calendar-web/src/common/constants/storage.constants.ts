@@ -41,6 +41,8 @@ export const STORAGE_KEYS = {
   GUEST_MEETING_SETUP_SLUG_SEED: "compass.booking.guest-setup-slug-seed",
   // Latest ad click id (gclid, fbclid...) so later conversions carry it.
   AD_CLICK: "compass.analytics.ad-click",
+  // A friend's referral code from a `?ref=` link, until the account claims it.
+  REFERRAL: "compass.referral.code",
   // Allowlisted landing-page source across this tab's auth redirects.
   CALENDAR_ONBOARDING_SOURCE: "compass.onboarding.calendar-source",
   // Practice outcome lives here; only explicit actions open the game.

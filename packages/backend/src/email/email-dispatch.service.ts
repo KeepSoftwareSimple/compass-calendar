@@ -69,7 +69,10 @@ import {
   reflectionEligible,
 } from "@backend/email/reflection-enrollment";
 import { findWelcomeStep } from "@backend/email/welcome-sequence";
-import { getWelcomeEmailContent } from "@backend/email/welcome-sequence.content";
+import {
+  getWelcomeEmailContent,
+  referralSettingsHref,
+} from "@backend/email/welcome-sequence.content";
 import { loadWelcomeSequenceUser } from "@backend/email/welcome-sequence.context";
 import { isWelcomeEmailEnabled } from "@backend/email/welcome-sequence.enrollment";
 import {
@@ -84,6 +87,7 @@ import {
   buildWelcomeResendTemplateVariables,
   getWelcomeStepCtaBaseHref,
   getWelcomeStepTemplateAlias,
+  hasReferralPostscript,
 } from "@backend/email/welcome-sequence.templates";
 import { isSyntheticAccount } from "@backend/user/synthetic-account.service";
 
@@ -768,6 +772,14 @@ export class EmailDispatchService {
           ctaUrl: appendWelcomeEmailUtm(ctaHref, row.stepKey),
           unsubscribeUrl: unsubscribe?.httpsUrl ?? "",
           firstName: user.firstName,
+          ...(hasReferralPostscript(row.stepKey)
+            ? {
+                referralUrl: appendWelcomeEmailUtm(
+                  referralSettingsHref(),
+                  `${row.stepKey}-referral`,
+                ),
+              }
+            : {}),
         }),
       },
     };

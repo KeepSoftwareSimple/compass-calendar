@@ -71,6 +71,9 @@ const formatDate = (date: Date | undefined): string | null =>
 const billingHref = (): string =>
   `${CONFIG.FRONTEND_URL.replace(/\/$/, "")}/?settings=billing`;
 
+const REFERRAL_NOTE =
+  "If a friend would like Compass too, your invite link is in Settings > Billing. They get their first month free, and you get a free month once they subscribe.";
+
 const FEEDBACK =
   "Questions or feedback? Just reply to this email. It goes straight to the person who builds Compass, and every reply gets read.";
 
@@ -90,6 +93,7 @@ export function billingConfirmationContent(
           ? `Your subscription is set up. Your trial runs until ${trialEnds}, and you won't be charged before then.`
           : "Your subscription is active. Thanks for supporting Compass.",
         "You're in control: you can view invoices, update your card, or cancel any time in Settings > Billing.",
+        REFERRAL_NOTE,
         FEEDBACK,
       ],
       cta: { label: "Manage billing", href: billingHref() },

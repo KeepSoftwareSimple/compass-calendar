@@ -17,6 +17,9 @@ import {
   wrapStripeFailure,
 } from "@backend/billing/billing.errors";
 import { syntheticCheckoutSessionMetadata } from "@backend/billing/checkout-session-synthetic.util";
+import referralService, {
+  type ReferralService,
+} from "@backend/billing/referral/referral.service";
 import billingService from "@backend/billing/services/billing.service";
 import { applySubscription } from "@backend/billing/services/billing.webhook.service";
 import {
@@ -103,6 +106,10 @@ const checkoutResponse = (
 export class StripeService {
   constructor(
     private readonly stripe: StripeBillingGateway = stripeBillingGateway,
+    private readonly referrals: Pick<
+      ReferralService,
+      "checkoutCouponFor"
+    > = referralService,
   ) {}
 
   /**
@@ -210,9 +217,18 @@ export class StripeService {
       );
     }
 
+    // A code typed at Checkout wins over a friend's referral; they don't stack.
+    const referralCoupon =
+      syntheticDiscounts || promotionCode
+        ? undefined
+        : await this.referrals.checkoutCouponFor(user);
     const discounts =
       syntheticDiscounts ??
-      (promotionCode ? [{ promotion_code: promotionCode.id }] : undefined);
+      (promotionCode
+        ? [{ promotion_code: promotionCode.id }]
+        : referralCoupon
+          ? [{ coupon: referralCoupon }]
+          : undefined);
     const syntheticJourneyCheckout = syntheticDiscounts !== undefined;
     const variant = JSON.stringify([priceId, discounts ?? null, trialFields]);
     const latest = await this.stripe

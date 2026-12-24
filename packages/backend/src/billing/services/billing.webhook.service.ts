@@ -7,6 +7,7 @@ import {
   STRIPE_TO_COMPASS_STATUS,
 } from "@backend/billing/billing.constants";
 import { checkoutSessionPosthogSyntheticFlags } from "@backend/billing/checkout-session-synthetic.util";
+import referralService from "@backend/billing/referral/referral.service";
 import {
   type StripeBillingGateway,
   stripeBillingGateway,
@@ -290,6 +291,8 @@ async function handleEvent(
         currency: invoice.currency ?? "unknown",
       },
     });
+    // Throws on a Stripe failure so the webhook retry grants it later.
+    await referralService.rewardForPaidInvoice(userId, invoice);
     return;
   }
 

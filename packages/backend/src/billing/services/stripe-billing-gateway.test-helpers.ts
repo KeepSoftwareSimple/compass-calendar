@@ -25,6 +25,10 @@ export function stubBillingGateway(
     updateSubscription: unused("updateSubscription"),
     retrieveSubscription: unused("retrieveSubscription"),
     retrievePrice: unused("retrievePrice"),
+    retrieveCoupon: unused("retrieveCoupon"),
+    createCustomerBalanceTransaction: unused(
+      "createCustomerBalanceTransaction",
+    ),
     listInvoices: unused("listInvoices"),
     constructWebhookEvent: unused("constructWebhookEvent"),
     ...overrides,

@@ -21,6 +21,7 @@ import { filterPosthogCalendarGridGestures } from "@web/auth/posthog/posthog-gri
 import { filterPosthogWebVitals } from "@web/auth/posthog/posthog-web-vitals-filter.util";
 import { ENV_WEB } from "@web/common/constants/env.constants";
 import { APP_VERSION } from "@web/common/constants/version.constants";
+import { captureReferralFromUrl } from "@web/referral/referral-capture.util";
 
 /** booking-web code-splitting can instantiate this module more than once. */
 declare global {
@@ -51,6 +52,12 @@ function readPosthogClient(): PostHog | undefined {
  * after boot rather than owning a second initialization path.
  */
 export function initPosthog(): PostHog | undefined {
+  // Remember a friend's referral link even where analytics are off: the
+  // account made later still has to be credited to them.
+  const referral =
+    typeof window === "undefined"
+      ? null
+      : captureReferralFromUrl(window.location.search);
   if (!posthogUtil.isPosthogEnabled()) return undefined;
   const existing = readPosthogClient();
   if (existing) {
@@ -150,6 +157,17 @@ export function initPosthog(): PostHog | undefined {
   if (typeof window !== "undefined") {
     const adClick = captureAdClickProperties(window.location.search);
     if (Object.keys(adClick).length > 0) posthog.register(adClick);
+  }
+  // Every later event, sign-up included, carries the friend's code, so
+  // insights can split traffic and sign-ups by whether a referral brought it.
+  if (referral) {
+    posthog.register({ referral_code: referral.code });
+    if (referral.fromLink) {
+      posthog.capture("referral_link_visited", {
+        referral_code: referral.code,
+        path: window.location.pathname,
+      });
+    }
   }
   if (shouldRegisterInternalOrTestUserFromBrowser()) {
     posthog.register(posthogInternalOrTestUserRegistration());
