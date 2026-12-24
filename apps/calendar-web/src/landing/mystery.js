@@ -1,4 +1,5 @@
-// The desktop's mystery box: a slop app, plus a link to the quizzes.
+// The desktop's mystery box: each open goes straight to one mystery, a
+// vibe-coded productivity app or the quizzes.
 // Plain data and DOM wiring, no server.
 
 // Repo activity, read from the GitHub API on Dec 24, 2026. Humans only: bots
@@ -48,12 +49,31 @@ export const SLOP_REPLIES = [
   "I'm sorry, I didn't understand. Could you rephrase that as a prompt?",
 ];
 
-export const SLOP_ERRORS = [
-  "Uncaught TypeError: Cannot read properties of undefined (reading 'calendar')",
-  "Error 500: The AI is thinking. Please regenerate.",
-  "Warning: {{signup_flow}} not found",
-  "Something went wrong. As an AI, I can't tell you what.",
+export const SLOP_TASKS = [
+  "Finish Q3 roadmap",
+  "Reply to Slack messages",
+  "Drink water",
+  "Schedule time to schedule time",
 ];
+export const SLOP_AI_TASKS = [
+  "Optimize your optimization workflow",
+  "Review your review process",
+  "Brainstorm ideas for brainstorming",
+  "Hydrate (AI suggested)",
+  "Circle back on circling back",
+  "Undefined",
+];
+
+// slop.app opens first. After that, each open picks another mystery.
+export const MYSTERIES = ["slop", "quiz"];
+let lastMystery = null;
+export function nextMystery(random = Math.random) {
+  const options = lastMystery
+    ? MYSTERIES.filter((name) => name !== lastMystery)
+    : ["slop"];
+  lastMystery = options[Math.floor(random() * options.length)];
+  return lastMystery;
+}
 
 function el(tag, props = {}, children = []) {
   const node = Object.assign(document.createElement(tag), props);
@@ -62,14 +82,66 @@ function el(tag, props = {}, children = []) {
 }
 
 function wireSlop(win) {
-  let errors = 0;
   const toast = win.querySelector("#slop-toast");
-  for (const button of win.querySelectorAll("[data-slop-break]"))
-    button.addEventListener("click", () => {
-      toast.textContent = SLOP_ERRORS[errors++ % SLOP_ERRORS.length];
-      toast.hidden = false;
-      button.textContent = `${button.textContent.replace(/ →$/, "")} free →`;
+  const fail = (text) => {
+    toast.textContent = text;
+    toast.hidden = false;
+  };
+  for (const button of win.querySelectorAll("[data-slop-fail]"))
+    button.addEventListener("click", () => fail(button.dataset.slopFail));
+
+  // Every task is critical, and checking one off never sticks.
+  const tasks = win.querySelector("#slop-tasks");
+  const addTask = (text) => {
+    const box = el("input", { type: "checkbox" });
+    box.addEventListener("change", () => {
+      if (!box.checked) return;
+      setTimeout(() => {
+        box.checked = false;
+        fail("Failed to sync task. Retrying… (attempt 1 of ∞)");
+      }, 700);
     });
+    tasks.append(
+      el("li", {}, [
+        el("label", {}, [box, ` ${text}`]),
+        el("span", { className: "slop-tag", textContent: "🔥 Critical" }),
+      ]),
+    );
+  };
+  for (const text of SLOP_TASKS) addTask(text);
+  let generated = 0;
+  win.querySelector("#slop-generate").addEventListener("click", () => {
+    addTask(SLOP_AI_TASKS[generated++ % SLOP_AI_TASKS.length]);
+  });
+  const addInput = win.querySelector("#slop-add-input");
+  win.querySelector("#slop-add").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const text = addInput.value.trim();
+    if (!text) return;
+    addTask(text);
+    addTask(text);
+    addInput.value = "";
+  });
+
+  // The focus timer counts up from 25:00.
+  const timer = win.querySelector("#slop-timer");
+  const start = win.querySelector("#slop-timer-start");
+  let seconds = 25 * 60;
+  let ticking = null;
+  start.addEventListener("click", () => {
+    if (ticking) return;
+    start.textContent = "Focusing…";
+    ticking = setInterval(() => {
+      seconds++;
+      if (win.hidden) {
+        clearInterval(ticking);
+        ticking = null;
+        start.textContent = "Start focus";
+        return;
+      }
+      timer.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    }, 1000);
+  });
 
   const chat = win.querySelector("#slop-chat");
   const log = win.querySelector("#slop-chat-log");
@@ -124,8 +196,6 @@ function wireSlop(win) {
   );
 }
 
-export function wireMystery(openWindow) {
-  for (const button of document.querySelectorAll("[data-mystery]"))
-    button.addEventListener("click", () => openWindow(button.dataset.mystery));
+export function wireMystery() {
   wireSlop(document.querySelector('[data-win="slop"]'));
 }
