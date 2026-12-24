@@ -15,6 +15,7 @@ import { creatableConferenceKind } from "@web/calendars/calendar.util";
 import { isEventReadOnly } from "@web/calendars/useCalendarLookup";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { type GridEventDraft } from "@web/events/event-draft.types";
+import { getEventLinks } from "@web/events/event-links.util";
 
 const recurrenceKindFromEvent = (
   event: Event,
@@ -35,7 +36,7 @@ const peopleFromDetails = (
 > => ({
   organizerEmail: details?.organizer?.email ?? null,
   attendeeEmails: details?.attendees?.map((attendee) => attendee.email) ?? [],
-  hasConferenceLink: Boolean(details?.conference?.url),
+  hasConferenceLink: details ? getEventLinks(details).length > 0 : false,
 });
 
 const calendarFields = (

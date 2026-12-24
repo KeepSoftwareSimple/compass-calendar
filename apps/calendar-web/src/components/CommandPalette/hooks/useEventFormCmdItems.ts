@@ -2,6 +2,7 @@ import { ArrowsClockwise } from "@phosphor-icons/react/dist/csr/ArrowsClockwise"
 import { CalendarX } from "@phosphor-icons/react/dist/csr/CalendarX";
 import { Copy } from "@phosphor-icons/react/dist/csr/Copy";
 import { FloppyDisk } from "@phosphor-icons/react/dist/csr/FloppyDisk";
+import { LinkSimple } from "@phosphor-icons/react/dist/csr/LinkSimple";
 import { Trash } from "@phosphor-icons/react/dist/csr/Trash";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import { listEventFormActions } from "@core/shortcuts/event-form-actions";
@@ -16,6 +17,7 @@ const ICON_BY_ID: Partial<Record<string, CommandItem["icon"]>> = {
   "edit-save": FloppyDisk,
   "edit-save-this-only": FloppyDisk,
   "edit-copy-meeting-link": Copy,
+  "edit-open-meeting-link": LinkSimple,
   "edit-duplicate": Copy,
   "edit-delete": Trash,
   "edit-close-form": X,
@@ -49,6 +51,7 @@ export function useEventFormCmdItems(): CommandItem[] {
     "edit-form-actions": handlers.onJumpToActions,
     "edit-toggle-all-day": () => handlers.onToggleAllDay?.(),
     "edit-copy-meeting-link": handlers.onCopyMeetingLink,
+    "edit-open-meeting-link": handlers.onOpenMeetingLink,
     "edit-duplicate": handlers.onDuplicate,
     "edit-delete": handlers.onDelete,
     "edit-cancel-meeting": () => handlers.onCancelMeeting?.(),

@@ -361,6 +361,18 @@
         "section": "edit"
       },
       {
+        "id": "edit-open-meeting-link",
+        "keys": ["Mod", "Shift", "O"],
+        "label": "Open link",
+        "section": "edit"
+      },
+      {
+        "id": "edit-copy-meeting-link",
+        "keys": ["Mod", "Shift", "L"],
+        "label": "Copy link",
+        "section": "edit"
+      },
+      {
         "id": "edit-pick-by-number",
         "keys": ["1-9", "0", "-", "="],
         "label": "Pick focused color or calendar",
@@ -627,15 +639,6 @@
         "id": "edit-copy-description-link",
         "keys": ["Mod", "Shift", "C"],
         "label": "Copy link in event description",
-        "section": "edit",
-        "when": {
-          "isFormOpen": true
-        }
-      },
-      {
-        "id": "edit-copy-meeting-link",
-        "keys": ["Mod", "Shift", "L"],
-        "label": "Copy meeting link",
         "section": "edit",
         "when": {
           "isFormOpen": true

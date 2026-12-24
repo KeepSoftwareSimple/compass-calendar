@@ -1,3 +1,4 @@
+import { LinkSimpleIcon } from "@phosphor-icons/react/dist/csr/LinkSimple";
 import { MapPinIcon } from "@phosphor-icons/react/dist/csr/MapPin";
 import {
   type CSSProperties,
@@ -18,6 +19,7 @@ import { getGridCardTimesLabel } from "@web/common/utils/datetime/web.date.util"
 import { getLineClamp } from "@web/common/utils/grid/grid.util";
 import { type GridGuestResponseState } from "@web/events/attendee-rsvp";
 import { EventTitleText } from "@web/events/EventTitleText";
+import { getEventLinks } from "@web/events/event-links.util";
 import { CalendarAccentStripe } from "@web/grid/components/CalendarAccentStripe";
 import {
   eventCardFill,
@@ -56,6 +58,9 @@ import {
 import { GRID_EVENT_READ_ONLY_ATTRIBUTE } from "@web/grid/interaction/view-event-registry";
 import { type EventPosition } from "@web/grid/types/grid.types";
 import { EventRepeatIcon } from "./EventRepeatIcon";
+
+// Bottom-right icon slots, right to left: repeat, location, link.
+const CORNER_ICON_RIGHT = ["right-1", "right-4", "right-7"] as const;
 
 // Gate the repeat indicator on the event's duration, not its rendered pixel
 // height: a true 15-minute event and one resized down to 15 minutes are laid
@@ -132,13 +137,23 @@ const TimedEventCardBase = (
     position.height >= MIN_EVENT_HEIGHT_FOR_TIME_LABEL &&
     position.width >= MIN_EVENT_WIDTH_FOR_TIME_LABEL;
 
-  // A map pin marks every event with a location, the same way on every card
-  // size; Space opens the menu that shows the full location.
+  const showCornerIcons =
+    !isHidden && !isPlaceholder && position.width >= REPEAT_ICON_MIN_WIDTH;
+  const { conference, location, description } = event;
+  const hasLink = useMemo(
+    () => getEventLinks({ conference, location, description }).length > 0,
+    [conference, location, description],
+  );
+  // A link icon marks every event with a meeting link or other URL.
+  const showLinkIcon = showCornerIcons && hasLink;
+  // A map pin marks every event with a place for a location (a URL as the
+  // location gets the link icon instead); Space opens the menu that shows
+  // the full location.
+  const trimmedLocation = location?.trim() ?? "";
   const showLocationIcon =
-    Boolean(event.location?.trim()) &&
-    !isHidden &&
-    !isPlaceholder &&
-    position.width >= REPEAT_ICON_MIN_WIDTH;
+    showCornerIcons &&
+    Boolean(trimmedLocation) &&
+    !/^https?:\/\//i.test(trimmedLocation);
 
   // Clamp the title against the height the label leaves behind, not the whole
   // card. Clamping against the full height lets a wrapping title occupy every
@@ -323,7 +338,16 @@ const TimedEventCardBase = (
       {showLocationIcon && (
         <MapPinIcon
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-0.5 ${showRepeatIcon ? "right-4" : "right-1"}`}
+          className={`pointer-events-none absolute bottom-0.5 ${CORNER_ICON_RIGHT[showRepeatIcon ? 1 : 0]}`}
+          color={contentColor}
+          size={10}
+          weight="bold"
+        />
+      )}
+      {showLinkIcon && (
+        <LinkSimpleIcon
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-0.5 ${CORNER_ICON_RIGHT[Number(showRepeatIcon) + Number(showLocationIcon)]}`}
           color={contentColor}
           size={10}
           weight="bold"

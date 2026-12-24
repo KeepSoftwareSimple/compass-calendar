@@ -127,6 +127,10 @@ export const APP_SHORTCUT_BINDINGS = {
     hotkey: KEYMAP.copyMeetingLink.hotkey,
     keycaps: [...KEYMAP.copyMeetingLink.keycaps],
   },
+  editOpenMeetingLink: {
+    hotkey: KEYMAP.openMeetingLink.hotkey,
+    keycaps: [...KEYMAP.openMeetingLink.keycaps],
+  },
   editOpenDescriptionLink: {
     hotkey: KEYMAP.openDescriptionLinkAtCaret.hotkey,
     keycaps: [...KEYMAP.openDescriptionLinkAtCaret.keycaps],
@@ -207,6 +211,7 @@ export const REGISTRY_RUNTIME_KEY_SOURCES: Record<string, readonly string[]> = {
   "edit-copy-description-link":
     APP_SHORTCUT_BINDINGS.editCopyDescriptionLink.keycaps,
   "edit-copy-meeting-link": APP_SHORTCUT_BINDINGS.editCopyMeetingLink.keycaps,
+  "edit-open-meeting-link": APP_SHORTCUT_BINDINGS.editOpenMeetingLink.keycaps,
   "edit-open-description-link":
     APP_SHORTCUT_BINDINGS.editOpenDescriptionLink.keycaps,
   "edit-open-location": APP_SHORTCUT_BINDINGS.editOpenLocation.keycaps,

@@ -9,6 +9,7 @@ export type EventFormCmdHandlers = {
   onDelete: () => void;
   onClose: () => void;
   onCopyMeetingLink: () => void;
+  onOpenMeetingLink: () => void;
   onJumpToActions: () => void;
   onToggleAllDay?: () => void;
   onCancelMeeting?: () => void;

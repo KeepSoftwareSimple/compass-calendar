@@ -362,6 +362,18 @@ export const SHORTCUTS_REGISTRY = [
     section: "edit",
   },
   {
+    id: "edit-open-meeting-link",
+    keys: [...B.editOpenMeetingLink.keycaps],
+    label: "Open link",
+    section: "edit",
+  },
+  {
+    id: "edit-copy-meeting-link",
+    keys: [...B.editCopyMeetingLink.keycaps],
+    label: "Copy link",
+    section: "edit",
+  },
+  {
     id: "edit-save",
     keys: [...B.editSave.keycaps],
     label: "Save event form",
@@ -437,13 +449,6 @@ export const SHORTCUTS_REGISTRY = [
     id: "edit-copy-description-link",
     keys: [...B.editCopyDescriptionLink.keycaps],
     label: "Copy link in event description",
-    section: "edit",
-    when: { isFormOpen: true },
-  },
-  {
-    id: "edit-copy-meeting-link",
-    keys: [...B.editCopyMeetingLink.keycaps],
-    label: "Copy meeting link",
     section: "edit",
     when: { isFormOpen: true },
   },

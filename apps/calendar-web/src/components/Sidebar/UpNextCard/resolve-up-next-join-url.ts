@@ -1,41 +1,7 @@
 import { type Event } from "@core/types/event.contracts";
 import { toVirtualMeetingHref } from "@core/util/conference/to-virtual-meeting-href";
 import { type GridEvent } from "@web/common/types/web.event.types";
-
-const DESCRIPTION_HREF_PATTERN = /href=["'](https?:[^"']+)["']/gi;
-const PLAIN_URL_PATTERN = /https?:\/\/[^\s<>"']+/gi;
-
-function normalizeHttpUrl(raw: string): string | undefined {
-  try {
-    return new URL(raw).href;
-  } catch {
-    return undefined;
-  }
-}
-
-function trimTrailingPunctuation(raw: string): string {
-  let candidate = raw;
-  while (candidate.length > 0 && /[.,)>]$/.test(candidate)) {
-    candidate = candidate.slice(0, -1);
-  }
-  return candidate;
-}
-
-function* urlsFromDescription(description: string): Generator<string> {
-  for (const match of description.matchAll(DESCRIPTION_HREF_PATTERN)) {
-    const href = match[1];
-    if (!href) continue;
-    const normalized = normalizeHttpUrl(href);
-    if (normalized) yield normalized;
-  }
-
-  for (const match of description.matchAll(PLAIN_URL_PATTERN)) {
-    const raw = match[0];
-    if (!raw) continue;
-    const normalized = normalizeHttpUrl(trimTrailingPunctuation(raw));
-    if (normalized) yield normalized;
-  }
-}
+import { urlsFromDescription } from "@web/events/event-links.util";
 
 function joinableUrl(raw: string | undefined): string | undefined {
   if (!raw) return undefined;

@@ -228,32 +228,29 @@ describe("EventForm meeting link switch", () => {
 
     expect(screen.getByRole("link", { name: "Google Meet" })).toHaveFocus();
     expect(
-      screen.getByRole("button", { name: "copy meeting link" }),
+      screen.getByRole("button", { name: "copy Google Meet" }),
     ).toBeInTheDocument();
   });
 
-  it("copies the meeting link with Mod+Shift+L while the title field is focused", () => {
-    copyMeetingLinkUrl.mockClear();
+  it("adds a typed link to the description so it syncs with the event", async () => {
+    const user = userEvent.setup();
     const calendar = makeCalendar();
-    renderEventForm(editDraftWithLink(calendar.id), [calendar]);
+    const { setDraft } = renderEventForm(editDraftWithLink(calendar.id), [
+      calendar,
+    ]);
 
-    const titleField = screen.getByPlaceholderText("Title");
-    act(() => titleField.focus());
-
-    titleField.dispatchEvent(
-      new KeyboardEvent("keydown", {
-        bubbles: true,
-        cancelable: true,
-        composed: true,
-        key: "l",
-        metaKey: resolveModifier("Mod") === "Meta",
-        ctrlKey: resolveModifier("Mod") === "Control",
-        shiftKey: true,
-      }),
+    expect(screen.getByRole("link", { name: "Google Meet" })).toHaveAttribute(
+      "href",
+      "https://meet.google.com/abc-defg-hij",
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Add link" }),
+      "zoom.us/j/42{Enter}",
     );
 
-    expect(copyMeetingLinkUrl).toHaveBeenCalledWith(
-      "https://meet.google.com/abc-defg-hij",
+    const next = setDraft.mock.calls.at(-1)?.[0] as GridEventDraft;
+    expect(next.values.description).toBe(
+      '<p><a href="https://zoom.us/j/42">https://zoom.us/j/42</a></p>',
     );
   });
 });
