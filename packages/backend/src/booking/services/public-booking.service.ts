@@ -993,6 +993,7 @@ export class PublicBookingService {
     if (
       meetingType.paymentPrice &&
       (query.oneTimeToken ||
+        access !== "full" ||
         !page.stripeMerchantId ||
         !acceptsNewMeetCheckouts())
     ) {
@@ -1226,7 +1227,8 @@ export class PublicBookingService {
       input.meetingTypeId,
     );
     if (
-      access === "blocked" ||
+      // Paid sessions are a Compass Pro feature; Compass takes no cut.
+      access !== "full" ||
       !type?.paymentPrice ||
       !page.stripeMerchantId ||
       !(await stripe.hostCanCharge(page.stripeMerchantId))
