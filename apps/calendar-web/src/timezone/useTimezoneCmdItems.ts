@@ -1,5 +1,6 @@
 import { GlobeIcon } from "@phosphor-icons/react/dist/csr/Globe";
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import { type CommandItem } from "@web/components/CommandPalette/command-palette.types";
 import { withPaletteShortcut } from "@web/components/CommandPalette/palette-shortcut-telemetry";
 import { settingsActions } from "@web/settings/settings.store";
@@ -13,7 +14,6 @@ import {
   useEffectiveTimeZone,
   usePinnedTimeZone,
 } from "@web/timezone/effective-timezone.store";
-import { formatTimeZoneAbbreviation } from "@web/timezone/format-timezone-abbreviation";
 import { timezoneDialogActions } from "@web/timezone/timezone-dialog.store";
 import {
   shouldShowTimezoneMismatch,

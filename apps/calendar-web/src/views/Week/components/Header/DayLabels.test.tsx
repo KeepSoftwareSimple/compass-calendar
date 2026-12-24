@@ -1,10 +1,10 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import dayjs from "@core/util/date/dayjs";
 import { nowCueActions, useNowCueStore } from "@web/grid/now-cue/now-cue.store";
 import { pageJumpHintActions } from "@web/shortcuts/page-jump/page-jump.store";
 import { eventJumpActions } from "@web/shortcuts/shift-hint/event-jump.store";
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
-import { formatTimeZoneAbbreviation } from "@web/timezone/format-timezone-abbreviation";
 import { DayLabels } from "@web/views/Week/components/Header/DayLabels";
 import { afterEach, describe, expect, it } from "bun:test";
 

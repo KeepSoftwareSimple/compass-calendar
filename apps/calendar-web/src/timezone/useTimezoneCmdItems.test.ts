@@ -1,6 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { act } from "react";
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import {
   selectOverlayOpenedFromPalette,
   useSettingsStore,
@@ -9,7 +10,6 @@ import {
   resetEffectiveTimeZoneStoreForTests,
   setPinnedTimeZone,
 } from "@web/timezone/effective-timezone.store";
-import { formatTimeZoneAbbreviation } from "@web/timezone/format-timezone-abbreviation";
 import {
   selectTimezoneDialogOpen,
   selectTimezoneDialogPurpose,

@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import dayjs from "@core/util/date/dayjs";
 
 /**
@@ -49,16 +50,6 @@ export const mergeOfferedWindows = (
     start: new Date(window.start).toISOString(),
     end: new Date(window.end).toISOString(),
   }));
-};
-
-const timeZoneAbbreviation = (timeZone: string, at: Date): string => {
-  const part = (style: "short" | "shortOffset") =>
-    new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: style })
-      .formatToParts(at)
-      .find((piece) => piece.type === "timeZoneName")?.value;
-  const short = part("short");
-  if (short && !short.includes("/")) return short;
-  return part("shortOffset") ?? timeZone;
 };
 
 const clock = (time: dayjs.Dayjs) => time.format("h:mm");
@@ -126,7 +117,7 @@ export const formatAvailabilityMessage = ({
   if (merged.length === 0) return "";
 
   const firstStart = new Date(merged[0]?.start ?? Date.now());
-  const zoneLabel = timeZoneAbbreviation(timeZone, firstStart);
+  const zoneLabel = formatTimeZoneAbbreviation(timeZone, firstStart);
   const otherZone =
     secondTimeZone && secondTimeZone !== timeZone ? secondTimeZone : null;
 
@@ -137,7 +128,7 @@ export const formatAvailabilityMessage = ({
     if (otherZone) {
       const otherStart = span.start.tz(otherZone);
       const otherEnd = span.end.tz(otherZone);
-      text += ` ${zoneLabel} (${formatRange(otherStart, otherEnd)} ${timeZoneAbbreviation(otherZone, otherStart.toDate())})`;
+      text += ` ${zoneLabel} (${formatRange(otherStart, otherEnd)} ${formatTimeZoneAbbreviation(otherZone, otherStart.toDate())})`;
     }
     const existing = lines.get(span.dayKey) ?? [];
     existing.push(text);

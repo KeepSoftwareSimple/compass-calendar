@@ -1,4 +1,5 @@
 import { type RefObject, useMemo, useRef } from "react";
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import { OverlayPanel } from "@web/components/OverlayPanel/OverlayPanel";
 import { getBrowserTimeZone } from "@web/timezone/browser-timezone";
 import { dismissSecondaryTimeZone } from "@web/timezone/dismiss-secondary-timezone";
@@ -7,7 +8,6 @@ import {
   useEffectiveTimeZone,
   usePinnedTimeZone,
 } from "@web/timezone/effective-timezone.store";
-import { formatTimeZoneAbbreviation } from "@web/timezone/format-timezone-abbreviation";
 import {
   TimezoneCombobox,
   type TimezoneComboboxHeadOption,
