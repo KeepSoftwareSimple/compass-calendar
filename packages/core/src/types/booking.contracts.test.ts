@@ -1,10 +1,10 @@
 import { faker } from "@faker-js/faker";
+import { allocateBookingSlug } from "@core/booking/allocate-booking-slug";
 import { nauticalSlugFromSeed } from "@core/booking/nautical-slug";
 import {
   AdminGetBookingPageResponseSchema,
   AdminGetBookingPageSetupResponseSchema,
   AdminPutBookingPageInputSchema,
-  allocateBookingSlug,
   BOOKING_GUEST_QUESTION_MAX_LENGTH,
   BOOKING_MAX_HORIZON_DAYS,
   BOOKING_MAX_MIN_NOTICE_HOURS,

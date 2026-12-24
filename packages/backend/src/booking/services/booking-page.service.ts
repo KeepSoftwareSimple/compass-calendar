@@ -1,11 +1,11 @@
 import { type ObjectId } from "mongodb";
+import { allocateBookingSlug } from "@core/booking/allocate-booking-slug";
 import { mergeOfferedWindows } from "@core/booking/availability-message";
 import { nextOptedOutBlockingCalendarIds } from "@core/booking/merge-blocking-calendars";
 import {
   type AdminGetBookingPageResult,
   type AdminPutBookingPageInput,
   AdminPutBookingPageInputSchema,
-  allocateBookingSlug,
   type BookingNewMeetingsClaimResponse,
   BookingNewMeetingsClaimResponseSchema,
   buildDefaultAdminPutInput,
