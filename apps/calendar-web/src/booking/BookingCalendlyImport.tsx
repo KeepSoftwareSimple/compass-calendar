@@ -7,51 +7,74 @@ import { BOOKING_TEXT_INPUT_CLASS_NAME } from "@web/booking/booking-form.styles"
 import { calendlyImportPatch } from "@web/booking/calendly-import.util";
 import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
+const isCalendlyLink = (value: string): boolean => /calendly\.com/i.test(value);
+
 type Props = Readonly<{
   form: Pick<AdminPutBookingPageInput, "durationMinutes" | "meetingTypes">;
   onChange: (patch: Partial<AdminPutBookingPageInput>) => void;
+  /** Signed-in hosts can paste a token instead, to bring hours too. */
+  allowToken: boolean;
 }>;
 
 /**
- * Fills the Meeting form from the host's Calendly account. The token goes to
- * the API for one read and is cleared here; the host saves as usual.
+ * Fills the Meeting form from Calendly. A public page link brings the
+ * meeting types; a signed-in host's token also brings hours and buffers.
+ * Either goes to the API for one read and is cleared here; the host saves
+ * as usual.
  */
-export function BookingCalendlyImport({ form, onChange }: Props) {
+export function BookingCalendlyImport({ form, onChange, allowToken }: Props) {
   const [isOpen, setIsOpen] = useState(false);
-  const [token, setToken] = useState("");
+  const [input, setInput] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<string[]>([]);
 
   const close = () => {
     setIsOpen(false);
-    setToken("");
+    setInput("");
     setError(null);
   };
 
   const runImport = async () => {
-    if (token.trim() === "") {
-      setError("Paste your Calendly token first.");
+    const value = input.trim();
+    if (value === "") {
+      setError("Paste your Calendly link first.");
+      return;
+    }
+    const source = isCalendlyLink(value) ? "link" : "token";
+    if (source === "token" && !allowToken) {
+      setError("Paste your Calendly page link, like calendly.com/yourname.");
       return;
     }
     setIsPending(true);
     setError(null);
     try {
-      const result = await BookingApi.importCalendly(token.trim());
+      const result =
+        source === "link"
+          ? await BookingApi.importCalendlyLink(value)
+          : await BookingApi.importCalendly(value);
       const { patch, summary: lines } = calendlyImportPatch(form, result);
       onChange(patch);
-      setSummary([
-        ...lines,
-        "Date-specific hours and days off don’t carry over. Add days off in Time off and compare each meeting type’s hours before sharing.",
-      ]);
+      setSummary(
+        result.weeklyAvailability.length > 0
+          ? [
+              ...lines,
+              "Date-specific hours and days off don’t carry over. Add days off in Time off and compare each meeting type’s hours before sharing.",
+            ]
+          : lines,
+      );
       close();
       track("calendly_import_completed", {
+        source,
         meeting_types: result.meetingTypes.length,
         has_hours: result.weeklyAvailability.length > 0,
       });
     } catch (e) {
       // No status means the response itself could not be read here.
-      track("calendly_import_failed", { status: getErrorStatus(e) ?? 0 });
+      track("calendly_import_failed", {
+        source,
+        status: getErrorStatus(e) ?? 0,
+      });
       setError(
         getApiErrorMessage(e) ?? "Could not import from Calendly. Try again.",
       );
@@ -65,26 +88,29 @@ export function BookingCalendlyImport({ form, onChange }: Props) {
       {isOpen ? (
         <div className="flex flex-col gap-2 rounded-md border border-border p-3">
           <p className="text-sm text-text-muted">
-            Bring over your Calendly meeting types, lengths, weekly hours and
-            buffers. In Calendly, open Integrations, then API and webhooks, and
-            generate a personal access token. Compass uses it once and doesn't
-            save it.
+            Paste your Calendly link, like calendly.com/yourname, and your
+            meeting types and lengths come over.
+            {allowToken
+              ? " To bring your weekly hours and buffers too, paste a personal access token instead. In Calendly, open Integrations, then API and webhooks. Compass uses it once and doesn't save it."
+              : null}
           </p>
           <label className="flex flex-col gap-1 text-sm">
-            Calendly personal access token
+            Your Calendly link
             <input
+              autoCapitalize="off"
               autoComplete="off"
               className={BOOKING_TEXT_INPUT_CLASS_NAME}
-              onChange={(event) => setToken(event.target.value)}
+              onChange={(event) => setInput(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
                   void runImport();
                 }
               }}
+              placeholder="calendly.com/yourname"
               spellCheck={false}
-              type="password"
-              value={token}
+              type="text"
+              value={input}
             />
           </label>
           {error ? (

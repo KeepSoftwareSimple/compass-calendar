@@ -1018,9 +1018,11 @@ export function BookingSettingsSection({
           />
         ) : null}
 
-        {authenticated && !guestPreview ? (
-          <BookingCalendlyImport form={form} onChange={updateForm} />
-        ) : null}
+        <BookingCalendlyImport
+          allowToken={authenticated && !guestPreview}
+          form={form}
+          onChange={updateForm}
+        />
 
         <BookingMeetingTypesField
           savedPage={isLive ? savedPage : null}

@@ -18,6 +18,7 @@ import {
 import {
   type CalendlyImportResult,
   CalendlyImportResultSchema,
+  calendlyProfileSlug,
 } from "@core/types/calendly-import.contracts";
 import { TimeZoneSchema } from "@core/types/domain-primitives";
 import { bookingError } from "@backend/booking/booking.error";
@@ -307,6 +308,63 @@ function unexpectedShape(endpoint: string, error: z.ZodError) {
     `Calendly ${endpoint} response did not match the import schema at: ${paths.join(", ")}`,
   );
   return bookingError("IMPORT_UNAVAILABLE", CALENDLY_UNREACHABLE);
+}
+
+const CALENDLY_PUBLIC_URL = "https://calendly.com";
+const LINK_NOT_CALENDLY =
+  "Paste your Calendly page link, like calendly.com/yourname.";
+const LINK_NOT_FOUND =
+  "We couldn't find that Calendly page. Check the link and try again.";
+const LINK_EMPTY =
+  "That Calendly page has no public meeting types to bring over.";
+
+/**
+ * Read the meeting types a public Calendly page shows, from the same data
+ * the page itself loads. No login, so no hours, buffers or questions: those
+ * stay as the form has them. The endpoint is Calendly's, undocumented, so it
+ * is read loosely and a surprise reads as "could not reach Calendly".
+ */
+export async function importFromCalendlyLink(
+  link: string,
+  fetchFn: FetchFn = fetch,
+): Promise<CalendlyImportResult> {
+  const slug = calendlyProfileSlug(link);
+  if (!slug) throw bookingError("INVALID_INPUT", LINK_NOT_CALENDLY);
+
+  let response: Response;
+  try {
+    response = await fetchFn(
+      `${CALENDLY_PUBLIC_URL}/api/booking/profiles/${encodeURIComponent(slug)}/event_types`,
+      {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+  } catch (error) {
+    logger.warn(`Calendly public event types request failed: ${String(error)}`);
+    throw bookingError("IMPORT_UNAVAILABLE", CALENDLY_UNREACHABLE);
+  }
+  if (response.status === 404) {
+    throw bookingError("INVALID_INPUT", LINK_NOT_FOUND);
+  }
+  if (!response.ok) {
+    logger.warn(`Calendly public event types returned ${response.status}`);
+    throw bookingError("IMPORT_UNAVAILABLE", CALENDLY_UNREACHABLE);
+  }
+
+  const body = z.array(z.unknown()).safeParse(await response.json());
+  if (!body.success) {
+    throw unexpectedShape("public event types", body.error);
+  }
+  const result = mapCalendlyImport({
+    userTimeZone: null,
+    eventTypes: body.data,
+    schedules: [],
+  });
+  if (result.meetingTypes.length === 0) {
+    throw bookingError("INVALID_INPUT", LINK_EMPTY);
+  }
+  return result;
 }
 
 /**

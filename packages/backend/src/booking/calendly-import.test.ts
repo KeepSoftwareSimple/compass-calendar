@@ -1,8 +1,10 @@
 import { Logger } from "@core/logger/winston.logger";
+import { calendlyProfileSlug } from "@core/types/calendly-import.contracts";
 import { BookingException } from "@backend/booking/booking.error";
 import {
   bufferAtLeast,
   importFromCalendly,
+  importFromCalendlyLink,
   mapCalendlyImport,
   nearestDuration,
   weeklyHoursOf,
@@ -270,6 +272,111 @@ describe("importFromCalendly", () => {
       expect(logged).not.toContain("secret-token");
     } finally {
       logError.mockRestore();
+    }
+  });
+});
+
+describe("calendlyProfileSlug", () => {
+  it("reads the profile from Calendly page links", () => {
+    expect(calendlyProfileSlug("https://calendly.com/jane-doe")).toBe(
+      "jane-doe",
+    );
+    expect(calendlyProfileSlug("calendly.com/jane/30min?month=2026-12")).toBe(
+      "jane",
+    );
+    expect(calendlyProfileSlug(" www.calendly.com/jane_d/ ")).toBe("jane_d");
+  });
+
+  it("rejects links that are not a Calendly page", () => {
+    expect(
+      calendlyProfileSlug("https://evil.com/calendly.com/jane"),
+    ).toBeNull();
+    expect(
+      calendlyProfileSlug("https://calendly.com.evil.com/jane"),
+    ).toBeNull();
+    expect(calendlyProfileSlug("https://calendly.com/")).toBeNull();
+    expect(calendlyProfileSlug("not a link")).toBeNull();
+  });
+});
+
+describe("importFromCalendlyLink", () => {
+  const respond = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status });
+
+  it("reads the public page's meeting types, capped at the plan limit", async () => {
+    const urls: string[] = [];
+    const result = await importFromCalendlyLink(
+      "https://calendly.com/jane/intro",
+      async (url) => {
+        urls.push(url);
+        return respond([
+          {
+            name: "Intro call",
+            duration: 15,
+            slug: "intro",
+            description: "Hi",
+          },
+          { name: "Strategy session", duration: 50, slug: "strategy" },
+          { name: "Deep dive", duration: 90, slug: "deep" },
+          { name: "Office hours", duration: 30, slug: "office" },
+        ]);
+      },
+    );
+
+    expect(urls).toEqual([
+      "https://calendly.com/api/booking/profiles/jane/event_types",
+    ]);
+    expect(result.meetingTypes).toEqual([
+      { label: "Intro call", durationMinutes: 15, calendlyDurationMinutes: 15 },
+      {
+        label: "Strategy session",
+        durationMinutes: 45,
+        calendlyDurationMinutes: 50,
+      },
+      { label: "Deep dive", durationMinutes: 90, calendlyDurationMinutes: 90 },
+    ]);
+    expect(result.skippedEventTypes).toEqual(["Office hours"]);
+    expect(result.weeklyAvailability).toEqual([]);
+  });
+
+  it("explains a bad link without calling Calendly", async () => {
+    const fetchFn = async () => respond([]);
+    const error = await importFromCalendlyLink("zoom.us/jane", fetchFn).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(BookingException);
+    expect((error as Error).message).toContain("calendly.com/yourname");
+  });
+
+  it("says when the page is missing or has no meeting types", async () => {
+    const missing = await importFromCalendlyLink(
+      "calendly.com/nobody",
+      async () => respond({ message: "Not found" }, 404),
+    ).catch((e: unknown) => e);
+    expect((missing as Error).message).toContain("couldn't find");
+
+    const empty = await importFromCalendlyLink("calendly.com/quiet", async () =>
+      respond([]),
+    ).catch((e: unknown) => e);
+    expect((empty as Error).message).toContain("no public meeting types");
+  });
+
+  it("treats a surprise shape as Calendly being unreachable", async () => {
+    const logged = spyOn(
+      Logger("app:booking.calendly-import"),
+      "error",
+    ).mockImplementation(() => Logger("app:booking.calendly-import"));
+    try {
+      const error = await importFromCalendlyLink(
+        "calendly.com/jane",
+        async () => respond({ collection: [] }),
+      ).catch((e: unknown) => e);
+      expect((error as BookingException).bookingCode).toBe(
+        "IMPORT_UNAVAILABLE",
+      );
+      expect(logged).toHaveBeenCalledTimes(1);
+    } finally {
+      logged.mockRestore();
     }
   });
 });
