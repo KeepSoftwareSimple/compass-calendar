@@ -1243,3 +1243,27 @@
   background: var(--surface-panel);
   font-weight: 500;
 }
+
+/* Founder's note on /for/consultants. */
+.guide-founder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.25rem;
+  align-items: flex-start;
+}
+
+.guide-founder img {
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.guide-founder > div {
+  flex: 1 1 18rem;
+}
+
+.guide-founder-sign {
+  color: var(--muted);
+}
