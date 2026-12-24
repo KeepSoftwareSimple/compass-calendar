@@ -1,9 +1,9 @@
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import { settingsActions } from "@web/settings/settings.store";
 import {
   useEffectiveTimeZone,
   usePinnedTimeZone,
 } from "@web/timezone/effective-timezone.store";
-import { formatTimeZoneAbbreviation } from "@web/timezone/format-timezone-abbreviation";
 import { timezoneDialogActions } from "@web/timezone/timezone-dialog.store";
 import { timeZoneCityName } from "@web/timezone/timezone-iana-label.util";
 

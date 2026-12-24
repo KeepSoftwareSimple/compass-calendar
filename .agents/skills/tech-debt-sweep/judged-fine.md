@@ -11,6 +11,92 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-24
+
+One finding, shipped as the shared timezone abbreviation
+(`formatTimeZoneAbbreviation` in core). `availability-message.ts` (#5779)
+reimplemented the short / shortOffset fallback the calendar timezone label
+already owned in web, and the two already disagreed on the last fallback
+(`shortOffset ?? timeZone` vs `shortOffset ?? short ?? timeZone`). Changing
+the picker label would not have failed the paste-message tests. The helper
+now lives next to `city-timezone-search`, and the Kolkata pin on
+`availability-message.test.ts` reads the abbreviation back out of the
+header. The window after #5774 (that sweep's own output, excluded) is 11
+merges: #5775, #5776, #5777, #5778, #5779, #5780, #5781, #5782, #5783,
+#5784 and #5790. Gate step 1 was clean on all three detectors before any
+diff was read: `bun knip` reports no unused files or exports (the same
+three standing config hints), `bun lint` passes every rule, `bun
+type-check` passes.
+
+**Examined and left alone.**
+
+- **`mergeOfferedWindows` beside `mergeBookingBusyIntervals`.** Same
+  half-open merge of overlapping and touching intervals, different types
+  (ISO offered windows vs `Date` busy intervals). Busy merge already has a
+  parity test with sync's `mergeBusyIntervals`. Offered windows could
+  plausibly stay separate when they merely touch (two meeting options) while
+  busy times that touch stay one block. Folding them couples two knobs.
+  Both already import their owner rather than restating the algorithm at
+  call sites.
+
+- **`MAX_OFFERED_WINDOWS = 20` beside `BOOKING_MAX_TIME_OFF_RANGES = 20`.**
+  Shared shape, not shared intent: a share a person reads vs date ranges
+  with no bookable time. They can diverge. The toast interpolates
+  `MAX_OFFERED_WINDOWS`. Docs that say "at most 20" are prose, same keep as
+  marketing-prose entries from 12-13 onward.
+
+- **`splitByLocalDay` vs `splitWindowsByDay`.** Message lines vs grid
+  clipping to currently visible columns. Shared shape, different intent:
+  one is timezone-aware text grouping, the other is layout. Folding couples
+  paste format to week/day measurements.
+
+- **`formatRange` vs `getTimesLabel` / `formatMeridiemRangeLabel`.** The
+  panel list uses the grid's "6 - 7 AM" card label. The paste message uses
+  "6:00 to 7:00 AM" on purpose: it has to read in mail and Slack without
+  the calendar's compact card conventions. They would diverge under a
+  plausible next requirement (a denser card vs a denser sentence).
+
+- **Billed terms on `/calendar`.** Already pinned by `landing-calendar.test.ts`
+  to `BILLING_PLAN.DISPLAY_PRICE` and `TRIAL_LENGTH_DAYS`. #5782 added the
+  share-availability section and the `A` key, not a new price quote.
+  Annual `$79.99` still has no owner.
+
+- **#5775 month all-day bar colors.** `monthEventCardFill` calls the week's
+  `eventCardFill` and `pastEventFill`. No second palette.
+
+- **#5776 month hints in the sidebar.** `MonthDateHints` is gone. The
+  shortcut-tip path is the existing sidebar hint line, not a parallel copy.
+
+- **#5777 / #5778 month drafts.** Layout and outline against dark fills.
+  Load-bearing grid work. Taste to shrink `month-grid-layout.ts` is not a
+  finding.
+
+- **#5790 weekday removal.** `alignStartToRule` mirrors sync's
+  `scheduleForRulesEdit` with a comment, the same class as the Swift
+  SHA-256 port: two platforms, one rule, pinned by tests rather than a
+  shared import (web cannot import the sync scheduler). Not a silent
+  literal.
+
+- **#5780 / #5784 one-time offered-times links.** `BookingApi.createOneTimeLink`
+  is the existing mint; the availability copy passes `windows`. No second
+  URL builder. `useOfferedTimesLink` is eligibility, not a copy of
+  `BookingOneTimeLinkButton`.
+
+- **#5781 remote prefetch skip.** The unauthenticated remote prefetch was
+  aborting and repeating when auth arrived. A test seam, not an expired
+  workaround.
+
+- **Command palette "Share availability".** The palette item, the `?`
+  legend, and `shortcuts-catalog.json` all take the label from the same
+  registry id. The palette supplies an icon and keywords the legend does
+  not need.
+
+- **Churn-guarded files.** `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495 /
+  #5741), `landing-calendar-open.util.ts` (#5532),
+  `landing-pricing-copy.test.ts` (#5487 / #5632). Dead
+  `<!-- footer-pirate -->` still waits until 2027-01-12.
+
 ## 2026-12-23 (second sweep)
 
 No finding, no PR beyond this record. The routine fired again at 11:00 UTC,

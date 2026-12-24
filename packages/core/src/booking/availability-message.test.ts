@@ -3,6 +3,7 @@ import {
   mergeOfferedWindows,
   OfferedWindowsSchema,
 } from "@core/booking/availability-message";
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import { describe, expect, it } from "bun:test";
 
 const chicago = "America/Chicago";
@@ -103,5 +104,17 @@ describe("formatAvailabilityMessage", () => {
     expect(formatAvailabilityMessage({ timeZone: chicago, windows: [] })).toBe(
       "",
     );
+  });
+
+  it("labels the host zone with the shared abbreviation", () => {
+    const at = new Date("2027-01-04T16:00:00.000Z");
+    const kolkata = "Asia/Kolkata";
+    const message = formatAvailabilityMessage({
+      timeZone: kolkata,
+      windows: [
+        { start: "2027-01-04T16:00:00.000Z", end: "2027-01-04T17:30:00.000Z" },
+      ],
+    });
+    expect(message).toContain(`(${formatTimeZoneAbbreviation(kolkata, at)}):`);
   });
 });

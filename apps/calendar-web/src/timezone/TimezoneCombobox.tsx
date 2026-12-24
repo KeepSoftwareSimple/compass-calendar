@@ -7,7 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { formatTimeZoneAbbreviation } from "@web/timezone/format-timezone-abbreviation";
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import {
   preloadPlaceTimeZoneSearch,
   whenPlaceTimeZoneSearchReady,

@@ -1,4 +1,5 @@
 import { type MouseEvent, useEffect } from "react";
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import { useMinuteTick } from "@web/common/hooks/useMinuteTick";
 import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseClickTaughtShortcut";
 import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
@@ -7,7 +8,6 @@ import {
   refreshEffectiveTimeZoneFromBrowser,
   useEffectiveTimeZone,
 } from "@web/timezone/effective-timezone.store";
-import { formatTimeZoneAbbreviation } from "@web/timezone/format-timezone-abbreviation";
 import { GridTimezoneAbbrevButton } from "@web/timezone/GridTimezoneAbbrevButton";
 import { SecondaryTimezoneExitHint } from "@web/timezone/SecondaryTimezoneExitHint";
 import { useTimeTravelZone } from "@web/timezone/time-travel.store";

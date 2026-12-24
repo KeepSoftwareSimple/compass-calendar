@@ -1,6 +1,6 @@
 import { type PlaceTimeZoneSearchHit } from "@core/timezone/city-timezone-search";
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import { scoreCommandItem } from "@web/components/CommandPalette/command-palette.search";
-import { formatTimeZoneAbbreviation } from "@web/timezone/format-timezone-abbreviation";
 import { searchPlaceTimeZonesLazy } from "@web/timezone/place-timezone-search.lazy";
 import { timeZoneCityName } from "@web/timezone/timezone-iana-label.util";
 

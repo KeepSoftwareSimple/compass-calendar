@@ -1,4 +1,4 @@
-import { formatTimeZoneAbbreviation } from "@web/timezone/format-timezone-abbreviation";
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import { describe, expect, it } from "bun:test";
 
 describe("formatTimeZoneAbbreviation", () => {

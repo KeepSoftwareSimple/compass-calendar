@@ -1,13 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act } from "react";
+import { formatTimeZoneAbbreviation } from "@core/timezone/format-timezone-abbreviation";
 import * as browserTimezone from "@web/timezone/browser-timezone";
 import {
   getEffectiveTimeZone,
   resetEffectiveTimeZoneStoreForTests,
   setPinnedTimeZone,
 } from "@web/timezone/effective-timezone.store";
-import { formatTimeZoneAbbreviation } from "@web/timezone/format-timezone-abbreviation";
 import { GridTimezoneLabel } from "@web/timezone/GridTimezoneLabel";
 import {
   resetTimeTravelStoreForTests,
