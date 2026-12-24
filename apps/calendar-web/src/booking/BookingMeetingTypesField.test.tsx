@@ -205,6 +205,24 @@ describe("BookingMeetingTypesField", () => {
     expect(duration).toHaveValue("45");
   });
 
+  it("hides a type from the page but never the last visible one", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={twoTypes} />);
+
+    await user.click(
+      screen.getByRole("checkbox", { name: "Hide Deep dive from your page" }),
+    );
+    const saved = () =>
+      JSON.parse(
+        screen.getByRole("status", { name: "Saved meeting types" })
+          .textContent ?? "null",
+      );
+    expect(saved()[1]).toMatchObject({ id: "type-deep", hidden: true });
+    expect(
+      screen.getByRole("checkbox", { name: "Hide Intro from your page" }),
+    ).toBeDisabled();
+  });
+
   it("the remove button removes its row", async () => {
     const user = userEvent.setup({ delay: null });
     render(<Harness initial={twoTypes} />);

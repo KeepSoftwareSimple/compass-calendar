@@ -109,5 +109,33 @@ export const removeMeetingType = (
 ): Partial<AdminPutBookingPageInput> | null => {
   const types = formMeetingTypes(form);
   if (types.length <= 1 || index < 0 || index >= types.length) return null;
-  return meetingTypesPatch(types.filter((_, i) => i !== index));
+  const remaining = types.filter((_, i) => i !== index);
+  // The page always shows at least one type, so show the first if none is left.
+  const keepsOneVisible = remaining.some((type) => !type.hidden);
+  return meetingTypesPatch(
+    keepsOneVisible
+      ? remaining
+      : remaining.map((type, i) =>
+          i === 0 ? { ...type, hidden: false } : type,
+        ),
+  );
 };
+
+/** A type can be hidden while another one stays on the page. */
+export const canHideMeetingType = (
+  form: MeetingTypesForm,
+  index: number,
+): boolean =>
+  formMeetingTypes(form).some((type, i) => i !== index && !type.hidden);
+
+/** Hide a type from the public page; its own link still books it. */
+export const setMeetingTypeHidden = (
+  form: MeetingTypesForm,
+  index: number,
+  hidden: boolean,
+): Partial<AdminPutBookingPageInput> =>
+  meetingTypesPatch(
+    formMeetingTypes(form).map((type, i) =>
+      i === index ? { ...type, hidden } : type,
+    ),
+  );

@@ -614,6 +614,15 @@ Keycaps under the list follow focus (row vs name). Saving
 still goes through the save bar (Mod+Enter). An empty name blocks the save
 with "Name each meeting type." The setup wizard only sets type #1.
 
+With two or more types, each row has **Hide from page** (`hidden: true` on
+the type). A hidden type is left off the public picker but its own
+`?type=<id>` link (Copy link) still books it, and that link shows only the
+hidden type. It is unlisted, not secret: the id is still in the public page
+response. At least one type stays visible: the checkbox is disabled on the
+last visible type, the contract rejects a list with every type hidden, and
+removing the last visible type shows the first remaining one. An untyped
+link books the first visible type.
+
 The public page shows "Pick a meeting" above the calendar only when it has
 two or more types; one-type pages look unchanged. Keys 1, 2 and 3 pick a
 type (not while typing). `?type=<id>` opens that type and an unknown id

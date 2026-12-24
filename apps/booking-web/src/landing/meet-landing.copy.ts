@@ -14,7 +14,7 @@ export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass
 export const MEET_LANDING_HEADLINE = "One free booking link for your business";
 
 export const MEET_LANDING_SUPPORTING =
-  "Share one link for up to three meeting types. Clients pick a time, with invites and reminders for both of you.";
+  "Share one link for up to three meeting types, or hide one and send its own link only to the clients you choose. Clients pick a time, with invites and reminders for both of you.";
 
 /** Feature cards. Only list features that ship (docs/features/booking.md). */
 export const MEET_LANDING_FEATURES = [

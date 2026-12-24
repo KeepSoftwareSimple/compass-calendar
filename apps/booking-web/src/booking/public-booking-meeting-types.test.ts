@@ -35,3 +35,27 @@ describe("selectPublicMeetingType", () => {
     expect(selectPublicMeetingType(page, "gone")).toBeNull();
   });
 });
+
+describe("hidden meeting types", () => {
+  const hiddenIntro = { ...intro, hidden: true };
+  const hiddenPage = {
+    durationMinutes: 15 as const,
+    meetingTypes: [hiddenIntro, deep],
+  };
+
+  it("lists only visible types and defaults to the first visible one", () => {
+    const selection = selectPublicMeetingType(hiddenPage, undefined);
+    expect(selection?.selected.id).toBe("deep-dive");
+    expect(selection?.listed.map((type) => type.id)).toEqual(["deep-dive"]);
+    expect(
+      optionalMeetingTypeId([hiddenIntro, deep], "deep-dive"),
+    ).toBeUndefined();
+  });
+
+  it("books a hidden type from its own link and lists only that type", () => {
+    const selection = selectPublicMeetingType(hiddenPage, "intro");
+    expect(selection?.selected.id).toBe("intro");
+    expect(selection?.listed.map((type) => type.id)).toEqual(["intro"]);
+    expect(optionalMeetingTypeId([hiddenIntro, deep], "intro")).toBe("intro");
+  });
+});

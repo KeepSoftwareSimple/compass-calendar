@@ -8,6 +8,8 @@ import {
 
 export interface PublicMeetingTypeSelection {
   types: BookingMeetingTypes;
+  /** Types the picker shows: the visible ones, or only a hidden linked type. */
+  listed: readonly BookingMeetingType[];
   selected: BookingMeetingType;
   /**
    * The id to send to the server, or undefined for type #1. Type #1 is what
@@ -18,18 +20,18 @@ export interface PublicMeetingTypeSelection {
 }
 
 /**
- * Omit type #1 from query and slot-request ids. The server already picks the
- * first type when the id is missing, so one-type pages and default picks keep
+ * Omit the default type from query and slot-request ids. The server already
+ * picks it when the id is missing, so one-type pages and default picks keep
  * the short URL they always used.
  */
 export function optionalMeetingTypeId(
   types: BookingMeetingTypes,
   id: string,
 ): string | undefined {
-  return id === types[0]?.id ? undefined : id;
+  return id === findPublicMeetingType(types, undefined)?.id ? undefined : id;
 }
 
-/** A missing type means type #1; an explicit stale link is unavailable. */
+/** A missing type means the first visible type; a stale link is unavailable. */
 export function selectPublicMeetingType(
   page: Pick<PublicBookingPage, "durationMinutes" | "meetingTypes">,
   typeParam: string | undefined,
@@ -39,6 +41,7 @@ export function selectPublicMeetingType(
   if (!selected) return null;
   return {
     types,
+    listed: selected.hidden ? [selected] : types.filter((type) => !type.hidden),
     selected,
     requestTypeId: typeParam,
   };
