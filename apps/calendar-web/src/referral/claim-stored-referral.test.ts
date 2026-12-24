@@ -1,3 +1,4 @@
+import { type ApiResponse } from "@web/api/api.types";
 import { BaseApi } from "@web/api/base/base.api";
 import {
   captureReferralFromUrl,
@@ -14,7 +15,11 @@ describe("claimStoredReferral", () => {
     captureReferralFromUrl("?ref=ABCD2345");
     const claim = spyOn(BaseApi, "post").mockResolvedValue({
       data: { claimed: false },
-    });
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config: {},
+    } as ApiResponse<{ claimed: boolean }>);
     try {
       await Promise.all([claimStoredReferral(), claimStoredReferral()]);
       expect(claim).toHaveBeenCalledTimes(1);
