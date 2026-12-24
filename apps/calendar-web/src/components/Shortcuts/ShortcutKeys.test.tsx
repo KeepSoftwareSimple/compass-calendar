@@ -44,6 +44,27 @@ describe("ShortcutKeys", () => {
     ]);
   });
 
+  it("shows the Option symbol for Alt on macOS", () => {
+    stubPlatform("MacIntel");
+    const { container } = render(<ShortcutKeys keys={["Alt", "Enter"]} />);
+
+    expect(screen.getByTestId("alt-icon").tagName.toLowerCase()).toBe("svg");
+    expect(keycaps(container).map((chip) => chip.textContent)).toEqual([
+      "",
+      "Enter",
+    ]);
+  });
+
+  it("keeps the Alt label on other platforms", () => {
+    stubPlatform("Win32");
+    const { container } = render(<ShortcutKeys keys={["Alt", "Enter"]} />);
+
+    expect(keycaps(container).map((chip) => chip.textContent)).toEqual([
+      "Alt",
+      "Enter",
+    ]);
+  });
+
   it("renders one keycap chip per key and uppercases lone letters", () => {
     const { container } = render(<ShortcutKeys keys={["Shift", "w"]} />);
 

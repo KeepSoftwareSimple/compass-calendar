@@ -4,6 +4,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { ArrowUpIcon } from "@phosphor-icons/react/dist/csr/ArrowUp";
 import { CommandIcon } from "@phosphor-icons/react/dist/csr/Command";
 import { ControlIcon } from "@phosphor-icons/react/dist/csr/Control";
+import { OptionIcon } from "@phosphor-icons/react/dist/csr/Option";
 import { WindowsLogoIcon } from "@phosphor-icons/react/dist/csr/WindowsLogo";
 import { type Icon } from "@phosphor-icons/react/dist/lib/types";
 import { detectPlatform } from "@tanstack/react-hotkeys";
@@ -49,7 +50,11 @@ export function ShortcutKeycap({
     <ShortcutHint className={className}>
       {display.split("+").map((key) => {
         const testId = `${key.toLowerCase()}-icon`;
-        const IconComponent = keyIconMap[key];
+        // Mac keyboards label Alt as Option, so show the ⌥ symbol there.
+        const IconComponent =
+          key === "Alt" && detectPlatform() === "mac"
+            ? OptionIcon
+            : keyIconMap[key];
         return IconComponent ? (
           <IconComponent key={key} data-testid={testId} weight="regular" />
         ) : (
