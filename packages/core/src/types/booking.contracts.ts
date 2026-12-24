@@ -352,6 +352,9 @@ export const BookingMeetingTypeSchema = z.strictObject({
 
   /** Extra questions for guests. Absent means none. */
   questions: BookingMeetingTypeQuestionsSchema.optional(),
+
+  /** Left off the public page. Its own `?type=` link still books it. */
+  hidden: z.boolean().optional(),
 });
 export type BookingMeetingType = z.infer<typeof BookingMeetingTypeSchema>;
 
@@ -363,7 +366,10 @@ export const BookingMeetingTypesSchema = z
   .refine(
     (types) => new Set(types.map((type) => type.id)).size === types.length,
     { message: "Meeting type ids must be unique" },
-  );
+  )
+  .refine((types) => types.some((type) => !type.hidden), {
+    message: "Keep at least one meeting type on your page",
+  });
 export type BookingMeetingTypes = z.infer<typeof BookingMeetingTypesSchema>;
 
 export const defaultMeetingTypeLabel = (
@@ -415,12 +421,17 @@ export const resolvePageMeetingType = (
 ): BookingMeetingType =>
   resolveBookingMeetingType(resolveBookingMeetingTypes(page), id);
 
-/** An explicit public link must never book a different type. */
+/**
+ * An explicit public link must never book a different type. A missing id
+ * picks the first type shown on the page (hidden types are skipped).
+ */
 export const findPublicMeetingType = (
   types: BookingMeetingTypes,
   id: string | undefined,
 ): BookingMeetingType | undefined =>
-  id === undefined ? types[0] : types.find((type) => type.id === id);
+  id === undefined
+    ? (types.find((type) => !type.hidden) ?? types[0])
+    : types.find((type) => type.id === id);
 
 /** A default label follows its duration; a label the host typed stays put. */
 export const meetingTypeWithDuration = (

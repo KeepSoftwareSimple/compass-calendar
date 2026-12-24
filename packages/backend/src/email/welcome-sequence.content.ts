@@ -114,6 +114,7 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
       "Your Compass Meetings page is on, so anyone with the link can book time with you.",
       "It does the most work where clients already look: your email signature, your website, your social bios, and any message where you'd usually trade times back and forth.",
       "To show it right on your website, open your meeting page and use Add to your website. If you're coming from Calendly, swap the old link wherever it lives.",
+      "Want a meeting type only some clients can book, like a paid session or a VIP slot? Add it, check Hide from page, and send its Copy link to just those clients.",
     ],
     cta: {
       label: "Open your meeting page",

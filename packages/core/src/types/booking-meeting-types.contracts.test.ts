@@ -4,6 +4,7 @@ import {
   BookingSlotsQuerySchema,
   CreateBookingReservationInputSchema,
   defaultMeetingTypes,
+  findPublicMeetingType,
   meetingTypeWithDuration,
   resolveBookingMeetingType,
   resolveBookingMeetingTypes,
@@ -15,6 +16,28 @@ const intro = { id: "intro", label: "Intro call", durationMinutes: 15 };
 const deep = { id: "deep-dive", label: "Deep dive", durationMinutes: 60 };
 
 describe("BookingMeetingTypesSchema", () => {
+  it("needs at least one type left on the page", () => {
+    expect(
+      BookingMeetingTypesSchema.safeParse([{ ...intro, hidden: true }, deep])
+        .success,
+    ).toBe(true);
+    expect(
+      BookingMeetingTypesSchema.safeParse([
+        { ...intro, hidden: true },
+        { ...deep, hidden: true },
+      ]).success,
+    ).toBe(false);
+  });
+
+  it("defaults an untyped link to the first visible type", () => {
+    const types = BookingMeetingTypesSchema.parse([
+      { ...intro, hidden: true },
+      deep,
+    ]);
+    expect(findPublicMeetingType(types, undefined)?.id).toBe("deep-dive");
+    expect(findPublicMeetingType(types, "intro")?.id).toBe("intro");
+  });
+
   it("accepts one to three types", () => {
     expect(BookingMeetingTypesSchema.safeParse([intro]).success).toBe(true);
     expect(

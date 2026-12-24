@@ -269,7 +269,7 @@ function PublicBookingPageContent() {
         <>
           {flow.meetingType ? (
             <PublicBookingMeetingTypePicker
-              types={flow.meetingType.types}
+              types={flow.meetingType.listed}
               selectedId={flow.meetingType.selected.id}
               shortcutsEnabled={!submitting}
               onSelect={flow.handleSelectMeetingType}

@@ -14,10 +14,12 @@ import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
 import {
   addMeetingType,
   canAddMeetingType,
+  canHideMeetingType,
   canRemoveMeetingType,
   formMeetingTypes,
   removeMeetingType,
   setMeetingTypeDuration,
+  setMeetingTypeHidden,
   setMeetingTypeLabel,
 } from "@web/booking/booking-meeting-types.util";
 import { bookingFieldAttrs } from "@web/booking/booking-sequence.fields";
@@ -303,6 +305,23 @@ export function BookingMeetingTypesField({
                 >
                   Copy link
                 </button>
+              ) : null}
+              {types.length > 1 ? (
+                <label className="col-span-2 col-start-2 flex items-center gap-2 text-sm text-text-muted">
+                  <input
+                    aria-label={`Hide ${type.label.trim() || `meeting type ${position}`} from your page`}
+                    checked={Boolean(type.hidden)}
+                    className="c-focus-ring"
+                    disabled={!type.hidden && !canHideMeetingType(form, index)}
+                    onChange={(event) =>
+                      onChange(
+                        setMeetingTypeHidden(form, index, event.target.checked),
+                      )
+                    }
+                    type="checkbox"
+                  />
+                  <span aria-hidden>Hide from page</span>
+                </label>
               ) : null}
             </li>
           );
