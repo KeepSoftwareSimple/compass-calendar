@@ -17,7 +17,7 @@ import {
   useAuthModal,
 } from "@web/components/AuthModal/hooks/useAuthModal";
 import { useLogoutConfirmation } from "@web/components/LogoutConfirmation/hooks/useLogoutConfirmation";
-import { LazyReferralInvite } from "@web/referral/ReferralInvite.lazy";
+import { ReferralInviteBoundary } from "@web/referral/ReferralInviteBoundary";
 import {
   selectGuestMeetingSetupActive,
   settingsActions,
@@ -162,7 +162,7 @@ export function MeetAppView() {
           )}
         </section>
 
-        {authenticated ? <LazyReferralInvite surface="meet" /> : null}
+        {authenticated ? <ReferralInviteBoundary surface="meet" /> : null}
 
         {/* The computer footer says "your account", which a guest mid-setup
             does not have yet; they came for a booking link. */}
