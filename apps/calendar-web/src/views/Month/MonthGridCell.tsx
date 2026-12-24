@@ -255,10 +255,12 @@ export const MonthGridCell = memo(function MonthGridCell({
           const isInPast =
             !isDraft && dayjs().isAfter(dayjs(item.event.endDate));
           const chrome = chromeFor(calendarLookup, item, isInPast);
+          // Bars are 2px shorter than their lane, so stacked bars keep a
+          // small gap instead of blending into one block.
           return (
             <button
               className={cn(
-                "absolute flex h-6 min-w-6 items-center gap-1 overflow-hidden border-border px-1 text-left text-xs hover:brightness-110 focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1 data-month-linked-hover:brightness-110",
+                "absolute flex h-5.5 min-w-6 items-center gap-1 overflow-hidden border-border px-1 text-left text-xs hover:brightness-110 focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1 data-month-linked-hover:brightness-110",
                 dragSourceId === item.id && "opacity-40",
                 joinsLeft
                   ? "-left-2 rounded-l-none"
