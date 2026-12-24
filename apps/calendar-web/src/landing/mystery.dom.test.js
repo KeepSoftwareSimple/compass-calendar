@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { HUMANS, QUESTIONS, wireMystery } from "@web/landing/mystery";
+import { HUMANS, wireMystery } from "@web/landing/mystery";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 
 const html = await Bun.file(`${import.meta.dir}/index.html`).text();
@@ -52,26 +52,9 @@ test("the mystery box opens the slop app, which breaks and shows the humans", as
   );
 });
 
-test("the quiz walks through every question to a result", async () => {
-  const user = userEvent.setup();
+test("the mystery box links to the quizzes", () => {
   openWindow("mystery");
-  await user.click(screen.getByRole("button", { name: /Productivity quiz/ }));
-  const quiz = screen.getByRole("region", { name: "Productivity quiz" });
-  await user.click(
-    within(quiz).getByRole("button", { name: /Find my archetype/ }),
-  );
-  for (const [, archetype] of QUESTIONS)
-    await user.click(
-      within(quiz).getByRole("button", {
-        name: archetype === "Sprinter" ? /^Yes/ : /^No/,
-      }),
-    );
   expect(
-    within(quiz).getByRole("heading", { name: "You're a Sprinter!" }),
-  ).toBeTruthy();
-  expect(
-    within(quiz)
-      .getByRole("link", { name: /Open calendar/ })
-      .getAttribute("href"),
-  ).toBe("/week?from=homepage");
+    screen.getByRole("link", { name: /Quizzes/ }).getAttribute("href"),
+  ).toBe("/quiz");
 });
