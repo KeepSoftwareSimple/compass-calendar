@@ -96,31 +96,24 @@ describe("isEventFormFocusFieldVisible", () => {
     ).toBe(true);
   });
 
-  it("hides meeting link on edit when no link exists", () => {
+  it("shows the link field whenever content is writable", () => {
     expect(isEventFormFocusFieldVisible("conference", writableGoogle)).toBe(
-      false,
+      true,
     );
-    expect(
-      isEventFormFocusFieldVisible("conference", {
-        ...writableGoogle,
-        hasConferenceLink: true,
-      }),
-    ).toBe(true);
-  });
-
-  it("shows add-meet on create when the calendar supports it", () => {
-    expect(
-      isEventFormFocusFieldVisible("conference", {
-        ...writableGoogle,
-        mode: "create",
-        creatableConferenceKind: "meet",
-      }),
-    ).toBe(true);
     expect(
       isEventFormFocusFieldVisible("conference", {
         ...writableGoogle,
         mode: "create",
         creatableConferenceKind: null,
+      }),
+    ).toBe(true);
+  });
+
+  it("hides the link field on a read-only event with no link", () => {
+    expect(
+      isEventFormFocusFieldVisible("conference", {
+        ...writableGoogle,
+        isReadOnly: true,
       }),
     ).toBe(false);
   });

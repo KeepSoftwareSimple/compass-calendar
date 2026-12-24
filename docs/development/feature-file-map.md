@@ -79,7 +79,8 @@ Create-only: the browser asks the provider to mint a link with
 - "Add <kind>" switch and the `e m` / `Mod+=` meeting-link field: `apps/calendar-web/src/views/Forms/EventForm/EventForm.tsx`, `packages/core/src/shortcuts/edit-sequence.fields.ts`, `apps/calendar-web/src/common/utils/form/form.util.ts`
 - Save-time belt (drops the flag when the target calendar cannot mint a link): `apps/calendar-web/src/views/Forms/hooks/useSaveEventForm.ts`
 - Post-save "Copy link" toast (`L`): `apps/calendar-web/src/common/utils/toast/conference-link-added.toast.tsx`, shown from the create path in `apps/calendar-web/src/events/mutations/useEventMutations.ts`
-- Read-only link with copy button on an existing event: `apps/calendar-web/src/views/Forms/EventForm/EventDetailsSection.tsx`
+- Event links (meeting link, then URLs in location and description; "Add link" writes a line into the description so it syncs like any description link): `apps/calendar-web/src/events/event-links.util.ts`, `apps/calendar-web/src/views/Forms/EventForm/EventLinksField.tsx`
+- Open and copy the first link (`Mod+Shift+O`, `Mod+Shift+L`) on the form, context menu or focused grid event: `apps/calendar-web/src/shortcuts/event-links/useEventLinkShortcuts.ts`; link icon on grid cards: `apps/calendar-web/src/grid/components/TimedEventCard.tsx`
 - Backend: flag forwarded by `toCreateSubmitRequest`, created event re-read so the response carries the minted link: `packages/backend/src/common/services/sync-service/event-command.translation.ts`, `packages/backend/src/event/controllers/event.controller.ts`
 - Sync: `createConference` on the create command, Google `conferenceData.createRequest`, Microsoft `isOnlineMeeting`: `packages/core/src/types/sync/command.contracts.ts`, `packages/sync/src/providers/google/google-event-writer.adapter.ts`, `packages/sync/src/providers/microsoft/microsoft-event-writer.adapter.ts`
 

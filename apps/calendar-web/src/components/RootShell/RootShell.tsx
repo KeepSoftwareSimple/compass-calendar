@@ -81,6 +81,7 @@ import {
 } from "@web/settings/settings.store";
 import { useSettingsSearchEntry } from "@web/settings/useSettingsSearchEntry";
 import { useEventContextMenuShortcut } from "@web/shortcuts/context-menu/useEventContextMenuShortcut";
+import { useEventLinkShortcuts } from "@web/shortcuts/event-links/useEventLinkShortcuts";
 import { useGoToDateShortcut } from "@web/shortcuts/go-to-date/useGoToDateShortcut";
 import { useHideEventShortcut } from "@web/shortcuts/hide-event/useHideEventShortcut";
 import {
@@ -161,6 +162,7 @@ export function RootShell() {
   useEventContextMenuShortcut();
   useHideEventShortcut();
   useOpenLocationShortcut();
+  useEventLinkShortcuts();
   useGoToDateShortcut();
   // Must stay mounted on every route, including Life, so the 5-minute
   // heads-up still fires while the calendar grid is not on screen.

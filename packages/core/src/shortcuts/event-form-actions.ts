@@ -56,11 +56,18 @@ export function listEventFormActions(
   }
 
   if (options.hasMeetingLink) {
-    rows.push({
-      id: "edit-copy-meeting-link",
-      label: "Copy meeting link",
-      keys: APP_SHORTCUT_BINDINGS.editCopyMeetingLink.keycaps,
-    });
+    rows.push(
+      {
+        id: "edit-open-meeting-link",
+        label: "Open link",
+        keys: APP_SHORTCUT_BINDINGS.editOpenMeetingLink.keycaps,
+      },
+      {
+        id: "edit-copy-meeting-link",
+        label: "Copy link",
+        keys: APP_SHORTCUT_BINDINGS.editCopyMeetingLink.keycaps,
+      },
+    );
   }
 
   if (options.isExistingEvent && !options.isReadOnly) {

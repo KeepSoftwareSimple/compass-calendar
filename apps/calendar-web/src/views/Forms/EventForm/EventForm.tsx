@@ -1,3 +1,4 @@
+import { LinkSimpleIcon } from "@phosphor-icons/react/dist/csr/LinkSimple";
 import { MapPinIcon } from "@phosphor-icons/react/dist/csr/MapPin";
 import { UsersIcon } from "@phosphor-icons/react/dist/csr/Users";
 import { VideoCameraIcon } from "@phosphor-icons/react/dist/csr/VideoCamera";
@@ -36,6 +37,7 @@ import {
 import { ID_EVENT_FORM } from "@web/common/constants/web.constants";
 import { useEventPalette } from "@web/common/styles/theme.util";
 import { Categories_Event } from "@web/common/types/web.event.types";
+import { openExternalUrl } from "@web/common/utils/browser/open-external-url.util";
 import {
   getTimeOptionByValue,
   mapToBackend,
@@ -67,6 +69,10 @@ import {
   eventFormFieldVisibilityInputFromDraft,
   visibleFormFieldDigitRows,
 } from "@web/events/event-form-field-visibility.util";
+import {
+  appendLinkToDescription,
+  getEventLinks,
+} from "@web/events/event-links.util";
 import {
   gridDraftGuestsChanged,
   patchGridDraftFields,
@@ -104,6 +110,7 @@ import {
   EVENT_FORM_CONFERENCE_ID,
   EventDetailsSection,
 } from "@web/views/Forms/EventForm/EventDetailsSection";
+import { EventLinksField } from "@web/views/Forms/EventForm/EventLinksField";
 import { eventFormCmdActions } from "@web/views/Forms/EventForm/event-form-cmd.store";
 import {
   CALENDAR_ERROR_FIELDS,
@@ -148,7 +155,6 @@ import {
   type GridEventFormProps,
   type OnEventFormScheduleChange,
 } from "@web/views/Forms/EventForm/types";
-import { useCopyMeetingLinkShortcut } from "@web/views/Forms/EventForm/useCopyMeetingLinkShortcut";
 import { EventFormShell } from "@web/views/Forms/EventFormShell";
 import { useEscapeToCloseForm } from "@web/views/Forms/hooks/useEscapeToCloseForm";
 
@@ -259,8 +265,6 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
       draft.kind === "edit" ? (liveSource ?? draft.source) : null;
     const liveDetails =
       rsvpSource?.content.kind === "details" ? rsvpSource.content : undefined;
-    const meetingLinkUrl =
-      (liveDetails ?? sourceDetails)?.conference?.url?.trim() || null;
     // Attendee-editor gate (WP-04): guests are editable everywhere the whole
     // write path can deliver them — a writable calendar that can invite and an
     // event the user organizes. Repeating events included: sync refuses
@@ -302,6 +306,17 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
     const [locationInputValue, setLocationInputValue] = useState(
       location ?? "",
     );
+    // Links are the provider's meeting link plus any URL in the location or
+    // description, so they sync both ways with no new provider field.
+    const eventLinks = getEventLinks({
+      conference: (liveDetails ?? sourceDetails)?.conference,
+      location: locationInputValue,
+      description,
+    });
+    const meetingLinkUrl = eventLinks[0]?.url ?? null;
+    // Bumped when "Add link" writes into the description, so the editor
+    // reloads with the new line.
+    const [descriptionRevision, setDescriptionRevision] = useState(0);
     const showBookingFormActions = !isReadOnly && bookingLinks !== null;
     const formDigitRows = useMemo(
       () => visibleFormFieldDigitRows(fieldVisibilityInput),
@@ -314,6 +329,8 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
     );
     const showAttendeeEditor = isFieldJumpVisible("attendees");
     const conferenceKind = fieldVisibilityInput.creatableConferenceKind ?? null;
+    const showCreateConferenceSwitch =
+      conferenceKind !== null && draft.kind === "create";
     const guestEditIsSeriesWide =
       draft.kind === "edit" && draft.source.recurrence.kind !== "single";
     // Exactly the saves that end in the "Apply to series?" toast: an
@@ -855,8 +872,6 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
           formActionsRef.current?.consumeEscapeForCancelConfirm() ?? false,
       });
 
-    useCopyMeetingLinkShortcut(meetingLinkUrl, !isReadOnly);
-
     const onSubmitFormRef = useRef(onSubmitForm);
     onSubmitFormRef.current = onSubmitForm;
     const onToggleAllDayRef = useRef(onToggleAllDay);
@@ -875,6 +890,9 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
           onClose: requestClose,
           onCopyMeetingLink: () => {
             if (meetingLinkUrl) void copyMeetingLinkUrl(meetingLinkUrl);
+          },
+          onOpenMeetingLink: () => {
+            if (meetingLinkUrl) openExternalUrl(meetingLinkUrl);
           },
           onJumpToActions: () => {
             focusEventFormField("actions");
@@ -1145,7 +1163,35 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
                     value={locationInputValue}
                   />
                 </FormCardIconRow>
-                {conferenceKind && draft.kind === "create" && (
+                {(eventLinks.length > 0 || (!isReadOnly && !isBusy)) && (
+                  <FormCardIconRow icon={<LinkSimpleIcon size={16} />}>
+                    <EventLinksField
+                      links={eventLinks}
+                      editable={!isReadOnly && !isBusy}
+                      onAddLink={(url) => {
+                        // Latest typed description, pushed now so the editor
+                        // reloads with the link in it.
+                        const current =
+                          latestDraftRef.current?.values.description ??
+                          description;
+                        patchDraftFields(
+                          {
+                            description: appendLinkToDescription(current, url),
+                          },
+                          { urgent: true },
+                        );
+                        setDescriptionRevision((revision) => revision + 1);
+                      }}
+                      targetId={
+                        showCreateConferenceSwitch
+                          ? undefined
+                          : EVENT_FORM_CONFERENCE_ID
+                      }
+                      onKeyDown={handleIgnoredKeys}
+                    />
+                  </FormCardIconRow>
+                )}
+                {showCreateConferenceSwitch && (
                   <FormCardIconRow icon={<VideoCameraIcon size={16} />}>
                     <Switch
                       id={EVENT_FORM_CONFERENCE_ID}
@@ -1198,7 +1244,7 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
               <FormCard>
                 <DescriptionEditor
                   id={EVENT_FORM_DESCRIPTION_ID}
-                  resetKey={draft.kind === "edit" ? draft.source.id : "create"}
+                  resetKey={`${draft.kind === "edit" ? draft.source.id : "create"}:${descriptionRevision}`}
                   value={description}
                   onChange={(html) => patchDraftFields({ description: html })}
                   editable={!isReadOnly}

@@ -88,6 +88,10 @@ export const KEYMAP = {
     hotkey: "Mod+Shift+L",
     keycaps: ["Mod", "Shift", "L"],
   },
+  openMeetingLink: {
+    hotkey: "Mod+Shift+O",
+    keycaps: ["Mod", "Shift", "O"],
+  },
   // Mod+Enter saves the event form; open the link under the caret instead.
   openDescriptionLinkAtCaret: {
     hotkey: "Mod+Shift+Enter",

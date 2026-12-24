@@ -2,6 +2,7 @@ import { Clock } from "@phosphor-icons/react/dist/csr/Clock";
 import { Copy } from "@phosphor-icons/react/dist/csr/Copy";
 import { Eye } from "@phosphor-icons/react/dist/csr/Eye";
 import { EyeSlash } from "@phosphor-icons/react/dist/csr/EyeSlash";
+import { LinkSimple } from "@phosphor-icons/react/dist/csr/LinkSimple";
 import { MapPin } from "@phosphor-icons/react/dist/csr/MapPin";
 import { MapTrifold } from "@phosphor-icons/react/dist/csr/MapTrifold";
 import { PenNib } from "@phosphor-icons/react/dist/csr/PenNib";
@@ -29,6 +30,7 @@ import { openExternalUrl } from "@web/common/utils/browser/open-external-url.uti
 import { getGridCardTimesLabel } from "@web/common/utils/datetime/web.date.util";
 import { descriptionToPlainText } from "@web/components/DescriptionEditor/plain-text-description";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
+import { getEventLinks } from "@web/events/event-links.util";
 import {
   useHiddenEventIds,
   useToggleEventHidden,
@@ -114,6 +116,7 @@ export function ContextMenuItemsView({
   );
   const isHidden = useHiddenEventIds().has(event._id ?? "");
   const location = event.location?.trim();
+  const firstLink = getEventLinks(event)[0]?.url;
 
   const menuActions: ContextMenuAction[] = [
     {
@@ -133,6 +136,18 @@ export function ContextMenuItemsView({
             icon: <MapTrifold aria-hidden="true" size={20} />,
             keys: APP_SHORTCUT_BINDINGS.editOpenLocation.keycaps,
             shortcutId: "edit-open-location",
+          } satisfies ContextMenuAction,
+        ]
+      : []),
+    ...(firstLink
+      ? [
+          {
+            id: "open-link",
+            label: "Open link",
+            onClick: () => openExternalUrl(firstLink),
+            icon: <LinkSimple aria-hidden="true" size={20} />,
+            keys: [...APP_SHORTCUT_BINDINGS.editOpenMeetingLink.keycaps],
+            shortcutId: "edit-open-meeting-link",
           } satisfies ContextMenuAction,
         ]
       : []),

@@ -12,6 +12,7 @@ export type EventFormFieldVisibilityInput = {
   calendarCapabilities?: CalendarCapabilities;
   organizerEmail?: string | null;
   attendeeEmails?: readonly string[];
+  /** Any link on the event: meeting link, or a URL in location or description. */
   hasConferenceLink: boolean;
   /** First conference kind the calendar can mint on create, if any. */
   creatableConferenceKind?: "meet" | "teams" | null;
@@ -53,12 +54,10 @@ const showRecurrenceField = (input: EventFormFieldVisibilityInput): boolean => {
   return input.recurrenceKind !== "single";
 };
 
-const showConferenceField = (input: EventFormFieldVisibilityInput): boolean => {
-  if (input.mode === "create") {
-    return writableContent(input) && Boolean(input.creatableConferenceKind);
-  }
-  return input.hasConferenceLink;
-};
+// The "Add link" input is there whenever content is writable; a read-only
+// event still lands on its first link.
+const showConferenceField = (input: EventFormFieldVisibilityInput): boolean =>
+  writableContent(input) || input.hasConferenceLink;
 
 /** Whether the given field jump would land on a control that exists for this event. */
 export function isEventFormFocusFieldVisible(
