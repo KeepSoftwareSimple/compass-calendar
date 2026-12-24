@@ -14,10 +14,7 @@ import * as realConnectProvider from "@web/auth/providers/useConnectProvider";
 import { BOOKING_SAVE_ERROR_COPY } from "@web/booking/booking.query";
 import { GUEST_DESTINATION_LABEL } from "@web/booking/setup/BookingSetupGoLiveStep";
 import { BookingSetupWizard } from "@web/booking/setup/BookingSetupWizard";
-import {
-  GUEST_ADDRESS_LINK_LABEL,
-  GUEST_ADDRESS_SENTENCE,
-} from "@web/booking/setup/setup-steps";
+import { GUEST_ADDRESS_SENTENCE } from "@web/booking/setup/setup-steps";
 import { suggestGuestMeetingSetupSlug } from "@web/booking/suggest-meeting-setup-slug.util";
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 
@@ -159,7 +156,7 @@ describe("BookingSetupWizard", () => {
     ).toBeInTheDocument();
   });
 
-  it("tells a guest the placeholder address becomes their name at sign-up", () => {
+  it("tells a guest they can keep or change the suggested address", () => {
     renderWizard({ guestGoLive: true, writableCalendarCount: 1 });
 
     expect(screen.getByText(GUEST_ADDRESS_SENTENCE)).toBeInTheDocument();
@@ -171,19 +168,16 @@ describe("BookingSetupWizard", () => {
     expect(screen.queryByText(GUEST_ADDRESS_SENTENCE)).not.toBeInTheDocument();
   });
 
-  it("hides a guest's random placeholder link on the go-live step", () => {
-    const placeholder = suggestGuestMeetingSetupSlug();
+  it("shows a guest's suggested nautical link on the go-live step", () => {
+    const suggested = suggestGuestMeetingSetupSlug();
     renderWizard({
-      form: { ...defaultForm, slug: placeholder },
+      form: { ...defaultForm, slug: suggested },
       setupStep: "live",
       guestGoLive: true,
       writableCalendarCount: 1,
     });
 
-    expect(screen.getByText(GUEST_ADDRESS_LINK_LABEL)).toBeInTheDocument();
-    expect(
-      screen.queryByText(placeholder, { exact: false }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText(suggested, { exact: false })).toBeInTheDocument();
   });
 
   it("shows a guest's own typed address on the go-live step", () => {
@@ -195,9 +189,6 @@ describe("BookingSetupWizard", () => {
     });
 
     expect(screen.getByText(/jordan-lee/)).toBeInTheDocument();
-    expect(
-      screen.queryByText(GUEST_ADDRESS_LINK_LABEL),
-    ).not.toBeInTheDocument();
   });
 
   it("omits the trial note on a signed-in host's go-live step", () => {

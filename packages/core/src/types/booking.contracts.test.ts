@@ -1,4 +1,5 @@
 import { faker } from "@faker-js/faker";
+import { nauticalSlugFromSeed } from "@core/booking/nautical-slug";
 import {
   AdminGetBookingPageResponseSchema,
   AdminGetBookingPageSetupResponseSchema,
@@ -500,9 +501,29 @@ describe("allocateBookingSlug", () => {
     ).toBe("adalovelace");
   });
 
-  it("uses user plus the user id suffix when still too short", () => {
-    expect(allocateBookingSlug("Al", "a", "abcdef123456", new Set())).toBe(
-      "user123456",
+  it("uses a nautical name from the user id when still too short", () => {
+    const slug = allocateBookingSlug("Al", "a", "abcdef123456", new Set());
+    expect(slug).toBe(nauticalSlugFromSeed("abcdef123456"));
+    expect(slug).toMatch(/^[a-z]+-[a-z]+$/);
+  });
+
+  it("tries another nautical name before adding a number", () => {
+    const first = nauticalSlugFromSeed("abcdef123456");
+    const slug = allocateBookingSlug("", "", "abcdef123456", new Set([first]));
+    expect(slug).not.toBe(first);
+    expect(slug).toMatch(/^[a-z]+-[a-z]+$/);
+  });
+
+  it("numbers a nautical name with a hyphen when every retry is taken", () => {
+    const taken = new Set(
+      [
+        "abcdef123456",
+        ...Array.from({ length: 8 }, (_, i) => `abcdef123456:${i + 1}`),
+      ].map(nauticalSlugFromSeed),
+    );
+    const last = nauticalSlugFromSeed("abcdef123456:8");
+    expect(allocateBookingSlug("", "", "abcdef123456", taken)).toBe(
+      `${last}-2`,
     );
   });
 
