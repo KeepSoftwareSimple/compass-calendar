@@ -137,6 +137,11 @@ export const AuthModal: FC = () => {
   );
   const signUpForMeetPublish =
     guestMeetingSetupActive && closedForGuestAuthHandoff;
+  // A Meet page needs a connected calendar to keep bookings off busy times,
+  // and an email account can't publish until it confirms its address. So the
+  // Meet sign-up leads with the calendar buttons and keeps the email form one
+  // click away.
+  const [meetEmailSignUpOpen, setMeetEmailSignUpOpen] = useState(false);
   // Counted once per view no matter how often the modal is closed and
   // reopened, matching how WelcomeModal dedupes its own step events.
   const openedViewsRef = useRef(new Set<AuthView>());
@@ -264,6 +269,12 @@ export const AuthModal: FC = () => {
             : "Nice to meet you"
           : "Hey, welcome back";
 
+  const providerOnlyMeetSignUp =
+    currentView === "signUp" &&
+    signUpForMeetPublish &&
+    showProviderSignIn &&
+    !meetEmailSignUpOpen;
+
   const providerSignInBlock = showProviderSignIn ? (
     <>
       <div className="flex items-center gap-3">
@@ -362,7 +373,28 @@ export const AuthModal: FC = () => {
             card needed.
           </p>
         ) : null}
-        {currentView === "signUp" ? (
+        {providerOnlyMeetSignUp ? (
+          <div className="flex w-full flex-col gap-6">
+            <SignInProviderButtons
+              available={available}
+              loadingKind={isLoading ? loadingKind : null}
+              onSignIn={handleProviderSignIn}
+              showShortcutKeys={showBareLetterShortcutHints}
+            />
+            <p className="text-center text-text-muted text-xs">
+              Google and Microsoft will ask to let Compass see and edit your
+              calendars. Compass needs that to keep bookings off busy times.
+            </p>
+            <AuthButton
+              onClick={() => setMeetEmailSignUpOpen(true)}
+              type="button"
+              variant="link"
+            >
+              Sign up with email instead
+            </AuthButton>
+          </div>
+        ) : null}
+        {currentView === "signUp" && !providerOnlyMeetSignUp ? (
           <div
             className={classNames(
               "flex w-full flex-col gap-6",

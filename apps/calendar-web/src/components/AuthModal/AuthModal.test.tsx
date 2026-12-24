@@ -537,6 +537,42 @@ describe("AuthModal", () => {
       });
     });
 
+    it("leads the Meet sign-up with calendar buttons and keeps email one click away", async () => {
+      const user = userEvent.setup();
+      act(() => {
+        useSettingsStore.setState({
+          guestMeetingSetupActive: true,
+          closedForGuestAuthHandoff: true,
+        });
+      });
+      await renderWithProviders(<ModalTrigger />);
+      await user.click(screen.getByRole("button", { name: /open modal/i }));
+      await user.click(
+        await screen.findByRole("button", { name: /^sign up$/i }),
+      );
+
+      expect(
+        await screen.findByRole("button", { name: /continue with google/i }),
+      ).toBeInTheDocument();
+      expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole("button", { name: /sign up with email instead/i }),
+      );
+
+      expect(await screen.findByLabelText(/password/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /continue with google/i }),
+      ).toBeInTheDocument();
+
+      act(() => {
+        useSettingsStore.setState({
+          guestMeetingSetupActive: false,
+          closedForGuestAuthHandoff: false,
+        });
+      });
+    });
+
     it("shows password error for short password", async () => {
       const user = userEvent.setup();
       await renderWithProviders(<ModalTrigger />);
