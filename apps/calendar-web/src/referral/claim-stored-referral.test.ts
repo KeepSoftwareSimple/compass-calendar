@@ -1,8 +1,8 @@
 import { type ApiResponse } from "@web/api/api.types";
 import { BaseApi } from "@web/api/base/base.api";
+import { claimStoredReferral } from "@web/referral/claim-stored-referral";
 import {
   captureReferralFromUrl,
-  claimStoredReferral,
   clearStoredReferralCode,
   readStoredReferralCode,
 } from "@web/referral/referral-capture.util";
