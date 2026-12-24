@@ -555,15 +555,15 @@ export function BookingSettingsSection({
     // Just after sign-up the cache still holds the anonymous local calendar
     // until useCalendarsQuery refetches. Picking a destination from it sticks.
     if (isSentinelCalendarList(calendars)) return;
-    // Wait for the account's page so a kept random guest address can be
-    // swapped for one based on the host's name.
+    // Wait for the account's page so a kept guest address can give way to
+    // an address the account already saved.
     if (isPending) return;
     guestResumeHydratedRef.current = true;
     const hydrated = guestDraftForAuthenticatedHost(
       draft,
       writableCalendars,
       availabilityCalendars,
-      serverPage && "suggestedSlug" in serverPage
+      serverPage && "suggestedSlug" in serverPage && serverPage.isConfigured
         ? serverPage.suggestedSlug
         : null,
     );

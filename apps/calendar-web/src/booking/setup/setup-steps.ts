@@ -44,13 +44,11 @@ export const SETUP_STEPS: readonly SetupStepDefinition[] = [
 ];
 
 /**
- * A guest has no name on file yet, so their suggested address is a random
- * placeholder. Sign-up swaps a kept placeholder for one from their name.
+ * A guest has no name on file yet, so their suggested address is a fun
+ * nautical name. It stays their link after sign-up unless they change it.
  */
 export const GUEST_ADDRESS_SENTENCE =
-  "Type the name you want in your link. If you keep this one, we'll make your link from your name when you sign up.";
-
-export const GUEST_ADDRESS_LINK_LABEL = "Made from your name when you sign up";
+  "We picked a name to start you off. Keep it, or type the name you want in your link.";
 
 export const GUEST_GO_LIVE_SENTENCE =
   "Review your settings. Your page turns on after sign-up.";
