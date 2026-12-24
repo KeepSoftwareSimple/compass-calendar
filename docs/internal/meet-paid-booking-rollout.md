@@ -4,7 +4,11 @@ The first rollout is US-dollar prices on ordinary one-on-one meeting types.
 Host Stripe accounts receive direct charges in their own dashboard, with no
 Compass transaction fee. Compass subscription billing is separate. A guest
 sees the price before leaving for Stripe. Canceling a confirmed meeting does
-not automatically refund it; the host can refund from Stripe. A paid checkout
+not automatically refund it; the host can refund from Stripe. Hosts can add
+a short cancellation policy to each paid type, shown before the guest pays.
+Charging for a session is a Compass Pro feature: hosts on the free plan keep
+unlimited free meetings, but cannot set a price, and their paid types offer no
+times. Checkouts already in flight still settle. A paid checkout
 that Compass cannot fulfill is refunded only after compensation has removed
 any reservation and provider event.
 

@@ -102,6 +102,14 @@ const BookingApi = {
     return CalendlyImportResultSchema.parse(response.data);
   },
 
+  async importCalendlyLink(link: string): Promise<CalendlyImportResult> {
+    const response = await BaseApi.post<unknown>(
+      `/booking/import/calendly-link`,
+      { link },
+    );
+    return CalendlyImportResultSchema.parse(response.data);
+  },
+
   async claimNewMeetings(): Promise<BookingNewMeetingsClaimResponse> {
     const response = await BaseApi.post<unknown>(
       `/booking/page/new-meetings/claim`,

@@ -104,6 +104,11 @@ const adminBrandingGetLimiter = adminLimiter("booking:admin-branding-get", 60);
 const adminBrandingPutLimiter = adminLimiter("booking:admin-branding-put", 20);
 const adminOneTimeLinkLimiter = adminLimiter("booking:one-time-link", 20);
 const adminCalendlyImportLimiter = adminLimiter("booking:calendly-import", 10);
+const publicCalendlyLinkImportLimiter = bookingLimiter({
+  prefix: "booking:calendly-link-import",
+  limit: 10,
+  keyGenerator: (req) => bookingPublicRateLimitKey(req.ip, "calendly-link"),
+});
 
 /**
  * Host admin routes require a session. Public guest routes are unauthenticated.
@@ -146,6 +151,13 @@ export class BookingRoutes extends CommonRoutesConfig {
       .route(`/api/booking/page/import/calendly`)
       .all(verifySession())
       .post(adminCalendlyImportLimiter, bookingController.importCalendly);
+
+    this.app
+      .route(`/api/booking/import/calendly-link`)
+      .post(
+        publicCalendlyLinkImportLimiter,
+        bookingController.importCalendlyLink,
+      );
 
     this.app
       .route(`/api/booking/page/status`)

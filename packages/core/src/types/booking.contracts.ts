@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import { OfferedWindowsSchema } from "@core/booking/availability-message";
+import { nauticalSlugFromSeed } from "@core/booking/nautical-slug";
 import { BookingBrandingSchema } from "@core/types/booking-branding.contracts";
 import {
   CalendarConferenceSchema,
@@ -242,6 +243,7 @@ export const MeetPaymentPriceSchema = z.strictObject({
   currency: z.literal("usd"),
 });
 export type MeetPaymentPrice = z.infer<typeof MeetPaymentPriceSchema>;
+export const BOOKING_CANCELLATION_POLICY_MAX_LENGTH = 280;
 
 /** A meeting type asks at most five extra questions at booking. */
 export const BOOKING_MAX_GUEST_QUESTIONS = 5;
@@ -349,6 +351,15 @@ export const BookingMeetingTypeSchema = z.strictObject({
     }),
   durationMinutes: BookingDurationMinutesSchema,
   paymentPrice: MeetPaymentPriceSchema.optional(),
+  /** Shown to the guest before they pay. Absent means none. */
+  cancellationPolicy: z
+    .string()
+    .trim()
+    .min(1)
+    .max(BOOKING_CANCELLATION_POLICY_MAX_LENGTH, {
+      message: `Use ${BOOKING_CANCELLATION_POLICY_MAX_LENGTH} characters or fewer`,
+    })
+    .optional(),
 
   /** Extra questions for guests. Absent means none. */
   questions: BookingMeetingTypeQuestionsSchema.optional(),
@@ -1086,12 +1097,24 @@ export const isSavedBookingPage = (
 const slugifyBookingCandidate = (value: string): string =>
   value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
+/** Fresh word pairs to try before a taken fun name gets a number. */
+const NAUTICAL_SLUG_RETRIES = 8;
+
+/**
+ * A host's default meeting address: their name, else their email's
+ * local-part, else a fun nautical name like `wandering-ahab` picked from
+ * the user id. Never returns a reserved or taken slug.
+ */
 export const allocateBookingSlug = (
   name: string,
   emailLocalPart: string,
   userIdSuffix: string,
   taken: ReadonlySet<string>,
 ): string => {
+  const isUnavailable = (slug: string): boolean =>
+    BOOKING_RESERVED_SLUGS.includes(slug as BookingReservedSlug) ||
+    taken.has(slug);
+
   let candidate = slugifyBookingCandidate(name);
 
   if (candidate.length < 3) {
@@ -1099,21 +1122,25 @@ export const allocateBookingSlug = (
   }
 
   if (candidate.length < 3) {
-    candidate = `user${userIdSuffix.slice(-6)}`;
+    candidate = nauticalSlugFromSeed(userIdSuffix);
+    for (
+      let retry = 1;
+      retry <= NAUTICAL_SLUG_RETRIES && isUnavailable(candidate);
+      retry += 1
+    ) {
+      candidate = nauticalSlugFromSeed(`${userIdSuffix}:${retry}`);
+    }
   }
 
   candidate = candidate.slice(0, 32);
-
-  const isUnavailable = (slug: string): boolean =>
-    BOOKING_RESERVED_SLUGS.includes(slug as BookingReservedSlug) ||
-    taken.has(slug);
 
   if (!isUnavailable(candidate)) {
     return candidate;
   }
 
+  const separator = candidate.includes("-") ? "-" : "";
   for (let suffix = 2; ; suffix += 1) {
-    const suffixText = String(suffix);
+    const suffixText = `${separator}${suffix}`;
     const baseMaxLength = Math.max(0, 32 - suffixText.length);
     const nextCandidate = `${candidate.slice(0, baseMaxLength)}${suffixText}`;
     if (!isUnavailable(nextCandidate)) {

@@ -36,6 +36,7 @@ interface PublicBookingGuestFormProps {
   guestTimeZone: string;
   guestQuestion?: string | null;
   priceLabel?: string;
+  cancellationPolicy?: string;
   questions?: readonly BookingMeetingTypeQuestion[];
   values: PublicBookingGuestDetails;
   onChange: (values: PublicBookingGuestDetails) => void;
@@ -85,6 +86,7 @@ export function PublicBookingGuestForm({
   guestTimeZone,
   guestQuestion,
   priceLabel,
+  cancellationPolicy,
   questions = [],
   values,
   onChange,
@@ -288,10 +290,22 @@ export function PublicBookingGuestForm({
         ) : null}
       </label>
       {priceLabel ? (
-        <p className="text-sm text-text-muted">
-          Stripe handles payment. Your meeting is confirmed after payment.
-          Contact the host about refunds if you cancel.
-        </p>
+        <div className="flex flex-col gap-1 text-sm text-text-muted">
+          {cancellationPolicy ? (
+            <p>
+              <span className="font-medium text-text">
+                Cancellation policy:
+              </span>{" "}
+              {cancellationPolicy}
+            </p>
+          ) : null}
+          <p>
+            Stripe handles payment. Your meeting is confirmed after payment.
+            {cancellationPolicy
+              ? null
+              : " Contact the host about refunds if you cancel."}
+          </p>
+        </div>
       ) : null}
       <button
         type="submit"

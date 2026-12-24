@@ -38,15 +38,15 @@ export function clearGuestMeetingSetupDraft(): void {
 
 /**
  * Guest drafts may reference placeholder calendars; pick a writable
- * destination after sign-up. A guest who kept the random "user123456"
- * suggestion gets the account's own suggestion (from their name or email)
- * instead, since that is the link they will hand to clients.
+ * destination after sign-up. A guest who kept the fun suggested address
+ * (like "wandering-ahab") keeps it, unless the account already has a saved
+ * address, which wins so signing in never moves an existing link.
  */
 export function guestDraftForAuthenticatedHost(
   draft: AdminPutBookingPageInput,
   writableCalendars: Calendar[],
   availabilityCalendars: Calendar[],
-  accountSuggestedSlug?: string | null,
+  savedAccountSlug?: string | null,
 ): AdminPutBookingPageInput {
   const destinationCalendarId =
     writableCalendars[0]?.id ?? draft.destinationCalendarId;
@@ -54,9 +54,7 @@ export function guestDraftForAuthenticatedHost(
   return {
     ...draft,
     slug:
-      keptGuestSuggestion && accountSuggestedSlug
-        ? accountSuggestedSlug
-        : draft.slug,
+      keptGuestSuggestion && savedAccountSlug ? savedAccountSlug : draft.slug,
     destinationCalendarId,
     blockingCalendarIds: defaultBlockingCalendarIdsForDestination(
       destinationCalendarId,

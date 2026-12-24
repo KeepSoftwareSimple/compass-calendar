@@ -77,7 +77,23 @@ describe("guest meeting setup draft", () => {
     expect(hydrated.blockingCalendarIds).toContain(writable.id);
   });
 
-  it("swaps a kept random guest address for the account's suggestion", () => {
+  it("keeps the suggested nautical address for a new account", () => {
+    const writable = createMockCalendar({
+      id: CalendarIdSchema.parse(createObjectIdString()),
+    });
+    const suggested = suggestGuestMeetingSetupSlug();
+
+    const hydrated = guestDraftForAuthenticatedHost(
+      draft({ slug: suggested }),
+      [writable],
+      [writable],
+      null,
+    );
+
+    expect(hydrated.slug).toBe(suggested);
+  });
+
+  it("swaps a kept guest suggestion for the account's saved address", () => {
     const writable = createMockCalendar({
       id: CalendarIdSchema.parse(createObjectIdString()),
     });

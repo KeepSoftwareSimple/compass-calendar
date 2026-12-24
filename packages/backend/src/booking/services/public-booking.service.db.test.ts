@@ -1001,6 +1001,79 @@ describe("PublicBookingService", () => {
     ).resolves.toMatchObject({ bookable: true });
   });
 
+  it("stops paid sessions, not free ones, when the host is off Compass Pro", async () => {
+    const price = { amountMinor: 5000, currency: "usd" } as const;
+    const { slug } = await enableBookingPage("Downgraded paid host");
+    const page = await bookingPageRepository.findBySlug(slug);
+    if (!page) throw new Error("Expected a page fixture");
+    const { _id, userId, createdAt, updatedAt, ...fields } = page;
+    await bookingPageRepository.upsertByUserId(userId, {
+      ...fields,
+      stripeMerchantId: "acct_CompassFixture",
+      meetingTypes: [
+        { id: "intro", label: "Free intro", durationMinutes: 30 },
+        {
+          id: "session",
+          label: "Paid session",
+          durationMinutes: 60,
+          paymentPrice: price,
+          cancellationPolicy: "Full refund 24 hours ahead.",
+        },
+      ],
+    });
+    const config = CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION;
+    const createCheckout = mock(async () => {
+      throw new Error("Checkout must not open");
+    });
+    const gateway = spyOn(
+      meetPaymentConfig,
+      "meetStripeGateway",
+    ).mockReturnValue({
+      hostCanCharge: async () => true,
+      createCheckout,
+    } as unknown as NonNullable<
+      ReturnType<typeof meetPaymentConfig.meetStripeGateway>
+    >);
+    const enabled = spyOn(
+      meetPaymentConfig,
+      "acceptsNewMeetCheckouts",
+    ).mockReturnValue(true);
+    CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION = "pmc_CompassFixture";
+    spyOn(billingGuard, "assertBillingAllowsWrites").mockRejectedValue(
+      eventMutationError("BILLING_REQUIRED", "Calendar is read-only"),
+    );
+    try {
+      const range = {
+        start: `${BOOKING_MONDAY}T00:00:00.000Z`,
+        end: `${BOOKING_TUESDAY}T00:00:00.000Z`,
+        timeZone: "UTC",
+      };
+      await expect(
+        service.getSlots(slug, { ...range, meetingTypeId: "session" }),
+      ).resolves.toMatchObject({ slots: [], bookable: false });
+      await expect(
+        service.getSlots(slug, { ...range, meetingTypeId: "intro" }),
+      ).resolves.toMatchObject({ bookable: true });
+      await expect(
+        service.beginPaidCheckout(slug, {
+          slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+          guestName: "Ada Lovelace",
+          guestEmail: "ada@example.com",
+          guestTimeZone: "UTC",
+          durationMinutes: 60,
+          meetingTypeId: "session",
+          token: generateCancelToken(),
+          expectedPrice: price,
+        }),
+      ).rejects.toMatchObject({ bookingCode: "PAYMENT_UNAVAILABLE" });
+      expect(createCheckout).not.toHaveBeenCalled();
+    } finally {
+      CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION = config;
+      gateway.mockRestore();
+      enabled.mockRestore();
+    }
+  });
+
   it("rejects slot not in engine output", async () => {
     const { slug } = await enableBookingPage();
     getAvailability.mockImplementation(async () => ({
