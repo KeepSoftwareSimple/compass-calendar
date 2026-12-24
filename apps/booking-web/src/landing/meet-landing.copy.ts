@@ -114,6 +114,7 @@ export const MEET_PRICING_PLANS = [
     summary: `Compass Meetings plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
     features: [
       "Everything in Meetings Free",
+      "Paid sessions, with no cut per booking",
       "One-time booking links",
       "Remove Compass branding from invites",
       "Compass Calendar, the fast calendar",
@@ -204,7 +205,7 @@ export const MEET_FAQS = [
   {
     question: "Can it take payments or book a team?",
     answer:
-      "It can send guests to your own payment link or intake form right after they book. It doesn’t collect payment before the booking or route clients to a team yet. If you need those, Calendly or SavvyCal will serve you better today.",
+      "Yes, with Compass Pro. Connect Stripe and set a price on a meeting type, and guests pay by card before the time is booked. The money goes to your own Stripe account and Compass takes no cut. It doesn’t route clients to a team yet. If you need that, Calendly or SavvyCal will serve you better today.",
   },
   {
     question: "Can I put it on my website?",

@@ -42,6 +42,7 @@
         "src/__tests__/utils/render.test.util.tsx",
         "src/landing/analytics.ts",
         "src/landing/guide-campaign.dom.ts",
+        "src/landing/consultant-fees.dom.ts",
         "src/landing/marketing/compass-product-menu.dom.ts"
       ],
       "project": ["src/**/*.{ts,tsx}!"]
