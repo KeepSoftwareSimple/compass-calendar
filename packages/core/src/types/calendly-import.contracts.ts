@@ -23,6 +23,37 @@ export const CalendlyImportInputSchema = z.strictObject({
 });
 export type CalendlyImportInput = z.infer<typeof CalendlyImportInputSchema>;
 
+/** A public Calendly page link, like calendly.com/jane. No login needed. */
+export const CalendlyLinkImportInputSchema = z.strictObject({
+  link: z
+    .string()
+    .trim()
+    .min(1, { message: "Paste your Calendly link" })
+    .max(512),
+});
+export type CalendlyLinkImportInput = z.infer<
+  typeof CalendlyLinkImportInputSchema
+>;
+
+/**
+ * The Calendly profile in a public page link, or null when the text is not a
+ * calendly.com page link. `calendly.com/jane/30min` reads as `jane`.
+ */
+export function calendlyProfileSlug(link: string): string | null {
+  const text = link.trim();
+  const withScheme = /^https?:\/\//i.test(text) ? text : `https://${text}`;
+  let url: URL;
+  try {
+    url = new URL(withScheme);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.toLowerCase();
+  if (host !== "calendly.com" && host !== "www.calendly.com") return null;
+  const first = url.pathname.split("/").filter(Boolean)[0] ?? "";
+  return /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(first) ? first : null;
+}
+
 export const CalendlyImportedMeetingTypeSchema = z.strictObject({
   label: z.string().trim().min(1).max(BOOKING_MEETING_TYPE_LABEL_MAX_LENGTH),
   durationMinutes: BookingDurationMinutesSchema,

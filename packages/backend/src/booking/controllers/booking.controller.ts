@@ -2,14 +2,20 @@ import { type Request, type Response } from "express";
 import { type SessionRequest } from "supertokens-node/framework/express";
 import { Status } from "@core/errors/status.codes";
 import { type BookingLifecycleOperation } from "@core/types/booking-lifecycle.contracts";
-import { CalendlyImportInputSchema } from "@core/types/calendly-import.contracts";
+import {
+  CalendlyImportInputSchema,
+  CalendlyLinkImportInputSchema,
+} from "@core/types/calendly-import.contracts";
 import { zObjectId } from "@core/types/object-id.schema";
 import {
   bookingError,
   toBookingErrorResponse,
 } from "@backend/booking/booking.error";
 import { bookingLifecycleAnalytics } from "@backend/booking/booking-lifecycle.analytics";
-import { importFromCalendly } from "@backend/booking/calendly-import";
+import {
+  importFromCalendly,
+  importFromCalendlyLink,
+} from "@backend/booking/calendly-import";
 import { bookingBrandingService } from "@backend/booking/services/booking-branding.service";
 import bookingPageService from "@backend/booking/services/booking-page.service";
 import hostGuestRsvpNoticeService from "@backend/booking/services/host-guest-rsvp-notice.service";
@@ -154,6 +160,16 @@ class BookingController {
     try {
       const { token } = CalendlyImportInputSchema.parse(req.body);
       res.status(Status.OK).json(await importFromCalendly(token));
+    } catch (error) {
+      respondBookingError(res, error);
+    }
+  };
+
+  /** Public: a guest setting up Meet before sign-up can import too. */
+  importCalendlyLink = async (req: Request, res: Response) => {
+    try {
+      const { link } = CalendlyLinkImportInputSchema.parse(req.body);
+      res.status(Status.OK).json(await importFromCalendlyLink(link));
     } catch (error) {
       respondBookingError(res, error);
     }
