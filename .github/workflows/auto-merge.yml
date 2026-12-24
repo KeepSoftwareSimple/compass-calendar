@@ -8,13 +8,8 @@ name: Auto-merge ready PRs
 #
 # Uses the agent-loop token, not GITHUB_TOKEN: a queue entry made with
 # GITHUB_TOKEN does not start the merge_group checks.
-#
-# pull_request_target, not pull_request, so Dependabot PRs can read that
-# secret too (pull_request runs started by Dependabot get no secrets). Safe
-# because this job never checks out or runs PR code: it only calls
-# `gh pr merge` on the PR's URL.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, ready_for_review, synchronize]
 
 permissions:
