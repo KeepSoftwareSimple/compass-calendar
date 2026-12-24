@@ -1,4 +1,4 @@
-import { allocateBookingSlug } from "@core/types/booking.contracts";
+import { allocateBookingSlug } from "@core/booking/allocate-booking-slug";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useSession } from "@web/auth/compass/session/useSession";
-import { readGuestMeetingSetupDraft } from "@web/booking/guest-meeting-setup.util";
+import { readGuestMeetingSetupDraft } from "@web/booking/guest-meeting-setup-draft.util";
 import {
   settingsActions,
   useSettingsStore,

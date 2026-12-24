@@ -1,7 +1,7 @@
 import {
+  parseReferralCode,
   REFERRAL_QUERY_PARAM,
-  ReferralCodeSchema,
-} from "@core/types/referral.types";
+} from "@core/util/referral-code.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 
@@ -18,15 +18,17 @@ export function readStoredReferralCode(
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<StoredReferral>;
-    const code = ReferralCodeSchema.safeParse(parsed.code);
+    const code = parseReferralCode(
+      typeof parsed.code === "string" ? parsed.code : null,
+    );
     if (
-      !code.success ||
+      code === null ||
       typeof parsed.at !== "number" ||
       now - parsed.at > REFERRAL_TTL_MS
     ) {
       return null;
     }
-    return code.data;
+    return code;
   } catch {
     return null;
   }
@@ -46,15 +48,15 @@ export function captureReferralFromUrl(
   search: string,
   now: number = Date.now(),
 ): { code: string; fromLink: boolean } | null {
-  const fromUrl = ReferralCodeSchema.safeParse(
+  const fromUrl = parseReferralCode(
     new URLSearchParams(search).get(REFERRAL_QUERY_PARAM),
   );
-  if (fromUrl.success) {
+  if (fromUrl) {
     persistentBrowserStore.set(
       STORAGE_KEYS.REFERRAL,
-      JSON.stringify({ code: fromUrl.data, at: now } satisfies StoredReferral),
+      JSON.stringify({ code: fromUrl, at: now } satisfies StoredReferral),
     );
-    return { code: fromUrl.data, fromLink: true };
+    return { code: fromUrl, fromLink: true };
   }
   const stored = readStoredReferralCode(now);
   return stored ? { code: stored, fromLink: false } : null;

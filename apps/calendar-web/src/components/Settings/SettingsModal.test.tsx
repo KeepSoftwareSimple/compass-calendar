@@ -143,6 +143,11 @@ mock.module("@web/billing/useAppAccess", () => ({
     isAppAccessMocked ? isAccessPending : actualUseIsAppAccessPending(),
 }));
 
+const { ReferralInvite } = await import("@web/referral/ReferralInvite");
+mock.module("@web/referral/ReferralInvite.lazy", () => ({
+  LazyReferralInvite: ReferralInvite,
+}));
+
 afterAll(() => {
   isLogoutConfirmationMocked = false;
   isSessionMocked = false;

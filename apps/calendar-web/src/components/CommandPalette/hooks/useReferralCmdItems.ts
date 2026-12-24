@@ -10,7 +10,7 @@ import {
   REFERRAL_COPIED_TOAST,
   REFERRAL_COPY_FAILED_TOAST,
 } from "@web/referral/referral.copy";
-import { referralSummaryQueryOptions } from "@web/referral/referral.query";
+import { referralInviteUrlQueryOptions } from "@web/referral/referral.query";
 
 const REFERRAL_TOAST_ID = "referral-link-copied";
 
@@ -29,16 +29,17 @@ export function useReferralCmdItems(): CommandItem[] {
       icon: GiftIcon,
       keywords: ["referral", "invite", "share", "friend", "free month"],
       onClick: () => {
-        const url = queryClient
-          .fetchQuery(referralSummaryQueryOptions())
-          .then((summary) => summary.url);
-        void copyTextFrom(url).then((didCopy) => {
+        void (async () => {
+          const urlPromise = queryClient.fetchQuery(
+            referralInviteUrlQueryOptions(),
+          );
+          const didCopy = await copyTextFrom(urlPromise);
           if (didCopy) track("referral_link_copied", { surface: "palette" });
           showStatusToast(
             REFERRAL_TOAST_ID,
             didCopy ? REFERRAL_COPIED_TOAST : REFERRAL_COPY_FAILED_TOAST,
           );
-        });
+        })();
       },
     },
   ];

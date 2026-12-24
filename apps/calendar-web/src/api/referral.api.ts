@@ -1,6 +1,4 @@
 import {
-  type ReferralClaimResponse,
-  ReferralClaimResponseSchema,
   type ReferralSummaryResponse,
   ReferralSummaryResponseSchema,
 } from "@core/types/referral.types";
@@ -11,14 +9,6 @@ const ReferralApi = {
     const response =
       await BaseApi.get<ReferralSummaryResponse>(`/billing/referral`);
     return ReferralSummaryResponseSchema.parse(response.data);
-  },
-
-  async claim(code: string): Promise<ReferralClaimResponse> {
-    const response = await BaseApi.post<ReferralClaimResponse>(
-      `/billing/referral/claim`,
-      { code },
-    );
-    return ReferralClaimResponseSchema.parse(response.data);
   },
 };
 

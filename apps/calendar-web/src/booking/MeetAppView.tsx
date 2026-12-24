@@ -7,7 +7,7 @@ import {
 } from "@web/auth/compass/session/auth-session.store";
 import { useSession } from "@web/auth/compass/session/useSession";
 import { LazyBookingSettingsSection as BookingSettingsSection } from "@web/booking/BookingSettingsSection.lazy";
-import { readGuestMeetingSetupDraft } from "@web/booking/guest-meeting-setup.util";
+import { readGuestMeetingSetupDraft } from "@web/booking/guest-meeting-setup-draft.util";
 import { MeetSettingsLoading } from "@web/booking/MeetSettingsLoading";
 import { isMeetingSetupRequested } from "@web/booking/meeting-setup.search";
 import { DEFAULT_CALENDAR_ROUTE } from "@web/common/constants/routes";
@@ -17,7 +17,7 @@ import {
   useAuthModal,
 } from "@web/components/AuthModal/hooks/useAuthModal";
 import { useLogoutConfirmation } from "@web/components/LogoutConfirmation/hooks/useLogoutConfirmation";
-import { ReferralInvite } from "@web/referral/ReferralInvite";
+import { ReferralInviteBoundary } from "@web/referral/ReferralInviteBoundary";
 import {
   selectGuestMeetingSetupActive,
   settingsActions,
@@ -162,7 +162,7 @@ export function MeetAppView() {
           )}
         </section>
 
-        {authenticated ? <ReferralInvite surface="meet" /> : null}
+        {authenticated ? <ReferralInviteBoundary surface="meet" /> : null}
 
         {/* The computer footer says "your account", which a guest mid-setup
             does not have yet; they came for a booking link. */}
