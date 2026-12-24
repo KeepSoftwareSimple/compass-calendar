@@ -1,7 +1,8 @@
 import { useSearch } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { Suspense, useMemo } from "react";
 import { useSession } from "@web/auth/compass/session/useSession";
-import { MeetAppView } from "@web/booking/MeetAppView";
+import { LazyMeetAppView } from "@web/booking/MeetAppView.lazy";
+import { MeetSettingsLoading } from "@web/booking/MeetSettingsLoading";
 import { isMeetingSetupRequested } from "@web/booking/meeting-setup.search";
 import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
 import { isMobileOS } from "@web/common/utils/device/device.util";
@@ -35,7 +36,13 @@ export const RootView = () => {
       (authenticated ||
         guestMeetingSetupActive ||
         isMeetingSetupRequested(search));
-    return showMeet ? <MeetAppView /> : <MobileGate />;
+    return showMeet ? (
+      <Suspense fallback={<MeetSettingsLoading />}>
+        <LazyMeetAppView />
+      </Suspense>
+    ) : (
+      <MobileGate />
+    );
   }
 
   return (

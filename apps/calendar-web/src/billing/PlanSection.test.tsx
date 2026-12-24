@@ -58,6 +58,11 @@ mock.module("@web/billing/useAppAccess", () => ({
     isAppAccessMocked ? access : actualUseAppAccess(...args),
 }));
 
+const { ReferralInvite } = await import("@web/referral/ReferralInvite");
+mock.module("@web/referral/ReferralInvite.lazy", () => ({
+  LazyReferralInvite: ReferralInvite,
+}));
+
 const { PlanSection } = await import("./PlanSection");
 const { billingQueryKeys } = await import("./billing.query");
 const { formatBillingDate } = await import("./billing-display");

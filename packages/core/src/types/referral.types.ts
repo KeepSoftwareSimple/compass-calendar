@@ -1,20 +1,19 @@
 import { z } from "zod/v4";
+import { parseReferralCode } from "@core/util/referral-code.util";
 
-/** Eight characters from an alphabet with no look-alikes (no 0/O, 1/I/L). */
-export const REFERRAL_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
-export const REFERRAL_CODE_LENGTH = 8;
-const REFERRAL_CODE_PATTERN = new RegExp(
-  `^[${REFERRAL_CODE_ALPHABET}]{${REFERRAL_CODE_LENGTH}}$`,
-);
+export {
+  REFERRAL_CODE_ALPHABET,
+  REFERRAL_CODE_LENGTH,
+  REFERRAL_QUERY_PARAM,
+} from "@core/util/referral-code.util";
 
 export const ReferralCodeSchema = z
   .string()
   .trim()
-  .toUpperCase()
-  .regex(REFERRAL_CODE_PATTERN);
-
-/** The query param a referral link carries: `/?ref=ABCD2345`. */
-export const REFERRAL_QUERY_PARAM = "ref";
+  .transform((value) => parseReferralCode(value))
+  .refine((code): code is string => code !== null, {
+    message: "Invalid referral code",
+  });
 
 export const ReferralCreditSchema = z.object({
   amount: z.number().int().nonnegative(),

@@ -1,7 +1,7 @@
-import { ReferralApi } from "@web/api/referral.api";
-import { claimStoredReferral } from "@web/referral/claim-stored-referral";
+import { BaseApi } from "@web/api/base/base.api";
 import {
   captureReferralFromUrl,
+  claimStoredReferral,
   clearStoredReferralCode,
   readStoredReferralCode,
 } from "@web/referral/referral-capture.util";
@@ -12,13 +12,15 @@ describe("claimStoredReferral", () => {
 
   it("sends the stored code once and forgets it after the server answers", async () => {
     captureReferralFromUrl("?ref=ABCD2345");
-    const claim = spyOn(ReferralApi, "claim").mockResolvedValue({
-      claimed: false,
+    const claim = spyOn(BaseApi, "post").mockResolvedValue({
+      data: { claimed: false },
     });
     try {
       await Promise.all([claimStoredReferral(), claimStoredReferral()]);
       expect(claim).toHaveBeenCalledTimes(1);
-      expect(claim).toHaveBeenCalledWith("ABCD2345");
+      expect(claim).toHaveBeenCalledWith(`/billing/referral/claim`, {
+        code: "ABCD2345",
+      });
       expect(readStoredReferralCode()).toBeNull();
     } finally {
       claim.mockRestore();
@@ -27,7 +29,7 @@ describe("claimStoredReferral", () => {
 
   it("keeps the code when the request never reached the server", async () => {
     captureReferralFromUrl("?ref=ABCD2345");
-    const claim = spyOn(ReferralApi, "claim").mockRejectedValue(
+    const claim = spyOn(BaseApi, "post").mockRejectedValue(
       new TypeError("Failed to fetch"),
     );
     try {
@@ -39,7 +41,7 @@ describe("claimStoredReferral", () => {
   });
 
   it("does nothing without a stored code", async () => {
-    const claim = spyOn(ReferralApi, "claim");
+    const claim = spyOn(BaseApi, "post");
     try {
       await claimStoredReferral();
       expect(claim).not.toHaveBeenCalled();

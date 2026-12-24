@@ -3,7 +3,7 @@ import { useSession } from "@web/auth/compass/session/useSession";
 import { hasUserEverAuthenticated } from "@web/auth/compass/state/auth.state.util";
 import { useLoadProfile } from "@web/auth/compass/user/hooks/useLoadProfile";
 import { useIdentifyUser } from "@web/auth/posthog/useIdentifyUser";
-import { claimStoredReferral } from "@web/referral/claim-stored-referral";
+import { claimStoredReferral } from "@web/referral/referral-capture.util";
 import { UserContext } from "./UserContext";
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
