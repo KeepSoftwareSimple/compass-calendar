@@ -1545,3 +1545,53 @@ button.todo:hover span + span {
   border: 1px solid var(--accent);
   image-rendering: pixelated;
 }
+
+/* Life in weeks */
+.life label {
+  font-size: 20px;
+}
+.life input[type="date"] {
+  padding: 4px 6px;
+  border: 1px solid var(--accent);
+  background: var(--background);
+  color: var(--text);
+  font:
+    16px Rubik,
+    sans-serif;
+}
+.life-grid {
+  align-self: center;
+  max-width: 100%;
+  height: auto;
+}
+.life-quote {
+  color: var(--muted);
+  font-style: italic;
+}
+
+/* Time trivia */
+.trivia-choices {
+  display: grid;
+  gap: 8px;
+}
+.trivia-choice {
+  padding: 8px 12px;
+  border: 1px solid var(--accent);
+  background: var(--background);
+  box-shadow: 3px 3px 0 var(--border);
+  color: var(--text);
+  font:
+    16px / 1.4 Rubik,
+    sans-serif;
+  text-align: left;
+}
+.trivia-choice:hover:not(:disabled) {
+  background: var(--surface);
+}
+.trivia-choice.right {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.trivia-choice.wrong {
+  text-decoration: line-through;
+}

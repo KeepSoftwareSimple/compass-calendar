@@ -530,6 +530,9 @@ const OPENS = {
   "open mystery box": "mystery",
   slop: "slop",
   "open slop.app": "slop",
+  life: "life",
+  "life in weeks": "life",
+  trivia: "trivia",
 };
 const LS_A = ".   ..   .secrets   Calendar.app   Meetings.app   readme.txt";
 const REPLIES = {

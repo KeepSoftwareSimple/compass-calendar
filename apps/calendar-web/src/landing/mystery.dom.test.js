@@ -2,9 +2,12 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   HUMANS,
+  LIFE_YEARS,
   MYSTERIES,
   nextMystery,
   SLOP_TASKS,
+  TRIVIA,
+  weeksLived,
   wireMystery,
 } from "@web/landing/mystery";
 import { afterEach, beforeEach, expect, test } from "bun:test";
@@ -18,22 +21,56 @@ const stage = html.slice(
 beforeEach(() => {
   document.body.innerHTML = stage;
   wireMystery();
-  document.querySelector('[data-win="slop"]').hidden = false;
+  for (const win of document.querySelectorAll("[data-win]")) win.hidden = false;
 });
 
 afterEach(() => {
   document.body.innerHTML = "";
 });
 
-test("the mystery box opens slop.app first, then a different mystery each time", () => {
+test("the mystery box opens slop.app first, then every other mystery before repeating", () => {
   expect(nextMystery()).toBe("slop");
-  let last = "slop";
-  for (let i = 0; i < 4; i++) {
+  const round = new Set();
+  for (let i = 0; i < MYSTERIES.length - 1; i++) round.add(nextMystery());
+  expect([...round].sort()).toEqual(
+    MYSTERIES.filter((name) => name !== "slop").sort(),
+  );
+  let last = [...round].at(-1);
+  for (let i = 0; i < 8; i++) {
     const next = nextMystery();
-    expect(MYSTERIES).toContain(next);
     expect(next).not.toBe(last);
     last = next;
   }
+});
+
+test("life in weeks counts the weeks since a birthday", async () => {
+  expect(weeksLived(new Date(2000, 0, 1), new Date(2000, 0, 15))).toBe(2);
+  const user = userEvent.setup();
+  const life = screen.getByRole("region", { name: "Life in weeks" });
+  await user.type(within(life).getByLabelText("Your birthday"), "1990-06-15");
+  await user.click(within(life).getByRole("button", { name: /Show my weeks/ }));
+  expect(within(life).getByRole("status").textContent).toContain(
+    `in a ${LIFE_YEARS}-year life`,
+  );
+});
+
+test("time trivia scores a perfect run", async () => {
+  const user = userEvent.setup();
+  const trivia = screen.getByRole("region", { name: "Time trivia" });
+  await user.click(within(trivia).getByRole("button", { name: /Start/ }));
+  for (const [, options, answer] of TRIVIA) {
+    await user.click(
+      within(trivia).getByRole("button", { name: options[answer] }),
+    );
+    await user.click(
+      within(trivia).getByRole("button", { name: /Next|See my score/ }),
+    );
+  }
+  expect(
+    within(trivia).getByRole("heading", {
+      name: `${TRIVIA.length} of ${TRIVIA.length}`,
+    }),
+  ).toBeTruthy();
 });
 
 test("slop.app's tasks won't stay done, its AI adds busywork, and it shows the humans", async () => {

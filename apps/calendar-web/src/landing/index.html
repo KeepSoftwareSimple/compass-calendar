@@ -343,6 +343,25 @@ END:VEVENT</pre>
                 </div>
               </section>
 
+              <section class="win narrow" data-win="life" aria-label="Life in weeks" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close Life in weeks"></button><span class="stripes"></span><span class="tbt">life_in_weeks.app</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body stack life">
+                  <p class="big">Your life in weeks</p>
+                  <p class="copy">Each square is one week of a 79-year life. Each row is a year.</p>
+                  <form class="row" id="life-form"><label for="life-birth">Your birthday</label><input id="life-birth" type="date" required /><button type="submit" class="cta">Show my weeks →</button></form>
+                  <p class="small dim">Your birthday stays on this page. We don't save it.</p>
+                  <p class="copy" id="life-summary" role="status"></p>
+                  <canvas id="life-grid" class="life-grid" width="364" height="553" role="img" aria-label="A grid of every week in a 79-year life"></canvas>
+                  <p class="copy life-quote" id="life-quote" hidden></p>
+                  <div class="row"><a class="cta" href="/life">See your weeks in Compass →</a><span class="dim">The Life view, free in Compass.</span></div>
+                </div>
+              </section>
+
+              <section class="win narrow" data-win="trivia" aria-label="Time trivia" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close Time trivia"></button><span class="stripes"></span><span class="tbt">trivia.exe</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body stack trivia" id="trivia"></div>
+              </section>
+
               <section class="win narrow" data-win="about" aria-label="About Compass" hidden>
                 <div class="tb"><button type="button" class="box" data-close aria-label="Close About Compass"></button><span class="stripes"></span><span class="tbt">About Compass</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
                 <div class="body center">
