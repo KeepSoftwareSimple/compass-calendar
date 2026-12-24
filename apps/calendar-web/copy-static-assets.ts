@@ -141,6 +141,7 @@ export async function copyStaticAssets(
     "guides.css",
     "service-status.js",
     "public-stats.js",
+    "mystery.js",
     "quotes.js",
     "homepage-preview.png",
     "calendar-preview.png",

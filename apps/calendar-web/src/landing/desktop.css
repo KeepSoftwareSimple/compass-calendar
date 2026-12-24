@@ -1234,3 +1234,250 @@ button.todo:hover span + span {
     transition: none;
   }
 }
+
+/* Mystery box */
+.mystery-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  background: var(--background);
+  box-shadow: 3px 3px 0 var(--border);
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+}
+.mystery-item:hover,
+.mystery-item:focus-visible {
+  background: var(--surface);
+}
+/* slop.app: a generated landing page, on purpose nothing like the desktop. */
+.slop-scroll {
+  max-height: min(72vh, 680px);
+  overflow-y: auto;
+  padding: 0;
+}
+.slop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 72px;
+  background: linear-gradient(135deg, #f5e9ff, #e3edff 55%, #ffe8f3);
+  color: #1d1440;
+  font:
+    15px / 1.5 Rubik,
+    system-ui,
+    sans-serif;
+}
+.slop-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: #6b5ca5;
+  font-size: 13px;
+}
+.slop-logo {
+  font-weight: 700;
+  color: #1d1440;
+}
+.slop-badge {
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: #7c3aed;
+  font-size: 12px;
+  font-weight: 600;
+}
+.desk .slop-h {
+  margin: 0;
+  background: linear-gradient(90deg, #7c3aed, #db2777);
+  background-clip: text;
+  color: transparent;
+  font:
+    700 28px / 1.15 Rubik,
+    system-ui,
+    sans-serif;
+}
+.slop-p {
+  max-width: 52ch;
+  color: #4b3f7a;
+}
+.slop-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.slop-btn {
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7c3aed, #db2777);
+  color: #fff;
+  font:
+    600 14px Rubik,
+    system-ui,
+    sans-serif;
+}
+.slop-btn.ghost {
+  background: #fff;
+  color: #7c3aed;
+}
+.slop-toast {
+  align-self: flex-start;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #991b1b;
+  font:
+    13px / 1.4 ui-monospace,
+    Menlo,
+    monospace;
+}
+.slop-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.slop-stats li,
+.slop-card,
+.slop-quote {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 70%);
+  box-shadow: 0 8px 24px rgb(124 58 237 / 12%);
+  font-size: 13px;
+}
+.slop-stats b {
+  display: block;
+  font-size: 20px;
+}
+.slop-card ul {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.slop-when {
+  display: inline-block;
+  min-width: 88px;
+  color: #7c3aed;
+  font-weight: 600;
+}
+.slop-card-h {
+  font-weight: 700;
+}
+.slop-loading {
+  color: #6b5ca5;
+}
+.slop-quote {
+  margin: 0;
+  font-style: italic;
+}
+.slop-quote cite {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  color: #6b5ca5;
+}
+.slop-foot {
+  color: #6b5ca5;
+  font-size: 12px;
+}
+.slop-chat {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.slop-chat-open {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  font:
+    600 13px Rubik,
+    system-ui,
+    sans-serif;
+  box-shadow: 0 6px 18px rgb(124 58 237 / 35%);
+}
+.slop-chat-panel {
+  width: min(280px, 70vw);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgb(29 20 64 / 25%);
+  font-size: 13px;
+}
+.slop-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 10px;
+}
+.slop-chat-log .bot,
+.slop-chat-log .you {
+  max-width: 85%;
+  padding: 6px 10px;
+  border-radius: 12px;
+}
+.slop-chat-log .bot {
+  align-self: flex-start;
+  background: #f3e8ff;
+}
+.slop-chat-log .you {
+  align-self: flex-end;
+  background: #7c3aed;
+  color: #fff;
+}
+#slop-chat-form {
+  display: flex;
+  border-top: 1px solid #ede9fe;
+}
+#slop-chat-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+#slop-chat-form button {
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #7c3aed;
+  font:
+    600 13px Rubik,
+    system-ui,
+    sans-serif;
+}
+.human {
+  padding: 24px;
+  border-top: 1px solid var(--accent);
+}
+.human .copy {
+  max-width: 60ch;
+}
+.humans {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.humans img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--accent);
+  image-rendering: pixelated;
+}
