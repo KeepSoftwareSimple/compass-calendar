@@ -427,6 +427,28 @@ button.todo:hover span + span {
   margin-top: 14px;
   color: var(--muted);
 }
+.apps a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* The page reads like a desktop app, so say quietly that it scrolls. */
+.scroll-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  color: var(--muted);
+  font-size: 18px;
+  text-decoration: none;
+  animation: hint-bob 2.4s ease-in-out infinite;
+}
+@keyframes hint-bob {
+  50% {
+    translate: 0 4px;
+  }
+}
 .opts {
   display: flex;
   flex-wrap: wrap;
@@ -819,6 +841,7 @@ button.todo:hover span + span {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .scroll-hint,
   .desk.booting {
     animation: none;
   }
