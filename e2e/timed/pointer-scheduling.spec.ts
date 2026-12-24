@@ -353,3 +353,67 @@ test("Week: an all-day range keeps its duration across a page", async ({
     )
     .toEqual([[start.date, exclusiveEnd.date]]);
 });
+
+test("Week: picking times passes over events and every drag adds a slot", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await prepare(page, "/week");
+  const grid = page.getByRole("region", { name: "Timed events grid" });
+  await grid.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  // The last visible day is still ahead of the test clock, so its times can
+  // be offered.
+  const lastDay = await grid.evaluate(
+    (root) =>
+      root.querySelectorAll(
+        "#timedColumns [data-grid-date], #gridColumnsTimed [data-grid-date]",
+      ).length - 1,
+  );
+  expect(
+    ((await timedPoint(page, lastDay, 180)).date ?? "") > "2026-04-24",
+  ).toBe(true);
+  const title = "Busy while picking";
+  await drag(
+    page,
+    await timedPoint(page, lastDay, 180),
+    await timedPoint(page, lastDay, 255),
+  );
+  await fillTitleAndSaveEventForm(page, title);
+  const card = page.getByRole("button", { name: `Timed event: ${title}` });
+  await expect(card).toBeVisible();
+
+  await page.keyboard.press("a");
+  const picked = page
+    .getByRole("list", { name: "Picked times" })
+    .getByRole("listitem");
+  await expect(
+    page.getByRole("region", { name: "Share availability" }),
+  ).toBeVisible();
+
+  // A click on an event offers that time instead of opening the event.
+  const cardBox = await card.boundingBox();
+  if (!cardBox) throw new Error("Missing saved event");
+  await page.mouse.click(
+    cardBox.x + cardBox.width / 2,
+    cardBox.y + cardBox.height / 2,
+  );
+  await expect(picked).toHaveCount(1);
+  await expect(page.getByRole("form")).toHaveCount(0);
+
+  // A drag names its block a slot, and every drag adds one.
+  for (const [index, minute] of [360, 480, 600].entries()) {
+    const from = await timedPoint(page, lastDay, minute);
+    const to = await timedPoint(page, lastDay, minute + 60);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    await expect(page.locator("[data-grid-pointer-preview]")).toHaveText(
+      /^New slot/,
+    );
+    await page.mouse.up();
+    await expect(picked).toHaveCount(index + 2);
+  }
+  expect(await getSavedEventsByTitle(page, title)).toHaveLength(1);
+});
