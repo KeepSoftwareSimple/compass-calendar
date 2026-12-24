@@ -4,9 +4,12 @@ import {
   type BookingMeetingType,
 } from "@core/types/booking.contracts";
 import { BookingApi } from "@web/api/booking.api";
+import { useAppAccess } from "@web/billing/useAppAccess";
 import { formMeetingTypes } from "@web/booking/booking-meeting-types.util";
+import { MeetCancellationPolicyField } from "@web/booking/MeetCancellationPolicyField";
 import { MeetPaymentPriceField } from "@web/booking/MeetPaymentPriceField";
 import { OverlayPanelActionButton } from "@web/components/OverlayPanel/OverlayPanel";
+import { settingsActions } from "@web/settings/settings.store";
 
 export function MeetPaymentSettings({
   form,
@@ -23,6 +26,7 @@ export function MeetPaymentSettings({
     enabled,
     retry: false,
   });
+  const access = useAppAccess();
   const onboarding = useMutation({
     mutationFn: BookingApi.startPaymentsOnboarding,
     onSuccess: (url) => window.location.assign(url),
@@ -31,15 +35,31 @@ export function MeetPaymentSettings({
 
   const types = formMeetingTypes(form);
   const ready = status.data === "ready";
-  const setPrice = (
-    id: string,
-    paymentPrice: BookingMeetingType["paymentPrice"],
-  ) =>
+  const needsPro = access.kind === "server" && access.isReadOnly;
+  const updateType = (id: string, patch: Partial<BookingMeetingType>) =>
     onChange({
       meetingTypes: types.map((type) =>
-        type.id === id ? { ...type, paymentPrice } : type,
+        type.id === id ? { ...type, ...patch } : type,
       ),
     });
+
+  if (needsPro) {
+    return (
+      <section className="flex flex-col gap-2" aria-label="Payments">
+        <h3 className="font-medium text-text">Pay to book</h3>
+        <p className="text-sm text-text-muted">
+          Free meetings stay free. Charging for a session is part of Compass
+          Pro, and Compass takes no cut of what your guests pay.
+        </p>
+        <OverlayPanelActionButton
+          type="button"
+          onClick={() => settingsActions.openSettings("billing")}
+        >
+          Get Compass Pro
+        </OverlayPanelActionButton>
+      </section>
+    );
+  }
 
   return (
     <section className="flex flex-col gap-2" aria-label="Payments">
@@ -48,14 +68,30 @@ export function MeetPaymentSettings({
         <>
           <p className="text-sm text-text-muted">
             Set a US dollar price for any meeting type. Leave it blank to keep
-            that meeting free. Manage guest refunds in your Stripe Dashboard.
+            that meeting free. Guests answer your questions before they pay, and
+            payments go straight to your Stripe account with no Compass cut.
+            Manage refunds in your Stripe Dashboard.
           </p>
           {types.map((type) => (
-            <MeetPaymentPriceField
-              key={type.id}
-              type={type}
-              onChange={(price) => setPrice(type.id, price)}
-            />
+            <div key={type.id} className="flex flex-col gap-2">
+              <MeetPaymentPriceField
+                type={type}
+                onChange={(paymentPrice) =>
+                  updateType(type.id, {
+                    paymentPrice,
+                    ...(paymentPrice ? {} : { cancellationPolicy: undefined }),
+                  })
+                }
+              />
+              {type.paymentPrice ? (
+                <MeetCancellationPolicyField
+                  type={type}
+                  onChange={(cancellationPolicy) =>
+                    updateType(type.id, { cancellationPolicy })
+                  }
+                />
+              ) : null}
+            </div>
           ))}
         </>
       ) : (

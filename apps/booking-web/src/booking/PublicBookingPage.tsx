@@ -190,6 +190,7 @@ function PublicBookingPageContent() {
 
   const paymentPrice = flow.meetingType?.selected.paymentPrice;
   const priceLabel = paymentPrice ? formatMeetPrice(paymentPrice) : undefined;
+  const cancellationPolicy = flow.meetingType?.selected.cancellationPolicy;
   const submitting = flow.createReservation.isPending || flow.startingCheckout;
   return (
     <PublicBookingLayout
@@ -257,6 +258,7 @@ function PublicBookingPageContent() {
           durationMinutes={durationMinutes}
           timeZone={flow.guestTimeZone}
           priceLabel={priceLabel}
+          cancellationPolicy={cancellationPolicy}
           guestQuestion={pageQuery.data?.guestQuestion ?? null}
           questions={flow.meetingType?.selected.questions}
           disabled={submitting}
@@ -309,6 +311,7 @@ function PublicBookingPageContent() {
               durationMinutes={durationMinutes}
               guestTimeZone={flow.guestTimeZone}
               priceLabel={priceLabel}
+              cancellationPolicy={cancellationPolicy}
               guestQuestion={pageQuery.data?.guestQuestion ?? null}
               questions={flow.meetingType?.selected.questions}
               values={flow.guestDetails}

@@ -245,6 +245,12 @@ class BookingPageService {
         oldTypes.find((old) => old.id === type.id)?.paymentPrice
           ?.amountMinor !== type.paymentPrice.amountMinor,
     );
+    if (addsOrChangesPrice && access !== "full") {
+      throw bookingError(
+        "BILLING_REQUIRED",
+        "Paid sessions are part of Compass Pro.",
+      );
+    }
     if (
       addsOrChangesPrice &&
       (await meetHostPaymentsStatus(userId)) !== "ready"

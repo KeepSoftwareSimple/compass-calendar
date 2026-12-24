@@ -242,6 +242,7 @@ export const MeetPaymentPriceSchema = z.strictObject({
   currency: z.literal("usd"),
 });
 export type MeetPaymentPrice = z.infer<typeof MeetPaymentPriceSchema>;
+export const BOOKING_CANCELLATION_POLICY_MAX_LENGTH = 280;
 
 /** A meeting type asks at most five extra questions at booking. */
 export const BOOKING_MAX_GUEST_QUESTIONS = 5;
@@ -349,6 +350,15 @@ export const BookingMeetingTypeSchema = z.strictObject({
     }),
   durationMinutes: BookingDurationMinutesSchema,
   paymentPrice: MeetPaymentPriceSchema.optional(),
+  /** Shown to the guest before they pay. Absent means none. */
+  cancellationPolicy: z
+    .string()
+    .trim()
+    .min(1)
+    .max(BOOKING_CANCELLATION_POLICY_MAX_LENGTH, {
+      message: `Use ${BOOKING_CANCELLATION_POLICY_MAX_LENGTH} characters or fewer`,
+    })
+    .optional(),
 
   /** Extra questions for guests. Absent means none. */
   questions: BookingMeetingTypeQuestionsSchema.optional(),
