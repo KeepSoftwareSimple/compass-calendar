@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - .github/workflows/prod-product-journey.yml
+      - e2e/playwright.public-booking-readiness.config.ts
+      - e2e/journey/public-booking-readiness.spec.ts
   workflow_dispatch:
 
 permissions:
@@ -30,7 +32,9 @@ jobs:
         with:
           bun-version: 1.3.14
       - run: bun install --frozen-lockfile
-      - run: bunx playwright install --with-deps chromium
+      - name: Install browser
+        id: browser
+        run: bunx playwright install --with-deps chromium
       # Avoid artificial campaign tags; those assertions run against staging.
       - run: >-
           bunx playwright test --config e2e/playwright.prod-product-journey.config.ts
@@ -42,3 +46,18 @@ jobs:
           path: e2e/test-results/prod-product-journey/
           retention-days: 7
           if-no-files-found: warn
+      # Independently exercise the shared guest link, even when another
+      # visitor assertion fails. No guest details, booking or payment writes.
+      - name: Verify public booking availability (read only)
+        id: booking_probe
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        env:
+          UPTIME_PUBLIC_MEET_SLUG: ${{ vars.UPTIME_PUBLIC_MEET_SLUG }}
+        run: bunx playwright test --config e2e/playwright.public-booking-readiness.config.ts
+      - name: Notify Discord on booking probe failure
+        if: failure() && steps.booking_probe.conclusion == 'failure'
+        env:
+          DISCORD_ERRORS_WEBHOOK_URL: ${{ secrets.DISCORD_ERRORS_WEBHOOK_URL }}
+        run: |
+          bash .github/scripts/discord-notify.sh \
+            "Production public booking probe failed; inspect whether this is a coverage gap or error. ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
