@@ -12,10 +12,10 @@ export const MEET_LANDING_DOCUMENT_TITLE =
 export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass`;
 
 export const MEET_LANDING_HEADLINE =
-  "One free booking link for your client calls";
+  "More client meetings. Fewer emails.";
 
 export const MEET_LANDING_SUPPORTING =
-  "Share one link for up to three meeting types, or hide one and send its own link only to the clients you choose. Clients pick a time, with invites and reminders for both of you.";
+  "Send one free link instead of trading emails about times. Clients choose a time that fits your calendar, and both of you get the invite and reminders. Three meeting types, unlimited bookings, no card.";
 
 /** Feature cards. Only list features that ship (docs/features/booking.md). */
 export const MEET_LANDING_FEATURES = [
@@ -26,8 +26,8 @@ export const MEET_LANDING_FEATURES = [
   },
   {
     icon: "calendar",
-    title: "No double bookings",
-    body: "Only free times show, checked against every calendar you choose. A time someone just took can’t be booked twice.",
+    title: "Keep your calendar clear",
+    body: "Only open times show, checked against the calendars you choose. A slot someone just booked is no longer available.",
   },
   {
     icon: "cursor",
@@ -36,7 +36,7 @@ export const MEET_LANDING_FEATURES = [
   },
   {
     icon: "meet",
-    title: "The call is ready",
+    title: "Show up, ready to meet",
     body: "Add a Google Meet or Teams link automatically on a supported destination calendar, or set a place or phone number.",
   },
   {
@@ -210,12 +210,12 @@ export const MEET_FAQS = [
   },
 ] as const;
 
-export const MEET_CLOSING_HEADING = "Share your free booking link";
+export const MEET_CLOSING_HEADING = "Give clients an easy way to book";
 export const MEET_CLOSING_BODY =
-  "One link, unlimited bookings, reminders included. Set it up now and book your first client this week.";
+  "One free link, unlimited bookings, reminders included. Set it up and send it to the next client who asks when you’re free.";
 
 export const MEET_LANDING_META_DESCRIPTION =
-  "Compass Meetings is a Calendly alternative with one free booking link, up to three meeting types, unlimited bookings, and email reminders. No card needed.";
+  "Compass Meetings is a free Calendly alternative for client calls. Spend less time arranging meetings with one booking link, three meeting types, and free reminders. No card needed.";
 
 export const MEET_LANDING_EYEBROW = "Compass Meetings";
 
