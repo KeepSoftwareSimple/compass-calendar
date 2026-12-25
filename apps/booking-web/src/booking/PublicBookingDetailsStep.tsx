@@ -10,6 +10,8 @@ import { type BookingMeetingTypeQuestion } from "@core/types/booking.contracts";
 
 interface PublicBookingDetailsStepProps {
   headingRef: Ref<HTMLHeadingElement>;
+  meetingLabel?: string;
+  canChangeMeeting: boolean;
   slotStart: string;
   durationMinutes: number;
   timeZone: string;
@@ -26,6 +28,8 @@ interface PublicBookingDetailsStepProps {
 
 export function PublicBookingDetailsStep({
   headingRef,
+  meetingLabel,
+  canChangeMeeting,
   slotStart,
   durationMinutes,
   timeZone,
@@ -41,7 +45,7 @@ export function PublicBookingDetailsStep({
 }: PublicBookingDetailsStepProps) {
   return (
     <div className="c-booking-fade-in flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <h2
           ref={headingRef}
           id="booking-form-heading"
@@ -56,11 +60,12 @@ export function PublicBookingDetailsStep({
           onClick={onChangeTime}
           className={`${PUBLIC_BOOKING_TEXT_LINK_CLASS} shrink-0 disabled:cursor-not-allowed disabled:opacity-60`}
         >
-          Change time
+          {canChangeMeeting ? "Change meeting or time" : "Change time"}
         </button>
       </div>
       <PublicBookingSlotSummary
         slotStart={slotStart}
+        meetingLabel={meetingLabel}
         durationMinutes={durationMinutes}
         timeZone={timeZone}
       />

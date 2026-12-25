@@ -38,6 +38,7 @@ import {
 import { MeetLandingLink } from "@booking-web/landing/MeetLandingLink";
 import { Link, useParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { defaultMeetingTypeLabel } from "@core/types/booking.contracts";
 import { track } from "@web/auth/posthog/track";
 import {
   bookingConferenceLabel,
@@ -188,7 +189,16 @@ function PublicBookingPageContent() {
   const durationMinutes =
     flow.meetingType?.selected.durationMinutes ?? page.durationMinutes;
 
-  const paymentPrice = flow.meetingType?.selected.paymentPrice;
+  const selectedType = flow.meetingType?.selected;
+  const canChangeMeeting = (flow.meetingType?.listed.length ?? 0) > 1;
+  const meetingLabel =
+    selectedType &&
+    (canChangeMeeting ||
+      selectedType.label !==
+        defaultMeetingTypeLabel(selectedType.durationMinutes))
+      ? selectedType.label
+      : undefined;
+  const paymentPrice = selectedType?.paymentPrice;
   const priceLabel = paymentPrice ? formatMeetPrice(paymentPrice) : undefined;
   const summaryPrice =
     priceLabel ??
@@ -260,6 +270,8 @@ function PublicBookingPageContent() {
       {flow.showDetailsStep && flow.selectedSlotStart ? (
         <PublicBookingDetailsStep
           headingRef={flow.detailsHeadingRef}
+          meetingLabel={meetingLabel}
+          canChangeMeeting={canChangeMeeting}
           slotStart={flow.selectedSlotStart}
           durationMinutes={durationMinutes}
           timeZone={flow.guestTimeZone}
