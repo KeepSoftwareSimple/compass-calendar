@@ -136,6 +136,21 @@ const CompassConfigSchema = z
         resendSegmentId: optionalString,
       })
       .nullish(),
+    // X (Twitter) posts that mention the Compass account, for the homepage's
+    // live posts mystery. OAuth 1.0a keys from a developer app owned by that
+    // account, so reads bill at X's owned-read rate. Omit to turn it off.
+    xMentions: z
+      .object({
+        apiKey: optionalString,
+        apiSecret: optionalString,
+        accessToken: optionalString,
+        accessTokenSecret: optionalString,
+        // Where the spending alerts go.
+        alertEmail: optionalString,
+        // Posts read per calendar month before fetching stops.
+        monthlyPostCap: z.number().int().positive().optional(),
+      })
+      .nullish(),
     // Google Places API (New) key for location autocomplete in the web
     // event form. Ships to the browser, so restrict it to Places API (New)
     // and your web origins. Omit to keep the plain location input.
