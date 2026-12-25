@@ -135,7 +135,13 @@ const PRODUCTION_HOSTS = ["compasscalendar.com", "www.compasscalendar.com"];
 test("guest booking probe renders real availability and blocks mutation requests", async ({
   page,
   baseURL,
-}) => {
+}, testInfo) => {
+  // The ordinary PR E2E suite exercises the classifier, never a live host.
+  // Keep a misconfigured remote run failing instead of silently skipping it.
+  test.skip(
+    testInfo.project.name === "chromium-desktop",
+    "Live guest probe runs only in the dedicated remote config",
+  );
   const target = new URL(baseURL ?? "");
   const staging = target.hostname === "staging.compasscalendar.com";
   const allowedHosts = staging ? [target.hostname] : PRODUCTION_HOSTS;
