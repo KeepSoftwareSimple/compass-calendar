@@ -7,6 +7,7 @@ import {
   LIFE_YEARS,
   MYSTERIES,
   nextMystery,
+  QUESTIONS,
   SLOP_TASKS,
   TRIVIA,
   weeksLived,
@@ -124,4 +125,21 @@ test("slop.app's tasks won't stay done, its AI adds busywork, and it shows the h
   expect(within(slop).getByText(/human contributors/).textContent).toContain(
     "5,348 commits",
   );
+});
+
+test("the productivity quiz runs in its own window to a result", async () => {
+  const user = userEvent.setup();
+  const quiz = screen.getByRole("region", { name: "Productivity quiz" });
+  await user.click(
+    within(quiz).getByRole("button", { name: /Find my archetype/ }),
+  );
+  for (const [, archetype] of QUESTIONS)
+    await user.click(
+      within(quiz).getByRole("button", {
+        name: archetype === "Sprinter" ? /^Yes/ : /^No/,
+      }),
+    );
+  expect(
+    within(quiz).getByRole("heading", { name: "You're a Sprinter!" }),
+  ).toBeTruthy();
 });

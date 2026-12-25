@@ -1,5 +1,5 @@
 // The homepage desktop. The terminal only knows its own commands; nothing here runs on a server.
-import { nextMystery, wireMystery } from "/start/mystery.js";
+import { MYSTERIES, nextMystery, wireMystery } from "/start/mystery.js";
 import { readPublicStats } from "/start/public-stats.js";
 import {
   formatStatusReport,
@@ -372,11 +372,8 @@ function markTodo(key) {
 
 function openWindow(name) {
   if (name === "gift" && !giftOn()) return;
-  // The mystery box opens one mystery right away; the quizzes live on /quiz.
-  if (name === "mystery") {
-    name = nextMystery();
-    if (name === "quiz") return window.location.assign("/quiz");
-  }
+  // The mystery box opens one mystery right away.
+  if (name === "mystery") name = nextMystery();
   openName = name;
   for (const [key, win] of Object.entries(wins)) {
     win.hidden = key !== name;
@@ -388,7 +385,7 @@ function openWindow(name) {
       "aria-pressed",
       String(
         icon.dataset.open === name ||
-          (icon.dataset.open === "mystery" && name === "slop"),
+          (icon.dataset.open === "mystery" && MYSTERIES.includes(name)),
       ),
     );
   $("#empty").hidden = Boolean(name);
@@ -532,6 +529,7 @@ const OPENS = {
   life: "life",
   "life in weeks": "life",
   trivia: "trivia",
+  quiz: "quiz",
 };
 const LS_A = ".   ..   .secrets   Calendar.app   Meetings.app   readme.txt";
 const REPLIES = {
