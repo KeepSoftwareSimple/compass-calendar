@@ -784,8 +784,81 @@ function wireTrivia(root) {
   intro();
 }
 
-export function wireMystery() {
+// Posts on X that mention @CompassCalendar, from the backend's cache. The
+// backend asks X every two minutes; this window asks the backend every 30
+// seconds while it's open, so a new post shows up within a few minutes.
+const POSTS_REFRESH_MS = 30_000;
+export function postAge(createdAt, now = new Date()) {
+  const minutes = Math.max(0, Math.round((now - new Date(createdAt)) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  return new Date(createdAt).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+async function wirePosts(win, apiBase) {
+  const list = win.querySelector("#posts-list");
+  let shown = new Set();
+  let feed;
+  const load = async () => {
+    const response = await fetch(`${apiBase}/public/x-mentions`);
+    if (!response.ok) throw new Error(`x-mentions ${response.status}`);
+    return response.json();
+  };
+  const render = (posts) => {
+    const first = shown.size === 0;
+    list.replaceChildren(
+      ...(posts.length
+        ? posts.map((post) => {
+            const item = el("li", {}, [
+              el("p", { className: "copy", textContent: post.text }),
+              el("p", { className: "small dim" }, [
+                `${postAge(post.createdAt)} · `,
+                el("a", {
+                  href: `https://x.com/i/web/status/${post.id}`,
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                  textContent: "View on X ↗",
+                }),
+              ]),
+            ]);
+            if (!first && !shown.has(post.id)) item.className = "fresh";
+            return item;
+          })
+        : [
+            el("li", {
+              className: "dim",
+              textContent: "No posts yet. Be the first.",
+            }),
+          ]),
+    );
+    shown = new Set(posts.map((post) => post.id));
+  };
+  try {
+    feed = await load();
+  } catch {
+    return;
+  }
+  if (!feed?.enabled) return;
+  MYSTERIES.push("posts");
+  render(feed.posts ?? []);
+  const timer = setInterval(() => {
+    if (win.hidden) return;
+    load()
+      .then((next) => render(next.posts ?? []))
+      .catch(() => {});
+  }, POSTS_REFRESH_MS);
+  timer.unref?.();
+}
+
+export function wireMystery(apiBase = "/api") {
   wireQuiz(document.querySelector("#quiz"));
+  const posts = document.querySelector('[data-win="posts"]');
+  if (posts) void wirePosts(posts, apiBase);
   wireSlop(document.querySelector('[data-win="slop"]'));
   wireLife(document.querySelector('[data-win="life"]'));
   wireTrivia(document.querySelector("#trivia"));

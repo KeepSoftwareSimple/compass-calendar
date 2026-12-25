@@ -61,6 +61,11 @@ const ConfigSchema = z
     POSTHOG_KEY: z.string().nonempty().optional(),
     POSTHOG_HOST: z.string().url().optional(),
     KIT_API_KEY: z.string().nonempty().optional(),
+    X_BEARER_TOKEN: z.string().nonempty().optional(),
+    X_USERNAME: z.string().nonempty().default("CompassCalendar"),
+    X_ALERT_EMAIL: z.string().nonempty().optional(),
+    // 2,000 posts at $0.005 each is $10 a month.
+    X_MONTHLY_POST_CAP: z.number().int().positive().default(2000),
     MEET_STRIPE_SECRET_KEY: z.string().nonempty().optional(),
     MEET_STRIPE_WEBHOOK_SECRET: z.string().nonempty().optional(),
     MEET_STRIPE_PAYMENT_CONFIGURATION: z
@@ -284,6 +289,10 @@ export function parseRawConfig(config: CompassConfig): Config {
     POSTHOG_KEY: nonEmpty(config.posthog?.key),
     POSTHOG_HOST: nonEmpty(config.posthog?.host) || DEFAULT_POSTHOG_HOST,
     KIT_API_KEY: nonEmpty(config.kit?.apiKey),
+    X_BEARER_TOKEN: nonEmpty(config.xMentions?.bearerToken),
+    X_USERNAME: nonEmpty(config.xMentions?.username),
+    X_ALERT_EMAIL: nonEmpty(config.xMentions?.alertEmail),
+    X_MONTHLY_POST_CAP: config.xMentions?.monthlyPostCap,
     MEET_STRIPE_SECRET_KEY: nonEmpty(config.meetPayments?.secretKey),
     MEET_STRIPE_WEBHOOK_SECRET: nonEmpty(config.meetPayments?.webhookSecret),
     MEET_STRIPE_PAYMENT_CONFIGURATION: nonEmpty(

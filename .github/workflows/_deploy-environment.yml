@@ -176,6 +176,11 @@ jobs:
           KIT_API_SECRET: ${{ secrets.KIT_API_SECRET }}
           RESEND_UPDATES_API_KEY: ${{ secrets.RESEND_UPDATES_API_KEY }}
           RESEND_UPDATES_SEGMENT_ID: ${{ vars.RESEND_UPDATES_SEGMENT_ID }}
+          # X mentions for the homepage's live posts mystery. Production only;
+          # the shell below omits the block unless the token is set.
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          X_ALERT_EMAIL: ${{ vars.X_ALERT_EMAIL }}
+          X_MONTHLY_POST_CAP: ${{ vars.X_MONTHLY_POST_CAP }}
           # Bind Stripe secrets directly. Do not wrap them in
           # `condition && secrets.X || ''` — GitHub blanks secrets used in
           # boolean expressions, which left staging-cloud with no stripe:
@@ -403,6 +408,20 @@ jobs:
                 'updates:' \
                 "  resendApiKey: \"${RESEND_UPDATES_API_KEY}\"" \
                 "  resendSegmentId: \"${RESEND_UPDATES_SEGMENT_ID}\""
+            fi
+            # Production only, so staging never spends X credit.
+            if [ "${{ inputs.environment }}" = "production" ] &&
+              [ -n "$X_BEARER_TOKEN" ]; then
+              echo "X mentions config: writing xMentions block" >&2
+              printf '%s\n' \
+                'xMentions:' \
+                "  bearerToken: \"${X_BEARER_TOKEN}\""
+              if [ -n "$X_ALERT_EMAIL" ]; then
+                printf '%s\n' "  alertEmail: \"${X_ALERT_EMAIL}\""
+              fi
+              if [ -n "$X_MONTHLY_POST_CAP" ]; then
+                printf '%s\n' "  monthlyPostCap: ${X_MONTHLY_POST_CAP}"
+              fi
             fi
             # Hosted cloud only. staging-selfhosted must omit this block even
             # when repo-level email secrets exist. Log to stderr — this group

@@ -7,13 +7,14 @@ import {
   LIFE_YEARS,
   MYSTERIES,
   nextMystery,
+  postAge,
   QUESTIONS,
   SLOP_TASKS,
   TRIVIA,
   weeksLived,
   wireMystery,
 } from "@web/landing/mystery";
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 
 const html = await Bun.file(`${import.meta.dir}/index.html`).text();
 const stage = html.slice(
@@ -142,4 +143,47 @@ test("the productivity quiz runs in its own window to a result", async () => {
   expect(
     within(quiz).getByRole("heading", { name: "You're a Sprinter!" }),
   ).toBeTruthy();
+});
+
+test("live posts show the cached X posts and join the rotation", async () => {
+  const fetcher = spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        enabled: true,
+        posts: [
+          {
+            id: "42",
+            text: "Hey @CompassCalendar",
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      }),
+    ),
+  );
+  try {
+    document.body.innerHTML = stage;
+    wireMystery("/api");
+    for (const win of document.querySelectorAll("[data-win]"))
+      win.hidden = false;
+    const posts = screen.getByRole("region", { name: "Live from X" });
+    await waitFor(() =>
+      expect(within(posts).getByText("Hey @CompassCalendar")).toBeTruthy(),
+    );
+    expect(fetcher.mock.calls[0][0]).toBe("/api/public/x-mentions");
+    expect(
+      within(posts)
+        .getByRole("link", { name: /View on X/ })
+        .getAttribute("href"),
+    ).toBe("https://x.com/i/web/status/42");
+    expect(MYSTERIES).toContain("posts");
+  } finally {
+    fetcher.mockRestore();
+  }
+});
+
+test("post ages read like a feed", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  expect(postAge("2026-12-25T11:59:50Z", now)).toBe("just now");
+  expect(postAge("2026-12-25T11:45:00Z", now)).toBe("15 min ago");
+  expect(postAge("2026-12-25T09:00:00Z", now)).toBe("3 hr ago");
 });

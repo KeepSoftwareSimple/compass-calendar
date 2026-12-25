@@ -12,6 +12,7 @@ import {
   stopPublicLandingStatsBackgroundRefresh,
   warmPublicLandingStatsCache,
 } from "@backend/landing/public-stats.service";
+import { startXMentionsPolling } from "@backend/landing/x-mentions.service";
 import { createBackendHttpServer } from "@backend/servers/express/express.server";
 import { foregroundSyncRefresh } from "@backend/servers/sse/foreground-sync-refresh";
 import { syncChangeFeedBridge } from "@backend/servers/sse/sync-change-feed.bridge";
@@ -71,6 +72,7 @@ async function start() {
     syncChangeFeedBridge.start();
     foregroundSyncRefresh.start();
     startPublicLandingStatsBackgroundRefresh();
+    startXMentionsPolling();
     userService.startAccountDeletionRetries();
     publicBookingService.startRecoveryRetries();
     await ensurePreviewLoopEnrollments();

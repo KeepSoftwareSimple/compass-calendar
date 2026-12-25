@@ -136,6 +136,20 @@ const CompassConfigSchema = z
         resendSegmentId: optionalString,
       })
       .nullish(),
+    // X (Twitter) posts that mention the Compass account, for the homepage's
+    // live posts mystery. The bearer token of an X developer app, which X
+    // bills per post read. Omit to turn it off.
+    xMentions: z
+      .object({
+        bearerToken: optionalString,
+        // The account whose mentions are shown, without the @.
+        username: optionalString,
+        // Where the spending alerts go.
+        alertEmail: optionalString,
+        // Posts read per calendar month before fetching stops.
+        monthlyPostCap: z.number().int().positive().optional(),
+      })
+      .nullish(),
     // Google Places API (New) key for location autocomplete in the web
     // event form. Ships to the browser, so restrict it to Places API (New)
     // and your web origins. Omit to keep the plain location input.
