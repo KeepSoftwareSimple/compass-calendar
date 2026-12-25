@@ -1326,6 +1326,17 @@ describe("PublicBookingPage", () => {
     ).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("says a shared-times link's times are gone, not to check back", async () => {
+    server.use(pageHandler({ offeredTimes: true }), slotsInWindow([]));
+
+    renderBookingRoute("/meet/tylerdane?once=abc");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "These times are no longer open. Ask Tyler Dane for new ones.",
+    );
+  });
+
   it("does not open Your details when the horizon has no open times", async () => {
     server.use(pageHandler(), slotsInWindow([]));
 

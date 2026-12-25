@@ -285,6 +285,10 @@ export const computeBookingSlots = (
 /**
  * Slots inside the host's offered windows: starts step from each window's
  * start by the meeting length (capped at 30 minutes) and must end inside it.
+ * The host picked these times by hand, so weekly hours, time off, the daily
+ * limit and minimum notice don't apply: a time offered for this evening stays
+ * bookable until it starts. Busy time and bookings still apply, so a meeting
+ * added since can't be double booked.
  */
 const computeOfferedSlots = (
   input: ComputeBookingSlotsInput,
@@ -292,7 +296,6 @@ const computeOfferedSlots = (
 ): string[] => {
   const {
     durationMinutes,
-    minNoticeHours,
     bufferMinutes = 0,
     busyIntervals,
     now,
@@ -301,7 +304,7 @@ const computeOfferedSlots = (
   } = input;
   const slotStepMs = Math.min(durationMinutes, MAX_SLOT_STEP_MINUTES) * 60_000;
   const durationMs = durationMinutes * 60_000;
-  const earliestStartMs = now.getTime() + minNoticeHours * 60 * 60_000;
+  const earliestStartMs = now.getTime();
   const bufferMs = bufferMinutes * 60_000;
   const blockedIntervals = mergeBookingBusyIntervals(
     busyIntervals.map((interval) => ({

@@ -145,7 +145,9 @@ export const formatAvailabilityMessage = ({
     dayLines.join("\n"),
   ];
   if (bookingUrl) {
-    parts.push(`Pick one here and it's booked: ${bookingUrl}`);
+    parts.push(
+      `If it's easier, you can book one of these times here: ${bookingUrl}`,
+    );
   }
   return parts.join("\n\n");
 };

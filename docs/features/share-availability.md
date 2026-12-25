@@ -37,8 +37,10 @@ Month or Life view ends the round (the picks can still be brought back).
 When you are signed in and have saved a Meetings page address (the page
 itself can be off), Copy also makes a one-time link that books only the
 times you picked and adds it as the message's last line:
-`Pick one here and it's booked: <link>`. The guest lands on the first
-offered day and can book one time, once. Without a Meetings page, the panel
+`If it's easier, you can book one of these times here: <link>`. The panel
+previews it with your page address. The guest lands on the first offered day
+and can book one time, once. Minimum notice doesn't apply to offered times;
+busy calendars still do. Without a Meetings page, the panel
 offers **Set up Meetings** and the message has no link. If the link can't be
 made (for example, the account has no full plan), the times are still
 copied without it.
