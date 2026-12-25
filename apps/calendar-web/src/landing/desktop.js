@@ -882,7 +882,7 @@ function wire() {
   });
 
   wireEmailForm();
-  wireMystery();
+  wireMystery(API_BASE);
 }
 
 function start() {
