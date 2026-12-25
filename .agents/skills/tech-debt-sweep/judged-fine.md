@@ -11,6 +11,98 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-25
+
+One finding, shipped as the mystery-box life grid pin. #5808's homepage toy
+draws a 52-by-79 week grid and captions it "a 79-year life", while the Life
+view, the reflection email, and `life-math.ts` already own `WEEKS_PER_ROW`
+and `DEFAULT_LIFESPAN`. The canvas is 364 by 553, which is those numbers
+times a 7-pixel cell. `mystery.dom.test.js` asserted the status line against
+`LIFE_YEARS` from the same file, so changing the product default would have
+left the demo on 79 with a green test. Static HTML and `mystery.js` cannot
+import core (they are copied verbatim), so the seam is the pin: `LIFE_YEARS`,
+`LIFE_WEEKS_PER_ROW`, the caption, and the canvas size now read the owning
+constants back out. The window after #5791 (that sweep's own output,
+excluded) is 22 feature and fix merges: #5793, #5794, #5795, #5796, #5797,
+#5800, #5801, #5802, #5803, #5798, #5799, #5806, #5805, #5808, #5807,
+#5809, #5810, #5812, #5813, #5814, #5816 and #5815. Dep bumps #5785–#5789
+and CI #5792 / #5804 skipped. Gate step 1 was clean on all three detectors
+before any diff was read: `bun knip` reports no unused files or exports (the
+same three standing config hints), `bun lint` passes every rule, `bun
+type-check` passes.
+
+**Examined and left alone.**
+
+- **`dateFavicon.ts` beside `PIXELS.calendar` / `DIGITS` / `calendarPixels`
+  in `desktop.js`.** #5793 copied the homepage's 16x16 calendar drawing into
+  the in-app tab favicon. The grids and digit glyphs still match. Folding
+  them needs a shared static module plus a `copy-static-assets.ts` copy
+  (churn-guarded, #5513), and the in-app icon is already a different thing:
+  it is theme-aware (`dark-abyss` inks the homepage does not have) and
+  stamps the day in view. Shared drawing, not shared intent. Touch when a
+  redraw actually desyncs them.
+
+- **`weeksLived` in `mystery.js` vs `getCompletedLifeWeeks`.** Core uses
+  date-only UTC arithmetic so a completed week is stable across DST. The
+  toy subtracts local `Date`s. Changing it would change homepage counts
+  around DST. Behavior, not a sweep.
+
+- **Referral "give a month, get a month".** The Stripe coupon is a one-time
+  amount-off named for a month of credit. `BILLING_PLAN.DISPLAY_PRICE.interval`
+  is independently "month". Shared shape, not shared intent: an annual-only
+  plan would not turn the coupon into a year of credit. Copy, not a second
+  owner of the interval.
+
+- **`REFERRAL_TTL_MS` (60 days) beside `REFERRAL_CLAIM_WINDOW_MS` (3 days)
+  beside `AD_CLICK_TTL_MS` (90 days).** Browser storage for a clicked link,
+  how old an account may be to claim, and ad-platform conversion windows.
+  They can diverge. Each already lives next to its use.
+
+- **#5813 public Calendly link vs token import.** Both call
+  `mapCalendlyImport`. The skip sentence already interpolates
+  `BOOKING_MAX_MEETING_TYPES` (#5633). The UI's `/calendly.com/i` check is a
+  heuristic for which API to call; the server owns `calendlyProfileSlug`.
+  Client error copy matching `LINK_NOT_CALENDLY` is UX, not a schema.
+
+- **#5812 paid sessions / cancellation policy.** `BOOKING_CANCELLATION_POLICY_MAX_LENGTH`
+  is imported. "Full refund if you cancel 24 hours ahead." is a placeholder,
+  not a second owner of a notice constant. Compass Pro copy names a product,
+  not `BILLING_PLAN.DISPLAY_PRICE`.
+
+- **#5814 / #5815 nautical slugs.** `allocateBookingSlug` in core is the
+  owner; `nautical-slug.ts` only supplies the word lists. Reserved slugs
+  moved to `booking-reserved-slugs.ts` and are imported. `booking.contracts.ts`
+  is churn-guarded (#5495 / #5741).
+
+- **#5799 event links.** `getEventLinks` lists every http(s) URL.
+  `resolveUpNextJoinUrl` still filters to joinable video meetings via
+  `toVirtualMeetingHref`. Shared URL harvest (`urlsFromDescription`),
+  different intent. The form field and the up-next card would diverge the
+  moment one grows a non-video link.
+
+- **#5806 hidden meeting types.** `BOOKING_MAX_MEETING_TYPES` is imported.
+  Meet landing "up to three meeting types" is marketing prose, same keep as
+  12-13 onward.
+
+- **#5807 availability click-to-add.** Gesture behavior, not a drifted
+  constant.
+
+- **#5810 ad-click attribution.** Click ids and a 90-day TTL are the ad
+  platforms' windows, not a copy of the referral 60-day browser TTL.
+
+- **#5794 option symbol, #5793 themed tab favicon, #5795–#5803 homepage
+  copy and scroll hint, #5798 month all-day gap, #5805 pixel compass logo,
+  #5816 slop.app heading.** Copy, pixels, or layout. No second owner.
+
+- **Billed terms.** Homepage, `/calendar`, compare, `/for`, and welcome
+  remain pinned. Annual `$79.99` still has no owner. Did not recur.
+
+- **Churn-guarded files.** `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495 /
+  #5741), `landing-calendar-open.util.ts` (#5532),
+  `landing-pricing-copy.test.ts` (#5487 / #5632). Dead
+  `<!-- footer-pirate -->` still waits until 2027-01-12.
+
 ## 2026-12-24
 
 One finding, shipped as the shared timezone abbreviation
