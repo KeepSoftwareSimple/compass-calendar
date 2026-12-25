@@ -105,13 +105,15 @@ describe("filterAdClickTelemetry", () => {
   it("strips stale superproperties from a long-open tab or cleared browser", () => {
     const old = captureAdClickProperties("?gclid=old", 1_000);
     const event = eventWith(old);
-    expect(filterAdClickTelemetry(event, 1_000 + 91 * DAY_MS)?.properties).toEqual(
-      { keep: true },
-    );
+    expect(
+      filterAdClickTelemetry(event, 1_000 + 91 * DAY_MS)?.properties,
+    ).toEqual({ keep: true });
     const fresh = captureAdClickProperties("?gclid=new", 2_000);
     clearAdClickState();
-    expect(filterAdClickTelemetry(eventWith(fresh), 3_000)?.properties).toEqual({
-      keep: true,
-    });
+    expect(filterAdClickTelemetry(eventWith(fresh), 3_000)?.properties).toEqual(
+      {
+        keep: true,
+      },
+    );
   });
 });
