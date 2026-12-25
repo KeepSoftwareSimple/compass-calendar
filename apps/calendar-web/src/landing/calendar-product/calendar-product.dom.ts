@@ -21,6 +21,7 @@ const STATUS = {
   unreadable: "Try a time like 11a or 2:30p",
   outside: "This practice week runs from 9 AM to 5 PM",
   noDraft: "Type a time first, like 11a",
+  noDraftTouch: "Tap 11a first to add a draft",
   cleared: "Draft cleared",
   allDone: "Your real week works the same way.",
 } as const;
@@ -72,6 +73,13 @@ export function wirePracticeWeek(root: HTMLElement): () => void {
   draftEl.className = "cal-play-event is-draft";
   draftEl.hidden = true;
   grid.append(draftEl);
+
+  const noDraft = () =>
+    say(
+      window.matchMedia?.("(hover: none)").matches
+        ? STATUS.noDraftTouch
+        : STATUS.noDraft,
+    );
 
   const say = (message: string) => {
     status.textContent = message;
@@ -163,7 +171,7 @@ export function wirePracticeWeek(root: HTMLElement): () => void {
 
   const move = (key: Arrow) => {
     if (!draft) {
-      say(STATUS.noDraft);
+      noDraft();
       return;
     }
     draft = moveDraft(draft, key);
@@ -174,7 +182,7 @@ export function wirePracticeWeek(root: HTMLElement): () => void {
 
   const save = () => {
     if (!draft) {
-      say(STATUS.noDraft);
+      noDraft();
       return;
     }
     const saved = draftEl.cloneNode(true) as HTMLElement;
