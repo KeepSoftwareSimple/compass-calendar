@@ -6,8 +6,24 @@ test.use({
 });
 
 // Production can reuse the same visitor checks without customer mutations or
-// artificial analytics. Prevent all network writes and third-party requests;
-// only anonymous GET/HEAD requests to the actual public site may leave Chromium.
+// artificial analytics. Prevent network writes and third-party requests;
+// only anonymous GET/HEAD and read-only public POST probes may leave Chromium.
+const READ_ONLY_PUBLIC_POST_PATHS = ["/api/booking/address-availability"];
+
+function visitorJourneyRequestAllowed(
+  method: string,
+  url: URL,
+  allowedHosts: string[],
+): boolean {
+  if (url.protocol !== "https:" || !allowedHosts.includes(url.hostname)) {
+    return false;
+  }
+  if (method === "GET" || method === "HEAD") return true;
+  return (
+    method === "POST" && READ_ONLY_PUBLIC_POST_PATHS.includes(url.pathname)
+  );
+}
+
 test.beforeEach(async ({ page, baseURL }) => {
   if (!baseURL) throw new Error("Visitor journey requires a deployment URL");
   const target = new URL(baseURL);
@@ -19,11 +35,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (
-      url.protocol !== "https:" ||
-      !allowedHosts.includes(url.hostname) ||
-      !["GET", "HEAD"].includes(request.method())
-    ) {
+    if (!visitorJourneyRequestAllowed(request.method(), url, allowedHosts)) {
       await route.abort();
       return;
     }
