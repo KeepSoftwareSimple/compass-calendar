@@ -56,6 +56,31 @@ test.describe("public booking meeting types", () => {
     await expect(page.locator("[data-meeting-type]")).toHaveCount(0);
   });
 
+  test("discloses the price before guests choose a time", async ({ page }) => {
+    const slot = buildBookableSlot(60);
+    const captured = await preparePublicBookingPage(page, {
+      meetingTypes: [
+        MEETING_TYPES[0]!,
+        {
+          ...MEETING_TYPES[1]!,
+          paymentPrice: { amountMinor: 7500, currency: "usd" },
+        },
+      ],
+      search: "?type=type-deep",
+      slots: [slot],
+    });
+    await expect(typeButton(page, "Intro call")).toContainText("Free");
+    await expect(typeButton(page, "Deep dive")).toContainText("$75.00");
+    await expect(page.getByText("Price: $75.00")).toBeVisible();
+    const pay = page.getByRole("button", { name: "Pay $75.00 with Stripe" });
+    await expect(pay).toHaveCount(0);
+    await page
+      .getByRole("button", { name: formatSlotButtonLabel(slot.slotStart) })
+      .click();
+    await expect(pay).toBeVisible();
+    expect(captured.reservationPosts).toHaveLength(0);
+  });
+
   test("1, 2 and 3 switch types without moving the picker", async ({
     page,
   }) => {
