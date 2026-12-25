@@ -1,6 +1,9 @@
 import { expect, type Response, test } from "@playwright/test";
 
-test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: "block" });
+test.use({
+  storageState: { cookies: [], origins: [] },
+  serviceWorkers: "block",
+});
 
 type Sample = { status: number; json: unknown };
 type ProbeOutcome =
@@ -92,9 +95,9 @@ test.describe("booking probe classification", () => {
     expect(classifyProbe(ok({ enabled: false }), null)).toBe(
       "fixture-missing-or-disabled",
     );
-    expect(
-      classifyProbe(enabled, ok({ bookable: false, slots: [] })),
-    ).toBe("fixture-paused");
+    expect(classifyProbe(enabled, ok({ bookable: false, slots: [] }))).toBe(
+      "fixture-paused",
+    );
   });
 
   test("does not mistake request errors or bad contracts for empty availability", () => {
@@ -147,8 +150,7 @@ test("guest booking probe renders real availability without any writes", async (
 
   // Same public fixture default already used by the production uptime monitor.
   // Staging runs must name their own fixture explicitly.
-  const slug =
-    process.env.UPTIME_PUBLIC_MEET_SLUG || (staging ? "" : "tyler");
+  const slug = process.env.UPTIME_PUBLIC_MEET_SLUG || (staging ? "" : "tyler");
   if (!/^[a-z0-9][a-z0-9-]*$/.test(slug)) {
     throw new Error("Booking probe fixture is missing or invalid");
   }
@@ -202,7 +204,10 @@ test("guest booking probe renders real availability without any writes", async (
   const reachedTerminal = await endState
     .first()
     .waitFor({ state: "visible", timeout: 60_000 })
-    .then(() => true, () => false);
+    .then(
+      () => true,
+      () => false,
+    );
 
   const profile = await sampleResponse(profiles);
   const slots = await sampleResponse(availability);
