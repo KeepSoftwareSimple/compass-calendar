@@ -39,6 +39,15 @@ describe("renderMeetLandingHtml", () => {
     expect(html).toContain('<a href="/pricing">See pricing</a>');
     expect(html).not.toContain("before every meeting");
     expect(html).toContain("If the meeting is less than an hour away");
+    expect(html).toContain("Compass Pro is $7.99 a month");
+    expect(html).toContain(
+      "in US dollars by card before the booking is confirmed",
+    );
+    expect(html).toContain("Compass charges no transaction fee");
+    expect(html).toContain("Standard Stripe processing fees apply");
+    expect(html).toContain("Free meeting types keep working");
+    expect(html).toContain("Paid meeting types stop accepting new bookings");
+    expect(html).not.toContain("doesn’t collect payment before the booking");
     for (const faq of MEET_FAQS) {
       expect(html).toContain(`<dt>${faq.question}</dt>`);
     }
