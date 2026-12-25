@@ -79,12 +79,15 @@ does not turn on ad destinations or permit export of personal data.
 ## Evidence and pre-ad validation
 
 As checked on 2026-12-25, project 165441 has a staging trace from the
-2026-12-22 `fresh_dewy_1222` journey. The first page publish at 17:09:25 UTC
+2026-12-22 tagged test journey. The first page publish at 17:09:25 UTC
 and confirmed host booking at 17:10:25 UTC belong to the same identified host;
 the publish kept the campaign tag. The earlier landing and CTA at 13:15 UTC
-belong to a different anonymous PostHog person. This run included an interrupted
-OAuth flow, so it does not prove a continuous visitor-to-host identity chain.
-Never force an alias or join two people solely because they carry the same
+belong to a different anonymous PostHog person. The earlier OAuth failed, and
+that same anonymous tagged person emitted `logout_completed` at 17:06:05 UTC.
+The logout hook intentionally resets the PostHog identity before the next
+successful login. This interrupted run does not prove a continuous
+visitor-to-host identity chain; respect that privacy boundary. Never force an
+alias or join two people solely because they carry the same
 campaign tag. Until a fresh uninterrupted journey is verified, report the
 campaign-tagged first publish → confirmed booking on the same host as a
 conditional activation funnel, not as visitor-to-booking conversion. Production
