@@ -35,6 +35,7 @@ import {
 import {
   canQuickTimeBufferGrow,
   isMeridiemKey,
+  QUICK_TIME_MAX_DIGITS,
   quickTimeFocusedColumnDay,
   resolveQuickTimeStart,
 } from "@web/shortcuts/quick-time/quick-time.util";
@@ -359,6 +360,15 @@ export function useShiftHoldEventHints({
         // Abandon a half-typed time while leaving the new command unclaimed.
         if (buffered) resetQuickTime();
         return false;
+      }
+
+      // A fifth digit after a 12-hour HHMM ("1030" then 5) ends that time and
+      // starts the next one.
+      if (
+        useEventJumpStore.getState().quickTimeDigits.length >=
+        QUICK_TIME_MAX_DIGITS
+      ) {
+        commitQuickTime();
       }
 
       const next = `${
