@@ -61,6 +61,7 @@ test.describe("public booking meeting types", () => {
     const slot = buildBookableSlot(60);
     const paidType = {
       ...MEETING_TYPES[1]!,
+      durationMinutes: 60,
       paymentPrice: { amountMinor: 7500, currency: "usd" },
     } satisfies BookingMeetingType;
     const captured = await preparePublicBookingPage(page, {
