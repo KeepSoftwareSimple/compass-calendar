@@ -194,6 +194,17 @@ export function initPosthog(): PostHog | undefined {
   return storePosthogClient(posthog);
 }
 
+/** Restore environment flags after a deliberate analytics identity reset. */
+export function registerPosthogSessionProperties(posthog: PostHog): void {
+  posthog.register({
+    environment: resolvePosthogEnvironment(),
+    version: APP_VERSION,
+  });
+  if (shouldRegisterInternalOrTestUserFromBrowser()) {
+    posthog.register(posthogInternalOrTestUserRegistration());
+  }
+}
+
 /**
  * The initialized PostHog instance, or undefined when PostHog is disabled or
  * has not been initialized yet. Non-React callers (e.g. the error boundary)
