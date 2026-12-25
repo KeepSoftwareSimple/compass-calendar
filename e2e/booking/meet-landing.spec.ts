@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "../utils/axe-assertion";
 import { publicBookingAppUrl } from "./booking-harness";
 
-const HEADING = "One free booking link for your client calls";
+const HEADING = "More client meetings. Fewer emails.";
 const DOCUMENT_TITLE = "Compass Meetings: Free Calendly alternative - Compass";
 
 test.describe("meeting landing page", () => {
