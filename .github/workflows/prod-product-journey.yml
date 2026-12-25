@@ -1,7 +1,8 @@
 name: Production visitor journey
 
 # No credentials, signup, booking, or billing writes. The shared browser spec
-# permits only HTTPS GET/HEAD to the public production hosts and blocks analytics.
+# permits HTTPS GET/HEAD and the strict read-only address lookup POST on the public
+# production hosts and blocks analytics.
 on:
   schedule:
     - cron: "10 8 * * *"
@@ -11,6 +12,7 @@ on:
       - .github/workflows/prod-product-journey.yml
       - e2e/playwright.public-booking-readiness.config.ts
       - e2e/journey/public-booking-readiness.spec.ts
+      - e2e/journey/staging-product-journey.spec.ts
   workflow_dispatch:
 
 permissions:
@@ -38,7 +40,7 @@ jobs:
       # Avoid artificial campaign tags; those assertions run against staging.
       - run: >-
           bunx playwright test --config e2e/playwright.prod-product-journey.config.ts
-          --grep "homepage → Calendar product|Meet bottom CTA|Meet mobile draft|Meet pricing"
+          --grep "visitor read-only network guard|homepage → Calendar product|Meet bottom CTA|Meet mobile draft|Meet pricing"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

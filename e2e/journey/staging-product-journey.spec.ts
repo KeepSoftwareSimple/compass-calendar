@@ -1,46 +1,127 @@
 import { expect, test } from "@playwright/test";
+import { BookingAddressAvailabilityInputSchema } from "@core/types/booking.contracts";
 
 test.use({
   storageState: { cookies: [], origins: [] },
   serviceWorkers: "block",
 });
 
-// Production can reuse the same visitor checks without customer mutations or
-// artificial analytics. Prevent network writes and third-party requests;
-// only anonymous GET/HEAD and read-only public POST probes may leave Chromium.
-const READ_ONLY_PUBLIC_POST_PATHS = ["/api/booking/address-availability"];
+const PRODUCTION_HOSTS = ["compasscalendar.com", "www.compasscalendar.com"];
 
-function visitorJourneyRequestAllowed(
-  method: string,
+function allowsProductionVisitorRequest(
   url: URL,
-  allowedHosts: string[],
+  method: string,
+  pageOrigin: string,
+  body?: unknown,
 ): boolean {
-  if (url.protocol !== "https:" || !allowedHosts.includes(url.hostname)) {
+  if (
+    url.protocol !== "https:" ||
+    !PRODUCTION_HOSTS.includes(url.hostname) ||
+    url.port ||
+    url.username ||
+    url.password
+  ) {
     return false;
   }
   if (method === "GET" || method === "HEAD") return true;
+
+  // This POST is a read-only lookup of whether an address is already taken.
+  // A strict body, exact same-origin path and no query prevent other writes.
   return (
-    method === "POST" && READ_ONLY_PUBLIC_POST_PATHS.includes(url.pathname)
+    method === "POST" &&
+    url.origin === pageOrigin &&
+    url.pathname === "/api/booking/address-availability" &&
+    !url.search &&
+    !url.hash &&
+    BookingAddressAvailabilityInputSchema.safeParse(body).success
   );
 }
 
+// Production can reuse the same visitor checks without customer mutations or
+// artificial analytics. Allow anonymous GET/HEAD and the one read-only address
+// lookup POST. Block all other writes and third-party requests.
 test.beforeEach(async ({ page, baseURL }) => {
   if (!baseURL) throw new Error("Visitor journey requires a deployment URL");
   const target = new URL(baseURL);
   if (target.hostname === "staging.compasscalendar.com") return;
-  const allowedHosts = ["compasscalendar.com", "www.compasscalendar.com"];
-  if (target.protocol !== "https:" || !allowedHosts.includes(target.hostname)) {
+  if (
+    target.protocol !== "https:" ||
+    !PRODUCTION_HOSTS.includes(target.hostname)
+  ) {
     throw new Error("Visitor journey target is not a supported deployment");
   }
   await page.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (!visitorJourneyRequestAllowed(request.method(), url, allowedHosts)) {
+    let body: unknown;
+    if (
+      request.method() === "POST" &&
+      request.headers()["content-type"]?.split(";")[0]?.trim() ===
+        "application/json"
+    ) {
+      try {
+        body = request.postDataJSON();
+      } catch {
+        // Non-JSON bodies cannot pass the strict address schema.
+      }
+    }
+    if (
+      !allowsProductionVisitorRequest(
+        url,
+        request.method(),
+        new URL(page.url()).origin,
+        body,
+      )
+    ) {
       await route.abort();
       return;
     }
     await route.continue();
   });
+});
+
+test("visitor read-only network guard permits only address lookup POST", () => {
+  const origin = "https://compasscalendar.com";
+  const lookup = new URL("/api/booking/address-availability", origin);
+  const body = { slug: "visitor-journey-qa-12345" };
+  const allows = (url: URL, method: string, input?: unknown) =>
+    allowsProductionVisitorRequest(url, method, origin, input);
+
+  expect(allows(new URL("/meet", origin), "GET")).toBe(true);
+  expect(allows(new URL("/meet", origin), "HEAD")).toBe(true);
+  expect(allows(lookup, "POST", body)).toBe(true);
+  expect(allows(lookup, "POST", { ...body, email: "not-allowed" })).toBe(false);
+  expect(allows(lookup, "POST", { slug: "" })).toBe(false);
+  expect(allows(lookup, "POST", null)).toBe(false);
+  expect(allows(lookup, "PUT", body)).toBe(false);
+  expect(allows(new URL("/api/booking/page", origin), "POST", body)).toBe(
+    false,
+  );
+  expect(
+    allows(
+      new URL("/api/booking/pages/test/reservations", origin),
+      "POST",
+      body,
+    ),
+  ).toBe(false);
+  expect(
+    allows(
+      new URL("/api/booking/address-availability?x=1", origin),
+      "POST",
+      body,
+    ),
+  ).toBe(false);
+  expect(
+    allows(
+      new URL(lookup.pathname, "https://www.compasscalendar.com"),
+      "POST",
+      body,
+    ),
+  ).toBe(false);
+  expect(
+    allows(new URL(lookup.pathname, "https://example.invalid"), "POST", body),
+  ).toBe(false);
+  expect(allows(new URL("/api/signup", origin), "POST", body)).toBe(false);
 });
 
 test("homepage → Calendar product → usable guest week", async ({ page }) => {
