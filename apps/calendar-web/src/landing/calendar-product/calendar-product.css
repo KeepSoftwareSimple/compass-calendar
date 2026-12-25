@@ -613,18 +613,25 @@
   opacity: 0.45;
 }
 
-/* Phones have no keyboard to listen to, so they get an 11a button. */
-.cal-pad-touch {
+/* Phones have no keyboard to listen to, so they get an 11a button and
+   tap wording in place of key combos. */
+.cal-pad-touch,
+.cal-on-touch {
   display: none;
 }
 
 @media (hover: none) {
-  .cal-play-listen {
+  .cal-play-listen,
+  .cal-on-keys {
     display: none;
   }
 
   .cal-pad-touch {
     display: inline-block;
+  }
+
+  .cal-on-touch {
+    display: inline;
   }
 }
 

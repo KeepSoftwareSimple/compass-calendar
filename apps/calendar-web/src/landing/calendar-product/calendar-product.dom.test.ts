@@ -20,7 +20,7 @@ async function renderPracticeWeek() {
   await renderPage();
   stop = wirePracticeWeek(
     screen.getByRole("region", {
-      name: "Try adding an event with the keyboard",
+      name: /^Try adding an event/,
     }),
   );
 }
