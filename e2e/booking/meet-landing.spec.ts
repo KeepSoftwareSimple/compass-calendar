@@ -91,11 +91,16 @@ test.describe("meeting landing page", () => {
       await expect(
         page.getByRole("link", { name: "Get a free booking link" }).first(),
       ).toBeVisible();
-      const details = page.getByRole("link", { name: "How it works", exact: true });
+      const details = page.getByRole("link", {
+        name: "How it works",
+        exact: true,
+      });
       await details.focus();
       await details.press("Enter");
       await expect(page).toHaveURL(/#booking-link-guarantee$/);
-      const terms = page.getByRole("region", { name: "Booking link guarantee" });
+      const terms = page.getByRole("region", {
+        name: "Booking link guarantee",
+      });
       await expect(terms).toBeVisible();
       await page.keyboard.press("Tab");
       await expect(terms.getByRole("link")).toBeFocused();

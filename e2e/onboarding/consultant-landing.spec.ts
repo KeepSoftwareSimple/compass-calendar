@@ -36,7 +36,9 @@ test("consultant paid-booking offer and fee calculator fit a phone", async ({
       exact: false,
     }),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "How it works" })).toHaveAttribute(
+  await expect(
+    page.getByRole("link", { name: "How it works" }),
+  ).toHaveAttribute(
     "href",
     "/meet?utm_source=qa&gclid=a%26b#booking-link-guarantee",
   );
