@@ -48,6 +48,20 @@ describe("Public booking rate limits", () => {
     expect(throttled.status).toBe(429);
   });
 
+  it("throttles availability checks across distinct addresses from one caller", async () => {
+    const server = baseDriver.getServer();
+    for (let i = 0; i < 20; i += 1) {
+      await server
+        .post("/api/booking/address-availability")
+        .send({ slug: `available-${i}` })
+        .expect(Status.OK, { available: true });
+    }
+    const throttled = await server
+      .post("/api/booking/address-availability")
+      .send({ slug: "yet-another-address" });
+    expect(throttled.status).toBe(429);
+  });
+
   it("throttles POST cancel after 10 requests in a minute", async () => {
     const server = baseDriver.getServer();
     const id = "0000000000000000000000aa";

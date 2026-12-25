@@ -189,6 +189,17 @@ export const BookingSlugSchema = z
   );
 export type BookingSlug = z.infer<typeof BookingSlugSchema>;
 
+/** A read-only availability hint; it does not claim or reserve an address. */
+export const BookingAddressAvailabilityInputSchema = z.strictObject({
+  slug: BookingSlugSchema,
+});
+export const BookingAddressAvailabilityResponseSchema = z.strictObject({
+  available: z.boolean(),
+});
+export type BookingAddressAvailabilityResponse = z.infer<
+  typeof BookingAddressAvailabilityResponseSchema
+>;
+
 /**
  * Meeting lengths a page can offer, ascending. The one owner of the set: the
  * schema that validates a saved duration, the longest-meeting bound that sizes

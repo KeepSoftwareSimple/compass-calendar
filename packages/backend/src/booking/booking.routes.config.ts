@@ -104,6 +104,13 @@ const adminBrandingGetLimiter = adminLimiter("booking:admin-branding-get", 60);
 const adminBrandingPutLimiter = adminLimiter("booking:admin-branding-put", 20);
 const adminOneTimeLinkLimiter = adminLimiter("booking:one-time-link", 20);
 const adminCalendlyImportLimiter = adminLimiter("booking:calendly-import", 10);
+// One caller bucket across every candidate, not one bucket per address.
+const publicAddressAvailabilityLimiter = bookingLimiter({
+  prefix: "booking:address-availability",
+  limit: 20,
+  keyGenerator: (req) =>
+    bookingPublicRateLimitKey(req.ip, "address-availability"),
+});
 const publicCalendlyLinkImportLimiter = bookingLimiter({
   prefix: "booking:calendly-link-import",
   limit: 10,
@@ -151,6 +158,15 @@ export class BookingRoutes extends CommonRoutesConfig {
       .route(`/api/booking/page/import/calendly`)
       .all(verifySession())
       .post(adminCalendlyImportLimiter, bookingController.importCalendly);
+
+    // POST carries a prospective address in the body rather than URL logs.
+    // This endpoint is read-only; the final authenticated PUT still validates.
+    this.app
+      .route(`/api/booking/address-availability`)
+      .post(
+        publicAddressAvailabilityLimiter,
+        bookingController.checkAddressAvailability,
+      );
 
     this.app
       .route(`/api/booking/import/calendly-link`)

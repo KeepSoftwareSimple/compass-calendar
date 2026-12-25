@@ -11,6 +11,8 @@ import {
   BOOKING_MAX_TIME_OFF_RANGES,
   BOOKING_MEETING_LOCATION_MAX_LENGTH,
   BOOKING_PLACEHOLDER_CALENDAR_ID,
+  BookingAddressAvailabilityInputSchema,
+  BookingAddressAvailabilityResponseSchema,
   BookingAfterBookingUrlSchema,
   BookingGuestRsvpClaimResponseSchema,
   BookingNewMeetingsClaimResponseSchema,
@@ -553,6 +555,38 @@ describe("allocateBookingSlug", () => {
 });
 
 describe("HTTP booking contracts", () => {
+  it("accepts only a valid address and boolean availability, with no owner details", () => {
+    expect(
+      BookingAddressAvailabilityInputSchema.parse({ slug: "valid-address" }),
+    ).toEqual({ slug: "valid-address" });
+    for (const slug of [
+      "a",
+      "confirmed",
+      "foo--bar",
+      "a".repeat(33),
+      "Tyler",
+    ]) {
+      expect(
+        BookingAddressAvailabilityInputSchema.safeParse({ slug }).success,
+      ).toBe(false);
+    }
+    expect(
+      BookingAddressAvailabilityInputSchema.safeParse({
+        slug: "valid-address",
+        userId: "some-owner",
+      }).success,
+    ).toBe(false);
+    expect(
+      BookingAddressAvailabilityResponseSchema.parse({ available: false }),
+    ).toEqual({ available: false });
+    expect(
+      BookingAddressAvailabilityResponseSchema.safeParse({
+        available: false,
+        hostUserId: "some-owner",
+      }).success,
+    ).toBe(false);
+  });
+
   it("parses public page and admin responses", () => {
     const admin = fullAdminPage();
     expect(
