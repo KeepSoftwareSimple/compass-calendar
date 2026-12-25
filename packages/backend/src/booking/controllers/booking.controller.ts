@@ -42,6 +42,17 @@ const respondBookingError = (
 };
 
 class BookingController {
+  checkAddressAvailability = async (req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      res
+        .status(Status.OK)
+        .json(await bookingPageService.checkAddressAvailability(req.body));
+    } catch (error) {
+      respondBookingError(res, error);
+    }
+  };
+
   getPage = async (req: SessionRequest, res: Response) => {
     try {
       const userId = zObjectId.parse(req.session?.getUserId());

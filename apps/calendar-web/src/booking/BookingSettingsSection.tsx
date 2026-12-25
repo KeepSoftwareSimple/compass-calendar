@@ -69,6 +69,7 @@ import { BookingTimezoneField } from "@web/booking/BookingTimezoneField";
 import { BookingWeeklyHoursEditor } from "@web/booking/BookingWeeklyHoursEditor";
 import { BookingZoomField } from "@web/booking/BookingZoomField";
 import {
+  BOOKING_SAVE_ERROR_COPY,
   bookingSaveErrorInline,
   useBookingPageQuery,
   useBookingStatusQuery,
@@ -120,6 +121,7 @@ import {
   type SetupStepId,
 } from "@web/booking/setup/setup-steps";
 import { suggestGuestMeetingSetupSlug } from "@web/booking/suggest-meeting-setup-slug.util";
+import { useGuestAddressAvailability } from "@web/booking/useGuestAddressAvailability";
 import { useCalendarsQuery } from "@web/calendars/calendar.query";
 import {
   compareCalendars,
@@ -193,6 +195,7 @@ export function BookingSettingsSection({
     selectGuestMeetingSetupActive,
   );
   const guestPreview = guestMeetingSetupActive && !authenticated;
+  const guestAddress = useGuestAddressAvailability();
   const googleConnectionState = useUserMetadataStore(
     selectGoogleConnectionState,
   );
@@ -868,6 +871,7 @@ export function BookingSettingsSection({
     (saveError?.field != null && MORE_OPTIONS_FIELDS.has(saveError.field));
 
   const handleSetupBack = () => {
+    guestAddress.reset();
     setSetupStep((current) => {
       if (current == null) return current;
       return prevSetupStep(current, writableCalendars.length) ?? current;
@@ -883,7 +887,12 @@ export function BookingSettingsSection({
   };
 
   const handleSetupContinue = () => {
-    if (setupStep == null || saveMutation.isPending) return;
+    if (
+      setupStep == null ||
+      saveMutation.isPending ||
+      guestAddress.status === "checking"
+    )
+      return;
     setSaveError(null);
 
     if (setupStep === "address") {
@@ -894,8 +903,26 @@ export function BookingSettingsSection({
         return;
       }
       if (guestPreview) {
-        trackBookingSetupStepCompleted("address");
-        advanceSetupStep();
+        const advanceGuestAddress = () => {
+          guestAddress.reset();
+          trackBookingSetupStepCompleted("address");
+          advanceSetupStep();
+        };
+        if (guestAddress.status === "unknown") {
+          // The visitor explicitly chose to continue without a network hint.
+          advanceGuestAddress();
+          return;
+        }
+        void guestAddress.check(form.slug ?? "").then((result) => {
+          if (result === "available") advanceGuestAddress();
+          if (result === "taken") {
+            trackBookingSetupSaveFailed("slug_taken", { step: "address" });
+            setSaveError({
+              field: "address",
+              message: BOOKING_SAVE_ERROR_COPY.SLUG_TAKEN,
+            });
+          }
+        });
         return;
       }
       void saveMutation
@@ -982,8 +1009,12 @@ export function BookingSettingsSection({
         destinationCalendar={destinationCalendar}
         forceAddressInvalid={saveError?.field === "address"}
         form={form}
-        isPending={saveMutation.isPending}
-        onAddressChange={(nextSlug) => updateForm({ slug: nextSlug })}
+        isPending={saveMutation.isPending || guestAddress.status === "checking"}
+        addressCheckStatus={guestPreview ? guestAddress.status : "idle"}
+        onAddressChange={(nextSlug) => {
+          if (nextSlug !== form.slug) guestAddress.reset();
+          updateForm({ slug: nextSlug });
+        }}
         onBack={handleSetupBack}
         onContinue={handleSetupContinue}
         onDestinationChange={handleDestinationChange}

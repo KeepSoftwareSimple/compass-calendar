@@ -1501,6 +1501,7 @@ export async function prepareSignedInBookingSettingsPage(
 
 export interface GuestMeetingSetupHarness {
   putBodies: Array<Record<string, unknown>>;
+  addressChecks: string[];
   billingActions: string[];
   /**
    * Stands in for a finished email sign-up (no reload): flips the session,
@@ -1521,12 +1522,18 @@ export async function prepareGuestMeetingSetup(
   page: Page,
   options: {
     takenSlug?: string;
+    /** Mocked public check; undefined response represents a temporary failure. */
+    addressAvailability?: (
+      slug: string,
+    ) => boolean | undefined | Promise<boolean | undefined>;
     signedUpAt?: string;
     trial?: "awaiting_checkout" | "expired";
     standalone?: boolean;
+    fromConsultants?: boolean;
   } = {},
 ): Promise<GuestMeetingSetupHarness> {
   const putBodies: Array<Record<string, unknown>> = [];
+  const addressChecks: string[] = [];
   // Until sign-up every authed route answers 401, as the real API does for a
   // visitor without a session. A blanket 200 reads as a live session.
   const billingActions: string[] = [];
@@ -1603,6 +1610,21 @@ export async function prepareGuestMeetingSetup(
             apple: { signIn: false, connect: false },
           },
         }),
+      );
+    }
+    if (
+      path.endsWith("/api/booking/address-availability") &&
+      request.method() === "POST"
+    ) {
+      const { slug } = request.postDataJSON() as { slug: string };
+      addressChecks.push(slug);
+      const available = options.addressAvailability
+        ? await options.addressAvailability(slug)
+        : true;
+      return route.fulfill(
+        available === undefined
+          ? jsonResponse({}, 503)
+          : jsonResponse({ available }),
       );
     }
     if (!signedIn) {
@@ -1687,12 +1709,19 @@ export async function prepareGuestMeetingSetup(
     return route.fulfill(jsonResponse({}));
   });
 
-  await page.goto(
-    options.standalone ? "/meetings?meetingSetup=1" : "/?meetingSetup=1",
-    {
-      waitUntil: "domcontentloaded",
-    },
-  );
+  if (options.fromConsultants) {
+    await page.goto("/for/consultants", { waitUntil: "domcontentloaded" });
+    await page
+      .getByRole("link", { name: "Set up paid bookings" })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/meetings(?:[?#]|$)/);
+  } else {
+    await page.goto(
+      options.standalone ? "/meetings?meetingSetup=1" : "/?meetingSetup=1",
+      { waitUntil: "domcontentloaded" },
+    );
+  }
 
   const completeSignUp = async () => {
     const profileLoaded = page.waitForResponse(
@@ -1735,7 +1764,7 @@ export async function prepareGuestMeetingSetup(
     await profileLoaded;
   };
 
-  return { putBodies, billingActions, completeSignUp };
+  return { putBodies, addressChecks, billingActions, completeSignUp };
 }
 
 /** Setup wizard forward action: step 1 may read "Use this address". */

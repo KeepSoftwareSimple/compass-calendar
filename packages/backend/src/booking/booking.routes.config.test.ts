@@ -31,6 +31,9 @@ describe("BookingRoutes registration", () => {
       new BookingRoutes(app);
       expect(bookingRoutePaths(app)).toContain("/api/booking/page");
       expect(bookingRoutePaths(app)).toContain(
+        "/api/booking/address-availability",
+      );
+      expect(bookingRoutePaths(app)).toContain(
         "/api/booking/page/new-meetings/claim",
       );
       expect(bookingRoutePaths(app)).toContain("/api/booking/page/status");

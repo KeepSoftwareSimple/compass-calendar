@@ -4,6 +4,7 @@ import { BookingAddressField } from "@web/booking/BookingAddressField";
 interface BookingSetupAddressStepProps {
   bookingUrl: string | null;
   error: string | null;
+  checkWarning?: string | null;
   forceInvalid?: boolean;
   onChange: (slug: string) => void;
   slug: string;
@@ -12,6 +13,7 @@ interface BookingSetupAddressStepProps {
 export function BookingSetupAddressStep({
   bookingUrl,
   error,
+  checkWarning,
   forceInvalid = false,
   onChange,
   slug,
@@ -25,15 +27,12 @@ export function BookingSetupAddressStep({
       <BookingAddressField
         bookingUrl={bookingUrl}
         forceInvalid={forceInvalid}
+        externalError={error}
+        checkWarning={checkWarning}
         inputRef={focusInput}
         onChange={onChange}
         slug={slug}
       />
-      {error ? (
-        <p className="font-medium text-sm text-text" role="alert">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

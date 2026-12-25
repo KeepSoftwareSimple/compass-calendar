@@ -9,6 +9,8 @@ import { useBookingSlugField } from "@web/booking/useBookingSlugField";
 interface BookingAddressFieldProps {
   bookingUrl: string | null;
   forceInvalid?: boolean;
+  externalError?: string | null;
+  checkWarning?: string | null;
   inputRef?: RefCallback<HTMLInputElement | null>;
   onChange: (slug: string) => void;
   slug: string;
@@ -21,6 +23,8 @@ interface BookingAddressFieldProps {
 export function BookingAddressField({
   bookingUrl,
   forceInvalid = false,
+  externalError,
+  checkWarning,
   inputRef,
   onChange,
   slug,
@@ -33,6 +37,14 @@ export function BookingAddressField({
     slug,
   });
 
+  const describedBy =
+    [
+      field.describedBy,
+      externalError ? "booking-address-server-error" : null,
+      checkWarning ? "booking-address-check-warning" : null,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
   return (
     <div className="min-w-0">
       <BookingFieldLabel htmlFor="booking-address">
@@ -40,8 +52,8 @@ export function BookingAddressField({
       </BookingFieldLabel>
       <input
         {...bookingFieldAttrs("address")}
-        aria-describedby={field.describedBy}
-        aria-invalid={field.showError || undefined}
+        aria-describedby={describedBy}
+        aria-invalid={field.showError || Boolean(externalError) || undefined}
         autoCapitalize="none"
         className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full min-w-0`}
         id="booking-address"
@@ -56,6 +68,24 @@ export function BookingAddressField({
         {slug}
       </p>
       <BookingSlugFieldMessages field={field} />
+      {externalError ? (
+        <p
+          id="booking-address-server-error"
+          role="alert"
+          className="mt-2 font-medium text-sm text-text"
+        >
+          {externalError}
+        </p>
+      ) : null}
+      {checkWarning ? (
+        <p
+          id="booking-address-check-warning"
+          role="status"
+          className="mt-2 text-sm text-text-muted"
+        >
+          {checkWarning}
+        </p>
+      ) : null}
     </div>
   );
 }

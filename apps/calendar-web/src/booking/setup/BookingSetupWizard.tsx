@@ -22,6 +22,7 @@ import {
   setupStepSentence,
   visibleSetupSteps,
 } from "@web/booking/setup/setup-steps";
+import { type GuestAddressCheckStatus } from "@web/booking/useGuestAddressAvailability";
 import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 import {
   OverlayPanelActionButton,
@@ -35,6 +36,7 @@ interface BookingSetupWizardProps {
   destinationCalendar: Calendar | undefined;
   form: AdminPutBookingPageInput;
   isPending: boolean;
+  addressCheckStatus?: GuestAddressCheckStatus;
   onAddressChange: (slug: string) => void;
   onBack: () => void;
   onContinue: () => void;
@@ -95,6 +97,7 @@ export function BookingSetupWizard({
   destinationCalendar,
   form,
   isPending,
+  addressCheckStatus = "idle",
   onAddressChange,
   onBack,
   onContinue,
@@ -135,20 +138,18 @@ export function BookingSetupWizard({
     ? guestGoLive
       ? GUEST_GO_LIVE_LABEL
       : "Turn on and copy link"
-    : addressSlugReady
-      ? "Use this address"
-      : "Continue";
+    : setupStep === "address" && addressCheckStatus === "checking"
+      ? "Checking address…"
+      : setupStep === "address" && addressCheckStatus === "unknown"
+        ? "Continue anyway"
+        : addressSlugReady
+          ? "Use this address"
+          : "Continue";
 
   // addressSlugReady is intentionally omitted from deps: refocusing Continue
   // when the slug becomes valid mid-edit steals focus from the input.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see comment above
   useEffect(() => {
-    if (setupStep === "address" && (forceAddressInvalid || setupError)) {
-      stepBodyRef.current
-        ?.querySelector<HTMLElement>("#booking-address")
-        ?.focus();
-      return;
-    }
     if (setupStep === "address" && addressSlugReady) {
       continueRef.current?.focus();
       return;
@@ -162,13 +163,27 @@ export function BookingSetupWizard({
       stepBodyRef.current,
       writableCalendarCount,
     );
-  }, [
-    continueRef,
-    forceAddressInvalid,
-    setupError,
-    setupStep,
-    writableCalendarCount,
-  ]);
+  }, [continueRef, setupStep, writableCalendarCount]);
+
+  // Focus the address on an error, but do not steal focus back to Continue
+  // when the visitor starts correcting that error.
+  useEffect(() => {
+    if (setupStep === "address" && (forceAddressInvalid || setupError)) {
+      stepBodyRef.current
+        ?.querySelector<HTMLElement>("#booking-address")
+        ?.focus();
+    }
+  }, [forceAddressInvalid, setupError, setupStep]);
+
+  useEffect(() => {
+    if (
+      setupStep === "address" &&
+      addressCheckStatus === "unknown" &&
+      document.activeElement === document.body
+    ) {
+      continueRef.current?.focus();
+    }
+  }, [addressCheckStatus, continueRef, setupStep]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target;
@@ -216,6 +231,11 @@ export function BookingSetupWizard({
           <BookingSetupAddressStep
             bookingUrl={bookingUrl}
             error={setupError}
+            checkWarning={
+              addressCheckStatus === "unknown"
+                ? "We couldn't check this address right now. You can continue; we'll check it when you publish."
+                : null
+            }
             forceInvalid={forceAddressInvalid}
             onChange={onAddressChange}
             slug={form.slug ?? ""}

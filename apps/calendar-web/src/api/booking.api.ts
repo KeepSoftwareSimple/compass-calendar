@@ -3,6 +3,7 @@ import {
   type AdminGetBookingPageResult,
   AdminGetBookingPageSetupResponseSchema,
   type AdminPutBookingPageInput,
+  BookingAddressAvailabilityResponseSchema,
   type BookingGuestRsvpClaimResponse,
   BookingGuestRsvpClaimResponseSchema,
   type BookingNewMeetingsClaimResponse,
@@ -34,6 +35,19 @@ const parseBookingPage = (data: unknown): AdminGetBookingPageResult =>
     : AdminGetBookingPageSetupResponseSchema.parse(data);
 
 const BookingApi = {
+  async checkAddressAvailability(
+    slug: string,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    const response = await BaseApi.post<unknown>(
+      "/booking/address-availability",
+      { slug },
+      { signal, skipSessionRecovery: true },
+    );
+    return BookingAddressAvailabilityResponseSchema.parse(response.data)
+      .available;
+  },
+
   async getPaymentsStatus() {
     const response = await BaseApi.get<unknown>("/booking/page/payments");
     return MeetHostPaymentsStatusSchema.parse(response.data);

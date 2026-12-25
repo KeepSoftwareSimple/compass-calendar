@@ -52,12 +52,22 @@ class BookingPageRepository {
     );
   }
 
-  async isSlugTakenByOther(slug: string, userId: ObjectId): Promise<boolean> {
-    const record = await mongoService.bookingPage.findOne({
-      userId: { $ne: userId },
-      $or: [{ bookingSlug: slug }, { previousSlugs: slug }],
-    });
+  /** Exact indexed existence check, including previous and unpublished slugs. */
+  async isSlugTaken(slug: string, exceptUserId?: ObjectId): Promise<boolean> {
+    const record = await mongoService.bookingPage.findOne(
+      {
+        ...(exceptUserId === undefined
+          ? {}
+          : { userId: { $ne: exceptUserId } }),
+        $or: [{ bookingSlug: slug }, { previousSlugs: slug }],
+      },
+      { projection: { _id: 1 } },
+    );
     return record !== null;
+  }
+
+  async isSlugTakenByOther(slug: string, userId: ObjectId): Promise<boolean> {
+    return this.isSlugTaken(slug, userId);
   }
 
   async upsertByUserId(

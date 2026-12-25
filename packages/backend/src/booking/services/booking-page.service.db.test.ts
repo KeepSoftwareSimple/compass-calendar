@@ -1182,6 +1182,41 @@ describe("BookingController", () => {
     );
   });
 
+  it("checks only availability for current and previous disabled addresses without session or writes", async () => {
+    const userId = new ObjectId();
+    await bookingPageRepository.upsertByUserId(userId, {
+      ...samplePutInput({ enabled: false }),
+      bookingSlug: "disabled-address",
+      previousSlugs: ["previous-address"],
+    });
+    const before = await bookingPageRepository.findByUserId(userId);
+    const server = baseDriver.getServer();
+    for (const slug of ["disabled-address", "previous-address"]) {
+      await server
+        .post("/api/booking/address-availability")
+        .send({ slug })
+        .expect("Cache-Control", "no-store")
+        .expect(Status.OK, { available: false });
+    }
+    await server
+      .post("/api/booking/address-availability")
+      .send({ slug: "available-address" })
+      .expect("Cache-Control", "no-store")
+      .expect(Status.OK, { available: true });
+    await server
+      .post("/api/booking/address-availability")
+      .send({ slug: "a" })
+      .expect(Status.BAD_REQUEST);
+    await server
+      .post("/api/booking/address-availability")
+      .send({ slug: "available-address", userId: userId.toString() })
+      .expect(Status.BAD_REQUEST);
+    expect(await bookingPageRepository.findByUserId(userId)).toEqual(before);
+    expect(
+      await bookingPageRepository.findBySlug("available-address"),
+    ).toBeNull();
+  });
+
   it("POST /api/booking/page/new-meetings/claim requires a session", async () => {
     const response = await baseDriver
       .getServer()

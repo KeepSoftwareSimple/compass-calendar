@@ -6,6 +6,8 @@ import {
   type AdminGetBookingPageResult,
   type AdminPutBookingPageInput,
   AdminPutBookingPageInputSchema,
+  BookingAddressAvailabilityInputSchema,
+  type BookingAddressAvailabilityResponse,
   type BookingNewMeetingsClaimResponse,
   BookingNewMeetingsClaimResponseSchema,
   buildDefaultAdminPutInput,
@@ -189,6 +191,13 @@ const emptyNewMeetingsClaim = (): BookingNewMeetingsClaimResponse =>
   });
 
 class BookingPageService {
+  async checkAddressAvailability(
+    rawInput: unknown,
+  ): Promise<BookingAddressAvailabilityResponse> {
+    const { slug } = BookingAddressAvailabilityInputSchema.parse(rawInput);
+    return { available: !(await bookingPageRepository.isSlugTaken(slug)) };
+  }
+
   async getAdminPage(userId: ObjectId): Promise<AdminGetBookingPageResult> {
     const existing = await bookingPageRepository.findByUserId(userId);
     if (!existing) {
