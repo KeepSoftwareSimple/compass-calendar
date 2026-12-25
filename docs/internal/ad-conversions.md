@@ -23,6 +23,9 @@ PostHog destinations, so switching them on is configuration, not code.
   - `booking_page_enabled` with `first_time = true`: a host turned on a Meet page (browser event).
   - `booking_host_received_booking`: the acquired host received a confirmed
     guest booking (backend event, keyed by the Compass host's identity).
+    `is_host_email_booking = true` means the guest address matches a known
+    host login address after normalization; `false` means it does not.
+    Missing means unknown. None of the addresses are exported.
   - `payment_succeeded` with `value` > 0: a Compass subscription's paid invoice,
     `invoice_id`, `value` in dollars and `currency` (backend event, keyed by the
     Compass customer identity). This is subscription revenue, not money that a
@@ -61,7 +64,12 @@ Needs: Google Ads account access, its 10-digit customer ID, one conversion actio
    once per acquired host, separate from invoice revenue. Use Google Ads
    Count = One for acquisition (one conversion per ad interaction); still
    deduplicate by acquired host in Compass reporting.
-   A host's first confirmed booking should also be counted once per acquired host.
+   A host's first qualifying booking should also be counted once per acquired host.
+   Do not connect the raw booking event to a primary conversion action: it
+   includes repeat bookings and known same-email self-tests. Use the deduplicated
+   offline selection below. Until that selection and provider matching are
+   verified, use bounded Maximize Clicks for a pilot and judge it by activated
+   hosts, not signup conversion or raw bookings.
 5. Test in staging, validate matching real click IDs, and only then enable
    approved conversion actions. Ad destinations and campaigns stay off during QA.
 
@@ -82,17 +90,22 @@ Needs: a Meta Pixel (Dataset) ID and a Conversions API access token from Events 
 
 Keep ad destinations off during validation. Page enablement is a setup milestone,
 not proof a guest booked. In PostHog, use an ordered unique-person funnel:
-campaign-tagged Meet landing, comparison, or switching guide → first page enabled → `booking_host_received_booking`.
+campaign-tagged Meet landing, comparison, or switching guide → first page enabled → `booking_host_received_booking` with
+`is_host_email_booking = false`.
 Use the campaign on the entry event (`booking_landing_viewed`,
 `compare_page_viewed`, or `guide_page_viewed` for the switching guide),
 not the guest's session. Use a fixed 14-day conversion window and filter out
 staging and synthetic/test users. Do not count events as
 people: a host can receive several bookings or a confirmation may be retried.
-The last step means at least one confirmed booking for the acquired host in the
-window, not necessarily the first booking in that host's lifetime.
+The last step means at least one confirmed booking to a different known email
+for the acquired host in the window, not necessarily their first lifetime booking.
+An alternate-email self-test is indistinguishable from a different person; do
+not claim every event is an external client. Exclude known internal/QA accounts
+and do not count pre-classifier/missing values as qualified bookings.
 
 The outcome event uses the existing Compass host identity after the durable
-create operation confirms. It includes no guest data, reservation or click IDs.
+create operation confirms. It includes only a same-email boolean (or no boolean if unknown), no addresses,
+reservation or click IDs.
 Verify in staging that a tagged host reaches all three steps under the same
 PostHog person after a signed-out guest books; an abandoned checkout must not
 advance the funnel. Check that a test host is excluded from production reporting.
@@ -156,8 +169,45 @@ Before enabling destinations:
 
 ## Acquisition and revenue definitions
 
-For a 14-day campaign cohort, count unique acquired hosts who reach at least one
-confirmed booking after being enabled, not repeated bookings. For paid acquisition,
+For a 14-day campaign cohort, count unique acquired hosts who reach their first
+observed qualifying confirmed booking after being enabled, not repeated bookings.
+Use production only, exclude event/person test flags, and require the explicit
+`is_host_email_booking = false` for qualification. The following HogQL first-event
+selection reads all available history rather than accidentally counting renewals
+or repeat bookings that happen to land inside the cohort window. Restrict the
+campaign cohort *after* computing these firsts. This returns one row per observed
+host/person; keep person IDs inside PostHog.
+
+```sql
+SELECT
+    person_id,
+    minIf(timestamp, event = 'booking_host_received_booking'
+        AND properties.is_host_email_booking = false) AS first_booking_at,
+    minIf(timestamp, event = 'payment_succeeded'
+        AND toFloat(properties.value) > 0) AS first_paid_at
+FROM events
+WHERE timestamp >= toDateTime('2026-01-01 00:00:00')
+    AND properties.environment = 'production'
+    AND coalesce(properties.is_synthetic, false) = false
+    AND coalesce(properties['$internal_or_test_user'], false) = false
+    AND coalesce(person.properties.is_synthetic, false) = false
+    AND coalesce(person.properties['$internal_or_test_user'], false) = false
+    AND ((event = 'booking_host_received_booking'
+        AND properties.is_host_email_booking = false)
+        OR (event = 'payment_succeeded' AND toFloat(properties.value) > 0))
+GROUP BY person_id
+```
+
+Set the history start to the earliest reliable measurement date, not the start
+of the campaign window. This is first *observed*, and pre-instrumentation users
+must not be reported as necessarily new. Join these firsts to the ordered campaign entrant → signup → first page publish
+cohort using the same person, require the selected booking timestamp after publish
+and within 14 days of entry, and exclude missing/zero timestamps. The subscription
+metric selects the first positive invoice only and reports its own timestamp and
+value, never a guest's payment. For an offline conversion export, retain the
+immutable first qualifying event and click-at-conversion eligibility, one per
+host/outcome, in a deduplicated export ledger; do not upload raw person IDs or
+addresses to the ad network. Until verified, leave ad export disabled. For paid acquisition,
 attribute each host's first observed positive Compass subscription invoice only,
 using their first-paid timestamp and identity, not their guest's payment or a
 renewal. Use enough historical invoice coverage to establish first payment; if the
