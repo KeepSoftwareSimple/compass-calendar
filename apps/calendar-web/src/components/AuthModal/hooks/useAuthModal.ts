@@ -18,6 +18,7 @@ import {
 } from "@web/api/util/api.util";
 import { useSession } from "@web/auth/compass/session/useSession";
 import {
+  isSearchFlagOn,
   type SearchFlag,
   searchFlagValue,
 } from "@web/common/utils/parse/search-flag.util";
@@ -69,6 +70,8 @@ export interface AuthSearch {
   play?: SearchFlag;
   /** ?meetingSetup=1 opens Meeting settings from the public /meet footer. */
   meetingSetup?: SearchFlag;
+  /** ?meetingPublish=1 keeps the sign-up copy tied to the guest publish hand-off. */
+  meetingPublish?: SearchFlag;
   /** ?settings=<page> opens Settings on that page (welcome email CTAs). */
   settings?: SettingsPage;
   /** ?focus=<control> focuses one control on the opened Settings page. */
@@ -88,6 +91,12 @@ export function validateAuthSearch(
     token: typeof search.token === "string" ? search.token : undefined,
     play: searchFlagValue(search.play),
     meetingSetup: searchFlagValue(search.meetingSetup),
+    meetingPublish:
+      typeof search.auth === "string" &&
+      search.auth.toLowerCase() !== VIEW_TO_PARAM.startTrial &&
+      isSearchFlagOn(searchFlagValue(search.meetingPublish))
+        ? 1
+        : undefined,
     settings: settingsPageFromSearch(search.settings),
     focus: settingsFocusFromSearch(search.focus),
     quickAdd: searchFlagValue(search[QUICK_ADD_SEARCH_PARAM]),
@@ -153,6 +162,10 @@ export function useAuthModalState(): AuthModalContextValue {
         search: (prev) => ({
           ...prev,
           auth: nextView ? VIEW_TO_PARAM[nextView] : undefined,
+          meetingPublish:
+            nextView != null && nextView !== "startTrial" && view != null
+              ? prev.meetingPublish
+              : undefined,
         }),
       });
     },
@@ -165,7 +178,11 @@ export function useAuthModalState(): AuthModalContextValue {
     navigate({
       to: ".",
       replace: true,
-      search: (prev) => ({ ...prev, auth: undefined }),
+      search: (prev) => ({
+        ...prev,
+        auth: undefined,
+        meetingPublish: undefined,
+      }),
     });
   }, [authenticated, auth, navigate, view]);
 
@@ -178,6 +195,7 @@ export function useAuthModalState(): AuthModalContextValue {
         search: (prev) => ({
           ...prev,
           auth: VIEW_TO_PARAM.startTrial,
+          meetingPublish: undefined,
         }),
       });
     },

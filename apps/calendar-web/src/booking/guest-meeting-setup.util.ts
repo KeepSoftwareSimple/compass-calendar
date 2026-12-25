@@ -5,7 +5,9 @@ import { suggestGuestMeetingSetupSlug } from "@web/booking/suggest-meeting-setup
 
 export {
   clearGuestMeetingSetupDraft,
+  isGuestMeetingSetupReadyToPublish,
   readGuestMeetingSetupDraft,
+  setGuestMeetingSetupReadyToPublish,
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup-draft.util";
 

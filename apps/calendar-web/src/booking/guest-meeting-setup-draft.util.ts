@@ -29,6 +29,29 @@ export function writeGuestMeetingSetupDraft(
   writeJsonValue(STORAGE_KEYS.GUEST_MEETING_SETUP_DRAFT, form);
 }
 
+/** Restore final review only when the browser still has a valid draft. */
+export function isGuestMeetingSetupReadyToPublish(): boolean {
+  return (
+    persistentBrowserStore.get(
+      STORAGE_KEYS.GUEST_MEETING_SETUP_READY_TO_PUBLISH,
+    ) === "1" && readGuestMeetingSetupDraft() != null
+  );
+}
+
+export function setGuestMeetingSetupReadyToPublish(ready: boolean): void {
+  if (ready) {
+    persistentBrowserStore.set(
+      STORAGE_KEYS.GUEST_MEETING_SETUP_READY_TO_PUBLISH,
+      "1",
+    );
+  } else {
+    persistentBrowserStore.remove(
+      STORAGE_KEYS.GUEST_MEETING_SETUP_READY_TO_PUBLISH,
+    );
+  }
+}
+
 export function clearGuestMeetingSetupDraft(): void {
+  setGuestMeetingSetupReadyToPublish(false);
   persistentBrowserStore.remove(STORAGE_KEYS.GUEST_MEETING_SETUP_DRAFT);
 }

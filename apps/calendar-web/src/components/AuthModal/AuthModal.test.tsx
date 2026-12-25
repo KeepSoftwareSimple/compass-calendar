@@ -13,6 +13,8 @@ import "@testing-library/jest-dom";
 import { resolveModifier } from "@tanstack/react-hotkeys";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { buildDefaultAdminPutInput } from "@core/types/booking.contracts";
+import { TimeZoneSchema } from "@core/types/domain-primitives";
 import { createWebTestQueryClient } from "@web/__tests__/helpers/seed-app-config-for-tests";
 import { createTestEmailPasswordPort } from "@web/__tests__/helpers/web-test-seams";
 import { createTestRouter } from "@web/__tests__/utils/providers/createTestRouter";
@@ -27,6 +29,11 @@ import {
   resetProviderAvailabilityForTests,
   setProviderAvailabilityForTests,
 } from "@web/auth/providers/useIsProviderAvailable";
+import {
+  clearGuestMeetingSetupDraft,
+  setGuestMeetingSetupReadyToPublish,
+  writeGuestMeetingSetupDraft,
+} from "@web/booking/guest-meeting-setup-draft.util";
 import { useSettingsStore } from "@web/settings/settings.store";
 import { AuthModal } from "./AuthModal";
 import { AuthModalProvider } from "./AuthModalProvider";
@@ -571,6 +578,102 @@ describe("AuthModal", () => {
           closedForGuestAuthHandoff: false,
         });
       });
+    });
+
+    it("shows free Meetings signup with no draft without claiming settings are saved", async () => {
+      clearGuestMeetingSetupDraft();
+      await renderWithProviders(<ModalTrigger />, "/meetings?auth=signup");
+
+      expect(
+        await screen.findByText(
+          "Create an account for your free booking link. No card needed.",
+        ),
+      ).toBeVisible();
+      expect(
+        screen.queryByText(/your settings are saved/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/your \d+-day free trial starts/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /sign up with email instead/i }),
+      ).toBeVisible();
+      expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+    });
+
+    it("restores Meetings publish signup from the saved draft after a reload", async () => {
+      writeGuestMeetingSetupDraft({
+        ...buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+        slug: "resumed-host",
+      });
+      setGuestMeetingSetupReadyToPublish(true);
+      try {
+        await renderWithProviders(<ModalTrigger />, "/meetings?auth=signup");
+        expect(
+          await screen.findByText(/sign up to publish your meeting page/i),
+        ).toBeVisible();
+        expect(
+          screen.getByRole("button", { name: /sign up with email instead/i }),
+        ).toBeVisible();
+        expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+      } finally {
+        clearGuestMeetingSetupDraft();
+      }
+    });
+
+    it("does not let a remembered Meetings draft change a direct Calendar signup", async () => {
+      writeGuestMeetingSetupDraft({
+        ...buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+        slug: "resumed-host",
+      });
+      setGuestMeetingSetupReadyToPublish(true);
+      try {
+        await renderWithProviders(<ModalTrigger />, "/day?auth=signup");
+        expect(
+          await screen.findByText(/your \d+-day free trial starts/i),
+        ).toBeVisible();
+        expect(screen.getByLabelText(/password/i)).toBeVisible();
+        expect(
+          screen.queryByText(/sign up to publish your meeting page/i),
+        ).not.toBeInTheDocument();
+      } finally {
+        clearGuestMeetingSetupDraft();
+      }
+    });
+
+    it("keeps the current publish handoff across auth view switches and clears it when dismissed", async () => {
+      const user = userEvent.setup();
+      writeGuestMeetingSetupDraft({
+        ...buildDefaultAdminPutInput(TimeZoneSchema.parse("UTC")),
+        slug: "resumed-host",
+      });
+      try {
+        const { router } = await renderWithProviders(
+          <ModalTrigger />,
+          "/day?auth=signup&meetingPublish=1",
+        );
+        expect(
+          await screen.findByText(/sign up to publish your meeting page/i),
+        ).toBeVisible();
+        await user.click(screen.getByRole("button", { name: /^log in$/i }));
+        await waitForAuthModal();
+        expect(router.state.location.search).toMatchObject({
+          meetingPublish: 1,
+        });
+        await user.click(screen.getByRole("button", { name: /^sign up$/i }));
+        expect(
+          await screen.findByText(/sign up to publish your meeting page/i),
+        ).toBeVisible();
+        await user.keyboard("{Escape}");
+        await waitFor(() => {
+          expect(router.state.location.search).not.toHaveProperty("auth");
+          expect(router.state.location.search).not.toHaveProperty(
+            "meetingPublish",
+          );
+        });
+      } finally {
+        clearGuestMeetingSetupDraft();
+      }
     });
 
     it("shows password error for short password", async () => {

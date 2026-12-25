@@ -1465,6 +1465,7 @@ export async function prepareGuestMeetingSetup(
     takenSlug?: string;
     signedUpAt?: string;
     trial?: "awaiting_checkout" | "expired";
+    standalone?: boolean;
   } = {},
 ): Promise<GuestMeetingSetupHarness> {
   const putBodies: Array<Record<string, unknown>> = [];
@@ -1628,7 +1629,12 @@ export async function prepareGuestMeetingSetup(
     return route.fulfill(jsonResponse({}));
   });
 
-  await page.goto("/?meetingSetup=1", { waitUntil: "domcontentloaded" });
+  await page.goto(
+    options.standalone ? "/meetings?meetingSetup=1" : "/?meetingSetup=1",
+    {
+      waitUntil: "domcontentloaded",
+    },
+  );
 
   const completeSignUp = async () => {
     const profileLoaded = page.waitForResponse(
