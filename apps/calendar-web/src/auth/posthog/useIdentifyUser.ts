@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { syntheticAccountPosthogFlags } from "@core/analytics/synthetic-account.util";
 import { isPublicBookingPath } from "@core/booking/booking-telemetry";
+import { recordAdClickOwner } from "@web/auth/posthog/ad-click.util";
 import { shouldRegisterSyntheticAccount } from "@web/auth/posthog/posthog-audience-filter.util";
 import { usePostHog } from "@web/auth/posthog/posthog-react";
+import { registerPosthogSessionProperties } from "@web/auth/posthog/posthog.bootstrap";
 import {
   flushSignupCompletedAfterSessionReady,
   SIGNUP_COMPLETED_FLUSH_REQUEST_EVENT,
@@ -36,6 +38,12 @@ export function useIdentifyUser(
         typeof posthog.identify !== "function"
       ) {
         return;
+      }
+      if (recordAdClickOwner(userId, posthog.get_property?.("$user_id"))) {
+        // This browser changed to a different authenticated account, not an
+        // anonymous visitor completing signup. Never merge their identities.
+        posthog.reset();
+        registerPosthogSessionProperties(posthog);
       }
       posthog.identify(userId, {
         email: profileEmail,
