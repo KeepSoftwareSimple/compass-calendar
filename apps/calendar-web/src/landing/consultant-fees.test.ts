@@ -1,5 +1,6 @@
 import { BILLING_PLAN } from "@core/constants/billing.constants";
 import { monthlyFees } from "@web/landing/consultant-fees";
+import { guideCampaignHref } from "@web/landing/guide-campaign";
 import { describe, expect, it } from "bun:test";
 
 const compassMonthly = BILLING_PLAN.DISPLAY_PRICE.amount / 100;
@@ -44,10 +45,26 @@ describe("consultant fee calculator", () => {
     const html = await Bun.file(`${import.meta.dir}/consultants.html`).text();
     const hero = html.slice(0, html.indexOf('id="fees"'));
     expect(hero).toContain(
-      'data-guide-campaign href="/meetings?meetingSetup=1"',
+      'data-guide-campaign href="/meetings?meetingSetup=1&amp;from=consultants_paid_setup"',
     );
     expect(hero).toContain("Standard Stripe processing fees apply");
-    expect(hero).toContain("upgrade to Compass Pro to accept payments");
+    expect(hero).toContain("Set up paid bookings");
+    expect(hero).toContain("Start free, no card needed.");
+    expect(hero).toContain("upgrade to Compass Pro and connect Stripe");
+
+    // The paid-intent entry still starts the free draft, not a billing checkout.
+    const source = new URL(
+      "https://www.compasscalendar.com/for/consultants?utm_source=qa&gclid=qa&from=bad&auth=bad&meetingSetup=0&token=ignore",
+    );
+    const href = "/meetings?meetingSetup=1&from=consultants_paid_setup";
+    const destination = new URL(guideCampaignHref(source, href), source.origin);
+    expect(destination.pathname).toBe("/meetings");
+    expect(Object.fromEntries(destination.searchParams)).toEqual({
+      meetingSetup: "1",
+      from: "consultants_paid_setup",
+      utm_source: "qa",
+      gclid: "qa",
+    });
   });
 
   it("charges only plan prices when there are no sessions", () => {
