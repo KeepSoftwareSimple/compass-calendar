@@ -79,7 +79,7 @@ export function LifeViewIntroModal({
           </TooltipContent>
         </Tooltip>
         <div className="flex w-full flex-col gap-2">
-          <h1 className="font-[VT323,monospace] text-4xl text-text leading-none">
+          <h1 className="font-medium text-2xl text-text leading-tight">
             {LIFE_VIEW_INTRO_TITLE}
           </h1>
           <p className="text-text-muted">{LIFE_VIEW_INTRO_BODY}</p>

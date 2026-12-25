@@ -29,7 +29,10 @@
   --accent: #2b2a27;
   --accent-hover: #403d37;
   --on-accent: #f6f3ea;
+  /* VT323 is the retro accent: masthead, labels, buttons, illustrations. */
   --font: "VT323", ui-monospace, Menlo, Consolas, monospace;
+  /* Headings people read: clean, so pages look professional. */
+  --font-heading: "Rubik", ui-sans-serif, system-ui, sans-serif;
   --measure: 920px;
   --gutter: clamp(20px, 6vw, 56px);
   background: var(--background);

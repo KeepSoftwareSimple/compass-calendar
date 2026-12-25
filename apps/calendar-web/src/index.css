@@ -140,6 +140,9 @@
     Rubik, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
     "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
+  /* VT323: retro accent only (badges, wordmarks, playful moments). */
+  --font-retro: VT323, ui-monospace, monospace;
+
   /* Font sizes */
   --font-size-xs: 0.563rem;
   --font-size-s: 0.688rem;
