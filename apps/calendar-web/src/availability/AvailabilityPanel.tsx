@@ -18,8 +18,12 @@ import { settingsActions } from "@web/settings/settings.store";
 import { useEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { useTimeTravelZone } from "@web/timezone/time-travel.store";
 
-/** Stands in for the link in the preview; Copy makes the real one. */
-const OFFERED_TIMES_LINK_PREVIEW = "(a link that books one of these times)";
+/**
+ * Stands in for the link in the preview: the host's page address with the
+ * one-time part left out. Copy makes the real link.
+ */
+const previewLink = (pageUrl: string) =>
+  `${pageUrl.replace(/^https?:\/\//, "")}?once=…`;
 
 const BUTTON_CLASS =
   "c-button-compact inline-flex items-center gap-2 rounded-xs px-2 py-1 text-s";
@@ -37,9 +41,9 @@ export function AvailabilityPanel() {
   const isCopying = useAvailabilityStore(selectIsCopyingAvailability);
   const timeZone = useEffectiveTimeZone();
   useTimeTravelZone();
-  const { canLink, checking } = useOfferedTimesLink(true);
+  const { canLink, checking, pageUrl } = useOfferedTimesLink(true);
   const message = buildAvailabilityMessage(
-    canLink ? OFFERED_TIMES_LINK_PREVIEW : null,
+    canLink && pageUrl ? previewLink(pageUrl) : null,
   );
 
   return (

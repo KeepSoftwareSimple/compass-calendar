@@ -83,7 +83,7 @@ describe("formatAvailabilityMessage", () => {
         "",
         "Mon, Jan 4: 10:00 to 11:30 AM CST (5:00 to 6:30 PM GMT+1)",
         "",
-        "Pick one here and it's booked: https://compasscalendar.com/meet/ada?once=abc",
+        "If it's easier, you can book one of these times here: https://compasscalendar.com/meet/ada?once=abc",
       ].join("\n"),
     );
   });
