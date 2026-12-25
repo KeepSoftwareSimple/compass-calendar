@@ -29,6 +29,11 @@ test.describe("meeting landing page", () => {
     ).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();
     await expect(
+      page.getByText("One award per account per rolling 12 months.", {
+        exact: false,
+      }).first(),
+    ).toBeVisible();
+    await expect(
       page.getByRole("link", { name: "Get a free booking link" }).last(),
     ).toHaveAttribute("href", "/meetings?meetingSetup=1");
     await expect(page.getByText(/Already use Compass/i)).toHaveCount(0);
@@ -50,6 +55,20 @@ test.describe("meeting landing page", () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(320);
+  });
+
+  test("the guarantee details remain accessible to signed-in hosts", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("compass.auth", JSON.stringify({ hasAuthenticated: true }));
+    });
+    await page.goto(publicBookingAppUrl("/meet#booking-link-guarantee"));
+    await expect(page).toHaveURL(/\/meet#booking-link-guarantee$/);
+    const terms = page.getByRole("region", { name: "Booking link guarantee" });
+    await expect(terms.getByText("Who qualifies")).toBeVisible();
+    await expect(terms.getByText("Report the problem within 30 days", { exact: false })).toBeVisible();
+    await expect(terms.getByRole("link")).toHaveAttribute("href", "mailto:tyler@switchback.tech");
   });
 
   test("/meet/ with a trailing slash renders the same page", async ({

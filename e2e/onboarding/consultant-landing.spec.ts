@@ -31,6 +31,16 @@ test("consultant paid-booking offer and fee calculator fit a phone", async ({
     page.getByText("Start free, no card needed.", { exact: false }),
   ).toBeVisible();
 
+  await expect(
+    page.getByText("One award per account per rolling 12 months.", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "How it works" })).toHaveAttribute(
+    "href",
+    "/meet?utm_source=qa&gclid=a%26b#booking-link-guarantee",
+  );
+
   const ctas = page.getByRole("link", { name: "Set up paid bookings" });
   await expect(ctas).toHaveCount(2);
   const expected =

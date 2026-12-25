@@ -16,6 +16,33 @@ export const MEET_LANDING_HEADLINE = "More client meetings. Fewer emails.";
 export const MEET_LANDING_SUPPORTING =
   "Send one free link instead of trading emails about times. Clients choose a time that fits your calendar, and both of you get the invite and reminders. Three meeting types, unlimited bookings, no card.";
 
+export const MEET_GUARANTEE_HEADLINE =
+  "Your booking link goes down? Get a year of Compass Pro free.";
+
+export const MEET_GUARANTEE_QUALIFICATION =
+  "If an active, published link is unusable for five continuous minutes because of Compass. One award per account per rolling 12 months.";
+
+export const MEET_GUARANTEE_SUPPORT_EMAIL = "tyler@switchback.tech";
+
+export const MEET_GUARANTEE_TERMS = [
+  {
+    title: "Who qualifies",
+    body: "Free and paid Compass hosts with an active, published meeting link. If guests cannot use that link for at least five continuous minutes because of Compass, you qualify for 12 months of Compass Pro at no charge. One award per account per rolling 12 months.",
+  },
+  {
+    title: "What counts",
+    body: "Compass failures include our calendar and payment integration failures. A full calendar, intentionally disabled link or unavailable time, declined card, or a genuinely external provider outage independently confirmed as not caused by Compass does not qualify.",
+  },
+  {
+    title: "How the year works",
+    body: "Paid subscribers get the free year after their current paid period. Free hosts get a courtesy year, which ends without a charge or a card. We confirm your dates and any renewal terms before applying the award. Existing cancellation rights remain. There is no cash alternative.",
+  },
+  {
+    title: "Tell us what happened",
+    body: "Report the problem within 30 days. Include your booking link, approximate time and time zone, and what your guest saw. A screenshot is optional. We consider your evidence, even if our monitors missed the failure.",
+  },
+] as const;
+
 /** Feature cards. Only list features that ship (docs/features/booking.md). */
 export const MEET_LANDING_FEATURES = [
   {
