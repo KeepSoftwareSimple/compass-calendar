@@ -103,7 +103,7 @@ if compose_logs_have_fatal_errors "$logs"; then exit 1; else exit 0; fi
   });
 
   it.each([
-    [{ slots: [], bookable: true }, 0],
+    [{ slots: [], bookable: true }, 0, ""],
     [
       {
         slots: [
@@ -115,14 +115,20 @@ if compose_logs_have_fatal_errors "$logs"; then exit 1; else exit 0; fi
         bookable: true,
       },
       0,
+      "",
     ],
-    [{ slots: [], bookable: false }, 1],
-    [{ slots: [], bookable: "true" }, 1],
-    [{ bookable: true }, 1],
-    [{ slots: [{ slotStart: "not an available slot" }], bookable: true }, 1],
+    [{ slots: [], bookable: false }, 1, "BOOKING_PROBE_COVERAGE_GAP"],
+    [{ slots: [], bookable: "true" }, 1, "BOOKING_PROBE_FAILED"],
+    [{ bookable: true }, 1, "BOOKING_PROBE_FAILED"],
+    [
+      { slots: [{ slotStart: "not an available slot" }], bookable: true },
+      1,
+      "BOOKING_PROBE_FAILED",
+    ],
+    [{ bookable: false }, 1, "BOOKING_PROBE_FAILED"],
   ])(
     "checks public availability without requiring open slots",
-    async (body, expected) => {
+    async (body, expected, diagnostic) => {
       const requested: URL[] = [];
       const server = Bun.serve({
         hostname: "127.0.0.1",
@@ -139,6 +145,12 @@ if compose_logs_have_fatal_errors "$logs"; then exit 1; else exit 0; fi
           { FRONTEND_URL: `http://127.0.0.1:${server.port}` },
         );
         expect(result.exitCode).toBe(expected);
+        expect(result.stdout).toContain(diagnostic);
+        if (!diagnostic) expect(result.stdout).toBe("");
+        if (diagnostic === "BOOKING_PROBE_COVERAGE_GAP") {
+          expect(result.stdout).not.toContain("BOOKING_PROBE_FAILED");
+        }
+        expect(result.stdout).not.toContain("uptime-fixture");
         expect(requested).toHaveLength(1);
         const [url] = requested;
         expect(url!.pathname).toBe("/api/booking/pages/uptime-fixture/slots");
