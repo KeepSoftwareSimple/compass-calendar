@@ -969,6 +969,80 @@ describe("Stripe webhook", () => {
     ).toBe(1);
   });
 
+  it("captures paid invoice revenue under the host identity and ignores a successful duplicate delivery", async () => {
+    using _env = mockEnv(stripeConfigured);
+    const userId = mongoService.objectId();
+    await mongoService.user.insertOne({
+      _id: userId,
+      email: "billing-paid@example.com",
+      name: "Billing Paid",
+      firstName: "Billing",
+      lastName: "Paid",
+      locale: "en",
+      billing: {
+        subscriptionStatus: "active",
+        stripeCustomerId: "cus_paid",
+        stripeSubscriptionId: "sub_paid",
+      },
+    });
+    const capture = spyOn(billingAnalytics, "capture").mockResolvedValue(true);
+    const stripe = stubBillingGateway({});
+    const invoiceEvent = (suffix: string, amountPaid: number) =>
+      ({
+        id: `evt_invoice_${suffix}`,
+        type: "invoice.payment_succeeded",
+        created: 1_775_000_100,
+        data: {
+          object: {
+            id: `in_${suffix}`,
+            customer: "cus_paid",
+            amount_paid: amountPaid,
+            currency: "usd",
+          },
+        },
+      }) as unknown as Stripe.Event;
+
+    const firstPaid = invoiceEvent("first", 799);
+    await processStripeEvent(firstPaid, stripe);
+    await processStripeEvent(firstPaid, stripe);
+    await processStripeEvent(invoiceEvent("renewal", 799), stripe);
+    await processStripeEvent(invoiceEvent("trial", 0), stripe);
+
+    expect(capture.mock.calls.map(([input]) => input)).toEqual([
+      {
+        event: "payment_succeeded",
+        userId: userId.toString(),
+        properties: {
+          invoice_id: "in_first",
+          amount_paid: 799,
+          value: 7.99,
+          currency: "usd",
+        },
+      },
+      {
+        event: "payment_succeeded",
+        userId: userId.toString(),
+        properties: {
+          invoice_id: "in_renewal",
+          amount_paid: 799,
+          value: 7.99,
+          currency: "usd",
+        },
+      },
+      {
+        event: "payment_succeeded",
+        userId: userId.toString(),
+        properties: {
+          invoice_id: "in_trial",
+          amount_paid: 0,
+          value: 0,
+          currency: "usd",
+        },
+      },
+    ]);
+    expect(await mongoService.billingEvent.countDocuments()).toBe(3);
+  });
+
   it("captures payment_failed for invoice.payment_failed", async () => {
     using _env = mockEnv(stripeConfigured);
     const userId = mongoService.objectId();
