@@ -4,6 +4,10 @@ import { afterAll, afterEach, describe, expect, it, spyOn } from "bun:test";
 import "@testing-library/jest-dom";
 import { UserApi } from "@web/api/user.api";
 import * as authState from "@web/auth/compass/state/auth.state.util";
+import {
+  captureAdClickProperties,
+  clearAdClickState,
+} from "@web/auth/posthog/ad-click.util";
 import * as posthogBootstrap from "@web/auth/posthog/posthog.bootstrap";
 import * as browserCleanup from "@web/common/utils/cleanup/browser.cleanup.util";
 
@@ -90,6 +94,7 @@ const flushPendingDelete = async (finishDelete: () => void) => {
 };
 
 afterEach(() => {
+  clearAdClickState();
   deleteAccount.mockClear();
   clearAllBrowserStorage.mockClear();
   getLastKnownEmail.mockClear();
@@ -115,6 +120,7 @@ describe("DeleteAccountConfirmationProvider", () => {
   });
 
   it("resets analytics even when browser storage cleanup fails", async () => {
+    captureAdClickProperties("?gclid=old");
     clearAllBrowserStorage.mockRejectedValueOnce(
       new Error("IndexedDB blocked"),
     );
@@ -130,6 +136,7 @@ describe("DeleteAccountConfirmationProvider", () => {
     await flushPendingDelete(finishDelete);
 
     expect(posthog.reset).toHaveBeenCalledTimes(1);
+    expect(captureAdClickProperties("")).toEqual({});
   });
 
   // Deleting spans a Mongo transaction and a Google grant revocation. Until
