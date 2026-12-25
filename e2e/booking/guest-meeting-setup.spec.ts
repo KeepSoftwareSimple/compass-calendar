@@ -25,6 +25,40 @@ test("guest setup prefills a suggested address on step 1", async ({ page }) => {
   ).toBeVisible();
 });
 
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+  test(`guest setup replaces step headings on Back (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    const harness = await prepareGuestMeetingSetup(page);
+    const settingsDialog = page.getByRole("dialog", { name: "Settings" });
+    const addressHeading = settingsDialog.getByRole("heading", {
+      name: "Pick your address",
+    });
+    const hoursHeading = settingsDialog.getByRole("heading", {
+      name: "When can people meet with you?",
+    });
+    const address = settingsDialog.getByLabel("Page address");
+    const continueButton = settingsDialog.getByRole("button", {
+      name: SETUP_WIZARD_FORWARD_BUTTON,
+    });
+
+    await expect(addressHeading).toHaveCount(1);
+    await dispatchFill(address, "wizard-back-proof");
+    for (let round = 0; round < 2; round++) {
+      await dispatchClick(continueButton);
+      await expect(hoursHeading).toHaveCount(1);
+      await expect(addressHeading).toHaveCount(0);
+      await dispatchClick(settingsDialog.getByRole("button", { name: "Back" }));
+      await expect(addressHeading).toHaveCount(1);
+      await expect(hoursHeading).toHaveCount(0);
+      await expect(address).toHaveValue("wizard-back-proof");
+    }
+    // Navigating the guest draft must never publish it.
+    expect(harness.putBodies).toEqual([]);
+  });
+}
+
 test("guest setup survives sign-up and fixes a taken address before going live", async ({
   page,
   context,
