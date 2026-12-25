@@ -69,6 +69,28 @@ export function resetXMentionsForTests(): void {
 const monthKey = (now: Date) =>
   `xMentionReads:${now.toISOString().slice(0, 7)}` as const;
 
+export interface XMentionsAlert {
+  subject: string;
+  paragraphs: string[];
+}
+
+async function emailAlert({ subject, paragraphs }: XMentionsAlert) {
+  if (!CONFIG.X_ALERT_EMAIL || CONFIG.EMAIL_PROVIDER !== "resend") return;
+  await buildEmailProvider(CONFIG).send({
+    idempotencyKey: `${subject}:${new Date().toISOString().slice(0, 7)}`,
+    to: CONFIG.X_ALERT_EMAIL,
+    headers: {},
+    ...renderPlainEmail({ subject, paragraphs }),
+  });
+}
+
+let sendAlert: (alert: XMentionsAlert) => Promise<void> = emailAlert;
+export function setXMentionsAlertForTests(
+  send: (alert: XMentionsAlert) => Promise<void>,
+): void {
+  sendAlert = send;
+}
+
 async function alertOwner(spent: number, cap: number): Promise<void> {
   const dollars = (n: number) => `$${(n / 1000).toFixed(2)}`;
   const capped = spent >= cap;
@@ -76,20 +98,14 @@ async function alertOwner(spent: number, cap: number): Promise<void> {
     ? "X mentions paused: monthly read cap reached"
     : "X mentions: half of this month's read cap used";
   logger.warn(subject, { postsRead: spent, cap });
-  if (!CONFIG.X_ALERT_EMAIL || CONFIG.EMAIL_PROVIDER !== "resend") return;
-  await buildEmailProvider(CONFIG).send({
-    idempotencyKey: `${subject}:${new Date().toISOString().slice(0, 7)}`,
-    to: CONFIG.X_ALERT_EMAIL,
-    headers: {},
-    ...renderPlainEmail({
-      subject,
-      paragraphs: [
-        `The homepage's live posts mystery has read ${spent.toLocaleString("en-US")} posts from X this month, about ${dollars(spent)} at $0.001 a post. The cap is ${cap.toLocaleString("en-US")} posts (${dollars(cap)}).`,
-        capped
-          ? "It has stopped asking X for new posts until next month. To keep going, raise X_MONTHLY_POST_CAP and redeploy."
-          : "Nothing has changed yet. It stops by itself at the cap.",
-      ],
-    }),
+  await sendAlert({
+    subject,
+    paragraphs: [
+      `The homepage's live posts mystery has read ${spent.toLocaleString("en-US")} posts from X this month, about ${dollars(spent)} at $0.001 a post. The cap is ${cap.toLocaleString("en-US")} posts (${dollars(cap)}).`,
+      capped
+        ? "It has stopped asking X for new posts until next month. To keep going, raise X_MONTHLY_POST_CAP and redeploy."
+        : "Nothing has changed yet. It stops by itself at the cap.",
+    ],
   });
 }
 

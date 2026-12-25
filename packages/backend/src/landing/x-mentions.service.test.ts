@@ -36,15 +36,7 @@ mock.module("@backend/common/services/mongo.service", () => ({
   },
 }));
 
-const sent: { to: string; subject: string }[] = [];
-mock.module("@backend/email/providers/email.client", () => ({
-  buildEmailProvider: () => ({
-    send: (message: { to: string; subject: string }) => {
-      sent.push(message);
-      return Promise.resolve();
-    },
-  }),
-}));
+const sent: { subject: string }[] = [];
 
 const CONFIG = {
   X_API_KEY: "key",
@@ -61,6 +53,7 @@ const {
   cachedXMentions,
   pollXMentions,
   resetXMentionsForTests,
+  setXMentionsAlertForTests,
   xAccountId,
   X_MENTIONS_PAGE,
 } = await import("@backend/landing/x-mentions.service");
@@ -85,6 +78,10 @@ describe("x-mentions.service", () => {
     CONFIG.X_API_KEY = "key";
     CONFIG.X_MONTHLY_POST_CAP = 5000;
     resetXMentionsForTests();
+    setXMentionsAlertForTests((alert) => {
+      sent.push(alert);
+      return Promise.resolve();
+    });
   });
   afterEach(() => mock.restore());
 
@@ -131,6 +128,5 @@ describe("x-mentions.service", () => {
     expect(sent.at(-1)?.subject).toBe(
       "X mentions paused: monthly read cap reached",
     );
-    expect(sent.every((m) => m.to === "owner@example.com")).toBe(true);
   });
 });
