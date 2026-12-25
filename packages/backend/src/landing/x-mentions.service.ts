@@ -3,25 +3,28 @@ import { CONFIG } from "@backend/common/constants/config.constants";
 import mongoService from "@backend/common/services/mongo.service";
 import { renderPlainEmail } from "@backend/email/email-layout";
 import { buildEmailProvider } from "@backend/email/providers/email.client";
-import { type XOAuth1Keys, xOAuth1Header } from "@backend/landing/x-oauth1";
 
 const logger = Logger("app:x-mentions");
 
 /**
  * Posts on X that mention the Compass account, for the homepage's live posts
  * mystery. One poll every two minutes asks only for posts newer than the last
- * one seen, so X bills each post once (owned reads, $0.001 each). Visitors
- * read the cache and never cause a call to X.
+ * one seen, so X bills each post once ($0.005 a post read with the app's
+ * bearer token). Visitors read the cache and never cause a call to X.
  *
  * Spending guard: every post read is counted per calendar month in Mongo.
- * Fetching stops before X_MONTHLY_POST_CAP (default 5,000 posts, $5), and the
- * owner is emailed at half the cap and at the cap.
+ * Fetching stops before X_MONTHLY_POST_CAP (default 2,000 posts, $10), and
+ * the owner is emailed at half the cap and at the cap.
  */
 export const X_MENTIONS_POLL_MS = 2 * 60_000;
 const BACKOFF_MS = 15 * 60_000;
 export const X_MENTIONS_PAGE = 20;
+export const X_DOLLARS_PER_POST = 0.005;
+// A user lookup costs $0.010, two posts' worth.
+const LOOKUP_COST_IN_POSTS = 2;
 const KEEP_POSTS = 30;
 const ALERT_SHARES = [0.5, 1];
+const API = "https://api.x.com/2";
 
 export interface XMentionPost {
   id: string;
@@ -31,27 +34,12 @@ export interface XMentionPost {
 
 let posts: XMentionPost[] = [];
 let sinceId: string | undefined;
+let accountId: string | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let pausedUntil = 0;
 
-export function xMentionKeys(): XOAuth1Keys | undefined {
-  const {
-    X_API_KEY: apiKey,
-    X_API_SECRET: apiSecret,
-    X_ACCESS_TOKEN: accessToken,
-    X_ACCESS_TOKEN_SECRET: accessTokenSecret,
-  } = CONFIG;
-  if (!apiKey || !apiSecret || !accessToken || !accessTokenSecret) return;
-  return { apiKey, apiSecret, accessToken, accessTokenSecret };
-}
-
-/** An OAuth 1.0a access token starts with the id of the account it acts as. */
-export function xAccountId(accessToken: string): string | undefined {
-  return /^(\d+)-/.exec(accessToken)?.[1];
-}
-
 export function isXMentionsEnabled(): boolean {
-  return Boolean(xMentionKeys());
+  return Boolean(CONFIG.X_BEARER_TOKEN);
 }
 
 export function cachedXMentions(): XMentionPost[] {
@@ -61,6 +49,7 @@ export function cachedXMentions(): XMentionPost[] {
 export function resetXMentionsForTests(): void {
   posts = [];
   sinceId = undefined;
+  accountId = undefined;
   pausedUntil = 0;
   if (timer !== undefined) clearTimeout(timer);
   timer = undefined;
@@ -92,7 +81,7 @@ export function setXMentionsAlertForTests(
 }
 
 async function alertOwner(spent: number, cap: number): Promise<void> {
-  const dollars = (n: number) => `$${(n / 1000).toFixed(2)}`;
+  const dollars = (n: number) => `$${(n * X_DOLLARS_PER_POST).toFixed(2)}`;
   const capped = spent >= cap;
   const subject = capped
     ? "X mentions paused: monthly read cap reached"
@@ -101,7 +90,7 @@ async function alertOwner(spent: number, cap: number): Promise<void> {
   await sendAlert({
     subject,
     paragraphs: [
-      `The homepage's live posts mystery has read ${spent.toLocaleString("en-US")} posts from X this month, about ${dollars(spent)} at $0.001 a post. The cap is ${cap.toLocaleString("en-US")} posts (${dollars(cap)}).`,
+      `The homepage's live posts mystery has read ${spent.toLocaleString("en-US")} posts from X this month, about ${dollars(spent)} at $${X_DOLLARS_PER_POST} a post. The cap is ${cap.toLocaleString("en-US")} posts (${dollars(cap)}).`,
       capped
         ? "It has stopped asking X for new posts until next month. To keep going, raise X_MONTHLY_POST_CAP and redeploy."
         : "Nothing has changed yet. It stops by itself at the cap.",
@@ -136,39 +125,48 @@ async function readsThisMonth(now: Date): Promise<number> {
   return usage?.count ?? 0;
 }
 
+async function getX(path: string, token: string): Promise<Response | null> {
+  const response = await fetch(`${API}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (response.ok) return response;
+  // 402: out of credit. 429: rate limited. Either way, back off.
+  pausedUntil = Date.now() + BACKOFF_MS;
+  logger.warn("X request failed", { status: response.status });
+  return null;
+}
+
 /** One poll of X. Returns quietly when off, paused or near the cap. */
 export async function pollXMentions(now = new Date()): Promise<void> {
-  const keys = xMentionKeys();
-  if (!keys || Date.now() < pausedUntil) return;
-  const accountId = xAccountId(keys.accessToken);
-  if (!accountId) {
-    logger.error("X access token doesn't start with an account id");
-    return;
-  }
+  const token = CONFIG.X_BEARER_TOKEN;
+  if (!token || Date.now() < pausedUntil) return;
   // Leave room for one full page so a poll can never step over the cap.
   const cap = CONFIG.X_MONTHLY_POST_CAP;
   const spent = await readsThisMonth(now);
-  if (spent + X_MENTIONS_PAGE > cap) {
+  if (spent + X_MENTIONS_PAGE + LOOKUP_COST_IN_POSTS > cap) {
     if (spent < cap) await recordReads(cap - spent, now);
     return;
   }
 
-  const url = `https://api.x.com/2/users/${accountId}/mentions`;
-  const params: Record<string, string> = {
+  if (!accountId) {
+    const found = await getX(
+      `/users/by/username/${encodeURIComponent(CONFIG.X_USERNAME)}`,
+      token,
+    );
+    if (!found) return;
+    await recordReads(LOOKUP_COST_IN_POSTS, now);
+    accountId = ((await found.json()) as { data?: { id?: string } }).data?.id;
+    if (!accountId) return;
+  }
+
+  const params = new URLSearchParams({
     max_results: String(X_MENTIONS_PAGE),
     "tweet.fields": "created_at",
-  };
-  if (sinceId) params["since_id"] = sinceId;
-  const response = await fetch(`${url}?${new URLSearchParams(params)}`, {
-    headers: { Authorization: xOAuth1Header("GET", url, params, keys) },
-    signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) {
-    // 402: out of credit. 429: rate limited. Either way, back off.
-    pausedUntil = Date.now() + BACKOFF_MS;
-    logger.warn("X mentions request failed", { status: response.status });
-    return;
-  }
+  if (sinceId) params.set("since_id", sinceId);
+  const response = await getX(`/users/${accountId}/mentions?${params}`, token);
+  if (!response) return;
   const body = (await response.json()) as {
     data?: { id: string; text: string; created_at?: string }[];
     meta?: { newest_id?: string };

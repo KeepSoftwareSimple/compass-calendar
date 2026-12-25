@@ -137,14 +137,13 @@ const CompassConfigSchema = z
       })
       .nullish(),
     // X (Twitter) posts that mention the Compass account, for the homepage's
-    // live posts mystery. OAuth 1.0a keys from a developer app owned by that
-    // account, so reads bill at X's owned-read rate. Omit to turn it off.
+    // live posts mystery. The bearer token of an X developer app, which X
+    // bills per post read. Omit to turn it off.
     xMentions: z
       .object({
-        apiKey: optionalString,
-        apiSecret: optionalString,
-        accessToken: optionalString,
-        accessTokenSecret: optionalString,
+        bearerToken: optionalString,
+        // The account whose mentions are shown, without the @.
+        username: optionalString,
         // Where the spending alerts go.
         alertEmail: optionalString,
         // Posts read per calendar month before fetching stops.

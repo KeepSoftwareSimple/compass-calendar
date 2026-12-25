@@ -177,11 +177,8 @@ jobs:
           RESEND_UPDATES_API_KEY: ${{ secrets.RESEND_UPDATES_API_KEY }}
           RESEND_UPDATES_SEGMENT_ID: ${{ vars.RESEND_UPDATES_SEGMENT_ID }}
           # X mentions for the homepage's live posts mystery. Production only;
-          # the shell below omits the block unless all four keys are set.
-          X_API_KEY: ${{ secrets.X_API_KEY }}
-          X_API_SECRET: ${{ secrets.X_API_SECRET }}
-          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
-          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+          # the shell below omits the block unless the token is set.
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           X_ALERT_EMAIL: ${{ vars.X_ALERT_EMAIL }}
           X_MONTHLY_POST_CAP: ${{ vars.X_MONTHLY_POST_CAP }}
           # Bind Stripe secrets directly. Do not wrap them in
@@ -414,15 +411,11 @@ jobs:
             fi
             # Production only, so staging never spends X credit.
             if [ "${{ inputs.environment }}" = "production" ] &&
-              [ -n "$X_API_KEY" ] && [ -n "$X_API_SECRET" ] &&
-              [ -n "$X_ACCESS_TOKEN" ] && [ -n "$X_ACCESS_TOKEN_SECRET" ]; then
+              [ -n "$X_BEARER_TOKEN" ]; then
               echo "X mentions config: writing xMentions block" >&2
               printf '%s\n' \
                 'xMentions:' \
-                "  apiKey: \"${X_API_KEY}\"" \
-                "  apiSecret: \"${X_API_SECRET}\"" \
-                "  accessToken: \"${X_ACCESS_TOKEN}\"" \
-                "  accessTokenSecret: \"${X_ACCESS_TOKEN_SECRET}\""
+                "  bearerToken: \"${X_BEARER_TOKEN}\""
               if [ -n "$X_ALERT_EMAIL" ]; then
                 printf '%s\n' "  alertEmail: \"${X_ALERT_EMAIL}\""
               fi

@@ -39,12 +39,10 @@ mock.module("@backend/common/services/mongo.service", () => ({
 const sent: { subject: string }[] = [];
 
 const CONFIG = {
-  X_API_KEY: "key",
-  X_API_SECRET: "secret",
-  X_ACCESS_TOKEN: "12345-token",
-  X_ACCESS_TOKEN_SECRET: "token-secret",
+  X_BEARER_TOKEN: "token",
+  X_USERNAME: "CompassCalendar",
   X_ALERT_EMAIL: "owner@example.com",
-  X_MONTHLY_POST_CAP: 5000,
+  X_MONTHLY_POST_CAP: 2000,
   EMAIL_PROVIDER: "resend",
 };
 mock.module("@backend/common/constants/config.constants", () => ({ CONFIG }));
@@ -54,11 +52,14 @@ const {
   pollXMentions,
   resetXMentionsForTests,
   setXMentionsAlertForTests,
-  xAccountId,
   X_MENTIONS_PAGE,
 } = await import("@backend/landing/x-mentions.service");
 
 const now = new Date("2026-12-25T12:00:00Z");
+const account = () =>
+  new Response(
+    JSON.stringify({ data: { id: "12345", username: "CompassCalendar" } }),
+  );
 const page = (ids: string[]) =>
   new Response(
     JSON.stringify({
@@ -75,8 +76,8 @@ describe("x-mentions.service", () => {
   beforeEach(() => {
     usage.clear();
     sent.length = 0;
-    CONFIG.X_API_KEY = "key";
-    CONFIG.X_MONTHLY_POST_CAP = 5000;
+    CONFIG.X_BEARER_TOKEN = "token";
+    CONFIG.X_MONTHLY_POST_CAP = 2000;
     resetXMentionsForTests();
     setXMentionsAlertForTests((alert) => {
       sent.push(alert);
@@ -85,36 +86,36 @@ describe("x-mentions.service", () => {
   });
   afterEach(() => mock.restore());
 
-  it("reads the account id from the access token", () => {
-    expect(xAccountId("12345-abc")).toBe("12345");
-    expect(xAccountId("abc")).toBeUndefined();
-  });
-
-  it("stays off without keys", async () => {
-    CONFIG.X_API_KEY = "";
+  it("stays off without a token", async () => {
+    CONFIG.X_BEARER_TOKEN = "";
     const fetcher = spyOn(globalThis, "fetch");
     await pollXMentions(now);
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("asks only for newer posts and keeps the newest first", async () => {
+  it("looks the account up once, asks only for newer posts and keeps the newest first", async () => {
     const fetcher = spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(account())
       .mockResolvedValueOnce(page(["2", "1"]))
       .mockResolvedValueOnce(page(["3"]));
     await pollXMentions(now);
     await pollXMentions(now);
-    const second = String(fetcher.mock.calls[1][0]);
-    expect(second).toContain("/2/users/12345/mentions");
-    expect(second).toContain("since_id=2");
+    const urls = fetcher.mock.calls.map(([url]) => String(url));
+    expect(urls[0]).toContain("/2/users/by/username/CompassCalendar");
+    expect(urls[1]).toContain("/2/users/12345/mentions");
+    expect(urls[2]).toContain("since_id=2");
+    expect(urls).toHaveLength(3);
     expect(cachedXMentions().map((post) => post.id)).toEqual(["3", "2", "1"]);
-    expect(usage.get("xMentionReads:2026-12")?.count).toBe(3);
+    // Two posts' worth for the lookup, then three posts.
+    expect(usage.get("xMentionReads:2026-12")?.count).toBe(5);
   });
 
   it("stops before the monthly cap and emails the owner at half and at the cap", async () => {
-    CONFIG.X_MONTHLY_POST_CAP = 40;
+    CONFIG.X_MONTHLY_POST_CAP = 44;
     const ids = (from: number) =>
       Array.from({ length: X_MENTIONS_PAGE }, (_, i) => String(from - i));
     const fetcher = spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(account())
       .mockResolvedValueOnce(page(ids(100)))
       .mockResolvedValueOnce(page(ids(200)));
     await pollXMentions(now);
@@ -123,8 +124,8 @@ describe("x-mentions.service", () => {
     ]);
     await pollXMentions(now);
     await pollXMentions(now);
-    expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(usage.get("xMentionReads:2026-12")?.count).toBe(40);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(usage.get("xMentionReads:2026-12")?.count).toBe(44);
     expect(sent.at(-1)?.subject).toBe(
       "X mentions paused: monthly read cap reached",
     );
