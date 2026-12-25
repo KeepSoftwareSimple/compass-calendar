@@ -493,11 +493,14 @@ and sends it with the page, slots, and booking requests.
 A one-time link can also carry **offered times** (`windows`, up to 20),
 made by Share availability in the calendar (see
 [Share Availability](./share-availability.md)). Those times replace the
-page's weekly hours, time off and daily limit for that link; busy calendars,
-buffer and minimum notice still apply, and booking re-checks the slot
-against them. The link opens on the first offered day (`?month=&date=`), and
-the page reads "Pick one of the times {host} offered." (`offeredTimes` on
-the public page response).
+page's weekly hours, time off, daily limit and minimum notice for that link
+(the host picked them by hand, so a time offered for this evening stays
+bookable until it starts); busy calendars and buffer still apply, and
+booking re-checks the slot against them. The link opens on the first offered
+day (`?month=&date=`), and the page reads "Pick one of the times {host}
+offered." (`offeredTimes` on the public page response). When none of the
+offered times can be booked, the page says so instead of the usual "No open
+times in the next N days" notice.
 
 Only a hash of each token is stored, on the page record
 (`oneTimeLinks`, newest 50 kept). Cancel, edit, and reschedule work from

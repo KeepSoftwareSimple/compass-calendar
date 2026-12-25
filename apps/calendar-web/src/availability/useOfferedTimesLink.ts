@@ -11,12 +11,16 @@ import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
 export function useOfferedTimesLink(enabled: boolean): {
   canLink: boolean;
   checking: boolean;
+  /** The host's page address, for the preview. Null without a saved page. */
+  pageUrl: string | null;
 } {
   const { authenticated } = useSession();
   const queryEnabled = enabled && authenticated && IS_BOOKING_ENABLED;
   const { data, isPending } = useBookingPageQuery(queryEnabled);
+  const saved = queryEnabled && isSavedBookingPage(data);
   return {
-    canLink: queryEnabled && isSavedBookingPage(data),
+    canLink: saved,
     checking: queryEnabled && isPending,
+    pageUrl: saved ? data.bookingUrl : null,
   };
 }

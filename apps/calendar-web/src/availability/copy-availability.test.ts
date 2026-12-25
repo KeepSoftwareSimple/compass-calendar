@@ -49,7 +49,7 @@ describe("copyAvailability", () => {
 
     expect(createLink).toHaveBeenCalledWith({ windows: [WINDOW] });
     expect(mockWriteText.mock.calls[0]?.[0]).toEndWith(
-      "Pick one here and it's booked: https://compasscalendar.com/meet/ada?once=abc",
+      "If it's easier, you can book one of these times here: https://compasscalendar.com/meet/ada?once=abc",
     );
     expect(useAvailabilityStore.getState().windows).toEqual([]);
   });
@@ -80,6 +80,6 @@ describe("copyAvailability", () => {
 
     expect(await copyAvailability({ withLink: true })).toBe(true);
 
-    expect(mockWriteText.mock.calls[0]?.[0]).not.toContain("Pick one here");
+    expect(mockWriteText.mock.calls[0]?.[0]).not.toContain("you can book");
   });
 });

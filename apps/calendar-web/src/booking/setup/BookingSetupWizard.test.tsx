@@ -56,7 +56,9 @@ const renderWizard = (
   const continueRef = createRef<HTMLButtonElement>();
   const onBack = mock(() => {});
   const onContinue = mock(() => {});
-  render(
+  const wizard = (
+    currentProps: Partial<ComponentProps<typeof BookingSetupWizard>>,
+  ) => (
     <SessionContext.Provider
       value={{ authenticated: true, setAuthenticated: mock() }}
     >
@@ -78,12 +80,20 @@ const renderWizard = (
           syncConnections={[]}
           writableCalendarCount={0}
           writableCalendars={[]}
-          {...props}
+          {...currentProps}
         />
       </HotkeysProvider>
-    </SessionContext.Provider>,
+    </SessionContext.Provider>
   );
-  return { continueRef, onBack, onContinue };
+  const { rerender } = render(wizard(props));
+  return {
+    continueRef,
+    onBack,
+    onContinue,
+    rerenderWizard: (
+      nextProps: Partial<ComponentProps<typeof BookingSetupWizard>>,
+    ) => rerender(wizard({ ...props, ...nextProps })),
+  };
 };
 
 beforeEach(() => {
@@ -107,6 +117,28 @@ describe("BookingSetupWizard", () => {
       screen.getByRole("button", { name: "Connect Google Calendar" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Continue/ })).toBeDisabled();
+  });
+
+  it("replaces the previous heading when navigating forward and back", () => {
+    const { rerenderWizard } = renderWizard({ guestGoLive: true });
+    const headings = () => screen.getAllByRole("heading", { level: 2 });
+    expect(headings()).toHaveLength(1);
+    expect(headings()[0]).toHaveTextContent("Pick your address");
+
+    for (let round = 0; round < 2; round++) {
+      rerenderWizard({ setupStep: "hours" });
+      expect(headings()).toHaveLength(1);
+      expect(headings()[0]).toHaveTextContent("When can people meet with you?");
+      expect(
+        screen.queryByText(GUEST_ADDRESS_SENTENCE),
+      ).not.toBeInTheDocument();
+
+      rerenderWizard({ setupStep: "address" });
+      expect(headings()).toHaveLength(1);
+      expect(headings()[0]).toHaveTextContent("Pick your address");
+      expect(screen.getAllByText(GUEST_ADDRESS_SENTENCE)).toHaveLength(1);
+      expect(screen.getByLabelText("Page address")).toHaveValue("hostuser");
+    }
   });
 
   it("shows Back on step 2", async () => {

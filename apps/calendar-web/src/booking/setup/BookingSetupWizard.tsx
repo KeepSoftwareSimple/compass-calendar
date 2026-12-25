@@ -198,13 +198,20 @@ export function BookingSetupWizard({
       <p className="text-sm text-text-muted">
         Step {current} of {total}
       </p>
-      {/* Keyed by step so each step eases in instead of hard-cutting. */}
-      <div className="c-welcome-step-in flex flex-col gap-2" key={setupStep}>
+      {/* Keep sibling keys distinct so React replaces both on each step. */}
+      <div
+        className="c-welcome-step-in flex flex-col gap-2"
+        key={`heading-${setupStep}`}
+      >
         <h2 className="font-medium text-lg text-text">{stepMeta.title}</h2>
         <p className="text-sm text-text">{stepSentence}</p>
       </div>
 
-      <div className="c-welcome-step-in" key={setupStep} ref={stepBodyRef}>
+      <div
+        className="c-welcome-step-in"
+        key={`body-${setupStep}`}
+        ref={stepBodyRef}
+      >
         {setupStep === "address" ? (
           <BookingSetupAddressStep
             bookingUrl={bookingUrl}
