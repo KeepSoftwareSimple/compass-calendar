@@ -94,15 +94,29 @@ test("visitor read-only network guard permits only address lookup POST", () => {
   expect(allows(lookup, "POST", { slug: "" })).toBe(false);
   expect(allows(lookup, "POST", null)).toBe(false);
   expect(allows(lookup, "PUT", body)).toBe(false);
-  expect(allows(new URL("/api/booking/page", origin), "POST", body)).toBe(false);
+  expect(allows(new URL("/api/booking/page", origin), "POST", body)).toBe(
+    false,
+  );
   expect(
-    allows(new URL("/api/booking/pages/test/reservations", origin), "POST", body),
+    allows(
+      new URL("/api/booking/pages/test/reservations", origin),
+      "POST",
+      body,
+    ),
   ).toBe(false);
   expect(
-    allows(new URL("/api/booking/address-availability?x=1", origin), "POST", body),
+    allows(
+      new URL("/api/booking/address-availability?x=1", origin),
+      "POST",
+      body,
+    ),
   ).toBe(false);
   expect(
-    allows(new URL(lookup.pathname, "https://www.compasscalendar.com"), "POST", body),
+    allows(
+      new URL(lookup.pathname, "https://www.compasscalendar.com"),
+      "POST",
+      body,
+    ),
   ).toBe(false);
   expect(
     allows(new URL(lookup.pathname, "https://example.invalid"), "POST", body),
