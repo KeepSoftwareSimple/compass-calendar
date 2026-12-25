@@ -11,6 +11,65 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-25 (second sweep)
+
+One finding, shipped as the knip entry-pattern cleanup, and it did not come
+from the merge window. The routine fired again at 11:00 UTC. The window after
+#5817 (the 01:00 sweep's own output, excluded) is **zero merges**: nothing has
+landed on `main` since that sweep's own PR, so Gate step 3 left no diff to
+read. Gate step 1 is what produced the finding.
+
+`bun knip` has reported three configuration hints for 50 consecutive ledger
+entries, and all 50 wrote them off in the same parenthesis: "the same three
+standing config hints". They were never examined. Two of them are knip
+telling us to delete something: `dev.ts` and `build.ts` were listed as
+`apps/booking-web` entry patterns while knip already derives both from
+`package.json` scripts (`"dev": "bun run dev.ts"`, `"build": "bun run
+build.ts"`). Removing the `entry` array leaves knip reporting no unused files
+or exports, so nothing was holding those patterns up.
+
+The mechanism, checked rather than asserted: a knip entry pattern that stops
+matching does not fail anything, it prints `Refine knip.json → ... → entry
+pattern (no matches)` into the **same** Configuration hints block. Adding a
+bogus `does-not-exist.ts` pattern produced a 4-line block whose new line is
+visually indistinguishable from the two standing ones. An entry pattern that
+silently stops matching changes what knip treats as reachable, which flips
+real unused-export reporting in the one detector this skill says cannot
+flatter itself, and the sweep had trained itself across 50 entries to skim
+that block. The block is now one line, so a new hint doubles it.
+
+**Examined and left alone.**
+
+- **The third hint, `.css` compiled extension excluded.** Not removable the
+  way the other two were. It is knip stating a consequence of
+  `apps/calendar-web`'s `project` pattern being `src/**/*.{ts,tsx}!`: CSS
+  imports are not followed. Silencing it means adding CSS to the project
+  patterns, which changes what knip checks and would add noise rather than
+  remove it. It is a permanent statement about a deliberate exclusion, not an
+  accumulating one.
+
+- **No pin added.** A test that invokes knip and asserts the hint block stays
+  short would prevent the noise creeping back, but knip takes seconds to run
+  and a new test harness to host one import-free assertion is a fix larger
+  than the problem. The block is short enough to read now; that is the
+  guard.
+
+- **`--no-config-hints`.** Rejected outright. It would silence the stale
+  pattern warning along with the noise, which is the opposite of the finding.
+
+- **The merge window.** Empty. No feature or fix commit to examine, so
+  nothing new is owed an entry. Everything merged since #5791 is covered by
+  the 2026-12-25 block below.
+
+**Pattern, for the user rather than for a PR.** The 11:00 UTC sweep is
+running on an empty or near-empty window as a matter of course now: zero
+merges today, two on 12-23, and the 12-19, 12-20 and 12-23 second sweeps all
+closed with no finding. The 01:00 run sees the day's merges; the 11:00 run
+mostly re-reads the 01:00 run's own output and is excluded from it by Gate
+step 3. Today it had literally nothing in window and the only finding came
+from the gate, which the 01:00 run could have caught just as well. That is an
+argument for one sweep a day, not two.
+
 ## 2026-12-25
 
 One finding, shipped as the mystery-box life grid pin. #5808's homepage toy

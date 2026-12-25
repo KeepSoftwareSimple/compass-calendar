@@ -47,7 +47,6 @@
       "project": ["src/**/*.{ts,tsx}!"]
     },
     "apps/booking-web": {
-      "entry": ["dev.ts", "build.ts"],
       "project": ["src/**/*.{ts,tsx}!"]
     }
   },
