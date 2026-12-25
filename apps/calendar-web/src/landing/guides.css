@@ -1269,3 +1269,18 @@
 .guide-founder-sign {
   color: var(--muted);
 }
+
+/* Fee sources on /for/consultants: present but quiet. */
+.fee-sources {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.fee-sources summary {
+  cursor: pointer;
+}
+
+.fee-sources ul {
+  margin-top: 0.5rem;
+}
