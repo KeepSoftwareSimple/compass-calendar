@@ -801,6 +801,35 @@ check_public_meet() {
   [[ $asset == '200 '*javascript* ]] || { echo "Guest booking bundle missing"; return 1; }
 }
 
+# A healthy page shell is not evidence that guests can retrieve availability.
+# Zero open times is valid; the public API's bookable flag measures readiness.
+check_public_meet_availability() {
+  local slug=$1 start end response
+  [[ $slug =~ ^[a-z0-9][a-z0-9-]*$ ]] || return 1
+  start=$(date -u +%Y-%m-%dT%H:%M:%S.000Z) || return 1
+  end=$(date -u -d '+1 day' +%Y-%m-%dT%H:%M:%S.000Z 2>/dev/null || date -u -v+1d +%Y-%m-%dT%H:%M:%S.000Z) || return 1
+  response=$(curl -fsSL --max-time 15 --retry 2 --retry-delay 1 \
+    --get --data-urlencode "start=$start" --data-urlencode "end=$end" \
+    --data-urlencode "timeZone=UTC" \
+    "${FRONTEND_URL%/}/api/booking/pages/$slug/slots") || {
+      echo "Guest availability request failed"
+      return 1
+    }
+  if ! jq -e 'type == "object" and .bookable == true and (.slots | type == "array") and all(.slots[]; (.slotStart | type == "string") and (.slotEnd | type == "string"))' >/dev/null 2>&1 <<<"$response"; then
+    echo "Guest availability is not bookable or returned an invalid response"
+    return 1
+  fi
+}
+
+run_configured_meet_availability_check() {
+  local slug=${UPTIME_MEET_SLUG:-${UPTIME_PUBLIC_MEET_SLUG:-}}
+  if [ -z "$slug" ]; then
+    printf 'skipped public-meet-availability: no enabled monitor or test slug configured\n'
+    return 0
+  fi
+  run_check "public-meet-availability" check_public_meet_availability "$slug"
+}
+
 run_all_checks() {
   ENVIRONMENT=${ENVIRONMENT:-${INPUT_ENVIRONMENT:-}}
   PROFILE=${PROFILE:-${INPUT_PROFILE:-}}
@@ -820,6 +849,7 @@ run_all_checks() {
     if [[ $ENVIRONMENT == production || -n ${UPTIME_PUBLIC_MEET_SLUG:-} ]]; then
       run_check "public-meet" check_public_meet "${UPTIME_PUBLIC_MEET_SLUG:-tyler}"
     fi
+    run_configured_meet_availability_check
   fi
   run_check "loopback-web-version" remote_check_loopback_web_version
   run_check "backend-health" validate_backend_health
