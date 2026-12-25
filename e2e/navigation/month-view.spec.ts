@@ -793,7 +793,6 @@ test.describe("Month calendar", () => {
     await expect(page).not.toHaveURL(/play=/);
 
     await practice.getByRole("button", { name: "Go to calendar" }).click();
-    await practice.getByRole("button", { name: "Leave now" }).click();
     await expect(practice).toBeHidden();
     await getViewSwitcherButton(page).click();
     await page.getByRole("option", { name: "Month" }).click();

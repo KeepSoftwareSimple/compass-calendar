@@ -25,6 +25,7 @@ interface Props {
   event: GridEventEntity;
   focusColor?: string | null;
   guestResponse?: GridGuestResponseState | null;
+  isDecorative?: boolean;
   interactionAttributes?: Record<string, string | undefined>;
   isActiveDraft?: boolean;
   isHidden?: boolean;
@@ -48,6 +49,7 @@ const GridTimedEventBase = (
     event,
     focusColor = null,
     guestResponse = null,
+    isDecorative = false,
     interactionAttributes,
     isActiveDraft = false,
     isHidden = false,
@@ -106,6 +108,7 @@ const GridTimedEventBase = (
       focusColor={focusColor}
       guestResponse={guestResponse}
       onFocus={() => setIsFocused(true)}
+      isDecorative={isDecorative}
       interactionAttributes={interactionAttributes}
       isHidden={isHidden}
       isSelected={isSelected || isActiveDraft}
@@ -127,6 +130,7 @@ export const GridTimedEventMemo = memo(GridTimedEvent, (prev, next) => {
     prev.event === next.event &&
     prev.focusColor === next.focusColor &&
     prev.guestResponse === next.guestResponse &&
+    prev.isDecorative === next.isDecorative &&
     prev.interactionAttributes === next.interactionAttributes &&
     prev.isActiveDraft === next.isActiveDraft &&
     prev.isHidden === next.isHidden &&

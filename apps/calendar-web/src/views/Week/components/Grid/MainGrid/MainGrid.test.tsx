@@ -46,6 +46,7 @@ import {
   weekEventRegistry,
 } from "@web/grid/interaction/view-event-registry";
 import { compactAllDayRowHeightPx } from "@web/grid/utils/allDayRowHeight.util";
+import { Draft } from "@web/views/Week/components/Draft/Draft";
 import { type Measurements_Grid } from "@web/views/Week/hooks/grid/useGridLayout";
 import { afterEach, describe, expect, it, mock } from "bun:test";
 import "@testing-library/jest-dom";
@@ -458,12 +459,24 @@ describe("saved Week event ownership", () => {
       ),
     });
 
-    render(
+    const { rerender } = render(
       <Provider>
         <MainGridEvents
           measurements={measurements}
           weekProps={createWeekProps()}
         />
+        <Draft measurements={measurements} weekProps={createWeekProps()} />
+      </Provider>,
+    );
+
+    // The draft portal resolves its grid container after the first mount.
+    rerender(
+      <Provider>
+        <MainGridEvents
+          measurements={measurements}
+          weekProps={createWeekProps()}
+        />
+        <Draft measurements={measurements} weekProps={createWeekProps()} />
       </Provider>,
     );
 
@@ -473,6 +486,16 @@ describe("saved Week event ownership", () => {
     });
 
     expect(parseFloat(copyCard.style.width)).toBeGreaterThan(
+      parseFloat(originalCard.style.width) * 0.95,
+    );
+
+    const shadowTitle = screen
+      .getAllByText("Hang art copy")
+      .find((title) => title.closest("[inert]"));
+    const shadow = shadowTitle?.closest<HTMLElement>("[inert]");
+    expect(shadow).toHaveAttribute("aria-hidden", "true");
+    expect(shadow).not.toHaveAttribute("tabindex");
+    expect(parseFloat(shadow!.style.width)).toBeGreaterThan(
       parseFloat(originalCard.style.width) * 0.95,
     );
 

@@ -439,6 +439,15 @@ describe("ShortcutShowcase", () => {
     ).toBe("true");
   });
 
+  it("goes straight to the calendar before practice starts", async () => {
+    const user = userEvent.setup();
+    render(<ShortcutShowcase />);
+    act(() => shortcutShowcaseActions.replay());
+    await user.click(screen.getByRole("button", { name: /Go to calendar/ }));
+    expect(useShortcutShowcaseStore.getState().isActive).toBe(false);
+    expect(useShortcutShowcaseStore.getState().skipPending).toBe(false);
+  });
+
   it("the Leave button needs two clicks; a game keystroke cancels the first", async () => {
     const user = userEvent.setup();
     render(<ShortcutShowcase />);

@@ -23,6 +23,7 @@ interface Props {
   event: GridEvent;
   focusColor?: string | null;
   guestResponse?: GridGuestResponseState | null;
+  isDecorative?: boolean;
   interactionAttributes?: Record<string, string | undefined>;
   isActiveDraft?: boolean;
   isDraft?: boolean;
@@ -41,6 +42,7 @@ const GridAllDayEventBase = (
     event,
     focusColor = null,
     guestResponse = null,
+    isDecorative = false,
     interactionAttributes,
     isActiveDraft = false,
     isDraft = false,
@@ -93,6 +95,7 @@ const GridAllDayEventBase = (
       event={event}
       focusColor={focusColor}
       guestResponse={guestResponse}
+      isDecorative={isDecorative}
       interactionAttributes={interactionAttributes}
       isHidden={isHidden}
       isPlaceholder={isPlaceholder}
@@ -122,6 +125,7 @@ export const GridAllDayEventMemo = memo(GridAllDayEvent, (prev, next) => {
     prev.event === next.event &&
     prev.focusColor === next.focusColor &&
     prev.guestResponse === next.guestResponse &&
+    prev.isDecorative === next.isDecorative &&
     prev.interactionAttributes === next.interactionAttributes &&
     prev.isActiveDraft === next.isActiveDraft &&
     prev.isDraft === next.isDraft &&
