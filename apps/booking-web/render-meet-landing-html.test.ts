@@ -24,6 +24,8 @@ describe("renderMeetLandingHtml", () => {
     expect(html).toContain(MEET_LANDING_META_DESCRIPTION);
     expect(html).toContain(`href="${MEET_LANDING_CANONICAL_URL}"`);
     expect(html).toContain(MEET_LANDING_HEADLINE);
+    expect(html).toContain("More client meetings. Fewer emails.");
+    expect(html).toContain("Send one free link instead of trading emails");
     expect(html).toContain('type="application/ld+json"');
     expect(html).toContain("<noscript>");
     const jsonLd = html.match(
