@@ -176,6 +176,14 @@ jobs:
           KIT_API_SECRET: ${{ secrets.KIT_API_SECRET }}
           RESEND_UPDATES_API_KEY: ${{ secrets.RESEND_UPDATES_API_KEY }}
           RESEND_UPDATES_SEGMENT_ID: ${{ vars.RESEND_UPDATES_SEGMENT_ID }}
+          # X mentions for the homepage's live posts mystery. Production only;
+          # the shell below omits the block unless all four keys are set.
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+          X_ALERT_EMAIL: ${{ vars.X_ALERT_EMAIL }}
+          X_MONTHLY_POST_CAP: ${{ vars.X_MONTHLY_POST_CAP }}
           # Bind Stripe secrets directly. Do not wrap them in
           # `condition && secrets.X || ''` — GitHub blanks secrets used in
           # boolean expressions, which left staging-cloud with no stripe:
@@ -403,6 +411,24 @@ jobs:
                 'updates:' \
                 "  resendApiKey: \"${RESEND_UPDATES_API_KEY}\"" \
                 "  resendSegmentId: \"${RESEND_UPDATES_SEGMENT_ID}\""
+            fi
+            # Production only, so staging never spends X credit.
+            if [ "${{ inputs.environment }}" = "production" ] &&
+              [ -n "$X_API_KEY" ] && [ -n "$X_API_SECRET" ] &&
+              [ -n "$X_ACCESS_TOKEN" ] && [ -n "$X_ACCESS_TOKEN_SECRET" ]; then
+              echo "X mentions config: writing xMentions block" >&2
+              printf '%s\n' \
+                'xMentions:' \
+                "  apiKey: \"${X_API_KEY}\"" \
+                "  apiSecret: \"${X_API_SECRET}\"" \
+                "  accessToken: \"${X_ACCESS_TOKEN}\"" \
+                "  accessTokenSecret: \"${X_ACCESS_TOKEN_SECRET}\""
+              if [ -n "$X_ALERT_EMAIL" ]; then
+                printf '%s\n' "  alertEmail: \"${X_ALERT_EMAIL}\""
+              fi
+              if [ -n "$X_MONTHLY_POST_CAP" ]; then
+                printf '%s\n' "  monthlyPostCap: ${X_MONTHLY_POST_CAP}"
+              fi
             fi
             # Hosted cloud only. staging-selfhosted must omit this block even
             # when repo-level email secrets exist. Log to stderr — this group
