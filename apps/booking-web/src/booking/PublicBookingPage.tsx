@@ -299,7 +299,7 @@ function PublicBookingPageContent() {
             monthKey={flow.monthKey}
             timeZone={flow.guestTimeZone}
             maxHorizonDays={page.maxHorizonDays}
-            slots={slotsQuery.data?.slots ?? []}
+            slots={flow.slotsError ? [] : (slotsQuery.data?.slots ?? [])}
             slotsPending={flow.slotsPending}
             slotsError={flow.slotsError}
             slotsFetching={flow.slotsFetching}
@@ -325,7 +325,7 @@ function PublicBookingPageContent() {
           {flow.showConflictForm ? (
             <PublicBookingGuestForm
               disabled={submitting}
-              submitDisabled={!flow.selectedSlotStart}
+              submitDisabled={!flow.selectedSlotStart || flow.slotsError}
               durationMinutes={durationMinutes}
               guestTimeZone={flow.guestTimeZone}
               priceLabel={priceLabel}

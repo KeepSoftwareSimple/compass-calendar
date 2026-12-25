@@ -127,7 +127,7 @@ export function PublicBookingReschedulePage() {
         monthKey={flow.monthKey}
         timeZone={flow.guestTimeZone}
         maxHorizonDays={page.maxHorizonDays}
-        slots={slotsQuery.data?.slots ?? []}
+        slots={flow.slotsError ? [] : (slotsQuery.data?.slots ?? [])}
         slotsPending={flow.slotsPending}
         slotsError={flow.slotsError}
         slotsFetching={flow.slotsFetching}
@@ -160,7 +160,7 @@ export function PublicBookingReschedulePage() {
         }}
       />
 
-      {flow.selectedSlotStart ? (
+      {flow.selectedSlotStart && !flow.slotsError ? (
         <div className={PUBLIC_BOOKING_ACTION_BAR_CLASS}>
           {/* The picked slot scrolls away under the bar on a phone; name it here. */}
           <p className="text-sm text-text">

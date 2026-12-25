@@ -92,7 +92,8 @@ export function usePublicBookingSlotSelection({
   >(null);
   const alertMessage =
     actionAlert ??
-    (slotsQuery.data?.bookable &&
+    (!slotsQuery.isError &&
+    slotsQuery.data?.bookable &&
     horizonHasOpenSlots === false &&
     horizonDays != null
       ? (resolveHorizonEmptyMessage?.(horizonDays) ??
@@ -126,7 +127,7 @@ export function usePublicBookingSlotSelection({
   const todayKey = formatBookingDateKey(dayjs(), guestTimeZone);
   const availableDateKeys = useMemo(
     () =>
-      slotsQuery.data?.bookable
+      !slotsQuery.isError && slotsQuery.data?.bookable
         ? listBookingAvailableDateKeysInMonth(
             slotsQuery.data.slots,
             monthKey,
@@ -134,7 +135,7 @@ export function usePublicBookingSlotSelection({
             todayKey,
           )
         : [],
-    [guestTimeZone, monthKey, slotsQuery.data, todayKey],
+    [guestTimeZone, monthKey, slotsQuery.data, slotsQuery.isError, todayKey],
   );
 
   // The guest's explicit day pick wins while it is in the month in view (even
@@ -147,10 +148,10 @@ export function usePublicBookingSlotSelection({
     availableDateKeys[0] ??
     null;
 
-  const slotsHasData = Boolean(slotsQuery.data);
+  const slotsError = slotsQuery.isError;
+  const slotsHasData = Boolean(slotsQuery.data) && !slotsError;
   const slotsFetching =
     !slotsHasData && (slotsQuery.isPending || slotsQuery.isFetching);
-  const slotsError = Boolean(slotsQuery.isError && !slotsHasData);
   const slotsPending = slotsFetching && !slotsError;
 
   // A timezone change keeps the explicitly picked civil day while the new

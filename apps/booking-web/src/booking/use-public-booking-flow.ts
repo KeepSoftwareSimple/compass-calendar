@@ -137,7 +137,8 @@ export function usePublicBookingFlow() {
   const selectedSlotTrackedRef = useRef<string | null>(null);
   const detailsTrackedRef = useRef<string | null>(null);
 
-  const showDetailsStep = selectedSlotStart !== null && !changingTime;
+  const showDetailsStep =
+    selectedSlotStart !== null && !changingTime && !slotsQuery.isError;
   const isPageOwner = usePublicBookingPageOwner(slug);
   const ownerSettingsQuery = usePublicBookingOwnerSettings(
     isPageOwner === true,
@@ -220,7 +221,7 @@ export function usePublicBookingFlow() {
     const outcome = bookingSlotsOutcome({
       bookable: slotsQuery.data?.bookable,
       slotCount: slotsQuery.data?.slots.length ?? 0,
-      isError: Boolean(slotsQuery.isError && !slotsQuery.data),
+      isError: slotsQuery.isError,
     });
     if (outcome == null) return;
     trackOnce(slotsOutcomeKeyRef, `${slug}:${monthKey}:${outcome}`, () => {
@@ -301,7 +302,12 @@ export function usePublicBookingFlow() {
   );
 
   const handleSubmit = async (values: PublicBookingGuestFormValues) => {
-    if (!selectedSlotStart || !meetingType || submitInFlightRef.current) {
+    if (
+      !selectedSlotStart ||
+      !meetingType ||
+      slotsQuery.isError ||
+      submitInFlightRef.current
+    ) {
       return;
     }
 
