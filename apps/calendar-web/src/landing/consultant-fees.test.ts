@@ -47,7 +47,7 @@ describe("consultant fee calculator", () => {
     expect(hero).toContain(
       'data-guide-campaign href="/meetings?meetingSetup=1&amp;from=consultants_paid_setup"',
     );
-    expect(hero).toContain("More client calls. Less chasing payments.");
+    expect(hero).toContain("Turn client interest into booked calls.");
     expect(hero).toContain("without a thread of scheduling emails");
     expect(hero).toContain("Standard Stripe processing fees apply");
     expect(hero).toContain("Set up paid bookings");
