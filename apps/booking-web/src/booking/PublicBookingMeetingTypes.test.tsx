@@ -104,9 +104,7 @@ describe("PublicBookingPage meeting types", () => {
     expect(
       await screen.findByRole("heading", { name: "Your details" }),
     ).toBeVisible();
-    expect(
-      screen.getByRole("button", { name: /^Change time$/ }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Change time$/ })).toBeVisible();
     expect(
       screen.queryByText("30 min meeting", { exact: true }),
     ).not.toBeInTheDocument();
