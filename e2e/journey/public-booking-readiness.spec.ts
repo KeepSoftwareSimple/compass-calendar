@@ -132,7 +132,7 @@ async function sampleResponse(responses: Response[]): Promise<Sample | null> {
 
 const PRODUCTION_HOSTS = ["compasscalendar.com", "www.compasscalendar.com"];
 
-test("guest booking probe renders real availability without any writes", async ({
+test("guest booking probe renders real availability and blocks mutation requests", async ({
   page,
   baseURL,
 }) => {
