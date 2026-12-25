@@ -75,6 +75,8 @@ describe("resolveQuickTimeStart", () => {
     expect(resolve("12a")).toBe("00:00");
     expect(resolve("12p")).toBe("12:00");
     expect(resolve("1230p")).toBe("12:30");
+    expect(resolve("1030a")).toBe("10:30");
+    expect(resolve("1130p")).toBe("23:30");
     expect(resolve("13p")).toBeNull();
   });
 
@@ -94,9 +96,18 @@ describe("resolveQuickTimeStart", () => {
 });
 
 describe("canQuickTimeBufferGrow", () => {
-  it("stops at four digits, where the buffer commits on its own", () => {
+  it("stops at a 24-hour HHMM, where the buffer commits on its own", () => {
     expect(canQuickTimeBufferGrow("113")).toBe(true);
-    expect(canQuickTimeBufferGrow("1130")).toBe(false);
+    expect(canQuickTimeBufferGrow("1700")).toBe(false);
+    expect(canQuickTimeBufferGrow("0930")).toBe(false);
+    expect(canQuickTimeBufferGrow("2330")).toBe(false);
+  });
+
+  it("holds a 10, 11 or 12 o'clock HHMM open for a or p", () => {
+    expect(canQuickTimeBufferGrow("1030")).toBe(true);
+    expect(canQuickTimeBufferGrow("1130")).toBe(true);
+    expect(canQuickTimeBufferGrow("1200")).toBe(true);
+    expect(canQuickTimeBufferGrow("1060")).toBe(false);
   });
 });
 
@@ -117,7 +128,8 @@ describe("quickTimeSequence", () => {
     expect(quickTimeSequence(3, 30)).toBe("330a");
     expect(quickTimeSequence(14, 15)).toBe("215p");
     expect(quickTimeSequence(0, 0)).toBe("12a");
-    expect(quickTimeSequence(23, 30)).toBe("2330");
+    expect(quickTimeSequence(10, 30)).toBe("1030a");
+    expect(quickTimeSequence(23, 30)).toBe("1130p");
   });
 
   it("round-trips every grid step through the typed-time parser", () => {

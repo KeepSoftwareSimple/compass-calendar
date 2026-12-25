@@ -65,8 +65,12 @@
   color: var(--accent);
   font-size: 22px;
 }
-.menu-logo svg {
+.menu-logo img {
   display: block;
+  image-rendering: pixelated;
+}
+.about-mark {
+  image-rendering: pixelated;
 }
 .menus {
   display: flex;
@@ -1016,23 +1020,24 @@ button.todo:hover span + span {
 .plan h2,
 .plan h3,
 .plan-price {
-  font-family: var(--font);
-  font-weight: 400;
+  font-family: var(--font-heading);
+  font-weight: 500;
   color: var(--accent);
 }
 .plan h2 {
   max-width: 22ch;
   margin: 0 0 16px;
-  font-size: clamp(36px, 5vw, 54px);
-  line-height: 1;
+  font-size: clamp(28px, 3.8vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
 }
 .plan h3 {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 0 0 8px;
-  font-size: 30px;
-  line-height: 1.1;
+  font-size: 22px;
+  line-height: 1.2;
 }
 .plan h3 svg {
   display: block;
@@ -1103,8 +1108,8 @@ button.todo:hover span + span {
   box-shadow: 4px 4px 0 var(--accent);
 }
 .plan-price {
-  font-size: 56px;
-  line-height: 1;
+  font-size: 40px;
+  line-height: 1.1;
 }
 .plan-per {
   font-size: 24px;

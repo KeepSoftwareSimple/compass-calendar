@@ -40,6 +40,7 @@ export interface AllDayEventCardProps {
   /** Calendar backgroundColor for focus chrome; null falls back to --text. */
   focusColor?: string | null;
   guestResponse?: GridGuestResponseState | null;
+  isDecorative?: boolean;
   interactionAttributes?: Record<string, string | undefined>;
   isHidden?: boolean;
   isPlaceholder: boolean;
@@ -60,6 +61,7 @@ const AllDayEventCardBase = (
     event,
     focusColor = null,
     guestResponse = null,
+    isDecorative = false,
     interactionAttributes,
     isHidden = false,
     isPlaceholder,
@@ -125,15 +127,18 @@ const AllDayEventCardBase = (
     !event.isTimedMultiDayDisplay;
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: All-day events are draggable/resizable blocks, not native buttons.
     <div
-      {...interactionAttributes}
-      aria-label={accessibleLabel}
+      {...(!isDecorative && {
+        ...interactionAttributes,
+        role: "button",
+        "aria-label": accessibleLabel,
+      })}
+      inert={isDecorative || undefined}
+      aria-hidden={isDecorative || undefined}
       data-grid-pointer-movable={canDrag || undefined}
       data-edge-focus={focusedEdge ?? undefined}
       ref={ref}
-      role="button"
-      tabIndex={0}
+      tabIndex={isDecorative ? undefined : 0}
       title={isHidden ? event.title : undefined}
       className={gridEventCardClassName({
         focusedEdge,
@@ -157,8 +162,16 @@ const AllDayEventCardBase = (
       })}
       onBlur={onBlur}
       onFocus={onFocus}
-      onClick={gridEventCardActivationClick(event, onEventKeyDown)}
-      onKeyDown={gridEventCardActivationKeyDown(event, onEventKeyDown)}
+      onClick={
+        isDecorative
+          ? undefined
+          : gridEventCardActivationClick(event, onEventKeyDown)
+      }
+      onKeyDown={
+        isDecorative
+          ? undefined
+          : gridEventCardActivationKeyDown(event, onEventKeyDown)
+      }
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >

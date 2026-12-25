@@ -15,6 +15,7 @@
   --health-good: #326241;
   --status-yellow: #e0a91b;
   --font: "VT323", ui-monospace, Menlo, Consolas, monospace;
+  --font-heading: "Rubik", ui-sans-serif, system-ui, sans-serif;
   --measure: 920px;
   --gutter: clamp(20px, 6vw, 56px);
   position: relative;
@@ -192,8 +193,9 @@
 
 .brand-mark {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
 }
 
 .site-footer {

@@ -17,9 +17,17 @@ const LIKELY_AFTERNOON = /^[1-6](\d{2})?$/;
 
 export const isMeridiemKey = (key: string) => key === "a" || key === "p";
 
-/** False once the buffer is HHMM, which is when it can commit immediately. */
+/** Four digits that still read as a 12-hour clock, so `a` or `p` may follow ("1030a"). */
+const TWELVE_HOUR_HHMM = /^1[0-2][0-5]\d$/;
+
+/**
+ * False once the buffer can commit immediately: HHMM that only reads as
+ * 24-hour ("1700", "0930"). A 10, 11 or 12 o'clock HHMM waits for a
+ * meridiem key, so the `a` in "1030a" closes the time instead of landing on
+ * a shortcut after the draft is already made.
+ */
 export const canQuickTimeBufferGrow = (digits: string) =>
-  digits.length < QUICK_TIME_MAX_DIGITS;
+  digits.length < QUICK_TIME_MAX_DIGITS || TWELVE_HOUR_HHMM.test(digits);
 
 /**
  * Resolve a typed digit sequence to a start time on `targetDay`.
@@ -65,17 +73,11 @@ export function quickTimeSequenceForHour(hour: number): string | null {
 
 /**
  * The shortest sequence that types `hour:minute`, in the notation the slot
- * chips teach: "3a", "330a", "215p". Four digits commit before a meridiem
- * key can land, so 10:00 to 12:59 with minutes fall back to 24-hour HHMM
- * ("1030", "2330").
+ * chips teach: "3a", "330a", "215p", "1030a".
  */
 export function quickTimeSequence(hour: number, minute: number): string {
   const mm = minute ? String(minute).padStart(2, "0") : "";
-  const short = `${hour % 12 || 12}${mm}`;
-  if (short.length === QUICK_TIME_MAX_DIGITS) {
-    return `${String(hour).padStart(2, "0")}${mm}`;
-  }
-  return `${short}${hour < 12 ? "a" : "p"}`;
+  return `${hour % 12 || 12}${mm}${hour < 12 ? "a" : "p"}`;
 }
 
 const dayIsInView = (day: Dayjs, startOfView: Dayjs, endOfView: Dayjs) =>

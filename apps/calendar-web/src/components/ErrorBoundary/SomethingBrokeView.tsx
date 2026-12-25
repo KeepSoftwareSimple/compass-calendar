@@ -18,7 +18,7 @@ export const SomethingBrokeView = ({
   <div className="c-not-found gap-4 px-6 text-center">
     <PixelPirate className="h-20 w-20" />
 
-    <h1 className="font-[VT323,monospace] text-4xl">🏴‍☠️ We ran aground!</h1>
+    <h1 className="font-retro text-4xl">🏴‍☠️ We ran aground!</h1>
 
     <p className="max-w-xl text-text-muted text-xl">{message}</p>
     <p className="max-w-xl text-text-muted text-xl">

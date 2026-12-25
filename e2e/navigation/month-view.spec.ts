@@ -133,11 +133,11 @@ test.describe("Month calendar", () => {
     await expect(february4).toBeFocused();
     await expect(page).toHaveURL(/\/month\/2027-02-04$/);
 
-    // Browser-runner scheduling must not turn four consecutive keystrokes
-    // into a pause after the ambiguous "11" prefix.
+    // Browser-runner scheduling must not turn five consecutive keystrokes
+    // into a pause after the ambiguous "11" prefix, and "a" closes the time.
     const beforeTyping = await page.evaluate(() => Date.now());
     await page.clock.pauseAt(beforeTyping + 1_000);
-    await page.keyboard.type("1130");
+    await page.keyboard.type("1130a");
     await page.clock.resume();
     const details = page.getByRole("region", { name: "Event details" });
     await expect(details).toBeVisible();
@@ -793,7 +793,6 @@ test.describe("Month calendar", () => {
     await expect(page).not.toHaveURL(/play=/);
 
     await practice.getByRole("button", { name: "Go to calendar" }).click();
-    await practice.getByRole("button", { name: "Leave now" }).click();
     await expect(practice).toBeHidden();
     await getViewSwitcherButton(page).click();
     await page.getByRole("option", { name: "Month" }).click();
@@ -1020,7 +1019,7 @@ test.describe("Month calendar", () => {
     await page.goto("/month/2027-02-04", { waitUntil: "domcontentloaded" });
     const cell = page.getByRole("gridcell", { name: /February 4, 2027/ });
     await expect(cell).toBeFocused();
-    await page.keyboard.type("1130");
+    await page.keyboard.type("1130a");
     const details = page.getByRole("region", { name: "Event details" });
     await expect(details).toBeVisible();
     await details.getByRole("textbox").first().fill(title);

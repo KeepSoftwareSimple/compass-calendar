@@ -1,5 +1,5 @@
 import { DotIcon } from "@phosphor-icons/react/dist/csr/Dot";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import classNames from "classnames";
 import {
   type FC,
@@ -16,8 +16,11 @@ import { signInProviderForShortcutLetter } from "@web/auth/providers/sign-in-pro
 import { useSignInProviders } from "@web/auth/providers/useSignInProviders";
 import { useAppConfigQuery } from "@web/billing/billing.query";
 import { formatSignupTrialTitle } from "@web/billing/signup-trial-format.util";
+import { readGuestMeetingSetupDraft } from "@web/booking/guest-meeting-setup-draft.util";
+import { isMeetingsPathname } from "@web/booking/isMeetingsPathname";
 import { useIsEditableFocused } from "@web/common/hooks/useIsEditableFocused";
 import { isEditableKeyboardTarget } from "@web/common/utils/form/form.util";
+import { isSearchFlagOn } from "@web/common/utils/parse/search-flag.util";
 import { AuthButton } from "@web/components/AuthModal/components/AuthButton";
 import { SignInProviderButtons } from "@web/components/AuthModal/components/SignInProviderButtons";
 import { OverlayPanel } from "@web/components/OverlayPanel/OverlayPanel";
@@ -64,11 +67,11 @@ function getInitialAuthToken(search: AuthSearch): string | undefined {
  * - Forgot password flow with generic success message
  * - Accessible modal with proper ARIA attributes
  */
-const RETRO_TITLE_CLASS =
-  "font-[VT323,monospace] text-4xl font-normal leading-none text-text";
+const TITLE_CLASS = "font-medium text-2xl text-text leading-tight";
 
 export const AuthModal: FC = () => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const trialLengthDays =
     useAppConfigQuery().data?.billing.trialLengthDays ??
     BILLING_PLAN.TRIAL_LENGTH_DAYS;
@@ -135,13 +138,25 @@ export const AuthModal: FC = () => {
   const closedForGuestAuthHandoff = useSettingsStore(
     selectClosedForGuestAuthHandoff,
   );
+  // The app pathname and explicit first-party publish hand-off survive
+  // reload, unlike the transient settings overlay flags. A remembered draft
+  // alone must never change a direct Calendar sign-up.
+  const isMeetingsApp = isMeetingsPathname(pathname);
+  const hasMeetingPublishDraft =
+    (isMeetingsApp || isSearchFlagOn(search.meetingPublish)) &&
+    readGuestMeetingSetupDraft() != null;
   const signUpForMeetPublish =
-    guestMeetingSetupActive && closedForGuestAuthHandoff;
+    (guestMeetingSetupActive && closedForGuestAuthHandoff) ||
+    hasMeetingPublishDraft;
+  const signUpForMeetings = isMeetingsApp || signUpForMeetPublish;
   // A Meet page needs a connected calendar to keep bookings off busy times,
   // and an email account can't publish until it confirms its address. So the
   // Meet sign-up leads with the calendar buttons and keeps the email form one
   // click away.
   const [meetEmailSignUpOpen, setMeetEmailSignUpOpen] = useState(false);
+  useEffect(() => {
+    if (!isOpen || currentView !== "signUp") setMeetEmailSignUpOpen(false);
+  }, [currentView, isOpen]);
   // Counted once per view no matter how often the modal is closed and
   // reopened, matching how WelcomeModal dedupes its own step events.
   const openedViewsRef = useRef(new Set<AuthView>());
@@ -271,7 +286,7 @@ export const AuthModal: FC = () => {
 
   const providerOnlyMeetSignUp =
     currentView === "signUp" &&
-    signUpForMeetPublish &&
+    signUpForMeetings &&
     showProviderSignIn &&
     !meetEmailSignUpOpen;
 
@@ -321,7 +336,7 @@ export const AuthModal: FC = () => {
         onDismiss={leaveTrialCheckoutOrStep}
         onModEnter={startSignupTrial}
         title={title}
-        titleClassName={RETRO_TITLE_CLASS}
+        titleClassName={TITLE_CLASS}
         variant="modal"
         widthClassName="w-[min(560px,calc(100vw-2rem))]"
       >
@@ -337,7 +352,7 @@ export const AuthModal: FC = () => {
   return (
     <OverlayPanel
       title={title}
-      titleClassName={RETRO_TITLE_CLASS}
+      titleClassName={TITLE_CLASS}
       titleAction={
         showAuthSwitch ? (
           <button
@@ -367,7 +382,14 @@ export const AuthModal: FC = () => {
             Sign up to publish your meeting page. Your settings are saved.
           </p>
         ) : null}
-        {currentView === "signUp" && !signUpForMeetPublish ? (
+        {currentView === "signUp" &&
+        !signUpForMeetPublish &&
+        signUpForMeetings ? (
+          <p className="text-sm text-text-muted">
+            Create an account for your free booking link. No card needed.
+          </p>
+        ) : null}
+        {currentView === "signUp" && !signUpForMeetings ? (
           <p className="text-sm text-text-muted">
             Your {trialLengthDays}-day free trial starts when you sign up. No
             card needed.
@@ -455,14 +477,17 @@ export const AuthModal: FC = () => {
             anytime.
           </p>
         ) : null}
-        {!isPrimaryAuthView ? (
+        {!isPrimaryAuthView ||
+        (currentView === "signUp" && signUpForMeetPublish) ? (
           <div className="flex w-full justify-center">
             <button
               type="button"
               onClick={closeModal}
               className="c-focus-ring inline-flex items-center rounded-md px-2 py-1 text-text-muted text-xs hover:bg-surface-overlay hover:text-text"
             >
-              Back
+              {currentView === "signUp" && signUpForMeetPublish
+                ? "Back to meeting setup"
+                : "Back"}
               <ShortcutHint className="ml-2">Esc</ShortcutHint>
             </button>
           </div>

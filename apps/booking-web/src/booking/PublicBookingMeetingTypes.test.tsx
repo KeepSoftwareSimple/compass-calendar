@@ -92,8 +92,63 @@ describe("PublicBookingPage meeting types", () => {
     expect(
       screen.queryByRole("heading", { name: "Pick a meeting" }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Price:/)).not.toBeInTheDocument();
     await waitFor(() => expect(seen.length).toBeGreaterThan(0));
     expect(seen.every((id) => id === null)).toBe(true);
+  });
+
+  it("shows mixed prices and the selected price before any time is picked", async () => {
+    const user = userEvent.setup();
+    server.use(
+      pageHandler({
+        meetingTypes: [
+          MEETING_TYPES[0],
+          {
+            ...MEETING_TYPES[1],
+            paymentPrice: { amountMinor: 7500, currency: "usd" },
+          },
+        ],
+      }),
+      slotsHandler([]),
+    );
+    renderBookingRoute("/meet/tylerdane?tz=UTC");
+
+    expect(
+      await screen.findByRole("button", { name: /Quick chat.*Free/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Price: Free")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: /Deep dive.*\$75\.00/ }),
+    );
+    expect(screen.getByText("Price: $75.00")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Pay .+ with Stripe/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not advertise a hidden paid type or its price in the public picker", async () => {
+    server.use(
+      pageHandler({
+        meetingTypes: [
+          MEETING_TYPES[0],
+          MEETING_TYPES[2],
+          {
+            ...MEETING_TYPES[1],
+            hidden: true,
+            paymentPrice: { amountMinor: 7500, currency: "usd" },
+          },
+        ],
+      }),
+      slotsHandler([]),
+    );
+    renderBookingRoute("/meet/tylerdane?tz=UTC");
+    expect(
+      await screen.findByRole("heading", { name: "Pick a meeting" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Deep dive/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Price:|\$75\.00/)).not.toBeInTheDocument();
   });
 
   it("opens the type from ?type= and asks for its slots", async () => {

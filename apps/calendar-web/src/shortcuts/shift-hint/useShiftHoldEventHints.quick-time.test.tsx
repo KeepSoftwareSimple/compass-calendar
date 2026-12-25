@@ -133,13 +133,48 @@ describe("typed-time ownership", () => {
     track.mockRestore();
   });
 
-  it("creates at noon when 1200 is typed", () => {
+  it("creates at noon when 1200 is typed and Enter pressed", () => {
     const { createAt, type } = mountOwner();
 
     type(["1", "2", "0", "0"]);
+    expect(createAt).not.toHaveBeenCalled();
+    dispatch(keydown("Enter"));
 
     expect(createAt).toHaveBeenCalledTimes(1);
     expect(startedAt(createAt)).toBe("12:00");
+  });
+
+  it("closes 1030 with a, so the a reaches no other shortcut", () => {
+    const { createAt, type } = mountOwner();
+
+    type(["1", "0", "3", "0"]);
+    expect(createAt).not.toHaveBeenCalled();
+    const event = dispatch(keydown("a"));
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(createAt).toHaveBeenCalledTimes(1);
+    expect(startedAt(createAt)).toBe("10:30");
+    expect(useEventJumpStore.getState().quickTimeDigits).toBe("");
+  });
+
+  it("reads 1130p as 11:30 PM", () => {
+    const { createAt, type } = mountOwner();
+
+    type(["1", "1", "3", "0"]);
+    const event = dispatch(keydown("p"));
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(startedAt(createAt)).toBe("23:30");
+  });
+
+  it("ends a held 1030 on a fifth digit and starts the next time", () => {
+    const { createAt, type } = mountOwner();
+
+    type(["1", "0", "3", "0", "5"]);
+
+    expect(createAt).toHaveBeenCalledTimes(1);
+    expect(startedAt(createAt)).toBe("10:30");
+    expect(useEventJumpStore.getState().quickTimeDigits).toBe("5");
   });
 
   it("commits a 12-hour time on a or p without waiting for more digits", () => {
@@ -423,17 +458,18 @@ describe("typed-time deferred commit", () => {
       });
 
     it("lands on the clicked instant, not a re-resolved one", () => {
-      parkIntent("1130", 23);
+      parkIntent("1130p", 23);
       const { createAt, type } = mountOwner();
 
       type(["1", "1", "3", "0"]);
+      dispatch(keydown("p"));
 
       expect(startedAt(createAt)).toBe("23:30");
       expect(useEventJumpStore.getState().pointerDraftDateKey).toBeNull();
     });
 
     it("retargets a different sequence to the clicked day", () => {
-      parkIntent("1130", 23);
+      parkIntent("1130p", 23);
       const { createAt, type } = mountOwner();
 
       type(["1", "7", "0", "0"]);

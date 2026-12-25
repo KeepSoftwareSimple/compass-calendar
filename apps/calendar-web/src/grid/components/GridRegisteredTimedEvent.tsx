@@ -64,6 +64,8 @@ export const GridRegisteredTimedEvent = ({
       event={event}
       focusColor={focusColor}
       guestResponse={guestResponse}
+      // Week draws the actionable draft on top of this layout placeholder.
+      isDecorative={view === "week" && isPlaceholder}
       interactionAttributes={interactionAttributes}
       isActiveDraft={isActiveDraft}
       isHidden={isHidden}

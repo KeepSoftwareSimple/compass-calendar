@@ -17,13 +17,15 @@
 .guides-main h2 {
   margin: 0 0 0.25em;
   color: var(--accent);
-  font: 400 clamp(1.75rem, 4vw, 2.25rem) / 1 var(--font);
+  font: 500 clamp(1.375rem, 3vw, 1.625rem) / 1.2 var(--font-heading);
+  letter-spacing: -0.01em;
 }
 
 .guides-main h1 {
   max-width: 25ch;
   text-wrap: balance;
-  font-size: clamp(2rem, 5.9vw, 3.5rem);
+  font-size: clamp(1.75rem, 4.4vw, 2.625rem);
+  line-height: 1.12;
 }
 
 .guide-back {
@@ -1266,4 +1268,19 @@
 
 .guide-founder-sign {
   color: var(--muted);
+}
+
+/* Fee sources on /for/consultants: present but quiet. */
+.fee-sources {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.fee-sources summary {
+  cursor: pointer;
+}
+
+.fee-sources ul {
+  margin-top: 0.5rem;
 }

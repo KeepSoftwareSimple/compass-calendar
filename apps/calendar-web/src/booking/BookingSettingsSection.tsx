@@ -105,7 +105,9 @@ import { CalendlyCutoverPreview } from "@web/booking/CalendlyCutoverPreview";
 import {
   clearGuestMeetingSetupDraft,
   guestDraftForAuthenticatedHost,
+  isGuestMeetingSetupReadyToPublish,
   readGuestMeetingSetupDraft,
+  setGuestMeetingSetupReadyToPublish,
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup.util";
 import { MeetPaymentSettings } from "@web/booking/MeetPaymentSettings";
@@ -130,7 +132,10 @@ import { useConnectedAccountEmails } from "@web/calendars/useDefaultTargetCalend
 import { ENV_WEB } from "@web/common/constants/env.constants";
 import { importOrReload } from "@web/common/utils/browser/missing-chunk-reload.util";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
-import { VIEW_TO_PARAM } from "@web/components/AuthModal/hooks/useAuthModal";
+import {
+  useAuthModal,
+  VIEW_TO_PARAM,
+} from "@web/components/AuthModal/hooks/useAuthModal";
 import { useLogoutConfirmation } from "@web/components/LogoutConfirmation/hooks/useLogoutConfirmation";
 import {
   selectGuestMeetingSetupActive,
@@ -180,6 +185,7 @@ export function BookingSettingsSection({
   onDiscardUnsaved,
 }: BookingSettingsSectionProps) {
   const { authenticated } = useSession();
+  const { isOpen: isAuthModalOpen } = useAuthModal();
   const profileNotFound = useContext(UserContext)?.profileNotFound === true;
   const { openLogoutConfirmation } = useLogoutConfirmation();
   const guestMeetingSetupActive = useSettingsStore(
@@ -417,7 +423,8 @@ export function BookingSettingsSection({
     setMinNoticeText(String(seeded.minNoticeHours));
     setHorizonText(String(seeded.maxHorizonDays));
     baselineFormRef.current = seeded;
-    setSetupStep((current) => current ?? "address");
+    const resumeStep = isGuestMeetingSetupReadyToPublish() ? "live" : "address";
+    setSetupStep((current) => current ?? resumeStep);
   }, [
     availabilityCalendars,
     effectiveTimeZone,
@@ -426,9 +433,12 @@ export function BookingSettingsSection({
   ]);
 
   useEffect(() => {
-    if (!guestPreview) return;
+    // Wait until guest seeding completes before writing; otherwise the
+    // default form can briefly overwrite the persisted draft on remount.
+    if (!guestPreview || setupStep == null) return;
     writeGuestMeetingSetupDraft(form);
-  }, [form, guestPreview]);
+    setGuestMeetingSetupReadyToPublish(setupStep === "live");
+  }, [form, guestPreview, setupStep]);
 
   // Not ready until the calendars settle and the effect above has consumed
   // this server page. The analytics effect and the render guard must read the
@@ -542,9 +552,11 @@ export function BookingSettingsSection({
   }, [setupStep]);
 
   useEffect(() => {
-    if (guestPreview) return;
+    if (guestPreview && isAuthModalOpen) return;
+    // The standalone wizard stays mounted under the modal. Dismissing the
+    // sign-up must release its guard so the visitor can try Publish again.
     signupPromptInFlightRef.current = false;
-  }, [guestPreview]);
+  }, [guestPreview, isAuthModalOpen]);
 
   useEffect(() => {
     if (!authenticated || !guestMeetingSetupActive) return;
@@ -593,7 +605,7 @@ export function BookingSettingsSection({
 
   const promptSignupBeforeSave = (): boolean => {
     if (!guestPreview) return false;
-    if (signupPromptInFlightRef.current) return true;
+    if (signupPromptInFlightRef.current || isAuthModalOpen) return true;
     signupPromptInFlightRef.current = true;
     void trackSignupStartedAtClick("meeting_page_setup");
     // Open sign-up over Settings first, then close Settings underneath it.
@@ -605,6 +617,7 @@ export function BookingSettingsSection({
           search: (prev: Record<string, unknown>) => ({
             ...prev,
             auth: VIEW_TO_PARAM.signUp,
+            meetingPublish: 1,
           }),
         });
         settingsActions.closeSettingsForGuestAuthHandoff();

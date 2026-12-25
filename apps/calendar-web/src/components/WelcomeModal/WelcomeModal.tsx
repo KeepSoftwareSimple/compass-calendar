@@ -378,7 +378,7 @@ export function WelcomeModal() {
                 aria-hidden
                 className="h-0 w-0 border-y-4 border-y-transparent border-r-4 border-r-surface-overlay"
               />
-              <span className="whitespace-nowrap rounded-lg bg-surface-overlay px-3 py-1 font-[VT323,monospace] text-base text-text">
+              <span className="whitespace-nowrap rounded-lg bg-surface-overlay px-3 py-1 font-retro text-base text-text">
                 No signup required
               </span>
             </div>
@@ -414,7 +414,7 @@ export function WelcomeModal() {
         {step === 1 && (
           <div className="c-welcome-step-in flex w-full flex-col gap-6">
             <div className="flex w-full flex-col gap-2">
-              <h1 className="font-[VT323,monospace] text-4xl text-text leading-none">
+              <h1 className="font-medium text-2xl text-text leading-tight">
                 The fast calendar
               </h1>
               <p className="text-text-muted">
@@ -472,7 +472,7 @@ export function WelcomeModal() {
         {step === 2 && (
           <div className="c-welcome-step-in flex w-full flex-col gap-6">
             <div className="flex w-full flex-col gap-2">
-              <h2 className="font-[VT323,monospace] text-4xl text-text leading-none">
+              <h2 className="font-medium text-2xl text-text leading-tight">
                 How Compass works
               </h2>
             </div>
@@ -499,7 +499,7 @@ export function WelcomeModal() {
         {step === 3 && (
           <div className="c-welcome-step-in flex w-full flex-col gap-6">
             <div className="flex w-full flex-col gap-2">
-              <h2 className="font-[VT323,monospace] text-4xl text-text leading-none">
+              <h2 className="font-medium text-2xl text-text leading-tight">
                 Let's get started
               </h2>
               <p className="text-text-muted">

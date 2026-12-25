@@ -80,6 +80,7 @@ interface TimedEventCardProps {
   /** Calendar backgroundColor for focus chrome; null falls back to --text. */
   focusColor?: string | null;
   guestResponse?: GridGuestResponseState | null;
+  isDecorative?: boolean;
   interactionAttributes?: Record<string, string | undefined>;
   isHidden?: boolean;
   isSelected?: boolean;
@@ -100,6 +101,7 @@ const TimedEventCardBase = (
     event,
     focusColor = null,
     guestResponse = null,
+    isDecorative = false,
     interactionAttributes,
     isHidden = false,
     isSelected = false,
@@ -272,15 +274,18 @@ const TimedEventCardBase = (
     !event.isTimedMultiDayDisplay;
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: Grid events are draggable/resizable blocks, not native buttons.
     <div
-      {...interactionAttributes}
-      aria-label={isHidden ? accessibleLabel : undefined}
+      {...(!isDecorative && {
+        ...interactionAttributes,
+        role: "button",
+        "aria-label": isHidden ? accessibleLabel : undefined,
+      })}
+      inert={isDecorative || undefined}
+      aria-hidden={isDecorative || undefined}
       data-grid-pointer-movable={canDrag || undefined}
       data-edge-focus={focusedEdge ?? undefined}
       ref={ref}
-      role="button"
-      tabIndex={0}
+      tabIndex={isDecorative ? undefined : 0}
       title={isHidden ? event.title : undefined}
       className={gridEventCardClassName({
         focusedEdge,
@@ -293,8 +298,16 @@ const TimedEventCardBase = (
       style={eventStyle}
       onBlur={onBlur}
       onFocus={onFocus}
-      onClick={gridEventCardActivationClick(event, onEventKeyDown)}
-      onKeyDown={gridEventCardActivationKeyDown(event, onEventKeyDown)}
+      onClick={
+        isDecorative
+          ? undefined
+          : gridEventCardActivationClick(event, onEventKeyDown)
+      }
+      onKeyDown={
+        isDecorative
+          ? undefined
+          : gridEventCardActivationKeyDown(event, onEventKeyDown)
+      }
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >

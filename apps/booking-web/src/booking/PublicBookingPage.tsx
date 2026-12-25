@@ -190,6 +190,11 @@ function PublicBookingPageContent() {
 
   const paymentPrice = flow.meetingType?.selected.paymentPrice;
   const priceLabel = paymentPrice ? formatMeetPrice(paymentPrice) : undefined;
+  const summaryPrice =
+    priceLabel ??
+    (flow.meetingType?.listed.some((type) => type.paymentPrice)
+      ? "Free"
+      : undefined);
   const cancellationPolicy = flow.meetingType?.selected.cancellationPolicy;
   const submitting = flow.createReservation.isPending || flow.startingCheckout;
   return (
@@ -225,6 +230,7 @@ function PublicBookingPageContent() {
         </div>
         <PublicBookingMeetingDetails
           durationLabel={formatDurationMinutes(durationMinutes)}
+          priceLabel={summaryPrice}
           conferenceLabel={bookingConferenceLabel(
             resolveBookingConference(page.conference, page.createsGoogleMeet),
           )}

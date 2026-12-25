@@ -185,15 +185,19 @@ const seedGridDraftSidebarOpen = (event: CompassEvent) => {
   draftActions.startGridDraft({ activity: "gridClick", draft });
 };
 
-const renderMainGrid = ({ withDraftLayer = false } = {}) =>
-  render(
+const renderMainGrid = ({ withDraftLayer = false } = {}) => {
+  const content = (
     <Provider>
       <MainGridEvents measurements={measurements} weekProps={weekProps} />
       {withDraftLayer ? (
         <Draft measurements={measurements} weekProps={weekProps} />
       ) : null}
-    </Provider>,
+    </Provider>
   );
+  const mounted = render(content);
+  if (withDraftLayer) mounted.rerender(content);
+  return mounted;
+};
 
 const writeWeekEvents = (events: CompassEvent[]) => {
   if (!providerQueryClient) {
@@ -215,10 +219,14 @@ const runQueryUpdatesSynchronously = (update: () => void) => {
   }
 };
 
+// This geometry test measures the visible layout shadow too, not just the
+// actionable draft. Query its title text rather than making it focusable.
 const cardWidths = (name: RegExp) =>
-  screen
-    .getAllByRole("button", { name })
-    .map((element) => parseFloat(element.style.width));
+  screen.getAllByText(name).map((title) => {
+    const card = title.closest<HTMLElement>('[inert], [role="button"]');
+    if (!card) throw new Error("expected an event card or layout shadow");
+    return parseFloat(card.style.width);
+  });
 
 const deckedWidthFor = (remainingName: RegExp) => {
   const widths = cardWidths(remainingName);

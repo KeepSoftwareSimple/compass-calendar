@@ -14,16 +14,17 @@
 .compare-main h1,
 .compare-main h2 {
   margin: 0;
-  font: 400 clamp(2.5rem, 7vw, 3.75rem) / 0.95 var(--font);
+  font: 500 clamp(2rem, 5.2vw, 2.75rem) / 1.1 var(--font-heading);
+  letter-spacing: -0.01em;
   color: var(--accent);
 }
 .compare-main h2 {
   margin-bottom: 14px;
-  font-size: clamp(1.875rem, 5vw, 2.5rem);
+  font-size: clamp(1.5rem, 3.6vw, 1.875rem);
 }
 .compare-main h3 {
   margin: 0 0 6px;
-  font: 400 1.625rem / 1 var(--font);
+  font: 500 1.25rem / 1.2 var(--font-heading);
   color: var(--accent);
 }
 .compare-main p {
@@ -138,7 +139,7 @@
 .compare-faq dt {
   margin-top: 18px;
   color: var(--accent);
-  font: 1.375rem / 1.1 var(--font);
+  font: 500 1.0625rem / 1.35 var(--font-heading);
 }
 .compare-faq dd {
   margin: 6px 0 0;

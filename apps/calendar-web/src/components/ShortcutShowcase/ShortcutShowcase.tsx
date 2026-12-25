@@ -643,9 +643,13 @@ const ShowcaseTakeover: FC = () => {
       <button
         type="button"
         className={TEXT_BUTTON_CLASS}
-        onClick={() =>
-          shortcutShowcaseActions.requestSkip("calendar", gameContext())
-        }
+        onClick={() => {
+          if (game.phase === "howto") {
+            shortcutShowcaseActions.skip("calendar", gameContext());
+          } else {
+            shortcutShowcaseActions.requestSkip("calendar", gameContext());
+          }
+        }}
       >
         {skipPending
           ? "Leave now"
