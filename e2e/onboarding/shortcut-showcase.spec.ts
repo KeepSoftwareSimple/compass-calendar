@@ -149,6 +149,45 @@ test("practice is available directly from welcome without an account", async ({
   ).toBeHidden();
 });
 
+test("loads practice on demand while keeping the calendar locked", async ({
+  page,
+}) => {
+  await page.goto("/week", { waitUntil: "domcontentloaded" });
+  const welcome = page.getByRole("dialog", {
+    name: "Welcome to Compass Calendar",
+  });
+  await expect(welcome).toBeVisible();
+  const showcase = page.getByRole("region", { name: "Shortcut practice" });
+  await expect(showcase).toHaveCount(0);
+
+  // Once the welcome screen is ready, hold any further JS chunks. Practice
+  // must load on demand rather than being required by the ordinary calendar.
+  let releaseChunks!: () => void;
+  const pendingChunks = new Promise<void>((resolve) => {
+    releaseChunks = resolve;
+  });
+  await page.route("**/chunk-*.js", async (route) => {
+    await pendingChunks;
+    await route.continue();
+  });
+  try {
+    await startPracticeFromWelcome(page);
+    await expect(
+      page.getByText("Loading shortcut practice…", { exact: true }),
+    ).toBeVisible();
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-app-locked",
+      "true",
+    );
+    await expect(showcase).toHaveCount(0);
+  } finally {
+    releaseChunks();
+  }
+  await expect(showcase).toBeVisible();
+  await expect(page.locator("body")).toHaveAttribute("data-app-locked", "true");
+  await startPracticing(page);
+});
+
 test("stalling on a task surfaces its hint, and progress clears it", async ({
   page,
 }) => {

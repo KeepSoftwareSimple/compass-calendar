@@ -32,6 +32,8 @@ import { useGuestMeetingSetupResume } from "@web/booking/useGuestMeetingSetupRes
 import { useGuestRsvpNotice } from "@web/booking/useGuestRsvpNotice";
 import { useNewMeetingsNotice } from "@web/booking/useNewMeetingsNotice";
 import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
+import { Z_INDEX_MODAL } from "@web/common/constants/web.constants";
+import { importOrReload } from "@web/common/utils/browser/missing-chunk-reload.util";
 import { isMobileOS } from "@web/common/utils/device/device.util";
 import { isSearchFlagOn } from "@web/common/utils/parse/search-flag.util";
 import { AuthModal } from "@web/components/AuthModal/AuthModal";
@@ -55,7 +57,6 @@ import {
   shouldShowPointerHint,
 } from "@web/components/RootShell/onboarding-surface";
 import { ShowcasePlayLink } from "@web/components/ShortcutShowcase/play-link";
-import { ShortcutShowcase } from "@web/components/ShortcutShowcase/ShortcutShowcase";
 import {
   selectShortcutShowcaseSurfaceEligible,
   selectShowcaseActive,
@@ -80,6 +81,7 @@ import {
   useSettingsStore,
 } from "@web/settings/settings.store";
 import { useSettingsSearchEntry } from "@web/settings/useSettingsSearchEntry";
+import { useAppLockReason } from "@web/shortcuts/app-lock";
 import { useEventContextMenuShortcut } from "@web/shortcuts/context-menu/useEventContextMenuShortcut";
 import { useEventLinkShortcuts } from "@web/shortcuts/event-links/useEventLinkShortcuts";
 import { useGoToDateShortcut } from "@web/shortcuts/go-to-date/useGoToDateShortcut";
@@ -100,6 +102,27 @@ import { useSuspendCalendarGridOnLifeView } from "./useSuspendCalendarGridOnLife
 const OfferCheckoutOverlay = lazy(
   () => import("@web/billing/OfferCheckoutOverlay"),
 );
+
+// Practice is an optional, self-contained simulation. Do not ship its game
+// state, task queue and simulated calendar on every ordinary Calendar visit.
+const ShortcutShowcase = lazy(() =>
+  importOrReload(
+    () => import("@web/components/ShortcutShowcase/ShortcutShowcase"),
+  ).then(({ ShortcutShowcase }) => ({ default: ShortcutShowcase })),
+);
+
+function LoadingShortcutPractice() {
+  useAppLockReason("shortcutPracticeLoading", true);
+  return (
+    <div
+      className="fixed inset-0 flex items-center justify-center bg-background text-text-muted"
+      style={{ zIndex: Z_INDEX_MODAL }}
+      role="status"
+    >
+      Loading shortcut practice…
+    </div>
+  );
+}
 
 /**
  * The auth modal is driven by the router's `?auth=` search param, so its
@@ -305,7 +328,11 @@ export function RootShell() {
         <CheckoutCelebrationModal />
       )}
       {activeOnboardingSurface === "welcomeModal" && <WelcomeModal />}
-      {activeOnboardingSurface === "shortcutShowcase" && <ShortcutShowcase />}
+      {activeOnboardingSurface === "shortcutShowcase" && (
+        <Suspense fallback={<LoadingShortcutPractice />}>
+          <ShortcutShowcase />
+        </Suspense>
+      )}
       {activeOnboardingSurface === "welcomeGuide" && <WelcomeGuideModal />}
       {activeOnboardingSurface === "connectCalendarPrompt" && (
         <ConnectCalendarPromptGate />
