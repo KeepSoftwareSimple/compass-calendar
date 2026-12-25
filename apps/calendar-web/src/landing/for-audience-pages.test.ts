@@ -33,9 +33,11 @@ describe("audience pages under /for", () => {
       ).text();
 
       expect(html).toContain(`rel="canonical" href="${origin}${pathname}"`);
-      expect(html).toContain(
-        'data-guide-campaign href="/meetings?meetingSetup=1"',
-      );
+      const setupHref =
+        pathname === "/for/consultants"
+          ? "/meetings?meetingSetup=1&amp;from=consultants_paid_setup"
+          : "/meetings?meetingSetup=1";
+      expect(html).toContain(`data-guide-campaign href="${setupHref}"`);
       expect(html).toContain("<!-- compass-marketing-footer -->");
       expect(html).not.toContain("—");
       expect(forIndex).toContain(`href="${pathname}"`);

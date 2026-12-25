@@ -9,7 +9,10 @@ test("consultant paid-booking offer and fee calculator fit a phone", async ({
   const origin = new URL(baseURL).origin;
   await page.route("**/*", (route) => {
     const request = route.request();
-    if (request.method() !== "GET" || new URL(request.url()).origin !== origin) {
+    if (
+      request.method() !== "GET" ||
+      new URL(request.url()).origin !== origin
+    ) {
       return route.abort();
     }
     return route.continue();
