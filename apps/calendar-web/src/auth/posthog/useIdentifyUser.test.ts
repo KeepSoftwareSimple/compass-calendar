@@ -4,13 +4,26 @@ import {
   clearAdClickState,
   recordAdClickOwner,
 } from "@web/auth/posthog/ad-click.util";
-import { afterAll, afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  mock,
+} from "bun:test";
 
 const identify = mock();
 const register = mock();
 const reset = mock();
 const getProperty = mock(() => undefined as string | undefined);
-const usePostHog = mock(() => ({ identify, register, reset, get_property: getProperty }));
+const usePostHog = mock(() => ({
+  identify,
+  register,
+  reset,
+  get_property: getProperty,
+}));
 
 // bun's mock.module is global and leaks into every other test file in the
 // run. Spread the real module so unrelated suites (e.g. anything rendering
@@ -45,7 +58,12 @@ describe("useIdentifyUser", () => {
     register.mockClear();
     reset.mockClear();
     getProperty.mockReset();
-    usePostHog.mockReturnValue({ identify, register, reset, get_property: getProperty });
+    usePostHog.mockReturnValue({
+      identify,
+      register,
+      reset,
+      get_property: getProperty,
+    });
   });
   afterEach(clearAdClickState);
 
