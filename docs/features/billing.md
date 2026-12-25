@@ -228,6 +228,12 @@ must subscribe to Checkout and Subscriptions snapshot events, not Accounts v2:
 - `customer.subscription.created`
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
+- `customer.subscription.trial_will_end` (trial-ending telemetry)
+- `invoice.payment_succeeded` (Compass subscription invoice telemetry and referral credit)
+- `invoice.payment_failed` (payment failure telemetry)
+
+Verify delivery of the invoice events in both sandbox and live platform billing
+configurations; the connected-account Meetings webhook is a separate endpoint.
 
 `staging-selfhosted` must not get those secrets — it is the live regression
 that self-host stays writable.
@@ -239,7 +245,11 @@ a user completes their first subscription Checkout when the account had no
 Session when Stripe omits `subscription` on the webhook payload, or on
 `customer.subscription.created` when the Checkout event never ran), and
 `checkout_expired` when one lapses
-unpaid. They are best-effort; a PostHog failure never fails the webhook. The
+unpaid, `payment_succeeded` with `invoice_id`, major-unit `value` and `currency`
+for Compass subscription invoices (including renewals and zero-dollar invoices),
+and `payment_failed` for a failed payment. See
+[ad conversion validation](../internal/ad-conversions.md) before using invoice
+telemetry as an acquisition goal. They are best-effort; a PostHog failure never fails the webhook. The
 browser's `trial_converted` only fires on the success redirect, so these are
 the events the billing funnel should trust.
 
