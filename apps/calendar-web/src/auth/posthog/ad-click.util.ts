@@ -76,7 +76,7 @@ export function captureAdClickProperties(
   let stored = readStored(now);
   if (
     incoming &&
-    (stored?.param !== incoming.param || stored.id !== incoming.id)
+    (!stored || stored.param !== incoming.param || stored.id !== incoming.id)
   ) {
     persistentBrowserStore.set(
       STORAGE_KEYS.AD_CLICK,
@@ -109,7 +109,7 @@ export function recordAdClickOwner(
 ): boolean {
   const previous =
     persistentBrowserStore.get(STORAGE_KEYS.AD_CLICK_OWNER) ??
-    (typeof sdkUserId === "string" ? sdkUserId : null);
+    (typeof sdkUserId === "string" && sdkUserId.length > 0 ? sdkUserId : null);
   const changed = previous !== null && previous !== userId;
   if (changed) clearAdClickState();
   persistentBrowserStore.set(STORAGE_KEYS.AD_CLICK_OWNER, userId);
