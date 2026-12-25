@@ -1,0 +1,46 @@
+import { expect, test } from "@playwright/test";
+
+test("consultant paid-booking offer and fee calculator fit a phone", async ({
+  page,
+  baseURL,
+}) => {
+  // Local CI only. No signup, billing, or analytics request is sent.
+  if (!baseURL) throw new Error("Expected the configured CI base URL.");
+  const origin = new URL(baseURL).origin;
+  await page.route("**/*", (route) => {
+    const request = route.request();
+    if (request.method() !== "GET" || new URL(request.url()).origin !== origin) {
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto(
+    "/for/consultants?utm_source=qa&gclid=a%26b&from=bad&auth=bad&meetingSetup=0&token=ignore",
+  );
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Get booked and paid in one step",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Start free, no card needed.", { exact: false }),
+  ).toBeVisible();
+
+  const ctas = page.getByRole("link", { name: "Set up paid bookings" });
+  await expect(ctas).toHaveCount(2);
+  const expected =
+    "/meetings?meetingSetup=1&from=consultants_paid_setup&utm_source=qa&gclid=a%26b";
+  await expect(ctas.first()).toBeVisible();
+  await expect(ctas.first()).toHaveAttribute("href", expected);
+  await expect(ctas.last()).toHaveAttribute("href", expected);
+
+  await page.getByRole("spinbutton", { name: "Price per session" }).fill("300");
+  await expect(
+    page.getByRole("cell", { name: "$79.99", exact: true }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBe(320);
+});
