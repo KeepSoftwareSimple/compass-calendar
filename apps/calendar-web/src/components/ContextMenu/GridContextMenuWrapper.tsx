@@ -1,8 +1,11 @@
 import { FloatingPortal, useFloating } from "@floating-ui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import type React from "react";
-import { useState } from "react";
-import { getCalendarEventIdFromElement } from "@web/common/utils/event/event.util";
+import { useRef, useState } from "react";
+import {
+  focusCalendarEventElementAfterDiscard,
+  getCalendarEventIdFromElement,
+} from "@web/common/utils/event/event.util";
 import { type GridEventDraft } from "@web/events/event-draft.types";
 import {
   editGridEventDraft,
@@ -40,20 +43,26 @@ export const ContextMenuWrapper = ({
     : undefined;
 
   const [isOpen, setIsOpen] = useState(false);
+  const focusedOpenerEventId = useRef<string | undefined>(undefined);
 
-  const discardMenuDraftIfFormClosed = () => {
+  const discardMenuDraftIfFormClosed = (restoreOpener: boolean) => {
     if (!isEventFormOpen()) {
       draftActions.discard();
+      if (restoreOpener && focusedOpenerEventId.current) {
+        // The opener becomes a decorative shadow while the context draft
+        // exists. Wait for its actionable saved card to return.
+        focusCalendarEventElementAfterDiscard(focusedOpenerEventId.current);
+      }
     }
   };
 
   const { refs, floatingStyles, context } = useFloating({
     ...CONTEXT_MENU_FLOATING_OPTIONS,
     open: isOpen,
-    onOpenChange(newIsOpen) {
+    onOpenChange(newIsOpen, _event, reason) {
       setIsOpen(newIsOpen);
       if (!newIsOpen) {
-        discardMenuDraftIfFormClosed();
+        discardMenuDraftIfFormClosed(reason === "escape-key");
       }
     },
   });
@@ -103,6 +112,12 @@ export const ContextMenuWrapper = ({
       );
       refs.setReference(reference);
 
+      const focused = document.activeElement;
+      focusedOpenerEventId.current =
+        focused instanceof HTMLElement &&
+        getCalendarEventIdFromElement(focused) === eventId
+          ? eventId
+          : undefined;
       draftActions.startGridDraft({ activity: "eventRightClick", draft });
 
       setIsOpen(true);
