@@ -115,6 +115,7 @@ export const MEET_PRICING_PLANS = [
     summary: `Compass Meetings plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
     features: [
       "Everything in Meetings Free",
+      "Paid sessions, no Compass transaction fee",
       "One-time booking links",
       "Remove Compass branding from invites",
       "Compass Calendar, the fast calendar",
