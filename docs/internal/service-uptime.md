@@ -1,6 +1,6 @@
 # Service uptime
 
-Better Stack monitors production from outside the VPS. The recovery and guest booking workflows run independently of PRs. The startup diagnostic for a dead Meet page compares the public guest route, the host listener on port 9082 and the deployed booking-web container. A production release health check also fetches the shared guest link and its JavaScript bundle. Verify restoration by opening the original shared link signed out and selecting a slot.
+Better Stack monitors production from outside the VPS. The recovery and guest booking workflows run independently of PRs. The startup diagnostic for a dead Meet page compares the public guest route, the host listener on port 9082 and the deployed booking-web container. A production release health check also fetches the shared guest link, its JavaScript bundle, and a fresh one-day window of guest availability. The availability request must return a valid slots array and report bookable; an empty but bookable calendar is healthy. This is read-only and uses the same configured public slug (production defaults to `tyler`). Verify restoration by opening the original shared link signed out and selecting a slot. Use an intentionally enabled monitor slug; a failure is a diagnostic signal, not proof of an outage or its cause. A successful release check is not continuous monitoring or proof that a booking can be confirmed.
 
 ## Provision and publish
 

@@ -73,6 +73,57 @@ if compose_logs_have_fatal_errors "$logs"; then exit 1; else exit 0; fi
     expect(script).toContain("compose_log_benign_pattern");
   });
 
+  it.each([
+    [{ slots: [], bookable: true }, 0],
+    [
+      {
+        slots: [
+          {
+            slotStart: "2026-12-26T09:00:00.000Z",
+            slotEnd: "2026-12-26T09:30:00.000Z",
+          },
+        ],
+        bookable: true,
+      },
+      0,
+    ],
+    [{ slots: [], bookable: false }, 1],
+    [{ slots: [], bookable: "true" }, 1],
+    [{ bookable: true }, 1],
+    [{ slots: [{ slotStart: "not an available slot" }], bookable: true }, 1],
+  ])(
+    "checks public availability without requiring open slots",
+    async (body, expected) => {
+      const requested: URL[] = [];
+      const server = Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        fetch(req) {
+          requested.push(new URL(req.url));
+          return Response.json(body);
+        },
+      });
+
+      try {
+        const result = await runHealthScriptFunction(
+          "check_public_meet_availability uptime-fixture; exit $?",
+          { FRONTEND_URL: `http://127.0.0.1:${server.port}` },
+        );
+        expect(result.exitCode).toBe(expected);
+        expect(requested).toHaveLength(1);
+        const [url] = requested;
+        expect(url!.pathname).toBe("/api/booking/pages/uptime-fixture/slots");
+        expect(url!.searchParams.get("timeZone")).toBe("UTC");
+        const start = Date.parse(url!.searchParams.get("start")!);
+        const end = Date.parse(url!.searchParams.get("end")!);
+        expect(end - start).toBeGreaterThanOrEqual(86399000);
+        expect(end - start).toBeLessThanOrEqual(86401000);
+      } finally {
+        server.stop(true);
+      }
+    },
+  );
+
   it("probes /api/config when BACKEND_API_URL already ends in /api", async () => {
     const requested: string[] = [];
     const server = Bun.serve({
