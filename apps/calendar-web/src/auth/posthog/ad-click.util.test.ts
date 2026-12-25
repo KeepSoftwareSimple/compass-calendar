@@ -87,8 +87,9 @@ describe("hasAdClickParam", () => {
 });
 
 describe("filterAdClickTelemetry", () => {
-  const eventWith = (properties: Record<string, unknown>) =>
+  const eventWith = (properties: CaptureResult["properties"]) =>
     ({
+      uuid: "test-uuid",
       event: "signup_completed",
       properties: { keep: true, ...properties },
     }) as CaptureResult;
