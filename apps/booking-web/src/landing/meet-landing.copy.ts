@@ -199,11 +199,6 @@ export const MEET_FAQS = [
       "Free meeting types keep working and existing meetings stay on your calendar. Paid meeting types stop accepting new bookings when Compass Pro ends. You can’t create new one-time links on the free plan.",
   },
   {
-    question: "What if Compass goes away?",
-    answer:
-      "Your meetings live on your own Google or Microsoft calendar, not only in Compass. The code is open source under the MIT license, so anyone can run it on their own server.",
-  },
-  {
     question: "Can it take payments or book a team?",
     answer:
       "With Compass Pro, connect Stripe to charge for one-on-one meetings in US dollars by card before the booking is confirmed. Payments go to your own Stripe account; Compass charges no transaction fee. Standard Stripe processing fees apply. Team scheduling isn’t available yet.",
