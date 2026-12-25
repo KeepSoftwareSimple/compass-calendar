@@ -1,43 +1,117 @@
+import { type CaptureResult } from "posthog-js";
 import {
   captureAdClickProperties,
+  clearAdClickState,
+  filterAdClickTelemetry,
   hasAdClickParam,
+  recordAdClickOwner,
 } from "@web/auth/posthog/ad-click.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 import { afterEach, describe, expect, it } from "bun:test";
 
-describe("captureAdClickProperties", () => {
-  afterEach(() => {
-    persistentBrowserStore.remove(STORAGE_KEYS.AD_CLICK);
-  });
+const DAY_MS = 24 * 60 * 60 * 1000;
 
+afterEach(clearAdClickState);
+
+describe("captureAdClickProperties", () => {
   it("returns nothing for a visit that didn't come from an ad", () => {
     expect(captureAdClickProperties("?utm_source=newsletter")).toEqual({});
   });
 
-  it("keeps a Google click for later visits", () => {
-    expect(captureAdClickProperties("?gclid=abc", 1_000)).toEqual({
+  it("keeps the Google click and original age across later visits and CTA hops", () => {
+    const expected = {
       ad_gclid: "abc",
-    });
-    expect(captureAdClickProperties("", 2_000)).toEqual({ ad_gclid: "abc" });
+      ad_click_kind: "gclid",
+      ad_click_at: 1_000,
+    };
+    expect(captureAdClickProperties("?gclid=abc", 1_000)).toEqual(expected);
+    expect(captureAdClickProperties("", 2_000)).toEqual(expected);
+    expect(captureAdClickProperties("?gclid=abc", 3_000)).toEqual(expected);
   });
 
-  it("formats a Meta click the way the Conversions API expects", () => {
+  it("replaces the old click with the latest network and formats Meta correctly", () => {
+    captureAdClickProperties("?gclid=abc", 1_000);
     expect(captureAdClickProperties("?fbclid=xyz", 1_700_000_000_000)).toEqual({
       ad_fbc: "fb.1.1700000000000.xyz",
+      ad_click_kind: "fbclid",
+      ad_click_at: 1_700_000_000_000,
     });
   });
 
-  it("forgets a click after 90 days", () => {
+  it("deletes expired local click data", () => {
     captureAdClickProperties("?gclid=old", 0);
-    expect(captureAdClickProperties("", 91 * 24 * 60 * 60 * 1000)).toEqual({});
+    expect(captureAdClickProperties("", 91 * DAY_MS)).toEqual({});
+    expect(persistentBrowserStore.get(STORAGE_KEYS.AD_CLICK)).toBeNull();
+  });
+
+  it("forgets the click and owner on logout; a newly tagged visit works", () => {
+    captureAdClickProperties("?gclid=old", 1_000);
+    recordAdClickOwner("first-user", undefined);
+    clearAdClickState();
+    expect(captureAdClickProperties("", 2_000)).toEqual({});
+    expect(persistentBrowserStore.get(STORAGE_KEYS.AD_CLICK_OWNER)).toBeNull();
+    expect(captureAdClickProperties("?gclid=new", 3_000)).toEqual({
+      ad_gclid: "new",
+      ad_click_kind: "gclid",
+      ad_click_at: 3_000,
+    });
+  });
+
+  it("preserves acquisition on first identification and same-account refresh", () => {
+    const click = captureAdClickProperties("?gclid=first", 1_000);
+    expect(recordAdClickOwner("first-user", undefined)).toBe(false);
+    expect(recordAdClickOwner("first-user", "first-user")).toBe(false);
+    expect(captureAdClickProperties("", 2_000)).toEqual(click);
+    expect(recordAdClickOwner("second-user", "first-user")).toBe(true);
+    expect(captureAdClickProperties("", 2_000)).toEqual({});
+    expect(persistentBrowserStore.get(STORAGE_KEYS.AD_CLICK_OWNER)).toBe(
+      "second-user",
+    );
+  });
+
+  it("recognizes a pre-upgrade SDK account switch before attribution can transfer", () => {
+    captureAdClickProperties("?gclid=old", 1_000);
+    expect(recordAdClickOwner("second-user", "first-user")).toBe(true);
+    expect(captureAdClickProperties("", 2_000)).toEqual({});
   });
 });
 
 describe("hasAdClickParam", () => {
-  it("is true only when the URL carries a click id", () => {
+  it("is true only when the URL carries a valid click id", () => {
     expect(hasAdClickParam("?gclid=abc&utm_source=google")).toBe(true);
     expect(hasAdClickParam("?utm_source=google")).toBe(false);
     expect(hasAdClickParam("?gclid=")).toBe(false);
+    expect(hasAdClickParam(`?gclid=${"x".repeat(513)}`)).toBe(false);
+  });
+});
+
+describe("filterAdClickTelemetry", () => {
+  const eventWith = (properties: Record<string, unknown>) =>
+    ({
+      event: "signup_completed",
+      properties: { keep: true, ...properties },
+    }) as CaptureResult;
+
+  it("keeps only the current click after a network replacement", () => {
+    const old = captureAdClickProperties("?gclid=old", 1_000);
+    const current = captureAdClickProperties("?fbclid=new", 2_000);
+    expect(
+      filterAdClickTelemetry(eventWith({ ...old, ...current }), 3_000)
+        ?.properties,
+    ).toEqual({ keep: true, ...current });
+  });
+
+  it("strips stale superproperties from a long-open tab or cleared browser", () => {
+    const old = captureAdClickProperties("?gclid=old", 1_000);
+    const event = eventWith(old);
+    expect(filterAdClickTelemetry(event, 1_000 + 91 * DAY_MS)?.properties).toEqual(
+      { keep: true },
+    );
+    const fresh = captureAdClickProperties("?gclid=new", 2_000);
+    clearAdClickState();
+    expect(filterAdClickTelemetry(eventWith(fresh), 3_000)?.properties).toEqual({
+      keep: true,
+    });
   });
 });
