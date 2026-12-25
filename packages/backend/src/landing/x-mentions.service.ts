@@ -142,7 +142,7 @@ export async function pollXMentions(now = new Date()): Promise<void> {
     max_results: String(X_MENTIONS_PAGE),
     "tweet.fields": "created_at",
   };
-  if (sinceId) params.since_id = sinceId;
+  if (sinceId) params["since_id"] = sinceId;
   const response = await fetch(`${url}?${new URLSearchParams(params)}`, {
     headers: { Authorization: xOAuth1Header("GET", url, params, keys) },
     signal: AbortSignal.timeout(10_000),

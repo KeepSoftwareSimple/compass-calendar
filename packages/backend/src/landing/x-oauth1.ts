@@ -35,16 +35,18 @@ export function xOAuth1Header(
     oauth_token: keys.accessToken,
     oauth_version: "1.0",
   };
+  const byKeyThenValue = (x: [string, string], y: [string, string]) =>
+    x[0] === y[0] ? (x[1] < y[1] ? -1 : 1) : x[0] < y[0] ? -1 : 1;
   const paramString = Object.entries({ ...params, ...oauth })
-    .map(([key, value]) => [encode(key), encode(value)])
-    .sort(([a, av], [b, bv]) => (a === b ? (av < bv ? -1 : 1) : a < b ? -1 : 1))
+    .map(([key, value]): [string, string] => [encode(key), encode(value)])
+    .sort(byKeyThenValue)
     .map(([key, value]) => `${key}=${value}`)
     .join("&");
   const base = [method.toUpperCase(), encode(url), encode(paramString)].join(
     "&",
   );
   const signingKey = `${encode(keys.apiSecret)}&${encode(keys.accessTokenSecret)}`;
-  oauth.oauth_signature = createHmac("sha1", signingKey)
+  oauth["oauth_signature"] = createHmac("sha1", signingKey)
     .update(base)
     .digest("base64");
   return `OAuth ${Object.entries(oauth)
