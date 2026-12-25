@@ -101,6 +101,10 @@ export function usePublicBookingSlotSelection({
   const alertRef = useRef<HTMLParagraphElement>(null);
   const pickerHeadingRef = useRef<HTMLHeadingElement>(null);
   const pendingPickerFocusRef = useRef(false);
+  const pendingTimeZoneDayRef = useRef<{
+    timeZone: string;
+    dateKey: string;
+  } | null>(null);
 
   useEffect(() => {
     if (alertMessage) {
@@ -148,6 +152,47 @@ export function usePublicBookingSlotSelection({
     !slotsHasData && (slotsQuery.isPending || slotsQuery.isFetching);
   const slotsError = Boolean(slotsQuery.isError && !slotsHasData);
   const slotsPending = slotsFetching && !slotsError;
+
+  // A timezone change keeps the explicitly picked civil day while the new
+  // month loads. If that day has no times in the new zone, fall back to the
+  // first available day. A normal day pick (or a shared URL) keeps its
+  // existing behavior even if it has no times.
+  useEffect(() => {
+    const pending = pendingTimeZoneDayRef.current;
+    if (!pending || pending.timeZone !== guestTimeZone) {
+      return;
+    }
+    if (search.date !== pending.dateKey || selectedSlotStart) {
+      pendingTimeZoneDayRef.current = null;
+      return;
+    }
+    if (!slotsQuery.data || slotsQuery.isFetching || slotsQuery.isError) {
+      return;
+    }
+    pendingTimeZoneDayRef.current = null;
+    if (availableDateKeys.includes(pending.dateKey)) {
+      return;
+    }
+    void navigate({
+      to: ".",
+      search: (previous: PublicBookingSearch) =>
+        previous.tz === pending.timeZone &&
+        previous.date === pending.dateKey &&
+        !previous.slot
+          ? { ...previous, date: availableDateKeys[0] }
+          : previous,
+      replace: true,
+    });
+  }, [
+    availableDateKeys,
+    guestTimeZone,
+    navigate,
+    search.date,
+    selectedSlotStart,
+    slotsQuery.data,
+    slotsQuery.isError,
+    slotsQuery.isFetching,
+  ]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset when month or type changes
   useEffect(() => {
@@ -215,6 +260,7 @@ export function usePublicBookingSlotSelection({
   };
 
   const handleSelectSlot = (slotStart: string) => {
+    pendingTimeZoneDayRef.current = null;
     setAlertMessage(null);
     // Push, not replace: Back from the next step returns to the picker.
     updateSearch(
@@ -227,6 +273,7 @@ export function usePublicBookingSlotSelection({
   };
 
   const handleSelectDay = (dateKey: string) => {
+    pendingTimeZoneDayRef.current = null;
     updateSearch({
       date: dateKey,
       slot: slotDateKey !== dateKey ? undefined : search.slot,
@@ -234,6 +281,7 @@ export function usePublicBookingSlotSelection({
   };
 
   const handleMonthChange = (nextMonthKey: string) => {
+    pendingTimeZoneDayRef.current = null;
     setAlertMessage(null);
     updateSearch({
       month: nextMonthKey,
@@ -246,6 +294,7 @@ export function usePublicBookingSlotSelection({
     if (nextTimeZone === guestTimeZone) {
       return;
     }
+    pendingTimeZoneDayRef.current = null;
     if (selectedSlotStart) {
       // Keep the slot; its day and month re-derive in the new zone.
       updateSearch({
@@ -255,13 +304,29 @@ export function usePublicBookingSlotSelection({
       });
       return;
     }
-    const currentMonthInOldZone = formatBookingMonthKey(dayjs(), guestTimeZone);
+    const now = dayjs();
+    const currentMonthInOldZone = formatBookingMonthKey(now, guestTimeZone);
+    // Keep a day the guest actually picked, as a calendar date (not an
+    // instant). Never keep a day that is already past in the new zone.
+    const dateToKeep =
+      search.date?.startsWith(monthKey) &&
+      search.date >= formatBookingDateKey(now, nextTimeZone)
+        ? search.date
+        : undefined;
+    if (dateToKeep) {
+      pendingTimeZoneDayRef.current = {
+        dateKey: dateToKeep,
+        timeZone: nextTimeZone,
+      };
+    }
     updateSearch({
       tz: nextTimeZone,
-      date: undefined,
-      // Re-snap to "this month" in the new zone; keep an explicitly browsed
-      // month as-is.
-      month: monthKey === currentMonthInOldZone ? undefined : search.month,
+      date: dateToKeep,
+      // A retained day owns its month, even at a timezone/month boundary.
+      // Otherwise re-snap to "this month", or keep an explicitly browsed one.
+      month:
+        dateToKeep?.slice(0, 7) ??
+        (monthKey === currentMonthInOldZone ? undefined : search.month),
     });
   };
 

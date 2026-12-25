@@ -790,6 +790,99 @@ describe("PublicBookingPage", () => {
     });
   });
 
+  it("keeps a picked calendar day when switching timezones", async () => {
+    const user = userEvent.setup({ delay: null });
+    const newTimeZone = "America/New_York";
+    const later = slotAround(
+      new Date(Date.parse(nextMonthSlot.slotStart) + 2 * 86_400_000),
+    );
+    const month = nextMonthSlot.slotStart.slice(0, 7);
+    const chosenDay = formatBookingDateKey(later.slotStart, guestTimeZone);
+
+    server.use(pageHandler(), slotsInWindow([nextMonthSlot, later]));
+    const { router } = renderBookingRoute(
+      `/meet/tylerdane?month=${month}&tz=UTC`,
+    );
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: formatBookingMonthDayLabel(chosenDay, guestTimeZone),
+      }),
+    );
+    await screen.findByRole("button", {
+      name: slotButtonName(later.slotStart, guestTimeZone),
+    });
+
+    await selectGuestTimeZone(user, "new york");
+
+    expect(
+      await screen.findByRole("button", {
+        name: slotButtonName(later.slotStart, newTimeZone),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: formatBookingMonthDayLabel(chosenDay, newTimeZone),
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(router.state.location.search).toMatchObject({
+      date: chosenDay,
+      tz: newTimeZone,
+    });
+  });
+
+  it("falls back when a picked day loses its times in the new timezone", async () => {
+    const user = userEvent.setup({ delay: null });
+    const newTimeZone = "America/New_York";
+    const later = new Date(nextMonthSlot.slotStart);
+    later.setUTCDate(later.getUTCDate() + 2);
+    later.setUTCHours(2, 0, 0, 0);
+    const midnightSlot = slotAround(later);
+    const month = nextMonthSlot.slotStart.slice(0, 7);
+    const chosenDay = formatBookingDateKey(
+      midnightSlot.slotStart,
+      guestTimeZone,
+    );
+    const fallbackDay = formatBookingDateKey(
+      nextMonthSlot.slotStart,
+      newTimeZone,
+    );
+
+    expect(formatBookingDateKey(midnightSlot.slotStart, newTimeZone)).not.toBe(
+      chosenDay,
+    );
+    server.use(pageHandler(), slotsInWindow([nextMonthSlot, midnightSlot]));
+    const { router } = renderBookingRoute(
+      `/meet/tylerdane?month=${month}&tz=UTC`,
+    );
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: formatBookingMonthDayLabel(chosenDay, guestTimeZone),
+      }),
+    );
+    await screen.findByRole("button", {
+      name: slotButtonName(midnightSlot.slotStart, guestTimeZone),
+    });
+
+    await selectGuestTimeZone(user, "new york");
+
+    expect(
+      await screen.findByRole("button", {
+        name: slotButtonName(nextMonthSlot.slotStart, newTimeZone),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: formatBookingMonthDayLabel(fallbackDay, newTimeZone),
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(router.state.location.search).toMatchObject({
+      date: fallbackDay,
+      tz: newTimeZone,
+    });
+  });
+
   it("keeps the guest timezone across month navigation and the details step", async () => {
     const user = userEvent.setup({ delay: null });
     const overrideZone = "Europe/Berlin";
@@ -1324,6 +1417,17 @@ describe("PublicBookingPage", () => {
         name: formatBookingMonthDayLabel(nextDateKey, guestTimeZone),
       }),
     ).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("says a shared-times link's times are gone, not to check back", async () => {
+    server.use(pageHandler({ offeredTimes: true }), slotsInWindow([]));
+
+    renderBookingRoute("/meet/tylerdane?once=abc");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "These times are no longer open. Ask Tyler Dane for new ones.",
+    );
   });
 
   it("does not open Your details when the horizon has no open times", async () => {

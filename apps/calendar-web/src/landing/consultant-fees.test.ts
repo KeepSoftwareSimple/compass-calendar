@@ -1,0 +1,63 @@
+import { BILLING_PLAN } from "@core/constants/billing.constants";
+import { monthlyFees } from "@web/landing/consultant-fees";
+import { describe, expect, it } from "bun:test";
+
+const compassMonthly = BILLING_PLAN.DISPLAY_PRICE.amount / 100;
+const cents = (n: number) => Math.round(n * 100);
+
+describe("consultant fee calculator", () => {
+  it("matches the numbers the page shows before the script runs", async () => {
+    const html = await Bun.file(`${import.meta.dir}/consultants.html`).text();
+    expect(html).toContain(`data-compass-monthly="${compassMonthly}"`);
+    expect(html).toContain('name="price" type="number"');
+    expect(html).toContain('value="150"');
+    expect(html).toContain('value="8"');
+
+    const shown = {
+      compass: "$45.19",
+      topmate: "$156.00",
+      tidycal: "$37.55",
+      calendly: "$49.20",
+    } as const;
+    for (const [tool, amount] of Object.entries(shown)) {
+      expect(html).toContain(`data-fee="${tool}">${amount}<`);
+      const fees = monthlyFees(
+        tool as keyof typeof shown,
+        150,
+        8,
+        compassMonthly,
+      );
+      expect(`$${(cents(fees) / 100).toFixed(2)}`).toBe(amount);
+    }
+  });
+
+  it("keeps the TidyCal guest surcharge out of host fees", () => {
+    expect(cents(monthlyFees("tidycal", 100, 5, compassMonthly))).toBe(
+      cents(505 * 0.029 + 5 * 0.3),
+    );
+    expect(cents(monthlyFees("tidycal", 300, 10, compassMonthly))).toBe(
+      cents(3030 * 0.029 + 10 * 0.3),
+    );
+  });
+
+  it("shows a CTA and fee disclosure in the hero", async () => {
+    const html = await Bun.file(`${import.meta.dir}/consultants.html`).text();
+    const hero = html.slice(0, html.indexOf('id="fees"'));
+    expect(hero).toContain(
+      'data-guide-campaign href="/meetings?meetingSetup=1"',
+    );
+    expect(hero).toContain("Standard Stripe processing fees apply");
+    expect(hero).toContain("upgrade to Compass Pro to accept payments");
+  });
+
+  it("charges only plan prices when there are no sessions", () => {
+    expect(monthlyFees("compass", 200, 0, compassMonthly)).toBe(compassMonthly);
+    expect(monthlyFees("topmate", 200, 0, compassMonthly)).toBe(0);
+    expect(monthlyFees("calendly", 200, 0, compassMonthly)).toBe(12);
+  });
+
+  it("treats blank or negative input as zero", () => {
+    expect(monthlyFees("topmate", Number.NaN, 4, compassMonthly)).toBe(0);
+    expect(monthlyFees("topmate", -50, 4, compassMonthly)).toBe(0);
+  });
+});

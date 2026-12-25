@@ -6,12 +6,18 @@ PostHog destinations, so switching them on is configuration, not code.
 ## What the app already records
 
 - Landing on any Compass page with `gclid`, `gbraid`, `wbraid` or `fbclid`
-  stores the newest click for 90 days (`apps/calendar-web/src/auth/posthog/ad-click.util.ts`).
-- From then on every PostHog event from that browser carries it as a property:
-  `ad_gclid`, `ad_gbraid`, `ad_wbraid`, or `ad_fbc` (Meta's `fb.1.<ms>.<fbclid>` format).
-- The landing visit that carries the click also sets it on the PostHog person,
-  so events the backend captures (payments, bookings received) can use
-  `{person.properties.ad_gclid}` even though they never saw the browser.
+  stores the newest click for at most 90 days (`apps/calendar-web/src/auth/posthog/ad-click.util.ts`).
+- Browser events carry only the current click: `ad_gclid`, `ad_gbraid`,
+  `ad_wbraid`, or `ad_fbc` (Meta's `fb.1.<ms>.<fbclid>` format), with
+  `ad_click_kind` (the source parameter) and `ad_click_at` (Unix milliseconds).
+  Re-reading the same click during its lifetime does not refresh its original
+  timestamp. Expired/replaced superproperties are not sent; deliberate logout,
+  deleted accounts and a different identified account clear local attribution.
+  The same-account refresh does not clear a valid click.
+- The landing visit with a valid click also sets these on the PostHog person,
+  allowing server events (payments and bookings received) to be attributed.
+  The person's historical click IDs may remain for other previous networks;
+  never use an ID in isolation.
 - Conversion events to send:
   - `signup_completed`: an account was created (browser event, `ad_gclid` on the event).
   - `booking_page_enabled` with `first_time = true`: a host turned on a Meet page (browser event).
@@ -24,6 +30,19 @@ PostHog destinations, so switching them on is configuration, not code.
 - Ad landing URLs should also carry `utm_source`, `utm_medium=cpc`, `utm_campaign`
   so PostHog web analytics and the funnel dashboard split paid traffic out.
 
+### Required click eligibility before any conversion export
+
+Check `ad_click_kind` matches the destination's supported click-ID field
+(`gclid` → `ad_gclid`, `fbclid` → `ad_fbc`; other Google identifiers only if
+the destination supports them). Require a nonempty current ID and numeric
+`ad_click_at` no later than the conversion timestamp, within the destination's
+configured attribution window and never beyond the 90-day storage maximum.
+Browser conversions use the event properties; server conversions use the
+corresponding identified person's properties. Exclude older records missing
+kind/timestamp and mismatched historical IDs. Verify that the click belongs
+to the acquired host, not the signed-out guest, and exclude staging/tests.
+Do not enable any destination until these filters are verified.
+
 ## Switch on Google Ads
 
 Needs: Google Ads account access, its 10-digit customer ID, one conversion action per event.
@@ -31,13 +50,17 @@ Needs: Google Ads account access, its 10-digit customer ID, one conversion actio
 1. Google Ads > Goals > Settings: turn on enhanced conversions, method "Google Ads API".
 2. Goals > Conversions > New conversion action > Conversions offline > "add data source later". Make "Meet page turned on" and "Sign up".
 3. PostHog (project 165441) > Data pipeline > Destinations > Google Ads Conversions > Create. Connect the Google account, pick the customer ID and conversion action.
-4. Filter: event `booking_page_enabled`, property `first_time` = true, property `ad_gclid` is set. Map the click id to `{event.properties.ad_gclid}`. Repeat for `signup_completed`.
+4. Filter: event `booking_page_enabled`, property `first_time` = true,
+   and the required click eligibility above for `gclid`. Map the click id to
+   `{event.properties.ad_gclid}`. Repeat for `signup_completed`.
    Keep these secondary setup signals, not proof of a booking or a purchase.
    Do not enable a raw `payment_succeeded` destination as an acquisition goal:
    it includes renewals and may include retries. A verified first-paid-only
    signal must use the attributed person's click, initial positive invoice
    value and currency, and a stable deduplication key. Keep acquisition counted
-   once per acquired host (Google Ads Count = One), separate from invoice revenue.
+   once per acquired host, separate from invoice revenue. Use Google Ads
+   Count = One for acquisition (one conversion per ad interaction); still
+   deduplicate by acquired host in Compass reporting.
    A host's first confirmed booking should also be counted once per acquired host.
 5. Test in staging, validate matching real click IDs, and only then enable
    approved conversion actions. Ad destinations and campaigns stay off during QA.
@@ -49,7 +72,8 @@ Needs: a Meta Pixel (Dataset) ID and a Conversions API access token from Events 
 1. Events Manager > Connect data > Web > set up manually > Conversions API. Copy the Dataset ID; Settings > Generate access token.
 2. PostHog > Destinations > Meta Ads Conversions > Create. Paste Pixel ID and token.
 3. Apply the same acquisition vs revenue distinction and test-account exclusions
-   as Google. For browser events, the click lookup is `{event.properties.ad_fbc}`;
+   as Google, with the required click eligibility above for `fbclid`.
+   For browser events, the click lookup is `{event.properties.ad_fbc}`;
    for backend events, validate the corresponding person property. Do not export
    guest email, booking metadata, or other personal data.
 4. Use a Test Event Code first, then remove it; do not activate before review.

@@ -115,6 +115,7 @@ export const MEET_PRICING_PLANS = [
     summary: `Compass Meetings plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
     features: [
       "Everything in Meetings Free",
+      "Paid sessions, no Compass transaction fee",
       "One-time booking links",
       "Remove Compass branding from invites",
       "Compass Calendar, the fast calendar",
@@ -196,11 +197,6 @@ export const MEET_FAQS = [
     question: "What happens if I stop paying?",
     answer:
       "Free meeting types keep working and existing meetings stay on your calendar. Paid meeting types stop accepting new bookings when Compass Pro ends. You can’t create new one-time links on the free plan.",
-  },
-  {
-    question: "What if Compass goes away?",
-    answer:
-      "Your meetings live on your own Google or Microsoft calendar, not only in Compass. The code is open source under the MIT license, so anyone can run it on their own server.",
   },
   {
     question: "Can it take payments or book a team?",

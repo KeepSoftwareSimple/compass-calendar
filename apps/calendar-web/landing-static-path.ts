@@ -9,6 +9,7 @@ export const FOR_GUIDE_PAGES = {
   "/for/calendly-users": CALENDLY_SWITCH_HTML,
   "/for/savvycal-users": "for/savvycal-users.html",
   "/for/coaches": "for/coaches.html",
+  "/for/consultants": "for/consultants.html",
   "/for/small-businesses": "for/small-businesses.html",
 } as const;
 export const BUJO_LANDING_HTML = "for/bujo.html";

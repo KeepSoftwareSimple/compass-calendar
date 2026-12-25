@@ -20,8 +20,10 @@ import {
 import { PUBLIC_BOOKING_SLOT_CONFLICT } from "@booking-web/booking/public-booking.view";
 import {
   PUBLIC_BOOKING_GUEST_HORIZON_EMPTY,
+  PUBLIC_BOOKING_GUEST_OFFERED_EMPTY,
   PUBLIC_BOOKING_OWNER_HORIZON_EMPTY,
   PUBLIC_BOOKING_OWNER_NO_WEEKLY_HOURS,
+  PUBLIC_BOOKING_OWNER_OFFERED_EMPTY,
 } from "@booking-web/booking/public-booking-empty-state.copy";
 import {
   optionalMeetingTypeId,
@@ -144,6 +146,13 @@ export function usePublicBookingFlow() {
 
   const resolveHorizonEmptyMessage = useCallback(
     (horizonDays: number): string | null => {
+      // A shared-times link offers only the host's picks: weekly hours and
+      // the horizon have nothing to do with why it's empty.
+      if (pageQuery.data?.offeredTimes) {
+        return isPageOwner === true
+          ? PUBLIC_BOOKING_OWNER_OFFERED_EMPTY
+          : PUBLIC_BOOKING_GUEST_OFFERED_EMPTY(pageQuery.data.hostDisplayName);
+      }
       if (isPageOwner !== true) {
         return PUBLIC_BOOKING_GUEST_HORIZON_EMPTY(horizonDays);
       }
@@ -155,7 +164,7 @@ export function usePublicBookingFlow() {
       }
       return PUBLIC_BOOKING_OWNER_HORIZON_EMPTY(horizonDays);
     },
-    [isPageOwner, ownerWeeklyHours],
+    [isPageOwner, ownerWeeklyHours, pageQuery.data],
   );
 
   const selection = usePublicBookingSlotSelection({

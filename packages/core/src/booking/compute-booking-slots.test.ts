@@ -333,7 +333,7 @@ describe("computeBookingSlots with offered windows", () => {
     expect(slots).toEqual(["2026-09-07T20:00:00Z", "2026-09-07T20:30:00Z"]);
   });
 
-  it("still skips busy time and minimum notice", () => {
+  it("skips busy time, but not minimum notice: the host picked these times", () => {
     const slots = computeBookingSlots(
       baseInput({
         now: new Date("2026-09-07T19:00:00.000Z"),
@@ -353,9 +353,25 @@ describe("computeBookingSlots with offered windows", () => {
       }),
     );
     expect(slots).toEqual([
+      "2026-09-07T19:30:00Z",
       "2026-09-07T20:00:00Z",
       "2026-09-07T21:00:00Z",
       "2026-09-07T21:30:00Z",
     ]);
+  });
+
+  it("drops offered times that have already started", () => {
+    const slots = computeBookingSlots(
+      baseInput({
+        now: new Date("2026-09-07T20:10:00.000Z"),
+        offeredWindows: [
+          {
+            start: new Date("2026-09-07T20:00:00.000Z"),
+            end: new Date("2026-09-07T21:00:00.000Z"),
+          },
+        ],
+      }),
+    );
+    expect(slots).toEqual(["2026-09-07T20:30:00Z"]);
   });
 });
