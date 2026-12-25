@@ -43,7 +43,7 @@ test("consultant paid-booking offer and fee calculator fit a phone", async ({
   await expect(
     page.getByRole("cell", { name: "$79.99", exact: true }),
   ).toBeVisible();
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBe(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
 });
