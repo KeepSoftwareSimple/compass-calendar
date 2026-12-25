@@ -24,7 +24,7 @@ test("consultant paid-booking offer and fee calculator fit a phone", async ({
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Get booked and paid in one step",
+      name: "More client calls. Less chasing payments.",
     }),
   ).toBeVisible();
   await expect(
