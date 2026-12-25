@@ -73,6 +73,35 @@ if compose_logs_have_fatal_errors "$logs"; then exit 1; else exit 0; fi
     expect(script).toContain("compose_log_benign_pattern");
   });
 
+  it("reports an availability skip rather than success when no fixture exists", async () => {
+    const result = await runHealthScriptFunction(
+      "run_configured_meet_availability_check; exit $?",
+      { UPTIME_PUBLIC_MEET_SLUG: "", UPTIME_MEET_SLUG: "" },
+    );
+    expect(result.exitCode).toBe(0);
+    expect(result.stdout).toContain("skipped public-meet-availability");
+    expect(result.stdout).not.toContain("ok public-meet-availability");
+  });
+
+  it("prefers the configured public monitor slug over the fixture slug", async () => {
+    const result = await runHealthScriptFunction(
+      'check_public_meet_availability() { printf "%s\n" "$1"; }; run_check() { shift; "$@"; }; run_configured_meet_availability_check',
+      {
+        UPTIME_PUBLIC_MEET_SLUG: "public-profile",
+        UPTIME_MEET_SLUG: "test-fixture",
+      },
+    );
+    expect(result.stdout.trim()).toBe("public-profile");
+  });
+
+  it("uses the environment test fixture when the public monitor slug is unset", async () => {
+    const result = await runHealthScriptFunction(
+      'check_public_meet_availability() { printf "%s\n" "$1"; }; run_check() { shift; "$@"; }; run_configured_meet_availability_check',
+      { UPTIME_PUBLIC_MEET_SLUG: "", UPTIME_MEET_SLUG: "test-fixture" },
+    );
+    expect(result.stdout.trim()).toBe("test-fixture");
+  });
+
   it.each([
     [{ slots: [], bookable: true }, 0],
     [

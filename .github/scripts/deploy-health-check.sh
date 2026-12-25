@@ -821,6 +821,15 @@ check_public_meet_availability() {
   fi
 }
 
+run_configured_meet_availability_check() {
+  local slug=${UPTIME_PUBLIC_MEET_SLUG:-${UPTIME_MEET_SLUG:-}}
+  if [ -z "$slug" ]; then
+    printf 'skipped public-meet-availability: no enabled monitor or test slug configured\n'
+    return 0
+  fi
+  run_check "public-meet-availability" check_public_meet_availability "$slug"
+}
+
 run_all_checks() {
   ENVIRONMENT=${ENVIRONMENT:-${INPUT_ENVIRONMENT:-}}
   PROFILE=${PROFILE:-${INPUT_PROFILE:-}}
@@ -839,8 +848,8 @@ run_all_checks() {
     run_check "public-frontend-version" check_public_frontend_version
     if [[ $ENVIRONMENT == production || -n ${UPTIME_PUBLIC_MEET_SLUG:-} ]]; then
       run_check "public-meet" check_public_meet "${UPTIME_PUBLIC_MEET_SLUG:-tyler}"
-      run_check "public-meet-availability" check_public_meet_availability "${UPTIME_PUBLIC_MEET_SLUG:-tyler}"
     fi
+    run_configured_meet_availability_check
   fi
   run_check "loopback-web-version" remote_check_loopback_web_version
   run_check "backend-health" validate_backend_health
