@@ -68,6 +68,49 @@ const position = {
 };
 
 describe("EventCard", () => {
+  it("keeps week edit shadows out of focus while leaving the real draft actionable", () => {
+    const event = createEvent();
+    const activate = mock(() => {});
+    const { container } = render(
+      <>
+        <TimedEventCard
+          displayMode="placeholder"
+          motionMode="idle"
+          event={event}
+          isDecorative
+          position={position}
+        />
+        <TimedEventCard
+          displayMode="draft"
+          motionMode="idle"
+          event={event}
+          onEventKeyDown={activate}
+          position={position}
+        />
+        <AllDayEventCard
+          event={{ ...event, isAllDay: true }}
+          isDecorative
+          isPlaceholder
+          position={position}
+        />
+      </>,
+    );
+
+    expect(
+      screen.getAllByRole("button", { name: /Planning block/ }),
+    ).toHaveLength(1);
+    for (const shadow of container.querySelectorAll("[inert]")) {
+      expect(shadow).toHaveAttribute("aria-hidden", "true");
+      expect(shadow).not.toHaveAttribute("role");
+      expect(shadow).not.toHaveAttribute("tabindex");
+    }
+    expect(container.querySelectorAll("[inert]")).toHaveLength(2);
+    fireEvent.keyDown(screen.getByRole("button", { name: /Planning block/ }), {
+      key: "Enter",
+    });
+    expect(activate).toHaveBeenCalledTimes(1);
+  });
+
   afterEach(() => {
     setSystemTime();
     useEdgeFocusStore.setState(initialEdgeFocusState, true);
