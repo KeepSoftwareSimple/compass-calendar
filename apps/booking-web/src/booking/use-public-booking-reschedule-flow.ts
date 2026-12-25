@@ -157,6 +157,7 @@ export function usePublicBookingRescheduleFlow() {
   const handleConfirm = async () => {
     if (
       !selectedSlotStart ||
+      slotsQuery.isError ||
       !token ||
       !pageQuery.data ||
       submitInFlightRef.current
