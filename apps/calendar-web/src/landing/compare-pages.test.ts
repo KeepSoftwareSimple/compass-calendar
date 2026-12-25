@@ -54,6 +54,17 @@ describe("comparison pages", () => {
     });
   }
 
+  it("compares paid booking on the two paid plans", async () => {
+    const html = await Bun.file(
+      `${import.meta.dir}/calendly-alternative.html`,
+    ).text();
+    expect(html).toContain("Payment before booking");
+    expect(html).toContain("Compass Pro: USD card payments via Stripe");
+    expect(html).toContain("no Compass transaction fee");
+    expect(html).toContain("Stripe processing fees apply");
+    expect(html).toContain("Standard: Stripe or PayPal");
+  });
+
   it("lists every comparison page in the sitemap", async () => {
     const sitemap = await Bun.file(`${import.meta.dir}/../sitemap.xml`).text();
     for (const pathname of Object.keys(COMPARE_PAGES)) {

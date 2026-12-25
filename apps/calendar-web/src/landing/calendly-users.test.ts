@@ -30,6 +30,8 @@ describe("Calendly migration guide", () => {
     expect(guide).toContain(`rel="canonical" href="${canonical}"`);
     expect(guide).toContain("Per-type schedules, date-specific hours");
     expect(guide).toContain("Existing appointments aren't copied");
+    expect(guide).toContain("a 30-minute advisory session");
+    expect(guide).toContain("What are you trying to decide?");
     expect(guide).toContain("private browser window");
     expect(guide).toContain("Calendly links won't redirect to Compass");
     expect(guide).toContain('href="/meetings?meetingSetup=1"');
