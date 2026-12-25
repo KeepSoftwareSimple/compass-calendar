@@ -1,5 +1,6 @@
 import {
   type MutableRefObject,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -316,6 +317,21 @@ export function BookingSettingsSection({
     field?: BookingField;
     emailConfirmationRequired?: boolean;
   } | null>(null);
+  const [invalidPaymentInputs, setInvalidPaymentInputs] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
+  const reportInvalidPaymentInput = useCallback(
+    (id: string, invalid: boolean) => {
+      setInvalidPaymentInputs((current) => {
+        if (current.has(id) === invalid) return current;
+        const next = new Set(current);
+        if (invalid) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    },
+    [],
+  );
   const [minNoticeText, setMinNoticeText] = useState(() =>
     String(form.minNoticeHours),
   );
@@ -476,13 +492,14 @@ export function BookingSettingsSection({
   }, [guestPreview, isSeedingForm, serverPage]);
 
   const isDirty =
-    baselineFormRef.current !== null &&
-    isBookingSettingsFormDirty({
-      baseline: baselineFormRef.current,
-      form,
-      horizonText,
-      minNoticeText,
-    });
+    invalidPaymentInputs.size > 0 ||
+    (baselineFormRef.current !== null &&
+      isBookingSettingsFormDirty({
+        baseline: baselineFormRef.current,
+        form,
+        horizonText,
+        minNoticeText,
+      }));
 
   // Installed after commit rather than written during render: Escape can only
   // reach the guard once the panel is on screen, and a render-phase ref write
@@ -738,6 +755,14 @@ export function BookingSettingsSection({
     options?: { silent?: boolean; fromSetupGoLive?: boolean },
   ) => {
     if (promptSignupBeforeSave()) return;
+    const invalidPaymentInput = invalidPaymentInputs.values().next().value;
+    if (invalidPaymentInput !== undefined) {
+      setSaveError({
+        message: "Correct the highlighted payment settings before saving.",
+      });
+      document.getElementById(invalidPaymentInput)?.focus();
+      return;
+    }
     const error = validateBookingForm({
       enabling: enabled,
       form,
@@ -753,8 +778,16 @@ export function BookingSettingsSection({
     const wasLive = isLive;
     const silent = options?.silent === true;
     if (silent && setupStep == null) focusSwitchAfterSetupRef.current = true;
+    // A price input may be temporarily empty while the host replaces its
+    // value. Keep the existing policy in their draft until Save commits a
+    // genuinely free meeting type, then omit the paid-only policy.
+    const meetingTypes = form.meetingTypes?.map((type) =>
+      type.paymentPrice || type.cancellationPolicy === undefined
+        ? type
+        : { ...type, cancellationPolicy: undefined },
+    );
     saveMutation.mutate(
-      { ...form, enabled },
+      { ...form, enabled, ...(meetingTypes ? { meetingTypes } : {}) },
       {
         onError: (mutationError) => {
           if (silent && setupStep == null) {
@@ -1049,6 +1082,7 @@ export function BookingSettingsSection({
             form={form}
             enabled={Boolean(savedPage)}
             onChange={updateForm}
+            onInvalidChange={reportInvalidPaymentInput}
           />
         ) : null}
 

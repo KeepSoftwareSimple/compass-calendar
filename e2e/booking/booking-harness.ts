@@ -1134,6 +1134,10 @@ export interface HostBookingSettingsStubOptions {
   };
   /** When true, host calendars load but none are writable. */
   noWritableCalendars?: boolean;
+  /** Fully mocked Compass plan for host payment tests. */
+  billing?: "free" | "pro";
+  /** Fully mocked Stripe capability; no external account or charge. */
+  payments?: "unavailable" | "not_connected" | "setup_required" | "ready";
   /** Render the signed-in host form directly at /meetings. */
   standalone?: boolean;
   /** When false, stay on week view instead of opening Settings. */
@@ -1146,6 +1150,7 @@ export interface HostBookingSettingsStubOptions {
 
 export interface CapturedHostBookingRequests {
   putBodies: Array<Record<string, unknown>>;
+  paymentActions: string[];
   hostMetadata: Record<string, unknown>;
   setGetPayload: (next: Record<string, unknown>) => void;
 }
@@ -1225,6 +1230,7 @@ export async function prepareSignedInBookingSettingsPage(
     : { ...bookingPagePayload, enabled: false, ...setupPageFields };
   const captured: CapturedHostBookingRequests = {
     putBodies: [],
+    paymentActions: [],
     hostMetadata: {},
     setGetPayload: (next) => {
       getPayload = next;
@@ -1301,6 +1307,42 @@ export async function prepareSignedInBookingSettingsPage(
       return route.fulfill(jsonResponse({ events: [] }));
     }
 
+    if (options.billing && path.endsWith("/api/billing/status")) {
+      return route.fulfill(
+        jsonResponse({
+          subscriptionStatus:
+            options.billing === "pro" ? "active" : "awaiting_checkout",
+          trialEndsAt: null,
+          isReadOnly: options.billing === "free",
+          cancelAtPeriodEnd: false,
+        }),
+      );
+    }
+    if (options.billing && path.endsWith("/api/billing/subscription")) {
+      return route.fulfill(
+        jsonResponse({
+          subscriptionStatus:
+            options.billing === "pro" ? "active" : "awaiting_checkout",
+          currentPeriodEnd: null,
+          cancelAtPeriodEnd: false,
+          trialEndsAt: null,
+          price: null,
+          paymentMethod: null,
+          invoices: [],
+        }),
+      );
+    }
+    if (options.payments && path.endsWith("/api/booking/page/payments")) {
+      if (request.method() === "GET")
+        return route.fulfill(jsonResponse(options.payments));
+      if (request.method() === "POST") {
+        captured.paymentActions.push("onboard");
+        return route.fulfill(
+          jsonResponse({ url: "https://connect.stripe.com/setup/e2e" }),
+        );
+      }
+    }
+
     if (
       path.endsWith("/api/booking/page/status") &&
       request.method() === "GET"
@@ -1343,6 +1385,14 @@ export async function prepareSignedInBookingSettingsPage(
       return route.fulfill(
         jsonResponse({
           version: E2E_APP_CONFIG_VERSION,
+          ...(options.billing && {
+            billing: {
+              isConfigured: true,
+              enforcement: true,
+              trialLengthDays: 7,
+              publishableKey: "pk_test_e2e",
+            },
+          }),
           providers: {
             google: { signIn: true, connect: true },
             microsoft: {
