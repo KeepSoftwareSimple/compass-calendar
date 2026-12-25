@@ -103,7 +103,10 @@ export function clearAdClickState(): void {
  * account without an explicit logout, drop its predecessor's click before
  * identifying the new user. The SDK's user id covers pre-upgrade sessions.
  */
-export function recordAdClickOwner(userId: string, sdkUserId: unknown): boolean {
+export function recordAdClickOwner(
+  userId: string,
+  sdkUserId: unknown,
+): boolean {
   const previous = persistentBrowserStore.get(STORAGE_KEYS.AD_CLICK_OWNER);
   const sdkOwner =
     typeof sdkUserId === "string" && sdkUserId.length > 0 ? sdkUserId : null;
@@ -123,7 +126,10 @@ export function filterAdClickTelemetry(
   event: CaptureResult | null,
   now: number = Date.now(),
 ): CaptureResult | null {
-  if (!event || !AD_CLICK_PROPERTY_KEYS.some((key) => key in event.properties)) {
+  if (
+    !event ||
+    !AD_CLICK_PROPERTY_KEYS.some((key) => key in event.properties)
+  ) {
     return event;
   }
   const current = captureAdClickProperties("", now);
