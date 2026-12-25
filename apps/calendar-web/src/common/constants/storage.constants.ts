@@ -41,6 +41,8 @@ export const STORAGE_KEYS = {
   GUEST_MEETING_SETUP_SLUG_SEED: "compass.booking.guest-setup-slug-seed",
   // Latest ad click id (gclid, fbclid...) so later conversions carry it.
   AD_CLICK: "compass.analytics.ad-click",
+  // Last identified account; never transfer the previous account's ad click.
+  AD_CLICK_OWNER: "compass.analytics.ad-click-owner",
   // A friend's referral code from a `?ref=` link, until the account claims it.
   REFERRAL: "compass.referral.code",
   // Allowlisted landing-page source across this tab's auth redirects.

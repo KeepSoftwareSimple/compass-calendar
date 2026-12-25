@@ -4,6 +4,11 @@ import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
 import { session } from "@web/auth/compass/session/Session";
 import * as realUsesession from "@web/auth/compass/session/useSession";
 import {
+  captureAdClickProperties,
+  clearAdClickState,
+  recordAdClickOwner,
+} from "@web/auth/posthog/ad-click.util";
+import {
   afterAll,
   afterEach,
   beforeEach,
@@ -91,6 +96,7 @@ const { useLogout } = await import("./useLogout");
 
 describe("useLogout", () => {
   beforeEach(() => {
+    clearAdClickState();
     signOut = spyOn(session, "signOut").mockResolvedValue(undefined);
     clearAuthenticationState.mockClear();
     clearAccountScopedClientState.mockClear();
@@ -106,10 +112,13 @@ describe("useLogout", () => {
   });
 
   afterEach(() => {
+    clearAdClickState();
     signOut.mockRestore();
   });
 
   it("resolves with signedOutRemotely=true on success", async () => {
+    captureAdClickProperties("?gclid=old");
+    recordAdClickOwner("previous-user", undefined);
     const { result } = renderHook(() => useLogout());
 
     const logoutPromise = act(async () => {
@@ -122,6 +131,8 @@ describe("useLogout", () => {
     expect(clearAuthenticationState).toHaveBeenCalledTimes(1);
     expect(clearAccountScopedClientState).toHaveBeenCalledTimes(1);
     expect(posthogReset).toHaveBeenCalledTimes(1);
+    expect(captureAdClickProperties("")).toEqual({});
+    expect(recordAdClickOwner("next-user", undefined)).toBe(false);
     expect(track).toHaveBeenCalledWith("logout_completed", {
       signed_out_remotely: true,
     });
@@ -174,6 +185,7 @@ describe("useLogout", () => {
     const consoleWarn = spyOn(console, "warn").mockImplementation(() => {});
     const error = new Error("network");
     signOut.mockRejectedValue(error);
+    captureAdClickProperties("?gclid=old");
 
     const { result } = renderHook(() => useLogout());
     const response = await act(async () => {
@@ -181,6 +193,7 @@ describe("useLogout", () => {
     });
 
     expect(response).toEqual({ signedOutRemotely: false });
+    expect(captureAdClickProperties("")).toEqual({});
     expect(clearAuthenticationState).toHaveBeenCalledTimes(1);
     expect(clearAccountScopedClientState).toHaveBeenCalledTimes(1);
     expect(setAuthenticated).toHaveBeenCalledWith(false);

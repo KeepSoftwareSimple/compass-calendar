@@ -1,3 +1,4 @@
+import { type CaptureResult } from "posthog-js";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 
@@ -6,8 +7,18 @@ const AD_CLICK_PARAMS = ["gclid", "gbraid", "wbraid", "fbclid"] as const;
 type AdClickParam = (typeof AD_CLICK_PARAMS)[number];
 
 type StoredAdClick = { param: AdClickParam; id: string; at: number };
+type AdClickProperties = Record<string, string | number>;
 
-/** Google and Meta attribute conversions up to 90 days after a click. */
+export const AD_CLICK_PROPERTY_KEYS = [
+  "ad_gclid",
+  "ad_gbraid",
+  "ad_wbraid",
+  "ad_fbc",
+  "ad_click_kind",
+  "ad_click_at",
+] as const;
+
+/** Maximum retention, not a promise that every network accepts 90-day clicks. */
 const AD_CLICK_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
 function readStored(now: number): StoredAdClick | null {
@@ -16,49 +27,115 @@ function readStored(now: number): StoredAdClick | null {
   try {
     const parsed = JSON.parse(raw) as Partial<StoredAdClick>;
     if (
-      typeof parsed.id !== "string" ||
-      typeof parsed.at !== "number" ||
-      !AD_CLICK_PARAMS.includes(parsed.param as AdClickParam) ||
-      now - parsed.at > AD_CLICK_TTL_MS
+      typeof parsed.id === "string" &&
+      parsed.id.trim().length > 0 &&
+      parsed.id.length <= 512 &&
+      typeof parsed.at === "number" &&
+      Number.isFinite(parsed.at) &&
+      parsed.at <= now &&
+      AD_CLICK_PARAMS.includes(parsed.param as AdClickParam) &&
+      now - parsed.at <= AD_CLICK_TTL_MS
     ) {
-      return null;
+      return parsed as StoredAdClick;
     }
-    return parsed as StoredAdClick;
   } catch {
-    return null;
+    // Invalid persisted attribution is never reused.
   }
+  persistentBrowserStore.remove(STORAGE_KEYS.AD_CLICK);
+  return null;
+}
+
+function readClickParam(search: string): Omit<StoredAdClick, "at"> | null {
+  const params = new URLSearchParams(search);
+  for (const param of AD_CLICK_PARAMS) {
+    const id = params.get(param)?.trim();
+    if (id && id.length <= 512) return { param, id };
+  }
+  return null;
+}
+
+function clickProperties(stored: StoredAdClick): AdClickProperties {
+  return {
+    ...(stored.param === "fbclid"
+      ? { ad_fbc: `fb.1.${stored.at}.${stored.id}` }
+      : { [`ad_${stored.param}`]: stored.id }),
+    ad_click_kind: stored.param,
+    ad_click_at: stored.at,
+  };
 }
 
 /**
- * Remembers the newest ad click id on this browser and returns it as event
- * properties, so a sign-up or a Meet page turned on days later can be sent
- * back to Google Ads or Meta as a conversion. `fbc` is Meta's click format.
+ * Remember one newest click for later conversions. Re-reading a URL or
+ * forwarding the same click through a CTA must not refresh its original age.
  */
 export function captureAdClickProperties(
   search: string,
   now: number = Date.now(),
-): Record<string, string> {
-  const params = new URLSearchParams(search);
-  for (const param of AD_CLICK_PARAMS) {
-    const id = params.get(param)?.trim();
-    if (id && id.length <= 512) {
-      persistentBrowserStore.set(
-        STORAGE_KEYS.AD_CLICK,
-        JSON.stringify({ param, id, at: now } satisfies StoredAdClick),
-      );
-      break;
-    }
+): AdClickProperties {
+  const incoming = readClickParam(search);
+  let stored = readStored(now);
+  if (
+    incoming &&
+    (!stored || stored.param !== incoming.param || stored.id !== incoming.id)
+  ) {
+    persistentBrowserStore.set(
+      STORAGE_KEYS.AD_CLICK,
+      JSON.stringify({ ...incoming, at: now } satisfies StoredAdClick),
+    );
+    stored = readStored(now);
   }
-  const stored = readStored(now);
-  if (!stored) return {};
-  if (stored.param === "fbclid") {
-    return { ad_fbc: `fb.1.${stored.at}.${stored.id}` };
-  }
-  return { [`ad_${stored.param}`]: stored.id };
+  return stored ? clickProperties(stored) : {};
 }
 
-/** True when this page load itself came from an ad click. */
+/** True when this page load itself carries a valid ad click. */
 export function hasAdClickParam(search: string): boolean {
-  const params = new URLSearchParams(search);
-  return AD_CLICK_PARAMS.some((param) => Boolean(params.get(param)?.trim()));
+  return readClickParam(search) !== null;
+}
+
+/** Explicit logout/deletion only, not an expired or refreshed auth session. */
+export function clearAdClickState(): void {
+  persistentBrowserStore.remove(STORAGE_KEYS.AD_CLICK);
+  persistentBrowserStore.remove(STORAGE_KEYS.AD_CLICK_OWNER);
+}
+
+/**
+ * Remember the identified account locally. If auth changes to a different
+ * account without an explicit logout, drop its predecessor's click before
+ * identifying the new user. The SDK's user id covers pre-upgrade sessions.
+ */
+export function recordAdClickOwner(
+  userId: string,
+  sdkUserId: unknown,
+): boolean {
+  const previous = persistentBrowserStore.get(STORAGE_KEYS.AD_CLICK_OWNER);
+  const sdkOwner =
+    typeof sdkUserId === "string" && sdkUserId.length > 0 ? sdkUserId : null;
+  const changed = [previous, sdkOwner].some(
+    (owner) => owner !== null && owner !== userId,
+  );
+  if (changed) clearAdClickState();
+  persistentBrowserStore.set(STORAGE_KEYS.AD_CLICK_OWNER, userId);
+  return changed;
+}
+
+/**
+ * SDK superproperties persist independently of our click storage. Remove
+ * stale values even in a long-open tab or after another tab clears storage.
+ */
+export function filterAdClickTelemetry(
+  event: CaptureResult | null,
+  now: number = Date.now(),
+): CaptureResult | null {
+  if (
+    !event ||
+    !AD_CLICK_PROPERTY_KEYS.some((key) => key in event.properties)
+  ) {
+    return event;
+  }
+  const current = captureAdClickProperties("", now);
+  const properties = { ...event.properties };
+  for (const key of AD_CLICK_PROPERTY_KEYS) {
+    if (properties[key] !== current[key]) delete properties[key];
+  }
+  return { ...event, properties };
 }

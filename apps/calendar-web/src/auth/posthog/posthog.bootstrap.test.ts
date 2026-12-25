@@ -8,12 +8,13 @@ import { afterEach, describe, expect, it, mock } from "bun:test";
 
 const init = mock();
 const register = mock();
+const unregister = mock();
 const setPersonProperties = mock();
 
 // Stub the SDK namespace instead of importing `posthog-js`. Loading the real
 // module wraps XMLHttpRequest and collides with SuperTokens in `bun test:web`.
 const posthogJsStub = {
-  posthog: { init, register, setPersonProperties },
+  posthog: { init, register, unregister, setPersonProperties },
 };
 
 mockModuleForFile(
@@ -35,6 +36,7 @@ afterEach(() => {
   resetPosthogClientForTests();
   init.mockClear();
   register.mockClear();
+  unregister.mockClear();
   setPersonProperties.mockClear();
   persistentBrowserStore.remove(STORAGE_KEYS.AD_CLICK);
   window.history.replaceState(null, "", "/");
@@ -64,8 +66,15 @@ describe("initPosthog", () => {
     window.history.replaceState(null, "", "/?gclid=abc");
     initPosthog();
 
-    expect(register).toHaveBeenCalledWith({ ad_gclid: "abc" });
-    expect(setPersonProperties).toHaveBeenCalledWith({ ad_gclid: "abc" });
+    const click = {
+      ad_gclid: "abc",
+      ad_click_kind: "gclid",
+      ad_click_at: expect.any(Number),
+    };
+    expect(register).toHaveBeenCalledWith(click);
+    expect(setPersonProperties).toHaveBeenCalledWith(click);
+    expect(unregister).toHaveBeenCalledWith("ad_fbc");
+    expect(unregister).not.toHaveBeenCalledWith("ad_gclid");
   });
 
   it("doesn't set the person again on later visits", () => {
@@ -76,7 +85,27 @@ describe("initPosthog", () => {
     window.history.replaceState(null, "", "/day");
     initPosthog();
 
-    expect(register).toHaveBeenCalledWith({ ad_gclid: "abc" });
+    expect(register).toHaveBeenCalledWith({
+      ad_gclid: "abc",
+      ad_click_kind: "gclid",
+      ad_click_at: expect.any(Number),
+    });
+    expect(setPersonProperties).not.toHaveBeenCalled();
+  });
+
+  it("unregisters expired click superproperties held by the SDK", () => {
+    persistentBrowserStore.set(
+      STORAGE_KEYS.AD_CLICK,
+      JSON.stringify({
+        param: "gclid",
+        id: "old",
+        at: Date.now() - 91 * 24 * 60 * 60 * 1000,
+      }),
+    );
+    initPosthog();
+    expect(unregister).toHaveBeenCalledWith("ad_gclid");
+    expect(unregister).toHaveBeenCalledWith("ad_click_at");
+    expect(persistentBrowserStore.get(STORAGE_KEYS.AD_CLICK)).toBeNull();
     expect(setPersonProperties).not.toHaveBeenCalled();
   });
 

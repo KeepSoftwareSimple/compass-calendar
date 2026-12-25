@@ -6,7 +6,9 @@ import { type PostHog } from "posthog-js";
 import "posthog-js/dist/exception-autocapture";
 import { isNonHumanUserAgent } from "@core/analytics/posthog-audience.util";
 import {
+  AD_CLICK_PROPERTY_KEYS,
   captureAdClickProperties,
+  filterAdClickTelemetry,
   hasAdClickParam,
 } from "@web/auth/posthog/ad-click.util";
 import * as posthogUtil from "@web/auth/posthog/posthog.util";
@@ -68,6 +70,8 @@ export function initPosthog(): PostHog | undefined {
     return existing;
   }
 
+  const search = typeof window === "undefined" ? "" : window.location.search;
+  const adClick = captureAdClickProperties(search);
   const posthog = require("posthog-js").posthog as PostHog;
   posthog.init(ENV_WEB.POSTHOG_KEY as string, {
     api_host: ENV_WEB.POSTHOG_HOST!,
@@ -106,6 +110,7 @@ export function initPosthog(): PostHog | undefined {
       filterPosthogCalendarGridGestures,
       filterPosthogWebVitals,
       filterPosthogBookingTelemetry,
+      filterAdClickTelemetry,
     ],
     // Inputs on public /meet pages include guest name, email, and notes.
     // Replay DOM/network metadata cannot be rewritten onto the booking
@@ -151,21 +156,21 @@ export function initPosthog(): PostHog | undefined {
   // match backend and sync events so a web regression can be attributed to
   // a release. `app_version` on the feedback event is a separate, existing
   // property and is left alone.
-  posthog.register({
-    environment: resolvePosthogEnvironment(),
-    version: APP_VERSION,
-  });
+  registerPosthogSessionProperties(posthog);
   // Every later event, sign-ups and Meet pages turned on included, carries
   // the ad click that brought this browser here (see docs/internal/ad-conversions.md).
-  if (typeof window !== "undefined") {
-    const adClick = captureAdClickProperties(window.location.search);
-    if (Object.keys(adClick).length > 0) {
-      posthog.register(adClick);
-      // Payments and received bookings are captured by the backend, which
-      // can't see browser super properties, so the person keeps the click too.
-      if (hasAdClickParam(window.location.search)) {
-        posthog.setPersonProperties(adClick);
-      }
+  // PostHog's persisted superproperties have their own lifetime; register
+  // only the current click and unregister values left by an older one.
+  for (const key of AD_CLICK_PROPERTY_KEYS) {
+    if (!(key in adClick)) posthog.unregister(key);
+  }
+  if (Object.keys(adClick).length > 0) {
+    posthog.register(adClick);
+    // Backend conversions must also check ad_click_kind and ad_click_at, not
+    // a historical ID by itself. Don't overwrite a person's acquisition on
+    // a returning visit without a new click.
+    if (hasAdClickParam(search)) {
+      posthog.setPersonProperties(adClick);
     }
   }
   // Every later event, sign-up included, carries the friend's code, so
@@ -179,9 +184,6 @@ export function initPosthog(): PostHog | undefined {
       });
     }
   }
-  if (shouldRegisterInternalOrTestUserFromBrowser()) {
-    posthog.register(posthogInternalOrTestUserRegistration());
-  }
   if (
     typeof navigator !== "undefined" &&
     isNonHumanUserAgent(navigator.userAgent)
@@ -190,6 +192,17 @@ export function initPosthog(): PostHog | undefined {
   }
 
   return storePosthogClient(posthog);
+}
+
+/** Restore environment flags after a deliberate analytics identity reset. */
+export function registerPosthogSessionProperties(posthog: PostHog): void {
+  posthog.register({
+    environment: resolvePosthogEnvironment(),
+    version: APP_VERSION,
+  });
+  if (shouldRegisterInternalOrTestUserFromBrowser()) {
+    posthog.register(posthogInternalOrTestUserRegistration());
+  }
 }
 
 /**
