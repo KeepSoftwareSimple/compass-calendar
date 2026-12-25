@@ -95,6 +95,19 @@ describe("PublicBookingPage meeting types", () => {
     expect(screen.queryByText(/Price:/)).not.toBeInTheDocument();
     await waitFor(() => expect(seen.length).toBeGreaterThan(0));
     expect(seen.every((id) => id === null)).toBe(true);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", {
+        name: formatBookingSlotTime(slot.slotStart, "UTC"),
+      }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Your details" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Change time$/ })).toBeVisible();
+    expect(
+      screen.queryByText("30 min meeting", { exact: true }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows mixed prices and the selected price before any time is picked", async () => {
@@ -123,6 +136,24 @@ describe("PublicBookingPage meeting types", () => {
     expect(screen.getByText("Price: $75.00")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Pay .+ with Stripe/ }),
+    ).not.toBeInTheDocument();
+    const time = formatBookingSlotTime(slot.slotStart, "UTC");
+    await user.click(await screen.findByRole("button", { name: time }));
+    expect(screen.getByText("Deep dive", { exact: true })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Pay $75.00 with Stripe" }),
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Change meeting or time" }),
+    );
+    await user.click(screen.getByRole("button", { name: /Quick chat.*Free/ }));
+    await user.click(await screen.findByRole("button", { name: time }));
+    expect(screen.getByText("Quick chat", { exact: true })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Confirm meeting" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByText("Deep dive", { exact: true }),
     ).not.toBeInTheDocument();
   });
 
