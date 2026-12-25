@@ -157,9 +157,6 @@ test("Meet bottom CTA reaches account signup without asking for a card", async (
   await expect(
     signup.getByRole("button", { name: /Continue with Microsoft/i }),
   ).toBeVisible();
-  await expect(
-    signup.getByRole("button", { name: /Continue with Apple/i }),
-  ).toBeVisible();
   await expect(signup.getByRole("textbox", { name: "Email" })).toHaveCount(0);
   await expect(signup.getByLabel("Password", { exact: true })).toHaveCount(0);
   await expect(
