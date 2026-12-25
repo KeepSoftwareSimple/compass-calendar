@@ -3,6 +3,7 @@ import {
   publicPagePayload,
   reservationGetHandler as publicReservationGetHandler,
 } from "@booking-web/__tests__/public-booking.msw";
+import { bookingReadTimer } from "@booking-web/api/public-booking-http";
 import {
   formatBookingDateKey,
   formatBookingMonthDayLabel,
@@ -23,12 +24,20 @@ import {
 } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { HttpResponse, http } from "msw";
+import { delay, HttpResponse, http } from "msw";
 import { Status } from "@core/errors/status.codes";
 import { server } from "@web/__tests__/__mocks__/server/mock.server";
 import { createStoreWrapper } from "@web/__tests__/render-with-store";
 import { ENV_WEB } from "@web/common/constants/env.constants";
-import { afterAll, afterEach, describe, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  afterEach,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 
 const mockTrack = mock();
 const actualTrack = { ...(await import("@web/auth/posthog/track")) };
@@ -1703,6 +1712,89 @@ describe("PublicBookingPage", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("times out stalled availability, offers retry, and treats healthy empty slots separately", async () => {
+    const user = userEvent.setup({ delay: null });
+    const timeout = spyOn(bookingReadTimer, "schedule").mockImplementation(
+      (handler) => setTimeout(handler, 100),
+    );
+    let stalled = true;
+    let attempts = 0;
+    server.use(
+      pageHandler({ maxHorizonDays: 1 }, "stalledhost"),
+      http.get(
+        `${ENV_WEB.API_BASEURL}/booking/pages/stalledhost/slots`,
+        async () => {
+          attempts += 1;
+          if (stalled) await delay(500);
+          return HttpResponse.json({ bookable: true, slots: [] });
+        },
+      ),
+    );
+    try {
+      const { queryClient } = renderBookingRoute("/meet/stalledhost?tz=UTC");
+      const retry = await screen.findByRole(
+        "button",
+        { name: "Retry" },
+        { timeout: 4_000 },
+      );
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Could not load times",
+      );
+      expect(attempts).toBeGreaterThanOrEqual(3);
+      stalled = false;
+      timeout.mockImplementation((handler, wait) => setTimeout(handler, wait));
+      await user.click(retry);
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("button", { name: "Retry" }),
+        ).not.toBeInTheDocument();
+      });
+      expect(
+        await screen.findByText("No open times this month."),
+      ).toBeInTheDocument();
+      expect(
+        queryClient
+          .getQueriesData({
+            queryKey: publicBookingQueryKeys.slotsAll("stalledhost"),
+          })
+          .map(([, data]) => data),
+      ).toContainEqual({ bookable: true, slots: [] });
+      expect(
+        screen.queryByRole("button", { name: "Retry" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Could not load times."),
+      ).not.toBeInTheDocument();
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
+  it("does not offer cached slots after a failed availability refresh", async () => {
+    let fail = false;
+    server.use(
+      pageHandler({}, "cachedhost"),
+      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/cachedhost/slots`, () =>
+        fail
+          ? HttpResponse.json({}, { status: Status.INTERNAL_SERVER })
+          : HttpResponse.json({ bookable: true, slots: [currentSlot] }),
+      ),
+    );
+    const { queryClient } = renderBookingRoute("/meet/cachedhost?tz=UTC");
+    const slotName = formatBookingSlotTime(currentSlot.slotStart, "UTC");
+    expect(await screen.findByRole("button", { name: slotName })).toBeVisible();
+    fail = true;
+    void queryClient.invalidateQueries({
+      queryKey: publicBookingQueryKeys.slotsAll("cachedhost"),
+    });
+    expect(
+      await screen.findByRole("button", { name: "Retry" }, { timeout: 4_000 }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: slotName }),
+    ).not.toBeInTheDocument();
   });
 
   it("retries a failed slots request without leaving the page", async () => {
