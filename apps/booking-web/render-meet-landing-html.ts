@@ -7,6 +7,10 @@ import {
   MEET_COMPARISON_ROWS,
   MEET_FAQS,
   MEET_FREE_SUMMARY,
+  MEET_GUARANTEE_HEADLINE,
+  MEET_GUARANTEE_QUALIFICATION,
+  MEET_GUARANTEE_SUPPORT_EMAIL,
+  MEET_GUARANTEE_TERMS,
   MEET_LANDING_CANONICAL_URL,
   MEET_LANDING_CTA_LABEL,
   MEET_LANDING_FEATURES,
@@ -45,7 +49,7 @@ const SIGNED_IN_REDIRECT_SCRIPT = `<script>
           typeof auth?.hasAuthenticated === "boolean"
             ? auth.hasAuthenticated
             : auth?.isGoogleAuthenticated === true;
-        if (!hasAuthenticated) return;
+        if (!hasAuthenticated || window.location.hash === "#booking-link-guarantee") return;
 
         const app = new URL("${ROOT_ROUTES.MEETINGS}", window.location.origin);
         for (const [key, value] of new URLSearchParams(window.location.search)) {
@@ -128,6 +132,7 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
         <h1>${escapeHtml(MEET_LANDING_HEADLINE)}</h1>
         <p>${escapeHtml(MEET_LANDING_SUPPORTING)}</p>
         <p>${escapeHtml(MEET_FREE_SUMMARY)}</p>
+        <p><strong>${escapeHtml(MEET_GUARANTEE_HEADLINE)}</strong> ${escapeHtml(MEET_GUARANTEE_QUALIFICATION)} <a href="#booking-link-guarantee">How it works</a>.</p>
         <ul>${MEET_LANDING_FEATURES.map((feature) => `<li><strong>${escapeHtml(feature.title)}</strong> ${escapeHtml(feature.body)}</li>`).join("")}</ul>
         <h2>${escapeHtml(MEET_COMPARE_HEADING)}</h2>
         <p>${escapeHtml(MEET_COMPARE_LEDE)}</p>
@@ -136,6 +141,11 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
           <tbody>${MEET_COMPARISON_ROWS.map(([feature, compass, calendly]) => `<tr><th scope="row">${escapeHtml(feature)}</th><td>${escapeHtml(compass)}</td><td>${escapeHtml(calendly)}</td></tr>`).join("")}</tbody>
         </table>
         <p>${escapeHtml(MEET_PRICING_LEDE)} <a href="/pricing">See pricing</a>.</p>
+        <section id="booking-link-guarantee">
+          <h2>Booking link guarantee</h2>
+          <dl>${MEET_GUARANTEE_TERMS.map((term) => `<dt>${escapeHtml(term.title)}</dt><dd>${escapeHtml(term.body)}</dd>`).join("")}</dl>
+          <p><a href="mailto:${MEET_GUARANTEE_SUPPORT_EMAIL}">Report a booking link problem to ${MEET_GUARANTEE_SUPPORT_EMAIL}</a>.</p>
+        </section>
         <h2>Questions</h2>
         <dl>${MEET_FAQS.map((faq) => `<dt>${escapeHtml(faq.question)}</dt><dd>${escapeHtml(faq.answer)}</dd>`).join("")}</dl>
         <p><a href="${meetingSetupRootHref()}">${escapeHtml(MEET_LANDING_CTA_LABEL)}</a></p>

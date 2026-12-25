@@ -28,6 +28,11 @@ describe("renderMeetLandingHtml", () => {
     expect(html).toContain("Send one free link instead of trading emails");
     expect(html).toContain('type="application/ld+json"');
     expect(html).toContain("<noscript>");
+    expect(html).toContain('id="booking-link-guarantee"');
+    expect(html).toContain("five continuous minutes because of Compass");
+    expect(html).toContain("One award per account per rolling 12 months");
+    expect(html).toContain("Report the problem within 30 days");
+    expect(html).toContain('href="mailto:tyler@switchback.tech"');
     const jsonLd = html.match(
       /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
     )?.[1];

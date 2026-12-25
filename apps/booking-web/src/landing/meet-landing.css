@@ -151,6 +151,35 @@
   font-size: 14px;
 }
 
+.meet-guarantee-preview {
+  display: grid;
+  gap: 4px;
+  margin-top: 20px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.meet-guarantee-terms {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  max-width: 46rem;
+}
+
+.meet-guarantee-terms dt {
+  font-weight: 600;
+}
+
+.meet-guarantee-terms dd {
+  margin: 4px 0 0;
+}
+
+#booking-link-guarantee a {
+  overflow-wrap: anywhere;
+}
+
 /* Hero illustration */
 .meet-scene {
   position: relative;

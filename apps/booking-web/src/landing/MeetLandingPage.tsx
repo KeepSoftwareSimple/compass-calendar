@@ -19,6 +19,10 @@ import {
   MEET_FOUNDER_PHOTO_URL,
   MEET_FOUNDER_TITLE,
   MEET_FREE_SUMMARY,
+  MEET_GUARANTEE_HEADLINE,
+  MEET_GUARANTEE_QUALIFICATION,
+  MEET_GUARANTEE_SUPPORT_EMAIL,
+  MEET_GUARANTEE_TERMS,
   MEET_LANDING_CTA_LABEL,
   MEET_LANDING_DOCUMENT_TITLE,
   MEET_LANDING_EYEBROW,
@@ -95,6 +99,14 @@ export function MeetLandingPage() {
     trackBookingLandingViewed();
   }, []);
 
+  useEffect(() => {
+    if (window.location.hash === "#booking-link-guarantee") {
+      const terms = document.getElementById("booking-link-guarantee");
+      terms?.focus({ preventScroll: true });
+      terms?.scrollIntoView();
+    }
+  }, []);
+
   const setupCta = (source: BookingSetupCtaSource, inverse = false) => (
     <a
       className={
@@ -144,6 +156,15 @@ export function MeetLandingPage() {
               <PixelIcon name="check" scale={2} />
               {MEET_FREE_SUMMARY}
             </p>
+            <div className="meet-guarantee-preview">
+              <p>
+                <strong>{MEET_GUARANTEE_HEADLINE}</strong>
+              </p>
+              <p>
+                {MEET_GUARANTEE_QUALIFICATION}{" "}
+                <a href="#booking-link-guarantee">How it works</a>.
+              </p>
+            </div>
           </div>
           <MeetHeroScene />
         </header>
@@ -273,6 +294,35 @@ export function MeetLandingPage() {
         </section>
 
         <MeetReliability uptime={uptime} />
+
+        <section
+          id="booking-link-guarantee"
+          tabIndex={-1}
+          aria-labelledby="meet-guarantee-heading"
+          className="meet-section"
+        >
+          <div>
+            <p className="meet-kicker">Our promise</p>
+            <h2 id="meet-guarantee-heading" className="meet-h2">
+              Booking link guarantee
+            </h2>
+            <p className="meet-section-lede">{MEET_GUARANTEE_QUALIFICATION}</p>
+          </div>
+          <dl className="meet-guarantee-terms">
+            {MEET_GUARANTEE_TERMS.map((term) => (
+              <div key={term.title}>
+                <dt>{term.title}</dt>
+                <dd>{term.body}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            <a href={`mailto:${MEET_GUARANTEE_SUPPORT_EMAIL}`}>
+              Report a booking link problem to {MEET_GUARANTEE_SUPPORT_EMAIL}
+            </a>
+            .
+          </p>
+        </section>
 
         <section
           id="pricing"
