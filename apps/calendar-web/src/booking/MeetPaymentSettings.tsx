@@ -33,10 +33,14 @@ export function MeetPaymentSettings({
     mutationFn: BookingApi.startPaymentsOnboarding,
     onSuccess: (url) => window.location.assign(url),
   });
-  if (!enabled || !status.data || status.data === "unavailable") return null;
-
   const types = formMeetingTypes(form);
-  const ready = status.data === "ready";
+  const paidTypes = types.filter((type) => type.paymentPrice !== undefined);
+  const unavailable =
+    status.isError || status.data === "unavailable" || !status.data;
+  if (!enabled || status.isPending || (unavailable && paidTypes.length === 0))
+    return null;
+
+  const ready = status.data === "ready" && !status.isError;
   const needsPro = access.kind === "server" && access.isReadOnly;
   const updateType = (id: string, patch: Partial<BookingMeetingType>) =>
     onChange({
@@ -44,6 +48,53 @@ export function MeetPaymentSettings({
         type.id === id ? { ...type, ...patch } : type,
       ),
     });
+
+  // A former paying host must be able to recover their link without
+  // re-subscribing or reconnecting Stripe. Conversion is a draft edit only;
+  // the ordinary Save action persists it and never refunds old bookings.
+  const recoveryActions =
+    paidTypes.length > 0 ? (
+      <div className="flex flex-col gap-2 border-border border-t pt-2">
+        <p className="text-sm text-text-muted">
+          Remove a price to offer that meeting for free. Save changes to apply
+          it to future bookings. Existing bookings and payments are unchanged.
+        </p>
+        {paidTypes.map((type) => (
+          <div key={type.id} className="flex flex-wrap items-center gap-2">
+            <p className="min-w-0 flex-1 text-sm text-text">
+              {type.label || "Meeting"} · $
+              {(type.paymentPrice!.amountMinor / 100).toFixed(2)}
+            </p>
+            <OverlayPanelActionButton
+              type="button"
+              onClick={() =>
+                updateType(type.id, {
+                  paymentPrice: undefined,
+                  cancellationPolicy: undefined,
+                })
+              }
+            >
+              Make {type.label || "meeting"} free
+            </OverlayPanelActionButton>
+          </div>
+        ))}
+      </div>
+    ) : null;
+
+  if (unavailable) {
+    return (
+      <section className="flex flex-col gap-2" aria-label="Payments">
+        <h3 className="font-medium text-text">Pay to book</h3>
+        <p className="text-sm text-text-muted">
+          {status.isError
+            ? "Could not check Stripe readiness right now."
+            : "Paid bookings are unavailable right now."}{" "}
+          Your existing prices are retained until you change them.
+        </p>
+        {recoveryActions}
+      </section>
+    );
+  }
 
   if (needsPro) {
     const trialAvailable = access.status === "awaiting_checkout";
@@ -61,6 +112,12 @@ export function MeetPaymentSettings({
         >
           {trialAvailable ? "View Pro trial" : "Get Compass Pro"}
         </OverlayPanelActionButton>
+        {paidTypes.length > 0 ? (
+          <p className="text-sm text-text-muted">
+            Your paid meeting types cannot accept new bookings on the free plan.
+          </p>
+        ) : null}
+        {recoveryActions}
       </section>
     );
   }
@@ -122,6 +179,7 @@ export function MeetPaymentSettings({
               Could not open Stripe. Try again.
             </p>
           ) : null}
+          {recoveryActions}
         </>
       )}
     </section>

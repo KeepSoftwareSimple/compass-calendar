@@ -1135,7 +1135,7 @@ export interface HostBookingSettingsStubOptions {
   /** When true, host calendars load but none are writable. */
   noWritableCalendars?: boolean;
   /** Fully mocked Compass plan for host payment tests. */
-  billing?: "free" | "pro";
+  billing?: "free" | "expired" | "pro";
   /** Fully mocked Stripe capability; no external account or charge. */
   payments?: "unavailable" | "not_connected" | "setup_required" | "ready";
   /** Render the signed-in host form directly at /meetings. */
@@ -1311,9 +1311,13 @@ export async function prepareSignedInBookingSettingsPage(
       return route.fulfill(
         jsonResponse({
           subscriptionStatus:
-            options.billing === "pro" ? "active" : "awaiting_checkout",
+            options.billing === "pro"
+              ? "active"
+              : options.billing === "expired"
+                ? "expired"
+                : "awaiting_checkout",
           trialEndsAt: null,
-          isReadOnly: options.billing === "free",
+          isReadOnly: options.billing !== "pro",
           cancelAtPeriodEnd: false,
         }),
       );
@@ -1322,7 +1326,11 @@ export async function prepareSignedInBookingSettingsPage(
       return route.fulfill(
         jsonResponse({
           subscriptionStatus:
-            options.billing === "pro" ? "active" : "awaiting_checkout",
+            options.billing === "pro"
+              ? "active"
+              : options.billing === "expired"
+                ? "expired"
+                : "awaiting_checkout",
           currentPeriodEnd: null,
           cancelAtPeriodEnd: false,
           trialEndsAt: null,
