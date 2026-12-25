@@ -101,7 +101,9 @@ export function MeetLandingPage() {
 
   useEffect(() => {
     if (window.location.hash === "#booking-link-guarantee") {
-      document.getElementById("booking-link-guarantee")?.scrollIntoView();
+      const terms = document.getElementById("booking-link-guarantee");
+      terms?.focus({ preventScroll: true });
+      terms?.scrollIntoView();
     }
   }, []);
 
@@ -295,6 +297,7 @@ export function MeetLandingPage() {
 
         <section
           id="booking-link-guarantee"
+          tabIndex={-1}
           aria-labelledby="meet-guarantee-heading"
           className="meet-section"
         >
