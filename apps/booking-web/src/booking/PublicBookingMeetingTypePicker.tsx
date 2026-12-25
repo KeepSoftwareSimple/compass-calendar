@@ -1,13 +1,11 @@
+import { formatMeetPrice } from "@booking-web/booking/meet-checkout.util";
 import { formatDurationMinutesCompact } from "@booking-web/booking/public-booking.format";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import {
-  type BookingMeetingType,
-  type BookingMeetingTypes,
-} from "@core/types/booking.contracts";
+import { type BookingMeetingType } from "@core/types/booking.contracts";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 
 interface PublicBookingMeetingTypePickerProps {
-  types: BookingMeetingTypes;
+  types: readonly BookingMeetingType[];
   selectedId: string;
   /** Digit keys only fire while the guest is picking a time. */
   shortcutsEnabled: boolean;
@@ -25,6 +23,7 @@ export function PublicBookingMeetingTypePicker({
   onSelect,
 }: PublicBookingMeetingTypePickerProps) {
   const multiple = types.length > 1;
+  const showPrices = types.some((type) => Boolean(type.paymentPrice));
   const typeAt = (index: number): BookingMeetingType | undefined =>
     types[index];
 
@@ -59,6 +58,9 @@ export function PublicBookingMeetingTypePicker({
                   <span className="truncate font-medium">{type.label}</span>
                   <span className="text-text-muted">
                     {formatDurationMinutesCompact(type.durationMinutes)}
+                    {showPrices
+                      ? ` · ${type.paymentPrice ? formatMeetPrice(type.paymentPrice) : "Free"}`
+                      : null}
                   </span>
                 </span>
                 <ShortcutKeys keys={String(index + 1)} />
