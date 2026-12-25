@@ -812,11 +812,15 @@ check_public_meet_availability() {
     --get --data-urlencode "start=$start" --data-urlencode "end=$end" \
     --data-urlencode "timeZone=UTC" \
     "${FRONTEND_URL%/}/api/booking/pages/$slug/slots") || {
-      echo "Guest availability request failed"
+      echo "BOOKING_PROBE_FAILED: Guest availability request failed"
       return 1
     }
-  if ! jq -e 'type == "object" and .bookable == true and (.slots | type == "array") and all(.slots[]; (.slotStart | type == "string") and (.slotEnd | type == "string"))' >/dev/null 2>&1 <<<"$response"; then
-    echo "Guest availability is not bookable or returned an invalid response"
+  if ! jq -e 'type == "object" and (.bookable | type == "boolean") and (.slots | type == "array") and all(.slots[]; (.slotStart | type == "string") and (.slotEnd | type == "string"))' >/dev/null 2>&1 <<<"$response"; then
+    echo "BOOKING_PROBE_FAILED: Guest availability returned an invalid response"
+    return 1
+  fi
+  if ! jq -e '.bookable' >/dev/null 2>&1 <<<"$response"; then
+    echo "BOOKING_PROBE_COVERAGE_GAP: Configured guest link is not bookable; investigate fixture settings, provider readiness and service health. This is not proof of a platform-wide outage."
     return 1
   fi
 }
