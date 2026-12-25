@@ -40,6 +40,9 @@ export const STORAGE_KEYS = {
   // The guest has reached the final review step of this draft.
   GUEST_MEETING_SETUP_READY_TO_PUBLISH:
     "compass.booking.guest-meeting-setup-ready-to-publish",
+  // Paid-intent entry for the current guest draft; UX copy only, never billing.
+  GUEST_MEETING_SETUP_PAID_INTENT:
+    "compass.booking.guest-meeting-setup-paid-intent",
   // Stable id for guest setup slug suggestions on this browser.
   GUEST_MEETING_SETUP_SLUG_SEED: "compass.booking.guest-setup-slug-seed",
   // Latest ad click id (gclid, fbclid...) so later conversions carry it.

@@ -15,6 +15,10 @@ import {
   setGuestMeetingSetupReadyToPublish,
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup.util";
+import {
+  isGuestMeetingSetupPaidIntent,
+  rememberGuestMeetingSetupIntent,
+} from "@web/booking/guest-meeting-setup-draft.util";
 import { suggestGuestMeetingSetupSlug } from "@web/booking/suggest-meeting-setup-slug.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
@@ -55,6 +59,29 @@ describe("guest meeting setup draft", () => {
     setGuestMeetingSetupReadyToPublish(false);
     expect(isGuestMeetingSetupReadyToPublish()).toBe(false);
     expect(readGuestMeetingSetupDraft()).not.toBeNull();
+  });
+
+  it("associates only exact paid CTA sources with a valid guest draft", () => {
+    rememberGuestMeetingSetupIntent(
+      "?meetingSetup=1&from=consultants_paid_setup",
+    );
+    expect(isGuestMeetingSetupPaidIntent()).toBe(false);
+    writeGuestMeetingSetupDraft(draft());
+    expect(isGuestMeetingSetupPaidIntent()).toBe(true);
+    rememberGuestMeetingSetupIntent("?meetingSetup=1&from=homepage_plan");
+    expect(isGuestMeetingSetupPaidIntent()).toBe(false);
+    rememberGuestMeetingSetupIntent("?meetingSetup=1&from=pricing_paid_setup");
+    expect(isGuestMeetingSetupPaidIntent()).toBe(true);
+    rememberGuestMeetingSetupIntent(
+      "?meetingSetup=1&from=consultants_paid_setup_other",
+    );
+    expect(isGuestMeetingSetupPaidIntent()).toBe(false);
+    rememberGuestMeetingSetupIntent(
+      "?meetingSetup=1&from=consultants_paid_setup",
+    );
+    clearGuestMeetingSetupDraft();
+    writeGuestMeetingSetupDraft(draft());
+    expect(isGuestMeetingSetupPaidIntent()).toBe(false);
   });
 
   it("clears the draft once it has been claimed", () => {

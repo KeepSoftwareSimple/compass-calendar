@@ -1,6 +1,7 @@
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useSession } from "@web/auth/compass/session/useSession";
+import { rememberGuestMeetingSetupIntent } from "@web/booking/guest-meeting-setup-draft.util";
 import {
   isMeetingSetupRequested,
   MEETING_SETUP_SEARCH_PARAM,
@@ -16,6 +17,7 @@ import { settingsActions } from "@web/settings/settings.store";
  */
 export function useGuestMeetingSetupEntry() {
   const search = useSearch({ strict: false }) as AuthSearch;
+  const { searchStr } = useLocation();
   const navigate = useNavigate();
   const { authenticated } = useSession();
   const consumedRef = useRef(false);
@@ -26,6 +28,9 @@ export function useGuestMeetingSetupEntry() {
     if (authenticated) {
       settingsActions.openSettings("booking");
     } else {
+      // Capture the exact first-party source before consuming the entry flag.
+      // Explicit free entry also clears any earlier paid intent.
+      rememberGuestMeetingSetupIntent(searchStr);
       settingsActions.beginGuestMeetingSetup();
     }
     void navigate({
@@ -37,5 +42,5 @@ export function useGuestMeetingSetupEntry() {
         return next;
       },
     });
-  }, [authenticated, navigate, search]);
+  }, [authenticated, navigate, search, searchStr]);
 }

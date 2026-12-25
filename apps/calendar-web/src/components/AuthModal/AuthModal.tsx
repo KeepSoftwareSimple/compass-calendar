@@ -16,7 +16,10 @@ import { signInProviderForShortcutLetter } from "@web/auth/providers/sign-in-pro
 import { useSignInProviders } from "@web/auth/providers/useSignInProviders";
 import { useAppConfigQuery } from "@web/billing/billing.query";
 import { formatSignupTrialTitle } from "@web/billing/signup-trial-format.util";
-import { readGuestMeetingSetupDraft } from "@web/booking/guest-meeting-setup-draft.util";
+import {
+  isGuestMeetingSetupPaidIntent,
+  readGuestMeetingSetupDraft,
+} from "@web/booking/guest-meeting-setup-draft.util";
 import { isMeetingsPathname } from "@web/booking/isMeetingsPathname";
 import { useIsEditableFocused } from "@web/common/hooks/useIsEditableFocused";
 import { isEditableKeyboardTarget } from "@web/common/utils/form/form.util";
@@ -380,6 +383,9 @@ export const AuthModal: FC = () => {
         {currentView === "signUp" && signUpForMeetPublish ? (
           <p className="text-sm text-text-muted">
             Sign up to publish your meeting page. Your settings are saved.
+            {isGuestMeetingSetupPaidIntent()
+              ? " After publishing, upgrade to Pro and connect Stripe to charge for meetings."
+              : null}
           </p>
         ) : null}
         {currentView === "signUp" &&

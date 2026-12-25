@@ -51,7 +51,34 @@ export function setGuestMeetingSetupReadyToPublish(ready: boolean): void {
   }
 }
 
+/** Only our explicit paid-setup CTAs opt a guest draft into contextual copy. */
+export function rememberGuestMeetingSetupIntent(search: string): void {
+  const source = new URLSearchParams(search).get("from");
+  setGuestMeetingSetupPaidIntent(
+    source === "consultants_paid_setup" || source === "pricing_paid_setup",
+  );
+}
+
+export function setGuestMeetingSetupPaidIntent(paid: boolean): void {
+  if (paid) {
+    persistentBrowserStore.set(
+      STORAGE_KEYS.GUEST_MEETING_SETUP_PAID_INTENT,
+      "1",
+    );
+  } else {
+    persistentBrowserStore.remove(STORAGE_KEYS.GUEST_MEETING_SETUP_PAID_INTENT);
+  }
+}
+
+export function isGuestMeetingSetupPaidIntent(): boolean {
+  return (
+    persistentBrowserStore.get(STORAGE_KEYS.GUEST_MEETING_SETUP_PAID_INTENT) ===
+      "1" && readGuestMeetingSetupDraft() != null
+  );
+}
+
 export function clearGuestMeetingSetupDraft(): void {
   setGuestMeetingSetupReadyToPublish(false);
+  setGuestMeetingSetupPaidIntent(false);
   persistentBrowserStore.remove(STORAGE_KEYS.GUEST_MEETING_SETUP_DRAFT);
 }
