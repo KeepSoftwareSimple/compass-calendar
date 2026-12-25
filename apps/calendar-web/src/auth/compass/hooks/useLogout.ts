@@ -3,6 +3,7 @@ import { clearAccountScopedClientState } from "@web/auth/compass/session/logout.
 import { session } from "@web/auth/compass/session/Session";
 import { useSession } from "@web/auth/compass/session/useSession";
 import { clearAuthenticationState } from "@web/auth/compass/state/auth.state.util";
+import { clearAdClickState } from "@web/auth/posthog/ad-click.util";
 import { getPosthogClient } from "@web/auth/posthog/posthog.bootstrap";
 import { track } from "@web/auth/posthog/track";
 import { waitForPendingEventMutations } from "@web/events/mutations/event.mutation.runtime";
@@ -49,6 +50,7 @@ export function useLogout() {
     // A deliberate logout, not an expired session (that path is
     // handleSessionMissing, which doesn't call this hook) - safe to detach
     // the device identity so the next person on this browser starts fresh.
+    clearAdClickState();
     getPosthogClient()?.reset();
 
     // Signal the UI that local logout is complete.
