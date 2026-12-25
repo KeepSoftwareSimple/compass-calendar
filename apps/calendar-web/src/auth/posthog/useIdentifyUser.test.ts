@@ -1,9 +1,16 @@
 import { renderHook } from "@testing-library/react";
-import { afterAll, beforeEach, describe, expect, it, mock } from "bun:test";
+import {
+  captureAdClickProperties,
+  clearAdClickState,
+  recordAdClickOwner,
+} from "@web/auth/posthog/ad-click.util";
+import { afterAll, afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 
 const identify = mock();
 const register = mock();
-const usePostHog = mock(() => ({ identify, register }));
+const reset = mock();
+const getProperty = mock(() => undefined as string | undefined);
+const usePostHog = mock(() => ({ identify, register, reset, get_property: getProperty }));
 
 // bun's mock.module is global and leaks into every other test file in the
 // run. Spread the real module so unrelated suites (e.g. anything rendering
@@ -33,10 +40,14 @@ const { useIdentifyUser } = await import("./useIdentifyUser");
 
 describe("useIdentifyUser", () => {
   beforeEach(() => {
+    clearAdClickState();
     identify.mockClear();
     register.mockClear();
-    usePostHog.mockReturnValue({ identify, register });
+    reset.mockClear();
+    getProperty.mockReset();
+    usePostHog.mockReturnValue({ identify, register, reset, get_property: getProperty });
   });
+  afterEach(clearAdClickState);
 
   it("identifies with userId as the distinct_id and email as a property", () => {
     renderHook(() => useIdentifyUser("user@example.com", "user-123"));
@@ -45,6 +56,25 @@ describe("useIdentifyUser", () => {
       email: "user@example.com",
       user_id: "user-123",
     });
+  });
+
+  it("keeps the click on a same-account refresh without resetting identity", () => {
+    const click = captureAdClickProperties("?gclid=first");
+    recordAdClickOwner("user-123", undefined);
+    renderHook(() => useIdentifyUser("user@example.com", "user-123"));
+    expect(reset).not.toHaveBeenCalled();
+    expect(captureAdClickProperties("")).toEqual(click);
+  });
+
+  it("resets identification and discards the click before a different account", () => {
+    captureAdClickProperties("?gclid=old");
+    recordAdClickOwner("user-old", undefined);
+    const callOrder: string[] = [];
+    reset.mockImplementationOnce(() => callOrder.push("reset"));
+    identify.mockImplementationOnce(() => callOrder.push("identify"));
+    renderHook(() => useIdentifyUser("user@example.com", "user-123"));
+    expect(callOrder).toEqual(["reset", "identify"]);
+    expect(captureAdClickProperties("")).toEqual({});
   });
 
   it("does not identify when userId or email is missing", () => {
