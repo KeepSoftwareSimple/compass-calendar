@@ -11,7 +11,8 @@ export const MEET_LANDING_DOCUMENT_TITLE =
 /** Full HTML document title for static shell and crawlers. */
 export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass`;
 
-export const MEET_LANDING_HEADLINE = "One free booking link for your business";
+export const MEET_LANDING_HEADLINE =
+  "One free booking link for your client calls";
 
 export const MEET_LANDING_SUPPORTING =
   "Share one link for up to three meeting types, or hide one and send its own link only to the clients you choose. Clients pick a time, with invites and reminders for both of you.";
@@ -70,7 +71,7 @@ export const MEET_FREE_SUMMARY = "Unlimited bookings. No card or trial.";
 
 export const MEET_COMPARE_HEADING = "The Calendly alternative";
 export const MEET_COMPARE_LEDE =
-  "Compass Meetings is a Calendly alternative for small businesses, coaches, consultants and anyone else who meets with clients often. You get the booking link, the reminders and the calendar checks, without Calendly’s complexity or its monthly bill.";
+  "Compass Meetings is a Calendly alternative for independent consultants who meet with clients often, like fractional CTOs, architects and product or growth advisors. You get the booking link, the reminders and the calendar checks, without Calendly’s complexity or its monthly bill.";
 
 export const MEET_COMPARISON_ROWS = [
   ["Price", "$0", "$0"],
