@@ -164,7 +164,7 @@ export const MEET_FAQS = [
   },
   {
     question: "What does the paid plan add?",
-    answer: `One-time booking links you can send to a single client, and the option to remove Compass branding from invites. It also includes Compass Calendar, our fast calendar. It’s ${monthlyPrice} a month with a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
+    answer: `Paid bookings through Stripe, one-time booking links and the option to remove Compass branding from invites. It also includes Compass Calendar, our fast calendar. Compass Pro is ${monthlyPrice} a month; the Calendar has a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
   },
   {
     question: "Which calendars and video tools does it work with?",
@@ -194,7 +194,7 @@ export const MEET_FAQS = [
   {
     question: "What happens if I stop paying?",
     answer:
-      "Your free booking link and its meeting types keep working, and existing meetings stay on your calendar. You can’t create new one-time links on the free plan.",
+      "Free meeting types keep working and existing meetings stay on your calendar. Paid meeting types stop accepting new bookings when Compass Pro ends. You can’t create new one-time links on the free plan.",
   },
   {
     question: "What if Compass goes away?",
@@ -204,7 +204,7 @@ export const MEET_FAQS = [
   {
     question: "Can it take payments or book a team?",
     answer:
-      "It can send guests to your own payment link or intake form right after they book. It doesn’t collect payment before the booking or route clients to a team yet. If you need those, Calendly or SavvyCal will serve you better today.",
+      "With Compass Pro, connect Stripe to charge for one-on-one meetings in US dollars by card before the booking is confirmed. Payments go to your own Stripe account; Compass charges no transaction fee. Standard Stripe processing fees apply. Team scheduling isn’t available yet.",
   },
   {
     question: "Can I put it on my website?",
