@@ -765,6 +765,41 @@ describe("BookingSettingsSection", () => {
     ).toHaveAttribute("role", "alert");
   });
 
+  it("keeps sharing extras and the Calendly import inside More options", async () => {
+    userMetadataActions.set(healthyGoogleMetadata);
+    server.use(
+      http.get(bookingPageUrl, () =>
+        HttpResponse.json({ ...savedOffPage(), enabled: true }),
+      ),
+    );
+
+    const { wrapper, queryClient } = createStoreWrapper();
+    queryClient.setQueryData(calendarQueryKeys.all, [writableCalendar]);
+    render(
+      <HotkeysProvider>
+        <BookingSettingsSection />
+      </HotkeysProvider>,
+      { wrapper },
+    );
+
+    const moreOptions = (await screen.findByText("More options")).closest(
+      "details",
+    );
+    expect(moreOptions).not.toHaveAttribute("open");
+    for (const name of [
+      "Add to your website",
+      "Copy one-time link",
+      "Import from Calendly",
+    ]) {
+      expect(moreOptions).toContainElement(
+        screen.getByRole("button", { name, hidden: true }),
+      );
+    }
+    expect(moreOptions).not.toContainElement(
+      screen.getByRole("button", { name: "Copy meeting link" }),
+    );
+  });
+
   it("copies a fresh one-time link for a saved page", async () => {
     const user = userEvent.setup({ delay: null });
     const writeText = mock(() => Promise.resolve());
@@ -787,8 +822,9 @@ describe("BookingSettingsSection", () => {
       { wrapper },
     );
 
+    await user.click(await screen.findByText("More options"));
     await user.click(
-      await screen.findByRole("button", { name: "Copy one-time link" }),
+      screen.getByRole("button", { name: "Copy one-time link" }),
     );
 
     await waitFor(() => {
@@ -813,8 +849,9 @@ describe("BookingSettingsSection", () => {
       { wrapper },
     );
 
+    await user.click(await screen.findByText("More options"));
     await user.click(
-      await screen.findByRole("button", { name: "Add to your website" }),
+      screen.getByRole("button", { name: "Add to your website" }),
     );
     await user.click(
       screen.getByRole("button", { name: "Copy website button" }),
@@ -844,8 +881,9 @@ describe("BookingSettingsSection", () => {
       { wrapper },
     );
 
+    await user.click(await screen.findByText("More options"));
     await user.click(
-      await screen.findByRole("button", { name: "Add to your website" }),
+      screen.getByRole("button", { name: "Add to your website" }),
     );
     await user.click(screen.getByRole("button", { name: "Copy inline embed" }));
 

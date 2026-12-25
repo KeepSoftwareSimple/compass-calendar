@@ -48,7 +48,7 @@ describe("calendlyImportPatch", () => {
       guestQuestion: "What would you like to cover?",
     });
     expect(summary).toEqual([
-      "Imported 2 meeting types, weekly hours, time zone, a 15 minute buffer, location and guest question from Calendly. Check them below, then save.",
+      "Imported 2 meeting types, weekly hours, time zone, a 15 minute buffer, location and guest question from Calendly. Check them, then save.",
       "Lengths changed to the closest Compass offers: Deep dive (50 min is now 45 min).",
       `Not imported: Team demo. Compass Meetings offers up to ${BOOKING_MAX_MEETING_TYPES} one-on-one meeting types.`,
     ]);

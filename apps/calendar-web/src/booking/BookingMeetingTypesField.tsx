@@ -289,7 +289,8 @@ export function BookingMeetingTypesField({
                   Remove
                 </span>
               </button>
-              {typeUrl ? (
+              {/* With one type, the page's own link already books it. */}
+              {typeUrl && types.length > 1 ? (
                 <button
                   aria-label={`Copy link for ${type.label.trim() || `meeting type ${position}`}`}
                   className="c-focus-ring col-start-1 justify-self-start rounded text-sm text-text-muted underline hover:text-text"

@@ -82,7 +82,7 @@ export function calendlyImportPatch(
   }
 
   const summary = [
-    `Imported ${joinWithAnd(imported)} from Calendly. Check them below, then save.`,
+    `Imported ${joinWithAnd(imported)} from Calendly. Check them, then save.`,
   ];
   const rounded = result.meetingTypes.filter(
     (type) => type.calendlyDurationMinutes !== type.durationMinutes,

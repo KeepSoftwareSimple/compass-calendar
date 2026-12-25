@@ -1010,19 +1010,6 @@ export function BookingSettingsSection({
             slug={form.slug ?? ""}
           />
         ) : null}
-        {savedSlug != null &&
-        ((isLive && savedPage?.bookingUrl) || !isFreeMeet) ? (
-          <BookingShareActions
-            bookingUrl={isLive ? (savedPage?.bookingUrl ?? null) : null}
-            showOneTimeLink={!isFreeMeet}
-          />
-        ) : null}
-
-        <BookingCalendlyImport
-          allowToken={authenticated && !guestPreview}
-          form={form}
-          onChange={updateForm}
-        />
 
         <BookingMeetingTypesField
           savedPage={isLive ? savedPage : null}
@@ -1049,6 +1036,20 @@ export function BookingSettingsSection({
         </div>
 
         <BookingMoreOptions forceOpen={forceOpenMoreOptions}>
+          {savedSlug != null &&
+          ((isLive && savedPage?.bookingUrl) || !isFreeMeet) ? (
+            <BookingShareActions
+              bookingUrl={isLive ? (savedPage?.bookingUrl ?? null) : null}
+              showOneTimeLink={!isFreeMeet}
+            />
+          ) : null}
+
+          <BookingCalendlyImport
+            allowToken={authenticated && !guestPreview}
+            form={form}
+            onChange={updateForm}
+          />
+
           <div>
             <BookingFieldLabel htmlFor="booking-destination-calendar">
               Destination calendar

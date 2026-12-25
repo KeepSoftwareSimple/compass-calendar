@@ -97,6 +97,21 @@ describe("BookingMeetingTypesField", () => {
     }
   });
 
+  it("leaves out the per-type link when there is only one type", () => {
+    render(
+      <Harness
+        initial={{ durationMinutes: 30 }}
+        savedPage={{
+          durationMinutes: 30,
+          bookingUrl: "https://compasscalendar.com/meet/host",
+        }}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: /^Copy link for/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("T adds a type and focuses its name; Add type hides at three", async () => {
     const user = userEvent.setup({ delay: null });
     render(<Harness initial={{ durationMinutes: 30 }} />);

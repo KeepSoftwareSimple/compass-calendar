@@ -67,7 +67,7 @@ describe("BookingCalendlyImport", () => {
     expect(importCalendly).toHaveBeenCalledWith("my-token");
     expect(
       await screen.findByText(
-        "Imported 1 meeting type and weekly hours from Calendly. Check them below, then save.",
+        "Imported 1 meeting type and weekly hours from Calendly. Check them, then save.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -170,7 +170,7 @@ describe("BookingCalendlyImport", () => {
     expect(importToken).not.toHaveBeenCalled();
     expect(
       await screen.findByText(
-        "Imported 1 meeting type from Calendly. Check them below, then save.",
+        "Imported 1 meeting type from Calendly. Check them, then save.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/date-specific hours/i)).not.toBeInTheDocument();

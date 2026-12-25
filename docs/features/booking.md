@@ -392,7 +392,8 @@ back on.` with the connect buttons). The first-run connect prompt
 - **Essentials:** duration and weekly hours. These fit without scrolling
   at 1440x900.
 - **More options:** an uncontrolled native `<details>` that starts
-  collapsed. It holds page address (the slug rule appears only as an
+  collapsed. It starts with the less common extras (Add to your website,
+  Copy one-time link, Import from Calendly), then holds page address (the slug rule appears only as an
   error; "Links using your old address will keep working." when the
   slug changes), destination calendar, meeting timezone, blocking
   calendars, minimum notice, maximum horizon, buffer between meetings,
@@ -483,8 +484,8 @@ Paid hosts can remove the line from invitations and guest pages in Meeting Setti
 
 ## One-time links
 
-**Copy one-time link** in Settings > Meeting (shown once the page has a
-saved address) mints `/meet/:slug?once=<token>` and copies it. Each click
+**Copy one-time link** in Settings > Meeting > More options (shown once the
+page has a saved address) mints `/meet/:slug?once=<token>` and copies it. Each click
 makes a new link. A one-time link opens the page even while it is off, and
 the first booking through it uses it up; after that the page answers
 "This link was already used". The guest flow keeps `?once=` in the URL
@@ -506,8 +507,8 @@ in the same second can both succeed; a link is meant for one person.
 
 ## Website button and inline embed
 
-Both are in Settings > Meeting behind **Add to your website** (a toggle
-next to Copy one-time link), shown while the page is live, on every plan.
+Both are in Settings > Meeting > More options behind **Add to your website**
+(a toggle next to Copy one-time link), shown while the page is live, on every plan.
 
 **Copy website button** copies a small HTML snippet: a "Book a time" link
 styled with inline CSS that opens the meeting page in a new tab. Hosts
@@ -561,7 +562,7 @@ confirmation, cancel and reschedule pages, and the website embed. The
 
 ## Import from Calendly
 
-**Import from Calendly** in Settings > Meeting (signed-in hosts) asks for a
+**Import from Calendly** in Settings > Meeting > More options (signed-in hosts) asks for a
 Calendly personal access token (Calendly: Integrations, then API and
 webhooks). `POST /api/booking/page/import/calendly` uses it for three reads
 (`/users/me`, the user's active event types, their availability schedules)
