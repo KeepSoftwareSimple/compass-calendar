@@ -822,7 +822,7 @@ check_public_meet_availability() {
 }
 
 run_configured_meet_availability_check() {
-  local slug=${UPTIME_PUBLIC_MEET_SLUG:-${UPTIME_MEET_SLUG:-}}
+  local slug=${UPTIME_MEET_SLUG:-${UPTIME_PUBLIC_MEET_SLUG:-}}
   if [ -z "$slug" ]; then
     printf 'skipped public-meet-availability: no enabled monitor or test slug configured\n'
     return 0
