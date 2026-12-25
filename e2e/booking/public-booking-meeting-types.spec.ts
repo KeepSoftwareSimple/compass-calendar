@@ -57,7 +57,10 @@ test.describe("public booking meeting types", () => {
     await expect(page.locator("[data-meeting-type]")).toHaveCount(0);
   });
 
-  test("discloses the price before guests choose a time", async ({ page }) => {
+  test("discloses and preserves meeting identity and price on mobile", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     const slot = buildBookableSlot(60);
     const paidType = {
       ...MEETING_TYPES[1]!,
@@ -78,6 +81,25 @@ test.describe("public booking meeting types", () => {
       .getByRole("button", { name: formatSlotButtonLabel(slot.slotStart) })
       .click();
     await expect(pay).toBeVisible();
+    await expect(page.getByText("Deep dive", { exact: true })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    await page.getByRole("button", { name: "Change meeting or time" }).click();
+    await expect(typeButton(page, "Deep dive")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await typeButton(page, "Intro call").click();
+    await expect(pay).toHaveCount(0);
+    await page
+      .getByRole("button", { name: formatSlotButtonLabel(slot.slotStart) })
+      .click();
+    await expect(page.getByText("Intro call", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Confirm meeting" }),
+    ).toBeVisible();
+    await expect(page.getByText("Deep dive", { exact: true })).toHaveCount(0);
     expect(captured.reservationPosts).toHaveLength(0);
   });
 
