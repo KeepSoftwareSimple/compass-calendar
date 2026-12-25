@@ -82,8 +82,10 @@ export function nextMystery(random = Math.random) {
   return lastMystery;
 }
 
-// Life in weeks, like Compass's Life view: 52 weeks a row, 79 rows.
+// Life in weeks, like Compass's Life view. The numbers match
+// WEEKS_PER_ROW and DEFAULT_LIFESPAN in core; mystery.dom.test.js pins that.
 export const LIFE_YEARS = 79;
+export const LIFE_WEEKS_PER_ROW = 52;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export function weeksLived(birth, now = new Date()) {
   return Math.max(0, Math.floor((now - birth) / WEEK_MS));
@@ -357,10 +359,15 @@ function wireLife(win) {
   function draw(lived) {
     const ctx = canvas.getContext?.("2d");
     if (!ctx?.fillRect) return;
-    for (let week = 0; week < LIFE_YEARS * 52; week++) {
+    for (let week = 0; week < LIFE_YEARS * LIFE_WEEKS_PER_ROW; week++) {
       ctx.fillStyle =
         week < lived ? "#2b2a27" : week === lived ? "#a89c81" : "#e1d9c6";
-      ctx.fillRect((week % 52) * 7, Math.floor(week / 52) * 7, 6, 6);
+      ctx.fillRect(
+        (week % LIFE_WEEKS_PER_ROW) * 7,
+        Math.floor(week / LIFE_WEEKS_PER_ROW) * 7,
+        6,
+        6,
+      );
     }
   }
 
@@ -370,7 +377,7 @@ function wireLife(win) {
     const birth = new Date(`${input.value}T00:00`);
     if (Number.isNaN(birth.getTime()) || input.value > today) return;
     const lived = weeksLived(birth);
-    const total = LIFE_YEARS * 52;
+    const total = LIFE_YEARS * LIFE_WEEKS_PER_ROW;
     const n = (value) => value.toLocaleString("en-US");
     summary.textContent =
       lived < total

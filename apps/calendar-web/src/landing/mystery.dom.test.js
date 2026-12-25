@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { DEFAULT_LIFESPAN, WEEKS_PER_ROW } from "@core/life/life-math";
 import {
   HUMANS,
+  LIFE_WEEKS_PER_ROW,
   LIFE_YEARS,
   MYSTERIES,
   nextMystery,
@@ -51,6 +53,22 @@ test("life in weeks counts the weeks since a birthday", async () => {
   await user.click(within(life).getByRole("button", { name: /Show my weeks/ }));
   expect(within(life).getByRole("status").textContent).toContain(
     `in a ${LIFE_YEARS}-year life`,
+  );
+});
+
+/**
+ * The mystery box is static HTML and a static script, so it cannot import
+ * WEEKS_PER_ROW / DEFAULT_LIFESPAN the way LifeGrid and the reflection
+ * email do. These assertions are the seam: changing the Life view's grid
+ * without this demo would leave a 52x79 toy next to a product that is not.
+ */
+test("life in weeks uses the Life view's grid", () => {
+  const cell = 7;
+  expect(LIFE_YEARS).toBe(DEFAULT_LIFESPAN);
+  expect(LIFE_WEEKS_PER_ROW).toBe(WEEKS_PER_ROW);
+  expect(html).toContain(`${DEFAULT_LIFESPAN}-year life`);
+  expect(html).toContain(
+    `width="${WEEKS_PER_ROW * cell}" height="${DEFAULT_LIFESPAN * cell}"`,
   );
 });
 
