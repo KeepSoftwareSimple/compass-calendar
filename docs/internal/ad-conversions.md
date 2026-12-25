@@ -90,7 +90,13 @@ campaign-tagged first publish → confirmed booking on the same host as a
 conditional activation funnel, not as visitor-to-booking conversion. Production
 landing events have captured `ad_gclid`, but that alone proves neither an ad
 conversion nor a real ad click. No subscription `payment_succeeded` event was
-listed in this project's taxonomy at the time of the check.
+listed in this project's taxonomy at the time of the check. The live platform
+billing webhook is enabled and already listens for `invoice.payment_succeeded`;
+this verifies configuration only, not delivery or ingestion, and does not imply
+that the separate sandbox is configured identically. Live `invoice.payment_failed`
+is not subscribed, which affects failure observability rather than success
+attribution. Review any event-list changes separately; do not change live billing
+for an ad QA test.
 
 Before enabling destinations:
 
