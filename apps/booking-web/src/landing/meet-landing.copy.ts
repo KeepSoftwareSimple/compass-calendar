@@ -11,8 +11,7 @@ export const MEET_LANDING_DOCUMENT_TITLE =
 /** Full HTML document title for static shell and crawlers. */
 export const MEET_LANDING_HTML_TITLE = `${MEET_LANDING_DOCUMENT_TITLE} | Compass`;
 
-export const MEET_LANDING_HEADLINE =
-  "More client meetings. Fewer emails.";
+export const MEET_LANDING_HEADLINE = "More client meetings. Fewer emails.";
 
 export const MEET_LANDING_SUPPORTING =
   "Send one free link instead of trading emails about times. Clients choose a time that fits your calendar, and both of you get the invite and reminders. Three meeting types, unlimited bookings, no card.";
