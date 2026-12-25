@@ -20,13 +20,13 @@ export const NotFoundView = () => {
           aria-label="404"
           className="flex h-48 items-center justify-center gap-2 rounded-xl border border-border bg-surface-panel text-accent sm:h-52 sm:gap-4"
         >
-          <span className="font-[VT323,monospace] text-8xl leading-none sm:text-9xl">
+          <span className="font-retro text-8xl leading-none sm:text-9xl">
             4
           </span>
           <div className="grid size-24 place-items-center rounded-full border-2 border-border-strong border-dashed bg-background sm:size-28">
             <PixelPirateScouting className="size-16 sm:size-20 motion-safe:[animation-iteration-count:2]" />
           </div>
-          <span className="font-[VT323,monospace] text-8xl leading-none sm:text-9xl">
+          <span className="font-retro text-8xl leading-none sm:text-9xl">
             4
           </span>
         </div>
