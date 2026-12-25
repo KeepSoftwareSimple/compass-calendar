@@ -1,0 +1,197 @@
+import { devices, expect, test } from "@playwright/test";
+import { prepareSignedInBookingSettingsPage } from "./booking-harness";
+
+const meetingTypes = [
+  { id: "default", label: "Consultation", durationMinutes: 45 },
+];
+
+test.describe("mobile host", () => {
+  const pixel = devices["Pixel 7"];
+  test.use({
+    viewport: pixel.viewport,
+    userAgent: pixel.userAgent,
+    deviceScaleFactor: pixel.deviceScaleFactor,
+    isMobile: true,
+    hasTouch: true,
+  });
+  test("a free host can publish and share, then find Compass Pro", async ({
+    page,
+  }) => {
+    const harness = await prepareSignedInBookingSettingsPage(page, {
+      standalone: true,
+      configured: false,
+      billing: "free",
+      payments: "not_connected",
+    });
+    const main = page.getByRole("main");
+    await main.getByRole("button", { name: "Use this address" }).click();
+    await main.getByRole("button", { name: "Continue", exact: true }).click();
+    await main.getByRole("button", { name: "Continue", exact: true }).click();
+    await main.getByRole("button", { name: "Turn on and copy link" }).click();
+    await expect(
+      main.getByRole("button", { name: "Copy meeting link" }),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("link", { name: "Open meeting page" }),
+    ).toHaveAttribute("href", "https://compasscalendar.com/meet/hostuser");
+    await expect(main.getByRole("region", { name: "Payments" })).toContainText(
+      "Free meetings stay free",
+    );
+    await expect(
+      main.getByRole("button", { name: "Connect Stripe" }),
+    ).toHaveCount(0);
+    await expect(main.getByRole("region", { name: "Payments" })).toContainText(
+      "You can start a Pro trial without a card.",
+    );
+    await main.getByRole("button", { name: "View Pro trial" }).click();
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await expect(settings).toBeVisible();
+    await expect(
+      settings.getByRole("button", { name: "Start trial" }),
+    ).toBeVisible();
+    await expect(settings).toContainText("No card required.");
+    expect(harness.paymentActions).toEqual([]);
+    expect(harness.putBodies.at(-1)?.enabled).toBe(true);
+  });
+});
+
+test("a Pro host can start mocked Stripe onboarding", async ({ page }) => {
+  await page.route("https://connect.stripe.com/**", (route) =>
+    route.fulfill({ status: 200, body: "Mock Stripe onboarding" }),
+  );
+  const harness = await prepareSignedInBookingSettingsPage(page, {
+    standalone: true,
+    billing: "pro",
+    payments: "not_connected",
+    meetingTypes,
+  });
+  await page.getByRole("button", { name: "Connect Stripe" }).click();
+  await expect(page).toHaveURL("https://connect.stripe.com/setup/e2e");
+  await expect(page.getByText("Mock Stripe onboarding")).toBeVisible();
+  expect(harness.paymentActions).toEqual(["onboard"]);
+  expect(harness.putBodies).toEqual([]);
+});
+
+test("a Pro host saves the exact entered price and cancellation policy", async ({
+  page,
+}) => {
+  const harness = await prepareSignedInBookingSettingsPage(page, {
+    standalone: true,
+    billing: "pro",
+    payments: "ready",
+    meetingTypes,
+  });
+  const main = page.getByRole("main");
+  await expect(
+    main.getByText("Stripe connected", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    main.getByText(/does not automatically refund the guest/),
+  ).toBeVisible();
+  const price = main.getByLabel("Consultation price (USD)");
+  const save = main.getByRole("button", { name: "Save changes" });
+  await price.fill("75.00");
+  await save.click();
+  await expect
+    .poll(() => harness.putBodies.at(-1)?.meetingTypes)
+    .toMatchObject([
+      { id: "default", paymentPrice: { amountMinor: 7500, currency: "usd" } },
+    ]);
+  const policy = main.getByLabel("Consultation cancellation policy");
+  await policy.fill("Full refund up to 24 hours before the meeting.");
+  await save.click();
+  await expect
+    .poll(() => harness.putBodies.at(-1)?.meetingTypes)
+    .toMatchObject([
+      {
+        id: "default",
+        cancellationPolicy: "Full refund up to 24 hours before the meeting.",
+      },
+    ]);
+  const writes = harness.putBodies.length;
+  await price.fill("0.49");
+  await expect(price).toHaveAttribute("aria-invalid", "true");
+  await save.click();
+  await expect(
+    main.getByText("Correct the highlighted payment settings before saving."),
+  ).toBeVisible();
+  await expect(price).toBeFocused();
+  expect(harness.putBodies).toHaveLength(writes);
+  // Replacing an existing price can temporarily empty the input; the
+  // saved refund policy must not disappear when the new price is entered.
+  await price.fill("");
+  await price.fill("100.00");
+  await expect(policy).toHaveValue(
+    "Full refund up to 24 hours before the meeting.",
+  );
+  await policy.fill("x".repeat(281));
+  await expect(policy).toHaveAttribute("aria-invalid", "true");
+  await save.click();
+  await expect(
+    main.getByText("Correct the highlighted payment settings before saving."),
+  ).toBeVisible();
+  await expect(policy).toBeFocused();
+  expect(harness.putBodies).toHaveLength(writes);
+  await policy.fill("Refunds until 24 hours before the meeting.");
+  await save.click();
+  await expect.poll(() => harness.putBodies.length).toBe(writes + 1);
+  expect(harness.putBodies.at(-1)?.meetingTypes).toMatchObject([
+    {
+      id: "default",
+      paymentPrice: { amountMinor: 10000, currency: "usd" },
+      cancellationPolicy: "Refunds until 24 hours before the meeting.",
+    },
+  ]);
+  // Clearing a price deliberately removes the paid-only cancellation policy.
+  await price.fill("");
+  await save.click();
+  await expect.poll(() => harness.putBodies.length).toBe(writes + 2);
+  expect(harness.putBodies.at(-1)?.meetingTypes).toEqual([
+    { id: "default", label: "Consultation", durationMinutes: 45 },
+  ]);
+});
+
+test("keyboard save submits the currently typed price", async ({ page }) => {
+  const harness = await prepareSignedInBookingSettingsPage(page, {
+    billing: "pro",
+    payments: "ready",
+    meetingTypes,
+  });
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByLabel("Consultation price (USD)").fill("123.45");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect.poll(() => harness.putBodies.length).toBe(1);
+  expect(harness.putBodies[0]?.meetingTypes).toMatchObject([
+    { id: "default", paymentPrice: { amountMinor: 12345, currency: "usd" } },
+  ]);
+  const policy = settings.getByLabel("Consultation cancellation policy");
+  await policy.fill("Refund within 24 hours of booking.");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect.poll(() => harness.putBodies.length).toBe(2);
+  expect(harness.putBodies[1]?.meetingTypes).toMatchObject([
+    {
+      id: "default",
+      paymentPrice: { amountMinor: 12345, currency: "usd" },
+      cancellationPolicy: "Refund within 24 hours of booking.",
+    },
+  ]);
+});
+
+test("incomplete Stripe setup does not let a host enter a price", async ({
+  page,
+}) => {
+  await prepareSignedInBookingSettingsPage(page, {
+    standalone: true,
+    billing: "pro",
+    payments: "setup_required",
+    meetingTypes,
+  });
+  const main = page.getByRole("main");
+  await expect(
+    main.getByText(/Stripe is connected but cannot accept card payments yet/),
+  ).toBeVisible();
+  await expect(
+    main.getByRole("button", { name: "Finish Stripe setup" }),
+  ).toBeVisible();
+  await expect(main.getByLabel("Consultation price (USD)")).toHaveCount(0);
+});

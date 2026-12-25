@@ -15,10 +15,12 @@ export function MeetPaymentSettings({
   form,
   enabled,
   onChange,
+  onInvalidChange,
 }: {
   form: Pick<AdminPutBookingPageInput, "durationMinutes" | "meetingTypes">;
   enabled: boolean;
   onChange: (patch: Partial<AdminPutBookingPageInput>) => void;
+  onInvalidChange: (id: string, invalid: boolean) => void;
 }) {
   const status = useQuery({
     queryKey: ["booking", "payments"],
@@ -44,18 +46,20 @@ export function MeetPaymentSettings({
     });
 
   if (needsPro) {
+    const trialAvailable = access.status === "awaiting_checkout";
     return (
       <section className="flex flex-col gap-2" aria-label="Payments">
         <h3 className="font-medium text-text">Pay to book</h3>
         <p className="text-sm text-text-muted">
           Free meetings stay free. Charging for a session is part of Compass
           Pro, and Compass takes no cut of what your guests pay.
+          {trialAvailable ? " You can start a Pro trial without a card." : null}
         </p>
         <OverlayPanelActionButton
           type="button"
           onClick={() => settingsActions.openSettings("billing")}
         >
-          Get Compass Pro
+          {trialAvailable ? "View Pro trial" : "Get Compass Pro"}
         </OverlayPanelActionButton>
       </section>
     );
@@ -66,26 +70,29 @@ export function MeetPaymentSettings({
       <h3 className="font-medium text-text">Pay to book</h3>
       {ready ? (
         <>
+          <p className="font-medium text-sm text-text">Stripe connected</p>
           <p className="text-sm text-text-muted">
-            Set a US dollar price for any meeting type. Leave it blank to keep
-            that meeting free. Guests answer your questions before they pay, and
-            payments go straight to your Stripe account with no Compass cut.
-            Manage refunds in your Stripe Dashboard.
+            Set a US dollar price for any meeting type, or leave it blank to
+            keep it free. Guests answer your questions before they pay. Stripe
+            processing fees apply; Compass takes no cut.
+          </p>
+          <p className="text-sm text-text-muted">
+            Canceling a meeting does not automatically refund the guest. Issue
+            refunds from your Stripe Dashboard.
           </p>
           {types.map((type) => (
             <div key={type.id} className="flex flex-col gap-2">
               <MeetPaymentPriceField
                 type={type}
+                onInvalidChange={onInvalidChange}
                 onChange={(paymentPrice) =>
-                  updateType(type.id, {
-                    paymentPrice,
-                    ...(paymentPrice ? {} : { cancellationPolicy: undefined }),
-                  })
+                  updateType(type.id, { paymentPrice })
                 }
               />
               {type.paymentPrice ? (
                 <MeetCancellationPolicyField
                   type={type}
+                  onInvalidChange={onInvalidChange}
                   onChange={(cancellationPolicy) =>
                     updateType(type.id, { cancellationPolicy })
                   }
@@ -97,8 +104,9 @@ export function MeetPaymentSettings({
       ) : (
         <>
           <p className="text-sm text-text-muted">
-            Connect Stripe to take payment before a guest can book. Payments go
-            to your Stripe account.
+            {status.data === "setup_required"
+              ? "Stripe is connected but cannot accept card payments yet. Finish setup to start charging."
+              : "Connect a US Stripe account to take card payments before guests book. Stripe processing fees apply; Compass takes no cut."}
           </p>
           <OverlayPanelActionButton
             type="button"
