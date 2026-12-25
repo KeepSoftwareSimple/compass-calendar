@@ -125,8 +125,14 @@ async function readsThisMonth(now: Date): Promise<number> {
   return usage?.count ?? 0;
 }
 
-async function getX(path: string, token: string): Promise<Response | null> {
-  const response = await fetch(`${API}${path}`, {
+// X ids are numbers. Anything else from a response is dropped, so no value
+// X sends back can reshape the next request's URL.
+const X_ID = /^\d{1,20}$/;
+const xId = (value: unknown): string | undefined =>
+  typeof value === "string" && X_ID.test(value) ? value : undefined;
+
+async function getX(url: URL, token: string): Promise<Response | null> {
+  const response = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(10_000),
   });
@@ -150,34 +156,46 @@ export async function pollXMentions(now = new Date()): Promise<void> {
   }
 
   if (!accountId) {
+    if (!/^\w{1,15}$/.test(CONFIG.X_USERNAME)) {
+      logger.error("X_USERNAME isn't a valid X handle");
+      return;
+    }
     const found = await getX(
-      `/users/by/username/${encodeURIComponent(CONFIG.X_USERNAME)}`,
+      new URL(`${API}/users/by/username/${CONFIG.X_USERNAME}`),
       token,
     );
     if (!found) return;
     await recordReads(LOOKUP_COST_IN_POSTS, now);
-    accountId = ((await found.json()) as { data?: { id?: string } }).data?.id;
+    accountId = xId(
+      ((await found.json()) as { data?: { id?: unknown } }).data?.id,
+    );
     if (!accountId) return;
   }
 
-  const params = new URLSearchParams({
-    max_results: String(X_MENTIONS_PAGE),
-    "tweet.fields": "created_at",
-  });
-  if (sinceId) params.set("since_id", sinceId);
-  const response = await getX(`/users/${accountId}/mentions?${params}`, token);
+  const url = new URL(`${API}/users/${accountId}/mentions`);
+  url.searchParams.set("max_results", String(X_MENTIONS_PAGE));
+  url.searchParams.set("tweet.fields", "created_at");
+  if (sinceId) url.searchParams.set("since_id", sinceId);
+  const response = await getX(url, token);
   if (!response) return;
   const body = (await response.json()) as {
-    data?: { id: string; text: string; created_at?: string }[];
-    meta?: { newest_id?: string };
+    data?: { id: unknown; text: string; created_at?: string }[];
+    meta?: { newest_id?: unknown };
   };
-  const fresh = (body.data ?? []).map((post) => ({
-    id: post.id,
-    text: post.text,
-    createdAt: post.created_at ?? now.toISOString(),
-  }));
-  if (fresh.length) await recordReads(fresh.length, now);
-  if (body.meta?.newest_id) sinceId = body.meta.newest_id;
+  const fresh = (body.data ?? []).flatMap((post) => {
+    const id = xId(post.id);
+    return id
+      ? [
+          {
+            id,
+            text: String(post.text),
+            createdAt: post.created_at ?? now.toISOString(),
+          },
+        ]
+      : [];
+  });
+  if (body.data?.length) await recordReads(body.data.length, now);
+  sinceId = xId(body.meta?.newest_id) ?? sinceId;
   const seen = new Set(fresh.map((post) => post.id));
   posts = [...fresh, ...posts.filter((post) => !seen.has(post.id))].slice(
     0,
