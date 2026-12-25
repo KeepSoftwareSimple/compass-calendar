@@ -65,8 +65,12 @@
   color: var(--accent);
   font-size: 22px;
 }
-.menu-logo svg {
+.menu-logo img {
   display: block;
+  image-rendering: pixelated;
+}
+.about-mark {
+  image-rendering: pixelated;
 }
 .menus {
   display: flex;

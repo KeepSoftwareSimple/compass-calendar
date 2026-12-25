@@ -64,6 +64,12 @@ export async function copyStaticAssets(
     path.join(outdir, "favicon.ico"),
     Bun.file(path.resolve(import.meta.dir, "src/favicon.ico")),
   );
+  // Also under /start, which always reaches this app, so the static site
+  // (compasscalendar-static) can use this favicon instead of keeping a copy.
+  await Bun.write(
+    path.join(outdir, LANDING_ASSET_DIR, "favicon.ico"),
+    Bun.file(path.resolve(import.meta.dir, "src/favicon.ico")),
+  );
   await Bun.write(
     path.join(outdir, "og-image.png"),
     Bun.file(path.resolve(import.meta.dir, "src/assets/png/og-image.png")),
@@ -135,6 +141,7 @@ export async function copyStaticAssets(
     await resolveLandingCrtCss(landingDir),
   );
   for (const asset of [
+    "compass-mark.svg",
     "desktop.js",
     "desktop.css",
     "compare.css",
