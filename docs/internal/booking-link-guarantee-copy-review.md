@@ -8,7 +8,7 @@
 >
 > If an active, published link is unusable for five continuous minutes because of Compass. [How it works]
 
-The second line must appear immediately beside the headline and in the same view, with normal body contrast and size. On narrow screens it wraps naturally. The link must point to accessible, final guarantee terms, not a modal requiring sign-in. Do not show an unqualified hero badge or claim uptime.
+The second line must appear immediately beside the headline and in the same view, with normal body contrast and size. If the proposed annual cap is adopted, include “One award per account per 12 months” beside the main qualification, not just deep in the terms. On narrow screens it wraps naturally. The link must point to accessible, final guarantee terms, not a modal requiring sign-in. Do not show an unqualified hero badge or claim uptime.
 
 ## Suggested placement
 
@@ -19,7 +19,7 @@ The second line must appear immediately beside the headline and in the same view
 
 ## Required terms and implementation questions
 
-The terms page needs to define: who qualifies (active, published booking link; existing Free/Pro); what counts as unusable versus legitimately unavailable because of the host's calendar or configuration; what constitutes a Compass-caused failure, including provider failure when caused by Compass; the five continuous minutes measurement and accepted account-specific evidence; how the customer can report a failed booking and what happens when the system misses an outage; how the year of Pro is credited to existing Free/Pro subscribers, annual and monthly, without double billing or automatic surprise renewal; whether repeated incidents are eligible; concrete fulfillment timing and an appeal/contact path. No blanket exclusions and no requirement that the affected visitor authenticate. Final proposed terms and operational runbook must agree.
+The terms page needs to define: who qualifies (active, published booking link; existing Free/Pro); what counts as unusable versus legitimately unavailable because of the host's calendar or configuration; what constitutes a Compass-caused failure, including provider failure when caused by Compass; the five continuous minutes measurement and accepted account-specific evidence; how the customer can report a failed booking and what happens when the system misses an outage; how the year of Pro is credited to existing Free/Pro subscribers, annual and monthly, without double billing or automatic surprise renewal; whether repeated incidents are eligible (working proposal, not approved: one award per account per rolling 12 months, both Free and paid hosts eligible; intentionally disabled or legitimately full links do not count, and provider outages are excluded only when independently established as not caused by Compass); concrete fulfillment timing and an appeal/contact path. No blanket exclusions and no requirement that the affected visitor authenticate. Final proposed terms and operational runbook must agree.
 
 Current shared monitor polls every three minutes; these probes don't prove slot availability, and cannot establish a continuous five-minute user-specific failure without additional evidence. Never use a missing monitor alert as the sole basis for denying a report.
 
