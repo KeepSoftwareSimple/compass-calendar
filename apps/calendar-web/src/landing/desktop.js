@@ -13,7 +13,7 @@ const EPOCH = new Date(2021, 1, 2);
 const GIFT_ENDS = new Date(2027, 0, 3);
 const giftOn = () => new Date() < GIFT_ENDS;
 
-// Pixel art. # ink, . paper, o and b border tone, r muted, s raised, n compass north.
+// Pixel art. # ink, . paper, o and b border tone, r muted, s raised.
 const INK = {
   "#": "#2b2a27",
   ".": "#f6f3ea",
@@ -21,7 +21,6 @@ const INK = {
   b: "#a89c81",
   r: "#948b74",
   s: "#e1d9c6",
-  n: "#ad6553",
 };
 const PIXELS = {
   terminal: [
@@ -163,17 +162,17 @@ const PIXELS = {
   logo: [
     "     #####     ",
     "   ##.....##   ",
-    "  #....n....#  ",
-    " #.....n.....# ",
-    " #....nnn....# ",
-    "#.....nnn.....#",
-    "#....nnnnn....#",
-    "#.r..nn.nn..r.#",
-    "#....#####....#",
-    "#.....###.....#",
-    " #....###....# ",
-    " #.....#.....# ",
     "  #....#....#  ",
+    " #.....#.....# ",
+    " #....###....# ",
+    "#.....###.....#",
+    "#....#####....#",
+    "#.r..##.##..r.#",
+    "#....ooooo....#",
+    "#.....ooo.....#",
+    " #....ooo....# ",
+    " #.....o.....# ",
+    "  #....o....#  ",
     "   ##.....##   ",
     "     #####     ",
   ],
