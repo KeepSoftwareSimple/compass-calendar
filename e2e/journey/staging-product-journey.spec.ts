@@ -151,7 +151,26 @@ test("Meet bottom CTA reaches account signup without asking for a card", async (
       "Sign up to publish your meeting page. Your settings are saved.",
     ),
   ).toBeVisible();
+  await expect(
+    signup.getByRole("button", { name: /Continue with Google/i }),
+  ).toBeVisible();
+  await expect(
+    signup.getByRole("button", { name: /Continue with Microsoft/i }),
+  ).toBeVisible();
+  await expect(
+    signup.getByRole("button", { name: /Continue with Apple/i }),
+  ).toBeVisible();
+  await expect(signup.getByRole("textbox", { name: "Email" })).toHaveCount(0);
+  await expect(signup.getByLabel("Password", { exact: true })).toHaveCount(0);
+  await expect(
+    signup.getByText(/Your \d+-day free trial starts when you sign up/),
+  ).toHaveCount(0);
+
+  await signup
+    .getByRole("button", { name: "Sign up with email instead" })
+    .click();
   await expect(signup.getByRole("textbox", { name: "Email" })).toBeVisible();
+  await expect(signup.getByLabel("Password", { exact: true })).toBeVisible();
 });
 
 test("Meet mobile draft survives refresh and resume", async ({ page }) => {
