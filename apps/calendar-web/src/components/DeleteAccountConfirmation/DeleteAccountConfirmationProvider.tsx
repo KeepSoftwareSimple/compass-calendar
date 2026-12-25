@@ -2,6 +2,7 @@ import { type PropsWithChildren, useCallback, useState } from "react";
 import { UserApi } from "@web/api/user.api";
 import { isSessionLevelError } from "@web/api/util/api.util";
 import { getLastKnownEmail } from "@web/auth/compass/state/auth.state.util";
+import { clearAdClickState } from "@web/auth/posthog/ad-click.util";
 import { getPosthogClient } from "@web/auth/posthog/posthog.bootstrap";
 import { track } from "@web/auth/posthog/track";
 import { ROOT_ROUTES } from "@web/common/constants/routes";
@@ -50,6 +51,7 @@ export function DeleteAccountConfirmationProvider({
     } finally {
       // Match deliberate logout: do not let a later anonymous visitor or
       // newly-created account inherit this deleted account's device identity.
+      clearAdClickState();
       getPosthogClient()?.reset();
     }
 
