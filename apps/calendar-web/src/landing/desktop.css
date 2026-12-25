@@ -1599,3 +1599,55 @@ button.todo:hover span + span {
 .trivia-choice.wrong {
   text-decoration: line-through;
 }
+
+/* Productivity quiz, in its own window */
+.link-btn {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 20px;
+  text-decoration: underline;
+}
+.cta.quiet {
+  background: var(--background);
+  color: var(--accent);
+  box-shadow: 3px 3px 0 var(--border);
+  outline: 1px solid var(--accent);
+}
+.desk .cta.quiet:hover {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.quiz {
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+}
+.quiz progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+}
+.quiz h3 {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 24px;
+  font-weight: 400;
+}
+.quiz ul {
+  margin: 0;
+  padding-left: 20px;
+  font:
+    15px / 1.5 Rubik,
+    sans-serif;
+}
+.quiz .copy {
+  max-width: none;
+}
+.quiz-quote {
+  font-style: italic;
+  color: var(--muted);
+}
