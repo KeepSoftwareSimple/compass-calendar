@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { type BookingMeetingType } from "@core/types/booking.contracts";
 import {
   buildBookableSlot,
   formatSlotButtonLabel,
@@ -58,14 +59,12 @@ test.describe("public booking meeting types", () => {
 
   test("discloses the price before guests choose a time", async ({ page }) => {
     const slot = buildBookableSlot(60);
+    const paidType = {
+      ...MEETING_TYPES[1]!,
+      paymentPrice: { amountMinor: 7500, currency: "usd" },
+    } satisfies BookingMeetingType;
     const captured = await preparePublicBookingPage(page, {
-      meetingTypes: [
-        MEETING_TYPES[0]!,
-        {
-          ...MEETING_TYPES[1]!,
-          paymentPrice: { amountMinor: 7500, currency: "usd" },
-        },
-      ],
+      meetingTypes: [MEETING_TYPES[0]!, paidType],
       search: "?type=type-deep",
       slots: [slot],
     });
