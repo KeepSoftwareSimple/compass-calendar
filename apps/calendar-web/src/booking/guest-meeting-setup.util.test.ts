@@ -10,7 +10,9 @@ import { createMockCalendar } from "@web/__tests__/utils/factories/calendar.fact
 import {
   clearGuestMeetingSetupDraft,
   guestDraftForAuthenticatedHost,
+  isGuestMeetingSetupReadyToPublish,
   readGuestMeetingSetupDraft,
+  setGuestMeetingSetupReadyToPublish,
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup.util";
 import { suggestGuestMeetingSetupSlug } from "@web/booking/suggest-meeting-setup-slug.util";
@@ -28,7 +30,7 @@ const draft = (
 
 describe("guest meeting setup draft", () => {
   beforeEach(() => {
-    persistentBrowserStore.remove(STORAGE_KEYS.GUEST_MEETING_SETUP_DRAFT);
+    clearGuestMeetingSetupDraft();
   });
 
   it("has no draft before the guest touches the wizard", () => {
@@ -43,12 +45,31 @@ describe("guest meeting setup draft", () => {
     expect(readGuestMeetingSetupDraft()).toEqual(form);
   });
 
+  it("restores final review only alongside a valid saved draft", () => {
+    setGuestMeetingSetupReadyToPublish(true);
+    expect(isGuestMeetingSetupReadyToPublish()).toBe(false);
+
+    writeGuestMeetingSetupDraft(draft());
+    expect(isGuestMeetingSetupReadyToPublish()).toBe(true);
+
+    setGuestMeetingSetupReadyToPublish(false);
+    expect(isGuestMeetingSetupReadyToPublish()).toBe(false);
+    expect(readGuestMeetingSetupDraft()).not.toBeNull();
+  });
+
   it("clears the draft once it has been claimed", () => {
     writeGuestMeetingSetupDraft(draft());
+    setGuestMeetingSetupReadyToPublish(true);
 
     clearGuestMeetingSetupDraft();
 
     expect(readGuestMeetingSetupDraft()).toBeNull();
+    expect(isGuestMeetingSetupReadyToPublish()).toBe(false);
+    expect(
+      persistentBrowserStore.get(
+        STORAGE_KEYS.GUEST_MEETING_SETUP_READY_TO_PUBLISH,
+      ),
+    ).toBeNull();
   });
 
   it("reads as no draft when the stored value is not a booking form", () => {

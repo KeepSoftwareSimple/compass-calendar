@@ -37,6 +37,9 @@ export const STORAGE_KEYS = {
     "compass.onboarding.has-dismissed-meeting-page-nudge",
   // Anonymous meeting-page setup draft from the public /meet footer CTA.
   GUEST_MEETING_SETUP_DRAFT: "compass.booking.guest-meeting-setup-draft",
+  // The guest has reached the final review step of this draft.
+  GUEST_MEETING_SETUP_READY_TO_PUBLISH:
+    "compass.booking.guest-meeting-setup-ready-to-publish",
   // Stable id for guest setup slug suggestions on this browser.
   GUEST_MEETING_SETUP_SLUG_SEED: "compass.booking.guest-setup-slug-seed",
   // Latest ad click id (gclid, fbclid...) so later conversions carry it.
