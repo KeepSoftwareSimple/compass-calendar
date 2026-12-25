@@ -225,13 +225,17 @@ async function copyForPages(
   );
 
   const guideCampaignBundle = await Bun.build({
-    entrypoints: [path.join(landingDir, "guide-campaign.dom.ts")],
+    entrypoints: [
+      path.join(landingDir, "guide-campaign.dom.ts"),
+      // The fee calculator on /for/consultants.
+      path.join(landingDir, "consultant-fees.dom.ts"),
+    ],
     outdir: path.join(outdir, LANDING_ASSET_DIR),
     target: "browser",
     minify: true,
   });
   if (!guideCampaignBundle.success || !guideCampaignBundle.outputs.length) {
-    throw new Error("guide-campaign bundle produced no output");
+    throw new Error("guide page bundles produced no output");
   }
 
   for (const forPage of Object.values(FOR_GUIDE_PAGES)) {

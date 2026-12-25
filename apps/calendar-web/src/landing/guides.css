@@ -1158,3 +1158,112 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Fee calculator on /for/consultants. */
+.fee-calc {
+  margin: 1rem 0;
+}
+
+.fee-calc-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.fee-calc-inputs label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 500;
+}
+
+.fee-calc-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: 10rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 400;
+}
+
+.fee-calc-field:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.fee-calc-field input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+}
+
+.fee-calc-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  box-shadow: 5px 5px 0 var(--accent);
+}
+
+.fee-calc-table {
+  width: 100%;
+  min-width: 32rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.fee-calc-table caption {
+  padding: 10px 12px 0;
+  color: var(--muted);
+  text-align: left;
+}
+
+.fee-calc-table th,
+.fee-calc-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.fee-calc-table tr:last-child > * {
+  border-bottom: 0;
+}
+
+.fee-calc-table td:nth-child(n + 3) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fee-calc-table .is-compass {
+  background: var(--surface-panel);
+  font-weight: 500;
+}
+
+/* Founder's note on /for/consultants. */
+.guide-founder {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.25rem;
+  align-items: flex-start;
+}
+
+.guide-founder img {
+  width: 96px;
+  height: 96px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.guide-founder > div {
+  flex: 1 1 18rem;
+}
+
+.guide-founder-sign {
+  color: var(--muted);
+}
