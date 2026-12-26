@@ -1,10 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { BILLING_PLAN } from "@core/constants/billing.constants";
 import {
   type AdminPutBookingPageInput,
   type BookingMeetingType,
 } from "@core/types/booking.contracts";
 import { BookingApi } from "@web/api/booking.api";
+import { formatBillingPriceLine } from "@web/billing/billing-display";
 import { useAppAccess } from "@web/billing/useAppAccess";
+import { bookingQueryKeys } from "@web/booking/booking.query";
 import { formMeetingTypes } from "@web/booking/booking-meeting-types.util";
 import { MeetCancellationPolicyField } from "@web/booking/MeetCancellationPolicyField";
 import { MeetPaymentPriceField } from "@web/booking/MeetPaymentPriceField";
@@ -30,7 +34,7 @@ export function MeetPaymentSettings({
   });
   const access = useAppAccess();
   const queryClient = useQueryClient();
-  const trialKey = ["booking", "payment-trial"] as const;
+  const trialKey = bookingQueryKeys.paymentTrial;
   const trial = useQuery({
     queryKey: trialKey,
     queryFn: BookingApi.getPaymentTrial,
@@ -39,6 +43,11 @@ export function MeetPaymentSettings({
     refetchInterval: (query) =>
       query.state.data?.state === "active" ? 60_000 : false,
   });
+  const trialState = trial.data?.state;
+  useEffect(() => {
+    if (trialState === "active" || trialState === "expired")
+      void queryClient.invalidateQueries({ queryKey: bookingQueryKeys.status });
+  }, [queryClient, trialState]);
   const startTrial = useMutation({
     mutationFn: BookingApi.startPaymentTrial,
     onSuccess: (result) => queryClient.setQueryData(trialKey, result),
@@ -74,16 +83,21 @@ export function MeetPaymentSettings({
     <div className="flex flex-col gap-2 rounded-md border border-border p-3">
       <p className="font-medium text-text">
         Free paid-booking trial ends{" "}
-        {new Date(activeTrial.endsAt).toLocaleDateString(undefined, {
+        {new Date(activeTrial.endsAt).toLocaleString(undefined, {
           month: "short",
           day: "numeric",
           year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZoneName: "short",
         })}
       </p>
       <p className="text-sm text-text-muted">
-        No subscription card needed. You won't be charged automatically. Without
-        a subscription, new paid bookings pause when your trial ends. Your free
-        meeting types and existing bookings stay available.
+        You won't be charged automatically. To keep accepting payments after
+        your trial, subscribe for{" "}
+        {formatBillingPriceLine(BILLING_PLAN.DISPLAY_PRICE)}. Otherwise, new
+        paid bookings pause. Your free meeting types and existing bookings stay
+        available.
       </p>
       <OverlayPanelActionButton
         type="button"

@@ -132,6 +132,7 @@ function PublicBookingPageContent() {
       <PublicBookingStatusMessage
         title="This meeting is not taking bookings right now"
         description="Contact the host directly for this meeting."
+        retryQuery={pageQuery}
       >
         {alternatives.length > 0 ? (
           <Link

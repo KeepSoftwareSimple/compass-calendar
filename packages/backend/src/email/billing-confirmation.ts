@@ -82,7 +82,7 @@ export function meetPaymentTrialEndingContent(endsAt: Date) {
   return {
     subject: "Your free paid-booking trial is ending",
     paragraphs: [
-      `Your paid-booking trial in Compass Meetings ends ${formatDate(endsAt)} (UTC). You won't be charged automatically.`,
+      `Your paid-booking trial in Compass Meetings ends ${dayjs(endsAt).utc().format("MMMM D, YYYY [at] HH:mm [UTC]")}. You won't be charged automatically.`,
       "Subscribe before then to continue accepting new paid bookings. Otherwise, your paid meeting types pause. Your free meetings, existing bookings and payments are unchanged.",
       "You can also make a meeting free in your Meetings settings, if you prefer. Your saved prices will stay in place until you change them.",
       FEEDBACK,

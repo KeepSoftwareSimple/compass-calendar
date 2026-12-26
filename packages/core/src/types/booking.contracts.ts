@@ -683,6 +683,7 @@ export const BookingPageStatusReasonSchema = z.strictObject({
     CalendarFreshnessIssueReasonSchema,
     ConnectionStateSchema,
     z.literal("BILLING_REQUIRED"),
+    z.literal("PAID_MEETINGS_PAUSED"),
     z.literal("notWritable"),
   ]),
   calendarId: CalendarIdSchema.optional(),

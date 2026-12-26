@@ -288,6 +288,21 @@ describe("BookingStatusHeader", () => {
     ).toBeInTheDocument();
   });
 
+  it("explains that an all-paid page paused after access expired", () => {
+    renderHeader(
+      unbookable([{ kind: "billing", reason: "PAID_MEETINGS_PAUSED" }]),
+      { connections: [] },
+    );
+    expect(
+      screen.getByText(
+        /Guests can't book right now: New paid bookings are paused/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Subscribe or offer a free meeting type/),
+    ).toBeInTheDocument();
+  });
+
   it("renders billing copy", () => {
     renderHeader(
       unbookable([{ kind: "billing", reason: "BILLING_REQUIRED" }]),

@@ -34,6 +34,7 @@ import {
   PublicGetBookingReservationResponseSchema,
   RescheduleBookingReservationInputSchema,
   RescheduleBookingReservationResponseSchema,
+  resolveBookingMeetingTypes,
   toPublicBookingPage,
 } from "@core/types/booking.contracts";
 import { createsGoogleMeetFromConference } from "@core/types/calendar.contracts";
@@ -917,6 +918,19 @@ export class PublicBookingService {
     const page = await bookingPageRepository.findByUserId(userId);
     if (!page?.enabled) {
       return emptyBookableStatus();
+    }
+    const visibleTypes = resolveBookingMeetingTypes(page).filter(
+      (type) => !type.hidden,
+    );
+    if (
+      visibleTypes.length > 0 &&
+      visibleTypes.every((type) => type.paymentPrice) &&
+      !accessAllowsPaidBookings(await resolveMeetAccess(userId))
+    ) {
+      return BookingPageStatusResponseSchema.parse({
+        bookable: false,
+        reasons: [{ kind: "billing", reason: "PAID_MEETINGS_PAUSED" }],
+      });
     }
     const now = new Date();
     const probe = await probeBookability(

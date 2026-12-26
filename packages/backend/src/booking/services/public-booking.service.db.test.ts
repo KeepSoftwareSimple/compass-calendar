@@ -1121,6 +1121,25 @@ describe("PublicBookingService", () => {
         }),
       ).rejects.toMatchObject({ bookingCode: "PAYMENT_UNAVAILABLE" });
       expect(createCheckout).not.toHaveBeenCalled();
+      expect((await service.getHostPageStatus(userId)).bookable).toBe(true);
+      // An all-paid page must not promise availability in the host status.
+      await bookingPageRepository.upsertByUserId(userId, {
+        ...fields,
+        stripeMerchantId: "acct_CompassFixture",
+        meetingTypes: [
+          {
+            id: "session",
+            label: "Paid session",
+            durationMinutes: 60,
+            paymentPrice: price,
+          },
+        ],
+        durationMinutes: 60,
+      });
+      expect(await service.getHostPageStatus(userId)).toEqual({
+        bookable: false,
+        reasons: [{ kind: "billing", reason: "PAID_MEETINGS_PAUSED" }],
+      });
     } finally {
       CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION = config;
       gateway.mockRestore();

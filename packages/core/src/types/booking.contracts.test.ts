@@ -233,6 +233,7 @@ describe("PublicBookingPageSchema", () => {
       "branding",
       "showAttribution",
       "offeredTimes",
+      "paidBookingsPaused",
     ]);
   });
 
