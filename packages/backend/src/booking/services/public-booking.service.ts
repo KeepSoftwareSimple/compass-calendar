@@ -96,6 +96,7 @@ import {
   resolveBookingInviteAttribution,
 } from "@backend/booking/services/booking-invite-attribution";
 import {
+  accessAllowsPaidBookings,
   emptyBookableStatus,
   hostAllowsGuestWrites,
   mapProbeToStatus,
@@ -903,6 +904,10 @@ export class PublicBookingService {
       ...publicBookingBranding(page),
       showAttribution: await resolveBookingInviteAttribution(page),
       offeredTimes: Boolean(page.offeredWindows),
+      ...(!accessAllowsPaidBookings(access) &&
+      meetingTypesForMeetAccess(page, access).some((type) => type.paymentPrice)
+        ? { paidBookingsPaused: true }
+        : {}),
     });
   }
 
@@ -993,7 +998,7 @@ export class PublicBookingService {
     if (
       meetingType.paymentPrice &&
       (query.oneTimeToken ||
-        access !== "full" ||
+        !accessAllowsPaidBookings(access) ||
         !page.stripeMerchantId ||
         !acceptsNewMeetCheckouts())
     ) {
@@ -1227,8 +1232,8 @@ export class PublicBookingService {
       input.meetingTypeId,
     );
     if (
-      // Paid sessions are a Compass Pro feature; Compass takes no cut.
-      access !== "full" ||
+      // Only a subscription or active Meetings payment trial permits new paid bookings.
+      !accessAllowsPaidBookings(access) ||
       !type?.paymentPrice ||
       !page.stripeMerchantId ||
       !(await stripe.hostCanCharge(page.stripeMerchantId))

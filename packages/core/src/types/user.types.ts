@@ -79,6 +79,8 @@ export interface Schema_User {
    * for this schema.
    */
   billing?: Schema_UserBilling;
+  /** One card-free, Meetings-only trial per account, independent of Calendar. */
+  meetPaymentTrial?: { startedAt: Date; endsAt: Date };
   /** Referral link and attribution. Absent until either side is used. */
   referral?: Schema_UserReferral;
   /**

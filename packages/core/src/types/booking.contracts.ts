@@ -602,6 +602,8 @@ export const PublicBookingPageSchema = z.strictObject({
   showAttribution: z.boolean().default(true),
   /** True when the guest opened a link that offers only times the host picked. */
   offeredTimes: z.boolean().default(false),
+  /** Temporarily paused paid types. Free meetings and their links stay bookable. */
+  paidBookingsPaused: z.boolean().optional(),
 });
 export type PublicBookingPage = z.infer<typeof PublicBookingPageSchema>;
 
@@ -792,6 +794,17 @@ export const MeetHostPaymentsStatusSchema = z.enum([
   "setup_required",
   "ready",
 ]);
+/** The paid-booking trial is not a Calendar subscription trial. */
+export const MeetPaymentTrialStatusSchema = z.discriminatedUnion("state", [
+  z.strictObject({ state: z.literal("available") }),
+  z.strictObject({ state: z.literal("unavailable") }),
+  z.strictObject({ state: z.literal("active"), endsAt: DateTimeSchema }),
+  z.strictObject({ state: z.literal("expired"), endsAt: DateTimeSchema }),
+]);
+export type MeetPaymentTrialStatus = z.infer<
+  typeof MeetPaymentTrialStatusSchema
+>;
+
 export const MeetHostOnboardingResponseSchema = z.strictObject({
   url: z.url(),
 });

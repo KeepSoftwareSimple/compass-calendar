@@ -123,6 +123,30 @@ function PublicBookingPageContent() {
     BOOKING_PAGE_NOT_FOUND,
   );
 
+  if (
+    pageQuery.data?.paidBookingsPaused &&
+    flow.meetingType?.selected.paymentPrice
+  ) {
+    const alternatives = flow.meetingType.listed;
+    return (
+      <PublicBookingStatusMessage
+        title="This meeting is not taking bookings right now"
+        description="Contact the host directly for this meeting."
+      >
+        {alternatives.length > 0 ? (
+          <Link
+            className="c-focus-ring rounded-xs underline"
+            to={ROOT_ROUTES.BOOK}
+            params={{ username }}
+            search={{ ...flow.genericSearch, type: alternatives[0]?.id }}
+          >
+            See available meeting types
+          </Link>
+        ) : null}
+      </PublicBookingStatusMessage>
+    );
+  }
+
   if (flow.unavailableType) {
     return (
       <PublicBookingStatusMessage

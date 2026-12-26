@@ -33,16 +33,32 @@ export function optionalMeetingTypeId(
 
 /** A missing type means the first visible type; a stale link is unavailable. */
 export function selectPublicMeetingType(
-  page: Pick<PublicBookingPage, "durationMinutes" | "meetingTypes">,
+  page: Pick<
+    PublicBookingPage,
+    "durationMinutes" | "meetingTypes" | "paidBookingsPaused"
+  >,
   typeParam: string | undefined,
+  allowFreeFallback = true,
 ): PublicMeetingTypeSelection | null {
   const types = resolveBookingMeetingTypes(page);
-  const selected = findPublicMeetingType(types, typeParam);
+  const available = page.paidBookingsPaused
+    ? types.filter((type) => !type.paymentPrice && !type.hidden)
+    : types.filter((type) => !type.hidden);
+  const selected =
+    page.paidBookingsPaused &&
+    allowFreeFallback &&
+    typeParam === undefined &&
+    available.length
+      ? available[0]
+      : findPublicMeetingType(types, typeParam);
   if (!selected) return null;
   return {
     types,
-    listed: selected.hidden ? [selected] : types.filter((type) => !type.hidden),
+    listed:
+      selected.hidden && !(page.paidBookingsPaused && selected.paymentPrice)
+        ? [selected]
+        : available,
     selected,
-    requestTypeId: typeParam,
+    requestTypeId: typeParam ?? optionalMeetingTypeId(types, selected.id),
   };
 }

@@ -1138,6 +1138,7 @@ export interface HostBookingSettingsStubOptions {
   billing?: "free" | "expired" | "pro";
   /** Fully mocked Stripe capability; no external account or charge. */
   payments?: "unavailable" | "not_connected" | "setup_required" | "ready";
+  paymentTrial?: "available" | "active" | "expired" | "unavailable";
   /** Render the signed-in host form directly at /meetings. */
   standalone?: boolean;
   /** When false, stay on week view instead of opening Settings. */
@@ -1228,6 +1229,17 @@ export async function prepareSignedInBookingSettingsPage(
   let getPayload: Record<string, unknown> = configured
     ? { ...bookingPagePayload, ...savedPageFields }
     : { ...bookingPagePayload, enabled: false, ...setupPageFields };
+  let trialState =
+    options.paymentTrial ??
+    (options.billing === "free"
+      ? "available"
+      : options.billing === "expired"
+        ? "expired"
+        : "unavailable");
+  let trialEndsAt =
+    trialState === "expired"
+      ? new Date(Date.now() - 1000).toISOString()
+      : new Date(Date.now() + 30 * 86_400_000).toISOString();
   const captured: CapturedHostBookingRequests = {
     putBodies: [],
     paymentActions: [],
@@ -1337,6 +1349,23 @@ export async function prepareSignedInBookingSettingsPage(
           price: null,
           paymentMethod: null,
           invoices: [],
+        }),
+      );
+    }
+    if (path.endsWith("/api/booking/page/payment-trial")) {
+      if (request.method() === "POST") {
+        if (trialState !== "available" || options.payments !== "ready")
+          return route.fulfill(jsonResponse({}, 403));
+        trialState = "active";
+        trialEndsAt = new Date(Date.now() + 30 * 86_400_000).toISOString();
+        captured.paymentActions.push("trial");
+      }
+      return route.fulfill(
+        jsonResponse({
+          state: trialState,
+          ...(trialState === "active" || trialState === "expired"
+            ? { endsAt: trialEndsAt }
+            : {}),
         }),
       );
     }

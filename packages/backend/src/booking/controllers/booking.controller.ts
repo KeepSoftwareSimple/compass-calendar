@@ -23,6 +23,10 @@ import {
   beginMeetHostOnboarding,
   meetHostPaymentsStatus,
 } from "@backend/booking/services/meet-payment-host.service";
+import {
+  getMeetPaymentTrialStatus,
+  startMeetPaymentTrial,
+} from "@backend/booking/services/meet-payment-trial.service";
 import publicBookingService from "@backend/booking/services/public-booking.service";
 import { routeParam } from "@backend/common/helpers/query-param";
 
@@ -191,6 +195,30 @@ class BookingController {
       res.setHeader("Cache-Control", "no-store");
       res.json(
         await meetHostPaymentsStatus(zObjectId.parse(req.session?.getUserId())),
+      );
+    } catch (error) {
+      respondBookingError(res, error);
+    }
+  };
+
+  getPaymentTrial = async (req: SessionRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      res.json(
+        await getMeetPaymentTrialStatus(
+          zObjectId.parse(req.session?.getUserId()),
+        ),
+      );
+    } catch (error) {
+      respondBookingError(res, error);
+    }
+  };
+
+  startPaymentTrial = async (req: SessionRequest, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
+    try {
+      res.json(
+        await startMeetPaymentTrial(zObjectId.parse(req.session?.getUserId())),
       );
     } catch (error) {
       respondBookingError(res, error);

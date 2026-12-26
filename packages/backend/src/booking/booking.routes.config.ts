@@ -193,6 +193,12 @@ export class BookingRoutes extends CommonRoutesConfig {
       .post(hostPaymentLimiter, bookingController.onboardHostPayments);
 
     this.app
+      .route("/api/booking/page/payment-trial")
+      .all(verifySession())
+      .get(hostPaymentLimiter, bookingController.getPaymentTrial)
+      .post(hostPaymentLimiter, bookingController.startPaymentTrial);
+
+    this.app
       .route("/api/booking/pages/:slug/payment")
       .post(publicCheckoutLimiter, bookingController.beginPaidCheckout);
 

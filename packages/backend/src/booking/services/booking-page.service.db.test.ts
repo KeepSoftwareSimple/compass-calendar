@@ -21,6 +21,7 @@ import { ensureBookingIndexes } from "@backend/booking/booking-indexes";
 import { bookingPageRepository } from "@backend/booking/booking-page.repository";
 import { bookingReservationRepository } from "@backend/booking/booking-reservation.repository";
 import bookingPageService from "@backend/booking/services/booking-page.service";
+import * as meetPaymentHost from "@backend/booking/services/meet-payment-host.service";
 import calendarService from "@backend/calendar/services/calendar.service";
 import mongoService from "@backend/common/services/mongo.service";
 import * as syncServiceFactory from "@backend/common/services/sync-service/sync-service.factory";
@@ -546,6 +547,83 @@ describe("BookingPageService", () => {
         destinationCalendarId: calendar.id,
       }),
     );
+  });
+
+  it("allows price edits during the Meetings trial but only explicit recovery after expiry", async () => {
+    const { user } = await UtilDriver.setupTestUser();
+    const calendar = writableCalendar();
+    mockHealthySync([calendar]);
+    syncSpies.push(
+      spyOn(billingGuard, "assertBillingAllowsWrites").mockRejectedValue(
+        eventMutationError("BILLING_REQUIRED", "Calendar is read-only"),
+      ),
+    );
+    syncSpies.push(
+      spyOn(meetPaymentHost, "meetHostPaymentsStatus").mockResolvedValue(
+        "ready",
+      ),
+    );
+    const free = { id: "default", label: "Intro", durationMinutes: 30 };
+    const consultation = {
+      id: "consultation",
+      label: "Consultation",
+      durationMinutes: 60,
+      paymentPrice: { amountMinor: 7500, currency: "usd" },
+    };
+    const input = samplePutInput({
+      destinationCalendarId: calendar.id,
+      blockingCalendarIds: [calendar.id],
+      meetingTypes: [free, consultation],
+    });
+    await expect(
+      bookingPageService.putAdminPage(user._id, input),
+    ).rejects.toMatchObject({ bookingCode: "BILLING_REQUIRED" });
+    await mongoService.user.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          meetPaymentTrial: {
+            startedAt: new Date(Date.now() - 1000),
+            endsAt: new Date(Date.now() + 100_000),
+          },
+        },
+      },
+    );
+    await expect(
+      bookingPageService.putAdminPage(user._id, input),
+    ).resolves.toMatchObject({ meetingTypes: [free, consultation] });
+    await expect(
+      bookingPageService.createOneTimeLink(user._id),
+    ).rejects.toMatchObject({ bookingCode: "BILLING_REQUIRED" });
+    await mongoService.user.updateOne(
+      { _id: user._id },
+      { $set: { "meetPaymentTrial.endsAt": new Date(Date.now() - 1) } },
+    );
+    const newPrice = {
+      ...consultation,
+      paymentPrice: { amountMinor: 10000, currency: "usd" },
+    };
+    await expect(
+      bookingPageService.putAdminPage(user._id, {
+        ...input,
+        meetingTypes: [free, newPrice],
+      }),
+    ).rejects.toMatchObject({ bookingCode: "BILLING_REQUIRED" });
+    expect(
+      (await bookingPageRepository.findByUserId(user._id))?.meetingTypes?.[1]
+        ?.paymentPrice?.amountMinor,
+    ).toBe(7500);
+    const recovered = {
+      id: "consultation",
+      label: "Consultation",
+      durationMinutes: 60,
+    };
+    await expect(
+      bookingPageService.putAdminPage(user._id, {
+        ...input,
+        meetingTypes: [free, recovered],
+      }),
+    ).resolves.toMatchObject({ meetingTypes: [free, recovered] });
   });
 
   it("rejects enable when billing forbids writes", async () => {

@@ -21,14 +21,18 @@ import {
   loadDestinationCatalog,
 } from "@backend/booking/services/booking-destination-readiness";
 import { type CalendarBookingPort } from "@backend/booking/services/calendar-booking.port";
+import { meetPaymentTrialStatusFor } from "@backend/booking/services/meet-payment-trial.service";
 import mongoService from "@backend/common/services/mongo.service";
+
+export type MeetAccess = "full" | "payments_trial" | "free" | "blocked";
+
+export const accessAllowsPaidBookings = (access: MeetAccess): boolean =>
+  access === "full" || access === "payments_trial";
 
 const isBillingRequiredError = (error: unknown): boolean =>
   error instanceof BaseError && error.code === "BILLING_REQUIRED";
 
-export async function resolveMeetAccess(
-  userId: ObjectId,
-): Promise<"full" | "free" | "blocked"> {
+export async function resolveMeetAccess(userId: ObjectId): Promise<MeetAccess> {
   try {
     await assertBillingAllowsWrites(userId.toString());
     return "full";
@@ -39,10 +43,19 @@ export async function resolveMeetAccess(
   const user = await mongoService.user.findOne(
     { _id: userId },
     {
-      projection: { emailConfirmedAt: 1, "google.googleId": 1, identities: 1 },
+      projection: {
+        emailConfirmedAt: 1,
+        "google.googleId": 1,
+        identities: 1,
+        meetPaymentTrial: 1,
+        billing: 1,
+      },
     },
   );
-  return user && ownsEmail(user) ? "free" : "blocked";
+  if (!user || !ownsEmail(user)) return "blocked";
+  return meetPaymentTrialStatusFor(user).state === "active"
+    ? "payments_trial"
+    : "free";
 }
 
 export const hostAllowsGuestWrites = async (
@@ -51,7 +64,7 @@ export const hostAllowsGuestWrites = async (
 
 export function meetingTypesForMeetAccess(
   page: Pick<BookingPageRecord, "durationMinutes" | "meetingTypes">,
-  access: "full" | "free" | "blocked",
+  access: MeetAccess,
 ) {
   return access === "blocked" ? [] : resolveBookingMeetingTypes(page);
 }

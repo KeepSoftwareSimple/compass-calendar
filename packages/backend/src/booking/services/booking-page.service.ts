@@ -41,7 +41,10 @@ import {
   loadDestinationCatalog,
 } from "@backend/booking/services/booking-destination-readiness";
 import { canRemoveBookingInviteAttribution } from "@backend/booking/services/booking-invite-attribution";
-import { resolveMeetAccess } from "@backend/booking/services/booking-readiness";
+import {
+  accessAllowsPaidBookings,
+  resolveMeetAccess,
+} from "@backend/booking/services/booking-readiness";
 import { meetHostPaymentsStatus } from "@backend/booking/services/meet-payment-host.service";
 import calendarService from "@backend/calendar/services/calendar.service";
 import mongoService from "@backend/common/services/mongo.service";
@@ -254,10 +257,10 @@ class BookingPageService {
         oldTypes.find((old) => old.id === type.id)?.paymentPrice
           ?.amountMinor !== type.paymentPrice.amountMinor,
     );
-    if (addsOrChangesPrice && access !== "full") {
+    if (addsOrChangesPrice && !accessAllowsPaidBookings(access)) {
       throw bookingError(
         "BILLING_REQUIRED",
-        "Paid sessions are part of Compass Pro.",
+        "Start a paid-booking trial or subscribe to keep accepting payments.",
       );
     }
     if (
@@ -282,7 +285,7 @@ class BookingPageService {
         delete fields.hideInviteAttribution;
       }
     }
-    if (access !== "full" && input.meetingTypes) {
+    if (access === "blocked" && input.meetingTypes) {
       const previousTypes = existing
         ? (mapPutInputToRecordFields(
             { ...input, meetingTypes: undefined },

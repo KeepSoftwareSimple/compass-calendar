@@ -9,6 +9,10 @@ import {
 } from "@backend/booking/booking-page.mapper";
 import { bookingPageRepository } from "@backend/booking/booking-page.repository";
 import { bookingReservationRepository } from "@backend/booking/booking-reservation.repository";
+import {
+  MEET_PAYMENT_TRIAL_ENDING_STEP,
+  meetPaymentTrialStatusFor,
+} from "@backend/booking/services/meet-payment-trial.service";
 import { resolveMeetLinksByEventId } from "@backend/booking/services/owner-upcoming-meet-links";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import mongoService from "@backend/common/services/mongo.service";
@@ -16,6 +20,7 @@ import {
   billingConfirmationContent,
   billingConfirmationStillTrue,
   isBillingConfirmationKind,
+  meetPaymentTrialEndingContent,
 } from "@backend/email/billing-confirmation";
 import {
   bookingGuestEmailLedgerId,
@@ -647,6 +652,47 @@ export class EmailDispatchService {
       label: "Billing confirmation email",
       analyticsBase: { sequence: "billing" },
     };
+    if (kind === MEET_PAYMENT_TRIAL_ENDING_STEP) {
+      const user = await mongoService.user.findOne({ _id: row.userId });
+      const trial = meetPaymentTrialStatusFor(user);
+      if (
+        !user ||
+        trial.state !== "active" ||
+        user.emailPreferences?.suppressedAt
+      ) {
+        await emailSendRepository.markCanceled(row._id);
+        return;
+      }
+      if (
+        isSyntheticAccount(user.email, user.isSynthetic) ||
+        !isAllowlistedRecipient(user.email)
+      ) {
+        await this.#skipRow(context, "Recipient excluded from trial reminders");
+        return;
+      }
+      const rendered = renderWelcomeEmail(
+        kind,
+        meetPaymentTrialEndingContent(new Date(trial.endsAt)),
+        undefined,
+        user.firstName,
+      );
+      await this.#deliverRow(context, {
+        stillSendable: async () => {
+          const fresh = await mongoService.user.findOne({ _id: row.userId });
+          return (
+            meetPaymentTrialStatusFor(fresh).state === "active" &&
+            !fresh?.emailPreferences?.suppressedAt
+          );
+        },
+        send: {
+          idempotencyKey: row._id,
+          to: user.email,
+          ...rendered,
+          headers: {},
+        },
+      });
+      return;
+    }
     if (!isBillingConfirmationKind(kind)) {
       await this.#skipRow(context, "Unknown billing confirmation");
       return;
