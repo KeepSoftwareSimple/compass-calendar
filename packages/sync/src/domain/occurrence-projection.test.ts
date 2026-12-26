@@ -20,6 +20,7 @@ import {
   type TenantId,
 } from "@core/types/sync/identity.contracts";
 import {
+  excludeInstants,
   occurrenceScheduleAfterSeriesEdit,
   type ProjectionHorizon,
   projectOccurrences,
@@ -578,6 +579,43 @@ describe("projectOccurrences", () => {
         "2026-07-06T15:00:00.000Z",
         "2026-07-13T15:00:00.000Z",
       ]);
+    });
+  });
+
+  describe("excludeInstants", () => {
+    it("adds a date-only EXDATE that removes the day from an all-day series", () => {
+      const schedule = allDay("2026-07-06", "2026-07-07");
+      const rules = excludeInstants(
+        ["RRULE:FREQ=DAILY;UNTIL=20260708T235959Z"],
+        ["2026-07-07T00:00:00.000Z" as DateTime],
+        schedule,
+      );
+      expect(rules).toEqual([
+        "RRULE:FREQ=DAILY;UNTIL=20260708T235959Z",
+        "EXDATE;VALUE=DATE:20260707",
+      ]);
+      const starts = projectOccurrences(
+        event(schedule, { kind: "seriesMaster", rules }),
+        HORIZON,
+      ).map((o) => o.startAt.toISOString());
+      expect(starts).toEqual([
+        "2026-07-06T00:00:00.000Z",
+        "2026-07-08T00:00:00.000Z",
+      ]);
+    });
+
+    it("leaves an instant the rules already exclude in another form alone", () => {
+      const rules = [
+        "RRULE:FREQ=DAILY",
+        "EXDATE;TZID=America/Denver:20260707T090000",
+      ];
+      expect(
+        excludeInstants(
+          rules,
+          ["2026-07-07T15:00:00.000Z" as DateTime],
+          timed("2026-07-06T09:00:00-06:00", "2026-07-06T09:30:00-06:00"),
+        ),
+      ).toEqual(rules);
     });
   });
 
