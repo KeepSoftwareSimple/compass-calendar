@@ -32,6 +32,30 @@ describe("email provider factory", () => {
     );
   });
 
+  it("sends replies to Tyler's Compass inbox without changing the sender", async () => {
+    const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ id: "re_test" }), { status: 200 }),
+    );
+    try {
+      const provider = buildEmailProvider(resendEnv);
+      await provider.send({
+        idempotencyKey: "user-1:welcome-1",
+        to: "uptime-guest@mail.compasscalendar.com",
+        subject: "Hello",
+        html: "<p>Hi</p>",
+        text: "Hi",
+        headers: {},
+      });
+      const payload = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+      expect(payload.from).toBe(
+        "Tyler from Compass <hello@mail.compasscalendar.com>",
+      );
+      expect(payload.reply_to).toBe("tyler@compasscalendar.com");
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
   it("refuses test recipients before calling Resend", async () => {
     const fetchSpy = spyOn(globalThis, "fetch");
     try {

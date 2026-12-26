@@ -7,7 +7,7 @@ export const SYNC_DEBUG = "/api/sync/debug";
 export const ID_OPTIMISTIC_PREFIX = "optimistic";
 
 /** The address every Compass surface tells a user to write to for help. */
-export const SUPPORT_EMAIL = "tyler@switchback.tech";
+export const SUPPORT_EMAIL = "hello@compasscalendar.com";
 
 export enum NodeEnv {
   Development = "development",

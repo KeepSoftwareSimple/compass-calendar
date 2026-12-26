@@ -9,7 +9,7 @@ authoritative if approved wording changes.
 
 ## 1. Receive and investigate a claim
 
-Support contact: `tyler@switchback.tech` (the existing in-app support address).
+Support contact: `hello@compasscalendar.com` (the existing in-app support address).
 Ask for the public booking link, approximate time and time zone, and what the
 guest saw. Screenshots are optional; do not ask for guest information,
 calendar contents, card details or private cancellation/management links.
