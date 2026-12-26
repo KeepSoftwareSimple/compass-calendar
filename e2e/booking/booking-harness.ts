@@ -1712,7 +1712,7 @@ export async function prepareGuestMeetingSetup(
   if (options.fromConsultants) {
     await page.goto("/for/consultants", { waitUntil: "domcontentloaded" });
     await page
-      .getByRole("link", { name: "Set up paid bookings" })
+      .getByRole("link", { name: "Create your booking link" })
       .first()
       .click();
     await expect(page).toHaveURL(/\/meetings(?:[?#]|$)/);

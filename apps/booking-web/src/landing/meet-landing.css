@@ -161,6 +161,17 @@
   color: var(--text);
 }
 
+.meet-guarantee-preview strong {
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.meet-guarantee-qualification {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
 .meet-guarantee-terms {
   display: grid;
   gap: 16px;

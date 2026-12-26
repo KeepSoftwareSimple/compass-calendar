@@ -18,10 +18,10 @@ export const MEET_LANDING_SUPPORTING =
   "Send one free link instead of trading emails about times. Clients choose a time that fits your calendar, and both of you get the invite and reminders. Three meeting types, unlimited bookings, no card.";
 
 export const MEET_GUARANTEE_HEADLINE =
-  "Your booking link goes down? Get a year of Compass Pro free.";
+  "Your booking link goes down? Get a year free.";
 
 export const MEET_GUARANTEE_QUALIFICATION =
-  "If an active, published link is unusable for five continuous minutes because of Compass. One award per account per rolling 12 months.";
+  "Get 12 months of Compass Pro if an active, published link is unusable for at least one continuous minute because of Compass. One award per account per rolling 12 months.";
 
 /**
  * Where a host claims the guarantee. Named separately from SUPPORT_EMAIL so
@@ -33,7 +33,7 @@ export const MEET_GUARANTEE_SUPPORT_EMAIL = SUPPORT_EMAIL;
 export const MEET_GUARANTEE_TERMS = [
   {
     title: "Who qualifies",
-    body: "Free and paid Compass hosts with an active, published meeting link. If guests cannot use that link for at least five continuous minutes because of Compass, you qualify for 12 months of Compass Pro at no charge. One award per account per rolling 12 months.",
+    body: "Free and paid Compass hosts with an active, published meeting link. If guests cannot use that link for at least one continuous minute because of Compass, you qualify for 12 months of Compass Pro at no charge. One award per account per rolling 12 months.",
   },
   {
     title: "What counts",

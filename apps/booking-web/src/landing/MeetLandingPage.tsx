@@ -161,7 +161,7 @@ export function MeetLandingPage() {
               <p>
                 <strong>{MEET_GUARANTEE_HEADLINE}</strong>
               </p>
-              <p>
+              <p className="meet-guarantee-qualification">
                 {MEET_GUARANTEE_QUALIFICATION}{" "}
                 <a href="#booking-link-guarantee">How it works</a>.
               </p>

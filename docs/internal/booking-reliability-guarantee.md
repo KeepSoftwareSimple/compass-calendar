@@ -2,8 +2,8 @@
 
 This is internal fulfillment guidance, not customer-facing terms. Use the current
 published guarantee and terms; do not activate or advertise an offer from this
-file. The reviewed scope is an active published link unusable for five
-continuous minutes attributable to Compass, free and paid hosts, one award per
+file. The reviewed scope is an active published link unusable for at least one
+continuous minute attributable to Compass, free and paid hosts, one award per
 account per rolling 12 months. Claims within 30 days. The published offer is
 authoritative if approved wording changes.
 
@@ -17,9 +17,14 @@ calendar contents, card details or private cancellation/management links.
 Restore service first. Verify the actual host account through the existing
 verified address/authenticated support process. Inspect the canonical public
 link, monitoring, relevant incidents, deployment/recovery and service logs.
-The external monitor runs at three-minute cadence; a genuine customer report
-may establish a qualifying failure even if monitoring missed it. Do not deny
-solely because logs are absent or the guest cannot provide a screenshot.
+The external monitor runs at three-minute cadence. This cadence cannot measure
+every one-minute failure. A failed sample alone does not establish duration,
+and healthy samples outside a reported minute do not disprove it. Corroborate
+UTC timestamps from guest attempts, service logs and incident/recovery intervals
+where available, and accept credible customer evidence even when monitoring is
+inconclusive. Never round a single sample to the monitor interval or require an
+internal alert to honor a claim. Do not deny solely because logs are absent or
+the guest cannot provide a screenshot.
 Consider evidence of persistent unusability, distinguish deliberate
 disablement, fully booked calendars, intentional availability settings,
 declined cards and established independent external outages from Compass

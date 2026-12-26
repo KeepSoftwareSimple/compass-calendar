@@ -1084,6 +1084,98 @@
   font-weight: 500;
 }
 
+.guide-guarantee {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+}
+
+.guides-main .guide-guarantee p {
+  margin: 0;
+}
+
+.guide-guarantee strong {
+  font: 500 1.25rem / 1.25 var(--font-heading);
+  color: var(--accent);
+}
+
+.guides-main .guide-guarantee .guide-guarantee-terms {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.consultant-walkthrough-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.consultant-walkthrough-steps > li:first-child {
+  grid-row: span 2;
+  min-width: 0;
+}
+
+.consultant-walkthrough .guide-booking {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:where(.consultant-walkthrough) .guide-types li {
+  flex-wrap: wrap;
+}
+
+.consultant-step-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.consultant-checkout,
+.consultant-confirm {
+  padding: 0.8rem;
+}
+
+.consultant-checkout .consultant-checkout-brand {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.consultant-checkout > strong {
+  display: block;
+  color: var(--text);
+  font-size: 1.4rem;
+}
+
+.consultant-checkout-card {
+  margin-top: 0.6rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+}
+
+.consultant-confirm strong {
+  color: var(--accent);
+}
+
+.consultant-confirm .consultant-confirm-detail {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 0;
+}
+
+@media (max-width: 36rem) {
+  .consultant-walkthrough-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .consultant-walkthrough-steps > li:first-child {
+    grid-row: auto;
+  }
+}
+
 .guide-site-head {
   display: flex;
   flex-wrap: wrap;

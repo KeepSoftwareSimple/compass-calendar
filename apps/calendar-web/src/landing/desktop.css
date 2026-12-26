@@ -1087,6 +1087,20 @@ button.todo:hover span + span {
   background: var(--surface);
   box-shadow: 4px 4px 0 var(--border);
 }
+.plan-guarantee {
+  border-top: 1px solid var(--border);
+  margin-block: 0.75rem 1.25rem;
+  padding-top: 1rem;
+}
+.plan-guarantee strong {
+  font-size: 1.15rem;
+}
+.plan-guarantee .plan-guarantee-terms {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
 .plan-app > a {
   margin-top: auto;
   color: var(--accent);
