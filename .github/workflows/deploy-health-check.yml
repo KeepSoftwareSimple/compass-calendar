@@ -50,6 +50,7 @@ jobs:
           EXPECTED_VERSION: ${{ inputs.tag }}
           UPTIME_PUBLIC_MEET_SLUG: ${{ vars.UPTIME_PUBLIC_MEET_SLUG }}
           UPTIME_MEET_SLUG: ${{ vars.UPTIME_MEET_SLUG }}
+          UPTIME_MEET_AVAILABILITY_SLUG: ${{ vars.UPTIME_MEET_AVAILABILITY_SLUG }}
           FRONTEND_URL: ${{ vars.FRONTEND_URL }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
