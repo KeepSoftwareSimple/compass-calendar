@@ -1,6 +1,6 @@
+import { ensureStagingBillingEvents } from "./staging-courtesy-webhook-repair.js";
 import { test } from "bun:test";
 import assert from "node:assert/strict";
-import { ensureStagingBillingEvents } from "./staging-courtesy-webhook-repair.js";
 
 const required = [
   "customer.subscription.created",
@@ -20,7 +20,10 @@ const target = {
   webhook_endpoint: {
     url: "https://staging.compasscalendar.com/api/billing/webhook/stripe",
   },
-  enabled_events: ["checkout.session.completed", "customer.subscription.updated"],
+  enabled_events: [
+    "checkout.session.completed",
+    "customer.subscription.updated",
+  ],
 };
 
 function mock(list = [target], fresh = target, nextPage = null) {
