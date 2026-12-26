@@ -770,7 +770,7 @@ const SIDEBAR_MIN_WIDTH_PX = 240;
 
 async function readCalendarSelectDropdownLayout(page: Page) {
   return page.evaluate(() => {
-    const panel = document.querySelector("aside");
+    const panel = document.getElementById("sidebar");
     const listboxEl = document.getElementById("calendar-select-dropdown");
     if (!panel || !listboxEl) return null;
     const panelRect = panel.getBoundingClientRect();

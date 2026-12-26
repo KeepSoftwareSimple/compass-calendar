@@ -104,7 +104,7 @@ test("description link preview stays inside the sidebar for a long trailing URL"
   await expect(hint).toBeVisible();
 
   const bounds = await page.evaluate(() => {
-    const sidebar = document.querySelector("aside");
+    const sidebar = document.getElementById("sidebar");
     const hintGroup = document.querySelector(
       'fieldset[aria-label="Link shortcut and copy"]',
     );
@@ -153,7 +153,7 @@ test("description link preview ellipsizes inside a minimum-width sidebar", async
   await fillTitleAndSaveEventForm(page, title);
   await openEventForEditingWithKeyboard(page, title);
 
-  const sidebar = page.locator("aside");
+  const sidebar = page.getByRole("complementary", { name: "Sidebar" });
   await expect
     .poll(async () => sidebar.boundingBox())
     .toMatchObject({ width: SIDEBAR_MIN_WIDTH_PX });
@@ -166,7 +166,7 @@ test("description link preview ellipsizes inside a minimum-width sidebar", async
   await expect(hint).toBeVisible();
 
   const layout = await page.evaluate(() => {
-    const panel = document.querySelector("aside");
+    const panel = document.getElementById("sidebar");
     const hintGroup = document.querySelector(
       'fieldset[aria-label="Link shortcut and copy"]',
     );
