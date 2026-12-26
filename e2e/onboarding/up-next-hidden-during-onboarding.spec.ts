@@ -153,15 +153,15 @@ test.describe("bottom notices during auth and onboarding", () => {
     page,
   }) => {
     await stubAppUpdateCheck(page);
+    // Keep the first-event prompt: the default fixture marks it dismissed.
+    await installParityWebEnvironment(page, { dismissOnboarding: false });
     await page.addInitScript(() => {
       localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
       localStorage.setItem(
         "compass.onboarding.has-seen-shortcut-showcase",
         "true",
       );
-      localStorage.removeItem("compass.onboarding.first-event-done");
     });
-    await installParityWebEnvironment(page);
     await prepareParityDemoWeek(page);
     await seedUpNextWindowEvent(page);
     await page.goto("/week", { waitUntil: "domcontentloaded" });
