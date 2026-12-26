@@ -1,4 +1,5 @@
 import {
+  type AdminPutBookingPageInput,
   type BookingDurationMinutes,
   type WeeklyAvailability,
 } from "@core/types/booking.contracts";
@@ -16,6 +17,8 @@ interface BookingSetupGoLiveStepProps {
   bookingUrl: string | null;
   destinationCalendar: Calendar | undefined;
   durationMinutes: BookingDurationMinutes;
+  calendlyIntent?: boolean;
+  meetingTypes?: AdminPutBookingPageInput["meetingTypes"];
   /** Before sign-up the only calendar is the browser's local one, never the real destination. */
   guest?: boolean;
   slug: string;
@@ -27,6 +30,8 @@ export function BookingSetupGoLiveStep({
   bookingUrl,
   destinationCalendar,
   durationMinutes,
+  calendlyIntent = false,
+  meetingTypes,
   guest = false,
   slug,
   timeZone,
@@ -53,10 +58,40 @@ export function BookingSetupGoLiveStep({
         <dt className="text-text-muted">Timezone</dt>
         <dd>{formatBookingTimezoneLabel(timeZone)}</dd>
         <dt className="text-text-muted">Duration</dt>
-        <dd>{durationMinutes} minutes</dd>
+        <dd>
+          {calendlyIntent && meetingTypes?.length ? (
+            <ul className="space-y-1">
+              {meetingTypes.map((type) => (
+                <li key={type.id}>
+                  {type.label}, {type.durationMinutes} min
+                </li>
+              ))}
+            </ul>
+          ) : (
+            `${durationMinutes} minutes`
+          )}
+        </dd>
         <dt className="text-text-muted">Destination</dt>
         <dd>{destinationLabel}</dd>
       </dl>
+      {calendlyIntent ? (
+        <div className="mt-3 space-y-1 text-sm">
+          <p className="font-medium">Before moving your clients</p>
+          <p className="text-text-muted">
+            Imported prices, per-type schedules and days off need review in
+            Meeting settings. Keep your existing Calendly links until you test
+            your new link. No past bookings are moved.
+          </p>
+          <a
+            className="underline"
+            href="/meet#booking-example"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Try a sample booking (no meeting or email sent)
+          </a>
+        </div>
+      ) : null}
       {isGuestMeetingSetupPaidIntent() ? (
         <p className="mt-3 text-sm text-text-muted">
           Start with a free link. After publishing, upgrade to Pro and connect

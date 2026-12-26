@@ -30,6 +30,13 @@ describe("Calendly cutover draft", () => {
     expect(updateCutoverDraft(restored, "record-switch")).toBe(restored);
   });
 
+  test("accepts a public profile link for a profile-level cutover", () => {
+    expect(
+      makeCutoverDraft({ ...input, calendlyUrl: "https://calendly.com/solo" })
+        ?.calendlyUrl,
+    ).toBe("https://calendly.com/solo");
+  });
+
   test("accepts a stable meeting type link without dropping its type", () => {
     const compassUrl = `${input.compassUrl}?type=discovery`;
     expect(makeCutoverDraft({ ...input, compassUrl })?.compassUrl).toBe(
@@ -43,6 +50,8 @@ describe("Calendly cutover draft", () => {
     "https://calendly.com/solo/discovery?email=guest%40example.com",
     "https://calendly.com/solo/discovery#private",
     "https://calendly.com/d/signed-slug",
+    "https://calendly.com/login",
+    "https://calendly.com/reschedule",
     "https://calendly.com/reschedulings/private",
     "https://calendly.com/solo/other/../discovery",
     "https://calendly.com/solo/%2fdiscovery",

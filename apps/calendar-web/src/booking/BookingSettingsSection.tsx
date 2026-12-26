@@ -12,7 +12,6 @@ import {
   nextOptedOutBlockingCalendarIds,
   withDiscoveredBlockingCalendarIds,
 } from "@core/booking/merge-blocking-calendars";
-import { NodeEnv } from "@core/constants/core.constants";
 import {
   type AdminGetBookingPageResult,
   type AdminPutBookingPageInput,
@@ -112,6 +111,10 @@ import {
   setGuestMeetingSetupReadyToPublish,
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup.util";
+import {
+  isGuestMeetingSetupCalendlyIntent,
+  setGuestMeetingSetupCalendlyIntent,
+} from "@web/booking/guest-meeting-setup-draft.util";
 import { MeetPaymentSettings } from "@web/booking/MeetPaymentSettings";
 import { MeetSettingsLoading } from "@web/booking/MeetSettingsLoading";
 import { BookingSetupWizard } from "@web/booking/setup/BookingSetupWizard";
@@ -132,7 +135,6 @@ import {
   isSentinelCalendarList,
 } from "@web/calendars/local-calendar.sentinel";
 import { useConnectedAccountEmails } from "@web/calendars/useDefaultTargetCalendar";
-import { ENV_WEB } from "@web/common/constants/env.constants";
 import { importOrReload } from "@web/common/utils/browser/missing-chunk-reload.util";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
 import {
@@ -195,6 +197,16 @@ export function BookingSettingsSection({
     selectGuestMeetingSetupActive,
   );
   const guestPreview = guestMeetingSetupActive && !authenticated;
+  const [calendlyIntent, setCalendlyIntent] = useState(
+    () =>
+      isGuestMeetingSetupCalendlyIntent() ||
+      new URLSearchParams(window.location.search).get("from") ===
+        "calendly_switch",
+  );
+  const markCalendlyImport = () => {
+    setCalendlyIntent(true);
+    if (guestPreview) setGuestMeetingSetupCalendlyIntent(true);
+  };
   const guestAddress = useGuestAddressAvailability();
   const googleConnectionState = useUserMetadataStore(
     selectGoogleConnectionState,
@@ -1015,6 +1027,10 @@ export function BookingSettingsSection({
           if (nextSlug !== form.slug) guestAddress.reset();
           updateForm({ slug: nextSlug });
         }}
+        calendlyIntent={calendlyIntent}
+        allowCalendlyToken={authenticated && !guestPreview}
+        onImport={updateForm}
+        onImportApplied={markCalendlyImport}
         onBack={handleSetupBack}
         onContinue={handleSetupContinue}
         onDestinationChange={handleDestinationChange}
@@ -1099,6 +1115,9 @@ export function BookingSettingsSection({
           allowToken={authenticated && !guestPreview}
           form={form}
           onChange={updateForm}
+          onApplied={markCalendlyImport}
+          initiallyOpen={calendlyIntent}
+          isPublished={isLive}
         />
 
         <BookingMeetingTypesField
@@ -1362,12 +1381,18 @@ export function BookingSettingsSection({
       {authenticated && !guestPreview && savedPage != null ? (
         <BookingBrandingSettings />
       ) : null}
-      {(ENV_WEB.NODE_ENV === NodeEnv.Development ||
-        ENV_WEB.NODE_ENV === NodeEnv.Staging) &&
-      new URLSearchParams(window.location.search).get(
-        "calendlyCutoverPreview",
-      ) === "1" ? (
-        <CalendlyCutoverPreview />
+      {isLive && savedPage?.bookingUrl ? (
+        <details
+          open={calendlyIntent || undefined}
+          className="rounded-md border border-border p-3 text-sm"
+        >
+          <summary className="cursor-pointer font-medium">
+            Switch from Calendly safely
+          </summary>
+          <div className="mt-3">
+            <CalendlyCutoverPreview initialCompassUrl={savedPage.bookingUrl} />
+          </div>
+        </details>
       ) : null}
       <DiscardUnsavedChangesDialog
         isOpen={isConfirmOpen}

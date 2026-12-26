@@ -43,6 +43,9 @@ export const STORAGE_KEYS = {
   // Paid-intent entry for the current guest draft; UX copy only, never billing.
   GUEST_MEETING_SETUP_PAID_INTENT:
     "compass.booking.guest-meeting-setup-paid-intent",
+  // Migration intent only; never stores the Calendly link or token.
+  GUEST_MEETING_SETUP_CALENDLY_INTENT:
+    "compass.booking.guest-meeting-setup-calendly-intent",
   // Stable id for guest setup slug suggestions on this browser.
   GUEST_MEETING_SETUP_SLUG_SEED: "compass.booking.guest-setup-slug-seed",
   // Latest ad click id (gclid, fbclid...) so later conversions carry it.

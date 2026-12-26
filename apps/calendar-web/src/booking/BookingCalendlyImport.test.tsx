@@ -66,6 +66,14 @@ describe("BookingCalendlyImport", () => {
 
     expect(importCalendly).toHaveBeenCalledWith("my-token");
     expect(
+      await screen.findByRole("heading", {
+        name: "Review your Calendly import",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Form").textContent).not.toContain(
+      "Intro call",
+    );
+    expect(
       await screen.findByText(
         "Imported 1 meeting type and weekly hours from Calendly. Check them below, then save.",
       ),
@@ -76,6 +84,12 @@ describe("BookingCalendlyImport", () => {
     expect(
       screen.getByText(/date-specific hours and days off don’t carry over/i),
     ).toHaveTextContent("Add days off in Time off");
+    expect(
+      screen.getByText(/Imported types are free until you set their prices/i),
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole("button", { name: "Use imported draft" }),
+    );
     expect(
       screen.getByRole("heading", {
         name: "Before you replace a Calendly link",
@@ -173,7 +187,13 @@ describe("BookingCalendlyImport", () => {
         "Imported 1 meeting type from Calendly. Check them below, then save.",
       ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/date-specific hours/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/date-specific hours/i)).toBeVisible();
+    expect(screen.getByLabelText("Form").textContent).not.toContain(
+      "Intro call",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Use imported draft" }),
+    );
     expect(screen.getByLabelText("Form").textContent).toContain("Intro call");
     expect(track).toHaveBeenCalledWith("calendly_import_completed", {
       source: "link",
