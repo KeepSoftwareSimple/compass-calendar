@@ -25,7 +25,7 @@ test("paid consultant setup keeps its purpose through review, signup and resume 
   });
   await page.goto("/for/consultants");
   await page
-    .getByRole("link", { name: "Set up paid bookings" })
+    .getByRole("link", { name: "Create your booking link" })
     .first()
     .click();
   await expect(page).toHaveURL(/\/meetings(?:[?#]|$)/);

@@ -43,7 +43,13 @@ test("consultant paid-booking offer and fee calculator fit a phone", async ({
     "/meet?utm_source=qa&gclid=a%26b#booking-link-guarantee",
   );
 
-  const ctas = page.getByRole("link", { name: "Set up paid bookings" });
+  await expect(page.getByText("Your booking link goes down? Get a year free.")).toBeVisible();
+  await expect(page.getByText("at least one continuous minute because of Compass", { exact: false })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Illustrative Stripe Checkout/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /Illustrative confirmation after payment succeeds/ })).toBeVisible();
+  await expect(page.getByText("Illustrative example, not a live booking or payment.", { exact: false })).toBeVisible();
+
+  const ctas = page.getByRole("link", { name: "Create your booking link" });
   await expect(ctas).toHaveCount(2);
   const expected =
     "/meetings?meetingSetup=1&from=consultants_paid_setup&utm_source=qa&gclid=a%26b";

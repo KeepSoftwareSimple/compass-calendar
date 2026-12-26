@@ -74,6 +74,9 @@ test.describe("meeting landing page", () => {
     const terms = page.getByRole("region", { name: "Booking link guarantee" });
     await expect(terms.getByText("Who qualifies")).toBeVisible();
     await expect(
+      terms.getByText("at least one continuous minute because of Compass", { exact: false }).first(),
+    ).toBeVisible();
+    await expect(
       terms.getByText("Report the problem within 30 days", { exact: false }),
     ).toBeVisible();
     await expect(terms.getByRole("link")).toHaveAttribute(

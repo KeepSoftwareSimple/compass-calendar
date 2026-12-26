@@ -133,7 +133,8 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
         <h1>${escapeHtml(MEET_LANDING_HEADLINE)}</h1>
         <p>${escapeHtml(MEET_LANDING_SUPPORTING)}</p>
         <p>${escapeHtml(MEET_FREE_SUMMARY)}</p>
-        <p><strong>${escapeHtml(MEET_GUARANTEE_HEADLINE)}</strong> ${escapeHtml(MEET_GUARANTEE_QUALIFICATION)} <a href="#booking-link-guarantee">How it works</a>.</p>
+        <p><strong>${escapeHtml(MEET_GUARANTEE_HEADLINE)}</strong></p>
+        <p><small>${escapeHtml(MEET_GUARANTEE_QUALIFICATION)} <a href="#booking-link-guarantee">How it works</a>.</small></p>
         <section id="booking-example">
           <h2>See what your clients see</h2>
           <p>Enable JavaScript to try the interactive guest booking example. No meeting is created and no email is sent.</p>
