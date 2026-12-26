@@ -31,7 +31,7 @@ The independent Better Stack checks remain at three minutes under the existing p
 They cannot observe every one-minute interruption. The staging-cloud VPS also
 runs `compass-booking-availability.timer` every 30 seconds to collect supplementary
 external-to-production evidence. It samples only the public guest shell and JSON
-profile of the dedicated `compass-qa-monitor-26` fixture, uses fixed HTTPS GETs,
+profile of the dedicated production QA fixture, uses fixed HTTPS GETs,
 and never calls `/slots`, creates bookings, touches calendar events or sends alerts.
 The enabled profile alone does not prove slots are bookable or a booking can
 be confirmed; continue the release/daily guest checks.
@@ -50,6 +50,9 @@ and recovery timestamps, application/provider logs, and credible reports from
 the affected customers. Do not deny a claim solely because these monitors
 did not detect it. See the [claim runbook](booking-reliability-guarantee.md).
 
+Set the non-secret staging-cloud environment variable
+`UPTIME_PRODUCTION_READONLY_MEET_SLUG` to the same dedicated QA slug as
+production's `UPTIME_MEET_AVAILABILITY_SLUG` (never a customer slug).
 Only staging-cloud installs the timer during a normal deploy using its existing
 SSH authorization. The setup step runs the deterministic sampler tests, verifies
 the timer is enabled/active and reads one sanitized sample; its failure is a
@@ -58,8 +61,7 @@ missing coverage, read the existing staging host's `systemctl status
 compass-booking-availability.timer` and `journalctl -u
 compass-booking-availability.service`, and inspect the relevant case window in
 the JSONL files. Do not use a real customer's account as the monitor fixture.
-If the dedicated QA slug needs rotation, update the sampler's fixed fixture and
-the separate production release availability setting together. To disable this
+If the dedicated QA slug needs rotation, update both environment variables together; no source change is necessary. To disable this
 supplemental check, stop and disable the timer and remove its staging-only
 installation step; preserve existing evidence for any open claim.
 
