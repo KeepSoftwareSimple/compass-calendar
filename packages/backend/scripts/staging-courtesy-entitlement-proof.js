@@ -3,13 +3,13 @@
 
 import { chromium } from "@playwright/test";
 import Stripe from "stripe";
+import { ensureStagingBillingEvents } from "./staging-courtesy-webhook-repair.js";
 import {
   addMonths,
   check,
   requireTestKey,
 } from "./staging-guarantee-billing-proof.js";
 import { randomUUID } from "node:crypto";
-import { ensureStagingBillingEvents } from "./staging-courtesy-webhook-repair.js";
 
 const origin = "https://staging.compasscalendar.com";
 const webhook = `${origin}/api/billing/webhook/stripe`;
