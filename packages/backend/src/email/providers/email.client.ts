@@ -37,4 +37,4 @@ export function buildEmailProvider(env: EmailConfigSlice): EmailProvider {
 export const EMAIL_SENDER_DISPLAY_NAME = "Tyler from Compass";
 
 /** Replies to any outgoing email land in Tyler's inbox instead of the Resend-only sending domain. */
-export const EMAIL_REPLY_TO = "tyler@keepsoftwaresimple.com";
+export const EMAIL_REPLY_TO = "tyler@compasscalendar.com";
