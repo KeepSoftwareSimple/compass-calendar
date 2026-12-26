@@ -1,6 +1,4 @@
 import {
-  BOTTOM_NOTICE_OBSTACLE_GAP_PX,
-  resolveUpNextBannerClearancePx,
   spansOverlap,
   stackReachesSidebarFooter,
 } from "@web/components/BottomNoticeStack/bottom-notice-stack-lift.util";
@@ -30,30 +28,6 @@ describe("stackReachesSidebarFooter", () => {
 
   it("does not lift without a main column", () => {
     expect(stackReachesSidebarFooter(stackAt(360), null)).toBe(false);
-  });
-});
-
-describe("resolveUpNextBannerClearancePx", () => {
-  const banner = { left: 326, right: 614, top: 800 - 24 - 52 };
-
-  it("returns null while the banner is hidden", () => {
-    expect(resolveUpNextBannerClearancePx(stackAt(1280), null, 800)).toBeNull();
-  });
-
-  it("returns null when the banner does not share the stack's columns", () => {
-    expect(
-      resolveUpNextBannerClearancePx(
-        stackAt(1280),
-        { ...banner, left: 500, right: 788 },
-        800,
-      ),
-    ).toBeNull();
-  });
-
-  it("lifts the stack just above a visible overlapping banner", () => {
-    expect(resolveUpNextBannerClearancePx(stackAt(1280), banner, 800)).toBe(
-      24 + 52 + BOTTOM_NOTICE_OBSTACLE_GAP_PX,
-    );
   });
 });
 

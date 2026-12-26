@@ -33,11 +33,9 @@ function verticalGapPx(upper: LayoutBox, lower: LayoutBox): number {
 }
 
 async function prepareSession(page: Page) {
-  // This spec measures the stack's resting bottom inset. A sample event in
-  // progress raises the Up Next banner, which legitimately lifts the stack
-  // (see resolveUpNextBannerClearancePx), so without a pinned clock these
-  // assertions fail for the hours the demo seed puts an event under the
-  // stack. Pin an hour with no sample event running.
+  // This spec counts and measures the stack's notices. A sample event in
+  // progress adds an Up Next card to the stack, so pin an hour with no sample
+  // event running.
   await page.clock.install({ time: DETERMINISTIC_E2E_CLOCK_NO_SAMPLE_EVENT });
   await page.route(/version\.json(\?.*)?$/, async (route) => {
     await route.fulfill({
@@ -189,8 +187,7 @@ async function assertNoticeStackLayout(page: Page) {
 
 /**
  * Tyler's rule: the lowest bottom-left notice sits as far from the viewport
- * bottom as from its left edge, unless something real (sidebar footer, Up Next
- * banner) is under the stack.
+ * bottom as from its left edge, unless the sidebar footer is under the stack.
  */
 async function assertBottomGapMatchesLeftGap(page: Page) {
   const viewport = page.viewportSize();

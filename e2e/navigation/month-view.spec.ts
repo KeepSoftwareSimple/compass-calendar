@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "../utils/axe-assertion";
 import {
+  DETERMINISTIC_E2E_CLOCK_NO_SAMPLE_EVENT,
   dismissOnboardingBeforeBoot,
   getSavedEventsByTitle,
   getViewSwitcherButton,
@@ -593,6 +594,9 @@ test.describe("Month calendar", () => {
   test("preserves the preferred month day until the user explicitly selects a date", async ({
     page,
   }) => {
+    // A running sample event puts an Up Next card in the bottom-left stack,
+    // over the February 28 cell this test clicks.
+    await page.clock.install({ time: DETERMINISTIC_E2E_CLOCK_NO_SAMPLE_EVENT });
     await page.goto("/month/2027-01-31", { waitUntil: "domcontentloaded" });
     await expect(
       page.getByRole("gridcell", { name: /January 31, 2027/ }),
