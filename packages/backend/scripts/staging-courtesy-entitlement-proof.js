@@ -150,7 +150,9 @@ try {
     configured,
     stripe.prices,
   );
-  console.log(`staging annual catalog diagnosis: ${JSON.stringify(diagnostics)}`);
+  console.log(
+    `staging annual catalog diagnosis: ${JSON.stringify(diagnostics)}`,
+  );
   check(annual && id(annual.product) === product);
   phase = "disposable staged account signup";
   browser = await chromium.launch({ headless: true });
