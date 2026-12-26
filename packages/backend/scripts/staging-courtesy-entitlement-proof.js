@@ -3,7 +3,10 @@
 
 import { chromium } from "@playwright/test";
 import Stripe from "stripe";
-import { ensureStagingBillingEvents } from "./staging-courtesy-webhook-repair.js";
+import {
+  ensureStagingBillingEvents,
+  getStagingWebhookGuardCode,
+} from "./staging-courtesy-webhook-repair.js";
 import {
   addMonths,
   check,
@@ -132,6 +135,8 @@ try {
         );
       }
     } catch (error) {
+      const guardCode = getStagingWebhookGuardCode(error);
+      if (guardCode) console.log(`staging webhook guard stopped: ${guardCode}`);
       console.log(
         `modern destination preflight unavailable: type=${error instanceof Stripe.errors.StripeError ? error.type : "unsupported"}`,
       );

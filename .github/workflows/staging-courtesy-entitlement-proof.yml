@@ -37,5 +37,5 @@ jobs:
           STAGING_EMAIL_ALLOWLIST: ${{ vars.EMAIL_ALLOWLIST }}
           # One explicit merge title authorizes this test-only event union;
           # future proof changes return to read-only webhook preflight.
-          STAGING_PLATFORM_EVENT_REPAIR: ${{ contains(github.event.head_commit.message, 'Repair staged courtesy entitlement webhook event coverage') && 'true' || 'false' }}
+          STAGING_PLATFORM_EVENT_REPAIR: ${{ contains(github.event.head_commit.message, 'Correct staged courtesy entitlement webhook repair guard') && 'true' || 'false' }}
         run: bun run scripts/staging-courtesy-entitlement-proof.js
