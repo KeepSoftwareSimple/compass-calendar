@@ -7,14 +7,13 @@ import {
   LIFE_YEARS,
   MYSTERIES,
   nextMystery,
-  postAge,
   QUESTIONS,
   SLOP_TASKS,
   TRIVIA,
   weeksLived,
   wireMystery,
 } from "@web/landing/mystery";
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 
 const html = await Bun.file(`${import.meta.dir}/index.html`).text();
 const stage = html.slice(
@@ -145,45 +144,66 @@ test("the productivity quiz runs in its own window to a result", async () => {
   ).toBeTruthy();
 });
 
-test("live posts show the cached X posts and join the rotation", async () => {
-  const fetcher = spyOn(globalThis, "fetch").mockResolvedValue(
-    new Response(
-      JSON.stringify({
-        enabled: true,
-        posts: [
-          {
-            id: "42",
-            text: "Hey @CompassCalendar",
-            createdAt: new Date().toISOString(),
-          },
-        ],
-      }),
+function stubFeed(ids) {
+  return spyOn(globalThis, "fetch").mockImplementation(() =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify({ enabled: true, posts: ids.map((id) => ({ id })) }),
+      ),
     ),
+  );
+}
+
+test("live posts load X's embeds only once the window opens, and skip deleted posts", async () => {
+  const fetcher = stubFeed(["42", "41"]);
+  const loadWidgets = mock(() =>
+    Promise.resolve({
+      widgets: {
+        createTweet: (id, item) => {
+          if (id === "41") return Promise.resolve(undefined);
+          const post = document.createElement("p");
+          post.textContent = `embedded ${id}`;
+          item.append(post);
+          return Promise.resolve(post);
+        },
+      },
+    }),
   );
   try {
     document.body.innerHTML = stage;
-    wireMystery("/api");
+    const before = MYSTERIES.length;
+    wireMystery("/api", loadWidgets);
+    await waitFor(() => expect(MYSTERIES.length).toBe(before + 1));
+    expect(fetcher.mock.calls[0][0]).toBe("/api/public/x-mentions");
+    expect(MYSTERIES).toContain("posts");
+    expect(loadWidgets).not.toHaveBeenCalled();
+
     for (const win of document.querySelectorAll("[data-win]"))
       win.hidden = false;
     const posts = screen.getByRole("region", { name: "Live from X" });
     await waitFor(() =>
-      expect(within(posts).getByText("Hey @CompassCalendar")).toBeTruthy(),
+      expect(within(posts).getByText("embedded 42")).toBeTruthy(),
     );
-    expect(fetcher.mock.calls[0][0]).toBe("/api/public/x-mentions");
-    expect(
-      within(posts)
-        .getByRole("link", { name: /View on X/ })
-        .getAttribute("href"),
-    ).toBe("https://x.com/i/web/status/42");
-    expect(MYSTERIES).toContain("posts");
+    await waitFor(() =>
+      expect(within(posts).getAllByRole("listitem")).toHaveLength(1),
+    );
+    expect(within(posts).queryByRole("link", { name: /View on X/ })).toBeNull();
   } finally {
     fetcher.mockRestore();
   }
 });
 
-test("post ages read like a feed", () => {
-  const now = new Date("2026-12-25T12:00:00Z");
-  expect(postAge("2026-12-25T11:59:50Z", now)).toBe("just now");
-  expect(postAge("2026-12-25T11:45:00Z", now)).toBe("15 min ago");
-  expect(postAge("2026-12-25T09:00:00Z", now)).toBe("3 hr ago");
+test("live posts fall back to links when X's embeds are blocked", async () => {
+  const fetcher = stubFeed(["42"]);
+  try {
+    document.body.innerHTML = stage;
+    wireMystery("/api", () => Promise.reject(new Error("blocked")));
+    for (const win of document.querySelectorAll("[data-win]"))
+      win.hidden = false;
+    const posts = screen.getByRole("region", { name: "Live from X" });
+    const link = await within(posts).findByRole("link", { name: /View on X/ });
+    expect(link.getAttribute("href")).toBe("https://x.com/i/web/status/42");
+  } finally {
+    fetcher.mockRestore();
+  }
 });

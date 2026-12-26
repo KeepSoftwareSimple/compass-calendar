@@ -63,11 +63,7 @@ const account = () =>
 const page = (ids: string[]) =>
   new Response(
     JSON.stringify({
-      data: ids.map((id) => ({
-        id,
-        text: `post ${id}`,
-        created_at: now.toISOString(),
-      })),
+      data: ids.map((id) => ({ id, text: `post ${id}` })),
       meta: { newest_id: ids[0] },
     }),
   );
@@ -105,13 +101,14 @@ describe("x-mentions.service", () => {
     expect(urls[1]).toContain("/2/users/12345/mentions");
     expect(urls[2]).toContain("since_id=2");
     expect(urls).toHaveLength(3);
-    expect(cachedXMentions().map((post) => post.id)).toEqual(["3", "2", "1"]);
+    // Ids only: X's embed shows the post, so its text is never kept here.
+    expect(cachedXMentions()).toEqual([{ id: "3" }, { id: "2" }, { id: "1" }]);
     // Two posts' worth for the lookup, then three posts.
     expect(usage.get("xMentionReads:2026-12")?.count).toBe(5);
   });
 
   it("stops before the monthly cap and emails the owner at half and at the cap", async () => {
-    CONFIG.X_MONTHLY_POST_CAP = 44;
+    CONFIG.X_MONTHLY_POST_CAP = 24;
     const ids = (from: number) =>
       Array.from({ length: X_MENTIONS_PAGE }, (_, i) => String(from - i));
     const fetcher = spyOn(globalThis, "fetch")
@@ -125,7 +122,7 @@ describe("x-mentions.service", () => {
     await pollXMentions(now);
     await pollXMentions(now);
     expect(fetcher).toHaveBeenCalledTimes(3);
-    expect(usage.get("xMentionReads:2026-12")?.count).toBe(44);
+    expect(usage.get("xMentionReads:2026-12")?.count).toBe(24);
     expect(sent.at(-1)?.subject).toBe(
       "X mentions paused: monthly read cap reached",
     );
