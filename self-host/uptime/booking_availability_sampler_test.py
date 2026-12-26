@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from booking_availability_sampler import (
-    ROOT, FIXTURE, observe, classify_shell, classify_profile, write_sample,
+    ROOT, observe, classify_shell, classify_profile, write_sample,
 )
 
 class ProbeTests(unittest.TestCase):
@@ -30,9 +30,9 @@ class ProbeTests(unittest.TestCase):
         def request(url):
             urls.append(url)
             return (200, b'/meet/index.js' if len(urls) == 1 else b'{"enabled":true}')
-        sample = observe(request)
+        sample = observe('dedicated-fixture', request)
         self.assertEqual(urls, [
-            f"{ROOT}/meet/{FIXTURE}", f"{ROOT}/api/booking/pages/{FIXTURE}",
+            f"{ROOT}/meet/dedicated-fixture", f"{ROOT}/api/booking/pages/dedicated-fixture",
         ])
         for key in ("shell", "profile"):
             self.assertEqual(sample[key]["result"], "ok")
@@ -41,6 +41,11 @@ class ProbeTests(unittest.TestCase):
             self.assertTrue(sample[key]["finished_at"].endswith("+00:00"))
             self.assertLessEqual(sample[key]["started_at"], sample[key]["finished_at"])
         self.assertNotIn("enabled", json.dumps(sample))
+
+    def test_rejects_bad_fixture_without_request(self):
+        for fixture in ('', '../tyler', 'https://example.com', 'name?secret=1'):
+            with self.assertRaises(ValueError):
+                observe(fixture, lambda url: self.fail('unexpected request'))
 
     def test_retention_preserves_recent_and_unrelated_files(self):
         with tempfile.TemporaryDirectory() as directory:
