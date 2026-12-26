@@ -160,8 +160,34 @@ by `billing.webhook.service.ts` using the normal Stripe subscription mapping.
 cancel-at-period-end is true. A courtesy creation may emit raw
 `checkout_completed`, while a zero-dollar invoice is not positive subscription
 revenue; never treat raw checkout or courtesy activation as paid acquisition.
-The fixture did not send a real hosted award email or attach its subscription
-to a real Compass account. Thus the per-claim checks above remain required.
+[Hosted staging acceptance #5886, run 51990411450](https://github.com/KeepSoftwareSimple/compass-calendar/actions/runs/51990411450/job/160747089394)
+passed at 2026-12-26 18:33 UTC. It independently re-read the existing test
+platform webhook's repaired event coverage through the read-only preflight.
+Using the configured staging Pro $7.99/month test price, the one-time
+guarded catalog correction verified zero active annual offers and created
+exactly one licensed $79.99/year price on the same existing test product.
+That canonical annual test price is retained for staging parity; no live
+catalog, credentials, connected account or new product changed.
+
+Observed hosted application results:
+- A disposable staging Compass account was initially read-only, with no
+  existing Stripe invoices or card.
+- The normal signed Stripe webhook changed that same account to active,
+  writable Pro. Authenticated billing status and subscription readback
+  showed the exact one-year expiry, cancellation at period end, no card
+  or renewal, and exactly one zero-dollar invoice.
+- Advancing the test clock past expiry triggered the normal webhook and
+  returned the same account to read-only, with no renewal invoice or
+  positive payment.
+- The exact disposable Compass account was deleted via its authenticated
+  own-account endpoint; the sandbox clock and coupon were deleted.
+  No real customer, payment, or recipient email was involved.
+
+This verifies hosted free-host courtesy entitlement and expiry. The separate
+monthly/annual existing-subscriber schedule proof establishes Stripe mechanics,
+not a particular customer's complex discounts, cancellation or live renewal.
+Neither proof establishes real inbox delivery of the award confirmation;
+the per-claim validation and communication steps above remain required.
 
 Stripe references:
 [Coupons](https://docs.stripe.com/billing/subscriptions/coupons) and
