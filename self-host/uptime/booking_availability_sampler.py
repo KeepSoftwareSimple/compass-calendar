@@ -10,8 +10,6 @@ from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = "https://www.compasscalendar.com"
-# Dedicated, unadvertised QA page; never replace with a customer's link.
-FIXTURE = "compass-qa-monitor-26"
 MAX_BODY_BYTES = 512 * 1024
 RETENTION_DAYS = 32
 
@@ -59,11 +57,14 @@ def timestamp():
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds")
 
 
-def observe(get=request):
+def observe(fixture, get=request):
+    # Dedicated QA fixture only; no URL, query or path may be configured.
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", fixture):
+        raise ValueError("invalid dedicated booking fixture slug")
     sample = {}
     for kind, url, classify in (
-        ("shell", f"{ROOT}/meet/{FIXTURE}", classify_shell),
-        ("profile", f"{ROOT}/api/booking/pages/{FIXTURE}", classify_profile),
+        ("shell", f"{ROOT}/meet/{fixture}", classify_shell),
+        ("profile", f"{ROOT}/api/booking/pages/{fixture}", classify_profile),
     ):
         start = timestamp()
         status, body = get(url)
@@ -97,5 +98,7 @@ def write_sample(directory, sample, today):
 if __name__ == "__main__":
     os.umask(0o077)
     write_sample(
-        Path(os.environ["STATE_DIRECTORY"]), observe(), dt.datetime.now(dt.timezone.utc).date()
+        Path(os.environ["STATE_DIRECTORY"]),
+        observe(os.environ["UPTIME_PRODUCTION_READONLY_MEET_SLUG"]),
+        dt.datetime.now(dt.timezone.utc).date(),
     )
