@@ -67,7 +67,7 @@ describe("UpNextBanner", () => {
     expect(screen.getByText("Soon Event")).toBeInTheDocument();
     const openButton = screen.getByRole("button", { name: "Open" });
     expect(openButton).toBeInTheDocument();
-    expect(openButton.className).toContain("c-button-primary");
+    expect(openButton.className).toContain("bg-accent-secondary");
     expect(screen.getByText("N")).toBeInTheDocument();
   });
 
@@ -88,7 +88,7 @@ describe("UpNextBanner", () => {
     });
   });
 
-  it("stays hidden while another notice card is showing, but N still opens it", async () => {
+  it("stays hidden while another prompt is showing, but N still opens it", async () => {
     const user = userEvent.setup();
     render(<UpNextBanner hidden />, {
       events: [timedEvent(SOON_EVENT_ID, "Soon Event", 2)],

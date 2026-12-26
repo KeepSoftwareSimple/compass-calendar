@@ -17,11 +17,8 @@ export function BottomNoticeStack({
 }: PropsWithChildren<{ suppressed?: boolean }>) {
   const isSidebarOpen = useViewStore(selectIsSidebarOpen);
   const stackRef = useRef<HTMLElement>(null);
-  const { clearsSidebarFooter } = useBottomNoticeStackLift(
-    stackRef,
-    isSidebarOpen,
-    !suppressed,
-  );
+  const { clearsSidebarFooter, upNextBannerClearancePx } =
+    useBottomNoticeStackLift(stackRef, isSidebarOpen, !suppressed);
 
   useLayoutEffect(() => {
     bottomNoticeStackGateActions.setSuppressed(suppressed);
@@ -42,7 +39,21 @@ export function BottomNoticeStack({
         clearsSidebarFooter && "compass-bottom-notice-stack--clears-footer",
       )}
       data-clears-sidebar-footer={clearsSidebarFooter || undefined}
-      style={{ zIndex: Z_INDEX_TOOLTIP }}
+      data-clears-up-next-banner={
+        upNextBannerClearancePx === null ? undefined : true
+      }
+      style={{
+        zIndex: Z_INDEX_TOOLTIP,
+        ...(upNextBannerClearancePx === null
+          ? {}
+          : {
+              bottom: `max(${
+                clearsSidebarFooter
+                  ? "calc(5rem + max(1rem, env(safe-area-inset-bottom)))"
+                  : "max(1rem, env(safe-area-inset-bottom))"
+              }, ${upNextBannerClearancePx}px)`,
+            }),
+      }}
     >
       <BottomNoticeToastHost />
       {children}
