@@ -80,6 +80,10 @@ jobs:
   # specs passed with zero failures. e2e/timed measured 3.2m of that load and
   # the other three 1.8m, so timed gets a leg to itself and the rest move to
   # shard 5. Critical path drops from 8m (cap) to about 3m54s.
+  # 2026-12-26: shard 2 finished all 158 tests twice with zero failures
+  # but reached the 8-minute step cap. Booking alone measured 292s; billing,
+  # auth and OAuth measured 180s together. Move those three directories to
+  # shard 5 (29s of tests) to retain headroom without increasing any timeout.
   # No display name: a skipped matrix collapses to one check whose name
   # would show the unexpanded ${{ matrix.shard }} expression.
   e2e-shard:
@@ -95,13 +99,13 @@ jobs:
           - shard: 1
             specs: e2e/accessibility e2e/allday
           - shard: 2
-            specs: e2e/booking e2e/oauth e2e/auth e2e/billing
+            specs: e2e/booking
           - shard: 3
             specs: e2e/timed
           - shard: 4
             specs: e2e/onboarding e2e/calendars e2e/life e2e/navigation e2e/attendees
           - shard: 5
-            specs: e2e/dst e2e/event-form e2e/journey e2e/overlap
+            specs: e2e/dst e2e/event-form e2e/journey e2e/overlap e2e/oauth e2e/auth e2e/billing
 
     steps:
       - name: Check out repository
