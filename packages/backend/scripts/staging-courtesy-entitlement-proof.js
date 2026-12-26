@@ -72,22 +72,58 @@ try {
     configured.livemode === false && configured.active && configured.recurring,
   );
   phase = "real staging platform webhook check";
+  const requiredEvents = [
+    "customer.subscription.created",
+    "customer.subscription.updated",
+    "customer.subscription.deleted",
+    "invoice.payment_succeeded",
+  ];
+  const coversEvents = (x) =>
+    requiredEvents.every(
+      (event) =>
+        x.enabled_events.includes("*") || x.enabled_events.includes(event),
+    );
   const endpoints = await stripe.webhookEndpoints.list({ limit: 100 });
-  const target = endpoints.data.find(
-    (x) => x.url === webhook && x.status === "enabled" && x.livemode === false,
+  const exact = endpoints.data.filter((x) => x.url === webhook);
+  const enabledTest = exact.filter(
+    (x) => x.status === "enabled" && x.livemode === false,
   );
-  check(
-    target &&
-      [
-        "customer.subscription.created",
-        "customer.subscription.deleted",
-        "invoice.payment_succeeded",
-      ].every(
-        (event) =>
-          target.enabled_events.includes("*") ||
-          target.enabled_events.includes(event),
-      ),
+  const v1 = enabledTest.find((x) => x.application === null && coversEvents(x));
+  console.log(
+    `legacy endpoint preflight: exact=${exact.length}, enabled-test=${enabledTest.length}, eligible=${Boolean(v1)}, more=${endpoints.has_more}`,
   );
+  let v2;
+  if (!v1) {
+    try {
+      // Modern Stripe event destinations redact URL unless explicitly included.
+      // Do not inspect signing secrets, unrelated destinations or their URLs.
+      const destinations = await stripe.v2.core.eventDestinations.list({
+        limit: 100,
+        include: ["webhook_endpoint.url"],
+      });
+      const same = destinations.data.filter(
+        (x) =>
+          x.type === "webhook_endpoint" && x.webhook_endpoint?.url === webhook,
+      );
+      const correctlyScoped = same.filter(
+        (x) =>
+          x.status === "enabled" &&
+          x.livemode === false &&
+          x.event_payload === "snapshot" &&
+          x.events_from?.length === 1 &&
+          x.events_from[0] === "@self",
+      );
+      v2 = correctlyScoped.find(coversEvents);
+      console.log(
+        `modern destination preflight: exact=${same.length}, enabled-test-self-snapshot=${correctlyScoped.length}, eligible=${Boolean(v2)}`,
+      );
+    } catch (error) {
+      console.log(
+        `modern destination preflight unavailable: type=${error instanceof Stripe.errors.StripeError ? error.type : "unsupported"}`,
+      );
+    }
+  }
+  check(v1 || v2);
   phase = "existing annual staging plan";
   const product = id(configured.product);
   const prices = await stripe.prices.list({
