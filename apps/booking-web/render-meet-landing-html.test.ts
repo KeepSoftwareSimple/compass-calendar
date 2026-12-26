@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from "@core/constants/core.constants";
 import { renderMeetLandingHtml } from "./render-meet-landing-html";
 import {
   MEET_FAQS,
@@ -32,7 +33,7 @@ describe("renderMeetLandingHtml", () => {
     expect(html).toContain("five continuous minutes because of Compass");
     expect(html).toContain("One award per account per rolling 12 months");
     expect(html).toContain("Report the problem within 30 days");
-    expect(html).toContain('href="mailto:tyler@switchback.tech"');
+    expect(html).toContain(`href="mailto:${SUPPORT_EMAIL}"`);
     const jsonLd = html.match(
       /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
     )?.[1];

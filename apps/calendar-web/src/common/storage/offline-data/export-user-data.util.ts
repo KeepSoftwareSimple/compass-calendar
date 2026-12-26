@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from "@core/constants/core.constants";
 import { YEAR_MONTH_DAY_FORMAT } from "@core/constants/date.constants";
 import dayjs from "@core/util/date/dayjs";
 import { type OfflineDataStore } from "@web/common/storage/offline-data/offline-data.store";
@@ -13,8 +14,7 @@ const EXPORT_ABOUT = {
     "Only calendar events still stored locally in this browser. If you connected a calendar, those events live in your calendar (and on Compass's servers when signed in), so they will not appear here.",
   tasks:
     "Legacy to-do items from a Tasks feature we removed. Any still retained in this browser are listed below; they are cleared after a successful export.",
-  someday:
-    "Someday was a former Compass feature for undated events. It was removed July 15, 2026, and those events are not in this file. If you signed up before that date and want them, email tyler@switchback.tech. If you signed up after, you never had Someday events.",
+  someday: `Someday was a former Compass feature for undated events. It was removed July 15, 2026, and those events are not in this file. If you signed up before that date and want them, email ${SUPPORT_EMAIL}. If you signed up after, you never had Someday events.`,
 } as const;
 
 interface CompassDataExport {

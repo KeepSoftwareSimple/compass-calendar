@@ -11,6 +11,119 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-26 (second sweep)
+
+One finding, shipped as the support-address owner. The routine fired again at
+11:00 UTC. Excluding #5864 (the 01:00 sweep's own output), the window is 17
+merges: #5852, #5854, #5855, #5856, #5857, #5858, #5859, #5860, #5861, #5862,
+#5865, #5866, #5867, #5868, #5869, #5870 and #5872. The 01:00 entry listed its
+window as ending at #5851, so the #5852 to #5862 block that landed on 12-25
+between 22:04 and 23:03 had never been read; it is included here. Gate step 1
+was clean on all three detectors before any diff was read: `bun knip` reports
+no unused files or exports (the standing `.css` compiled-extension hint, judged
+permanent on 2026-12-25), `bun lint` passes every rule, `bun type-check`
+passes.
+
+`SUPPORT_EMAIL` is declared in `apps/calendar-web/src/auth/providers/connect.util.ts`
+and booking-web's `PublicBookingReportProblemLink` already deep-imported it
+across the app boundary for its guest "Report a problem" mailto. #5858 then
+added `MEET_GUARANTEE_SUPPORT_EMAIL = "tyler@switchback.tech"` as a literal in
+`meet-landing.copy.ts`, and `export-user-data.util.ts` already restated the
+same address inside the Someday prose. Changing the address at the owner moves
+the sidebar sync-error text and the guest report link and leaves the Meetings
+booking-link guarantee, its crawled static HTML, and the data-export note on a
+dead mailbox. Nothing fails: `render-meet-landing-html.test.ts`,
+`e2e/booking/meet-landing.spec.ts` and `export-user-data.util.test.ts` pinned
+the literal, so they go green on the stale value and certify the drift. The
+guarantee section is the only claim channel for a promise of 12 months of Pro.
+The address now lives in `packages/core/src/constants/core.constants.ts`, every
+site imports it, and all four pins derive from it.
+`MEET_GUARANTEE_SUPPORT_EMAIL` stays as a name so claims can move to their own
+mailbox in one line, but it can no longer hold a second copy of the address.
+
+**Examined and left alone.**
+
+- **The two staging proof scripts (#5856, #5865, #5866).** 322 and 355 lines
+  side by side in `packages/backend/scripts/` look like the sweep's favourite
+  shape, but #5865 already imports `check`, `requireTestKey` and `addMonths`
+  from the guarantee script. The rest is two different acceptance runs: Stripe
+  test clocks with no Compass account, versus a hosted browser journey on a
+  disposable reserved-domain account. Sharing more would couple them.
+
+- **`staging-courtesy-entitlement-proof.yml` path filter.** It omits
+  `staging-guarantee-billing-proof.js`, which its script imports the live-key
+  guards from, so editing those guards does not re-run the courtesy proof. Real
+  and mechanical, but it gates when a one-time acceptance job fires, not any
+  product code, and #5866 shows the pair is still being iterated. Logged rather
+  than spent as this sweep's one PR; revisit if the pair settles.
+
+- **The two near-identical proof workflows.** Workflow config, same keep as
+  #5197 on 2026-11-09. Folding them into a reusable workflow changes CI
+  topology for two one-time jobs.
+
+- **`BOOKING_PROBE_FAILED` / `BOOKING_PROBE_COVERAGE_GAP` (#5862).** The shell
+  check emits them, `deploy-health-check.test.ts` asserts them, and
+  `service-uptime.md` explains them. The test is the pin, and the doc is prose
+  about an identifier, same keep as the copy entries from 12-13 onward.
+
+- **Availability-response validity, three times over (#5854, #5855, #5862).**
+  The `jq` expression in `deploy-health-check.sh`, `classifyProbe`/`validSlot`
+  in `public-booking-readiness.spec.ts`, and the owning Zod contract. A shell
+  probe cannot import Zod, and a production probe that parsed with app code
+  would stop being an independent check of the wire shape. The e2e probe is
+  deliberately looser than the contract: it validates only what a guest needs.
+  Tightening it changes what a release failure means.
+
+- **`PUBLIC_BOOKING_READ_TIMEOUT_MS` (#5857).** 8s, with a comment deriving
+  "about 26 seconds" from `TRANSIENT_RETRIES` in `public-booking.query.ts`.
+  Arithmetic on another module's constant in a comment, not a second owner;
+  the timeout abort has no status, so `isTransientError` already routes it
+  through that same retry policy. Verified rather than assumed.
+
+- **The inline truncated master in `provider-command.series-following.ts`
+  (#5872).** It stopped calling `truncatedSeriesMaster` because it now needs
+  rules carrying EXDATEs for days deleted before the split. The cloud path
+  keeps the helper and does not need the EXDATEs: a cloud series has no
+  provider to reissue it under a new id, so its exceptions stay in Compass's
+  own store. Two paths that change for different reasons.
+
+- **`scheduleAlignedToRule` mirroring sync's `scheduleForRulesEdit` (#5867).**
+  Web expands through the `alignStartToRule` option `projectSeriesMaterialization`
+  already had; sync uses `rrulestr().after()`. Web's 2-year search window could
+  in principle disagree with sync's unbounded search for a rule whose first
+  match is further out than that, but no recurrence the UI offers reaches it,
+  and web cannot import `@sync` (Mongo). Reuse of an existing option, not a new
+  copy. Revisit only if the UI gains multi-year intervals.
+
+- **#5870 bottom notice stack.** Deleted `up-next-banner-box.store.ts`,
+  `useUpNextBannerHorizontalCenter.ts` and `resolveUpNextBannerClearancePx`,
+  and the e2e layout spec with them. Finished cleanup, not a lead; the reset
+  registry is clean because `type-check` passes.
+
+- **#5869 X embeds.** `postAge` and the cached post text and timestamps are
+  gone now that X's own embed renders each post. `X_MENTIONS_PAGE` and
+  `KEEP_POSTS` both read 10 by coincidence: one is X's page size, the other how
+  many ids the cache holds. `mystery.js` stays churn-guarded (#5817).
+
+- **#5852 / #5858 landing copy.** "Three meeting types", "five continuous
+  minutes", "12 months", "30 days". Marketing prose and guarantee terms, same
+  keep as the standing `BOOKING_MAX_MEETING_TYPES` judgment. There is no
+  Compass-owned constant for the guarantee's windows; inventing one would
+  couple a legal commitment to a code path that does not read it.
+
+- **#5860 / #5861 production visitor guard, #5866 webhook eligibility
+  diagnosis, #5868 og image.** E2E guard predicates, one script's diagnostics,
+  and a binary asset. No second owner.
+
+- **Churn-guarded files.** `mystery.js` (#5817), `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495 / #5741),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  (#5487 / #5632). Dead `<!-- footer-pirate -->` still waits until 2027-01-12.
+
+- **Pre-existing.** `configureHttpServer > does not reject a request that
+  exceeds maxHeadersCount` fails identically on `origin/main`. Not from this
+  window.
+
 ## 2026-12-26
 
 One finding, shipped as the consultant-page billed-term pin. #5824's

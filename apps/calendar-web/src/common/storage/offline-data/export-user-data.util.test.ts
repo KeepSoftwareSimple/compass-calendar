@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from "@core/constants/core.constants";
 import { YEAR_MONTH_DAY_FORMAT } from "@core/constants/date.constants";
 import dayjs from "@core/util/date/dayjs";
 import { createMockLocalEventRecord } from "@web/__tests__/utils/factories/event.factory";
@@ -63,7 +64,7 @@ describe("collectExportData", () => {
     const result = await collectExportData();
 
     expect(result.about.someday.toLowerCase()).toContain("undated");
-    expect(result.about.someday).toContain("tyler@switchback.tech");
+    expect(result.about.someday).toContain(SUPPORT_EMAIL);
     expect(result.about.someday).toContain("July 15, 2026");
   });
 

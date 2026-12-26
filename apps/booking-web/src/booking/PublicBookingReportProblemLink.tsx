@@ -1,4 +1,4 @@
-import { SUPPORT_EMAIL } from "@web/auth/providers/connect.util";
+import { SUPPORT_EMAIL } from "@core/constants/core.constants";
 
 const reportHref = (): string => {
   const page = typeof window === "undefined" ? "" : window.location.href;

@@ -1,5 +1,6 @@
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowsClockwise";
 import { CloudArrowUpIcon } from "@phosphor-icons/react/dist/csr/CloudArrowUp";
+import { SUPPORT_EMAIL } from "@core/constants/core.constants";
 import { type ConnectionStateReason } from "@core/types/sync/connection.contracts";
 import {
   type ProviderKind,
@@ -100,7 +101,6 @@ export const SSE_DEGRADED_STATUS: SyncStatus = {
 // freshly clicked Refresh does not invent its own warning.
 export const CATCHING_UP_NOTICE_AFTER_MS = 2 * 60 * 1000;
 
-export const SUPPORT_EMAIL = "tyler@switchback.tech";
 export const googleSyncSupportMailto = `mailto:${SUPPORT_EMAIL}`;
 
 /** Short relative label for Sync connection `lastSyncedAt` (ISO). */
