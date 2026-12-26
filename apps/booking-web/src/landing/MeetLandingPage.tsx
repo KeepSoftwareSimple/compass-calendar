@@ -231,7 +231,7 @@ export function MeetLandingPage() {
           </div>
           <div className="meet-actions">
             {setupCta("landing")}
-            <p className="meet-fine">{MEET_FREE_SUMMARY}</p>
+            <p className="meet-fine">Start free without a card.</p>
           </div>
         </section>
 
