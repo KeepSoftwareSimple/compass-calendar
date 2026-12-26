@@ -1118,6 +1118,18 @@
   color: var(--muted);
 }
 
+.meet-trial-offer {
+  padding: 1rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.meet-trial-offer h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
 .meet-plan-actions {
   display: flex;
   flex-wrap: wrap;

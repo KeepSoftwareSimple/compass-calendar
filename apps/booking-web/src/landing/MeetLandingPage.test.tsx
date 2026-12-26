@@ -78,6 +78,21 @@ describe("MeetLandingPage", () => {
       screen.getByText("Unlimited bookings. No card or trial."),
     ).toBeInTheDocument();
     expect(
+      screen.getByRole("link", { name: "Try paid bookings free for 30 days" }),
+    ).toHaveAttribute("href", "#pricing");
+    expect(
+      screen.getByRole("heading", {
+        name: "Try paid bookings free for 30 days",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/without a Compass billing card or automatic charge/)
+        .length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/New paid bookings pause when the trial ends/).length,
+    ).toBeGreaterThan(0);
+    expect(
       screen.getByText("Compass Calendar, the fast calendar"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Tasks and your/)).not.toBeInTheDocument();

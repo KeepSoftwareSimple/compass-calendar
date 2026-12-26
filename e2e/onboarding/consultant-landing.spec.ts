@@ -28,7 +28,7 @@ test("consultant paid-booking offer and fee calculator fit a phone", async ({
     }),
   ).toBeVisible();
   await expect(
-    page.getByText("Start free, no card needed.", { exact: false }),
+    page.getByText("Try paid bookings free for 30 days.", { exact: true }),
   ).toBeVisible();
 
   await expect(

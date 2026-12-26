@@ -30,6 +30,12 @@ test.describe("meeting landing page", () => {
     ).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();
     await expect(
+      page.getByRole("link", { name: "Try paid bookings free for 30 days" }),
+    ).toHaveAttribute("href", "#pricing");
+    await expect(
+      page.getByRole("heading", { name: "Try paid bookings free for 30 days" }),
+    ).toBeVisible();
+    await expect(
       page
         .getByText("One award per account per rolling 12 months.", {
           exact: false,
@@ -49,6 +55,12 @@ test.describe("meeting landing page", () => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto(publicBookingAppUrl("/meet"));
     await expect(page.getByRole("table")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Try paid bookings free for 30 days" }),
+    ).toHaveAttribute("href", "#pricing");
+    await expect(
+      page.getByRole("heading", { name: "Try paid bookings free for 30 days" }),
+    ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Get a free booking link" }).last(),
     ).toHaveAttribute("href", "/meetings?meetingSetup=1");

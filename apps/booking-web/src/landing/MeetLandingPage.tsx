@@ -32,6 +32,9 @@ import {
   MEET_LANDING_PROOF,
   MEET_LANDING_STEPS,
   MEET_LANDING_SUPPORTING,
+  MEET_PAYMENT_TRIAL_HEADLINE,
+  MEET_PAYMENT_TRIAL_LEDE,
+  MEET_PAYMENT_TRIAL_TERMS,
   MEET_PRICING_HEADING,
   MEET_PRICING_LEDE,
   MEET_PRICING_NOTE,
@@ -156,6 +159,11 @@ export function MeetLandingPage() {
             <p className="meet-fine">
               <PixelIcon name="check" scale={2} />
               {MEET_FREE_SUMMARY}
+            </p>
+            <p className="meet-fine">
+              <a className="meet-link c-focus-ring" href={PRICING_ANCHOR}>
+                {MEET_PAYMENT_TRIAL_HEADLINE}
+              </a>
             </p>
             <div className="meet-guarantee-preview">
               <p>
@@ -345,6 +353,11 @@ export function MeetLandingPage() {
               {MEET_PRICING_HEADING}
             </h2>
             <p className="meet-section-lede">{MEET_PRICING_LEDE}</p>
+          </div>
+          <div className="meet-panel meet-trial-offer">
+            <h3>{MEET_PAYMENT_TRIAL_HEADLINE}</h3>
+            <p>{MEET_PAYMENT_TRIAL_LEDE}</p>
+            <p className="meet-small">{MEET_PAYMENT_TRIAL_TERMS}</p>
           </div>
           <ul className="meet-plans meet-stagger">
             {MEET_PRICING_PLANS.map((plan, index) => (
