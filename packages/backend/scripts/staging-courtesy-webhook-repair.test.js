@@ -26,21 +26,26 @@ const target = {
   ],
 };
 
-function mock(list = [target], fresh = target, nextPage = null) {
+function mock(list = [target], fresh = target, oversized = false) {
   const writes = [];
   let after = fresh;
   return {
     writes,
     api: {
-      async list(params) {
+      list(params) {
         assert.deepEqual(params, {
           limit: 100,
           include: ["webhook_endpoint.url"],
         });
-        return { data: list, next_page_url: nextPage };
+        return {
+          async autoPagingToArray(options) {
+            assert.deepEqual(options, { limit: 101 });
+            return oversized ? Array(101).fill(target) : list;
+          },
+        };
       },
       async retrieve(id) {
-        assert.equal(id, target.id);
+        assert.equal(id, fresh.id);
         return after;
       },
       async update(id, params) {
@@ -70,6 +75,14 @@ test("only adds missing platform billing events to existing staging destination"
   assert.equal(result.id, target.id);
 });
 
+test("accepts opaque Stripe destination id only after exact scope and matching readback", async () => {
+  const opaque = { ...target, id: "we_test_fixture" };
+  const { api, writes } = mock([opaque], opaque);
+  const result = await ensureStagingBillingEvents(key, api);
+  assert.equal(result.id, opaque.id);
+  assert.equal(writes[0].id, opaque.id);
+});
+
 test("no mutation when all required events or wildcard already enabled", async () => {
   for (const enabled_events of [required, ["*"]]) {
     const covered = { ...target, enabled_events };
@@ -97,7 +110,8 @@ test("fails closed on live key, wrong endpoint, ambiguous/paged list or changed 
     [key, mock([{ ...target, event_payload: "thin" }])],
     [key, mock([{ ...target, events_from: ["@accounts"] }])],
     [key, mock([target, { ...target, id: "ed_test_duplicate" }])],
-    [key, mock([target], target, "has-next")],
+    [key, mock([target], target, true)],
+    [key, mock([{ ...target, id: "bad/id" }])],
     [key, mock([target], { ...target, status: "disabled" })],
   ];
   for (const [credential, { api, writes }] of cases) {
