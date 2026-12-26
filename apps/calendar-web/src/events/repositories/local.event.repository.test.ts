@@ -745,6 +745,71 @@ describe("LocalEventRepository", () => {
     ).toBe(true);
   });
 
+  it("removing the edited occurrence's weekday drops that day and keeps the earlier ones", async () => {
+    // Mon, Wed, Fri from Mon May 4 2026.
+    const record = createMockLocalEventRecord({
+      schedule: {
+        kind: "timed",
+        start: DateTimeSchema.parse("2026-05-04T09:00:00.000Z"),
+        end: DateTimeSchema.parse("2026-05-04T10:00:00.000Z"),
+        timeZone: TimeZoneSchema.parse("UTC"),
+      },
+      recurrence: {
+        kind: "series",
+        rules: ["RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR"] as never,
+      },
+    });
+    getAllEvents.mockResolvedValue([record]);
+    const occurrenceStart = "2026-05-08T09:00:00.000Z";
+    const id = `${record.id}::${occurrenceStart}` as EventId;
+
+    // Uncheck Friday from the Friday occurrence, keeping its time.
+    await repository.replace(id, {
+      content: {
+        kind: "details",
+        title: "Write",
+        description: "",
+        location: "",
+      },
+      schedule: {
+        kind: "timed",
+        start: DateTimeSchema.parse(occurrenceStart),
+        end: DateTimeSchema.parse("2026-05-08T10:00:00.000Z"),
+        timeZone: TimeZoneSchema.parse("UTC"),
+      },
+      recurrence: {
+        kind: "series",
+        rules: ["RRULE:FREQ=WEEKLY;BYDAY=MO,WE"] as never,
+      },
+      scope: "thisAndFollowing",
+    });
+
+    const [truncated, remainder] = putEvent.mock.calls.map(
+      ([stored]) => stored as LocalEventRecord,
+    );
+    expect(new Date(remainder!.event.schedule.start).toISOString()).toBe(
+      "2026-05-11T09:00:00.000Z",
+    );
+
+    getAllEvents.mockResolvedValue([truncated, remainder]);
+    const days = (
+      await repository.list({
+        kind: "range",
+        start: "2026-05-03T00:00:00.000Z",
+        end: "2026-05-17T00:00:00.000Z",
+      } as never)
+    )
+      .filter((event) => event.recurrence.kind === "occurrence")
+      .map((event) => new Date(event.schedule.start).toISOString().slice(0, 10))
+      .sort();
+    expect(days).toEqual([
+      "2026-05-04",
+      "2026-05-06",
+      "2026-05-11",
+      "2026-05-13",
+    ]);
+  });
+
   it("series-wide replace does not delete a thisAndFollowing remainder series", async () => {
     const head = seriesRecord();
     const remainderId = `${head.id}::2026-05-06T09:00:00.000Z` as EventId;

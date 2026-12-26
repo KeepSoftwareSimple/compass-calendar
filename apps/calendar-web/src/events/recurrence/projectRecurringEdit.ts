@@ -504,6 +504,35 @@ export async function projectSeriesMaterialization({
   }
 }
 
+/**
+ * The schedule a series keeps after a rules edit that left its start alone,
+ * mirroring sync's scheduleForRulesEdit: the start moves onto the new rule's
+ * first match, so unchecking Saturday from a Saturday drops that Saturday.
+ * Returns the schedule unchanged when the start already matches or the rule
+ * has no match. Local storage expands series at read time, so it needs this
+ * at write time to agree with what the backend stores.
+ */
+export async function scheduleAlignedToRule(
+  base: Event,
+): Promise<Event["schedule"]> {
+  if (base.recurrence.kind !== "series") return base.schedule;
+  const { upserts } = await projectSeriesMaterialization({
+    base,
+    ranges: [
+      {
+        start: dayjs(base.schedule.start).toISOString(),
+        end: dayjs(base.schedule.start).add(2, "year").toISOString(),
+      },
+    ],
+    alignStartToRule: true,
+  });
+  const first = upserts.find((event) => event.recurrence.kind === "occurrence");
+  if (!first || dayjs(first.schedule.start).isSame(base.schedule.start)) {
+    return base.schedule;
+  }
+  return first.schedule;
+}
+
 type ProjectSeriesRulesChangeInput = {
   scope: RecurrenceScope;
   /** The edited event; `recurrence.kind` must be "series". */
