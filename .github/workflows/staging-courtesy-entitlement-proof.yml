@@ -35,6 +35,7 @@ jobs:
           STRIPE_TEST_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_TEST_PRICE: ${{ secrets.STRIPE_PRICE_ID }}
           STAGING_EMAIL_ALLOWLIST: ${{ vars.EMAIL_ALLOWLIST }}
-          # Existing test-only exact staging endpoint, event union only.
-          STAGING_PLATFORM_EVENT_REPAIR: 'true'
+          # One explicit merge title authorizes this test-only event union;
+          # future proof changes return to read-only webhook preflight.
+          STAGING_PLATFORM_EVENT_REPAIR: ${{ contains(github.event.head_commit.message, 'Repair staged courtesy entitlement webhook event coverage') && 'true' || 'false' }}
         run: bun run scripts/staging-courtesy-entitlement-proof.js
