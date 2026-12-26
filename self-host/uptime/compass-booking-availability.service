@@ -6,6 +6,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/python3 /usr/local/lib/compass-uptime/booking_availability_sampler.py
+EnvironmentFile=/etc/compass-uptime/booking-availability.conf
 DynamicUser=yes
 StateDirectory=compass-booking-availability
 StateDirectoryMode=0750
