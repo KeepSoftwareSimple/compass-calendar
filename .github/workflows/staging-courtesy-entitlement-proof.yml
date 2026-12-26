@@ -28,7 +28,7 @@ jobs:
       - run: bunx playwright install --with-deps chromium
       - name: Validate live-key and calendar bounds guards
         working-directory: packages/backend
-        run: bun test scripts/staging-guarantee-billing-proof.test.js scripts/staging-courtesy-webhook-repair.test.js
+        run: bun test scripts/staging-guarantee-billing-proof.test.js scripts/staging-courtesy-webhook-repair.test.js scripts/staging-courtesy-annual-parity.test.js
       - name: Run one disposal-only hosted staging acceptance
         working-directory: packages/backend
         env:
@@ -38,4 +38,7 @@ jobs:
           # One explicit merge title authorizes this test-only event union;
           # future proof changes return to read-only webhook preflight.
           STAGING_PLATFORM_EVENT_REPAIR: ${{ contains(github.event.head_commit.message, 'Correct staged courtesy entitlement webhook repair guard') && 'true' || 'false' }}
+          # This one explicit merge may create the missing canonical test price;
+          # future hosted proofs remain read-only with respect to the catalog.
+          STAGING_TEST_ANNUAL_REPAIR: ${{ contains(github.event.head_commit.message, 'Add canonical staging annual Pro price for entitlement proof') && 'true' || 'false' }}
         run: bun run scripts/staging-courtesy-entitlement-proof.js
