@@ -1,5 +1,8 @@
 import { devices, expect, test } from "@playwright/test";
-import { prepareSignedInBookingSettingsPage } from "./booking-harness";
+import {
+  prepareSignedInBookingSettingsPage,
+  restoreSignedInBookingSettingsSession,
+} from "./booking-harness";
 
 const meetingTypes = [
   { id: "default", label: "Consultation", durationMinutes: 45 },
@@ -218,8 +221,15 @@ test("a verified free host can activate one paid-booking trial, save a price, an
     .toMatchObject([
       { id: "default", paymentPrice: { amountMinor: 7500, currency: "usd" } },
     ]);
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  // The host remains signed in; this mocked harness has to restore the session
+  // bridge after a full reload, while server trial/price state stays untouched.
+  await restoreSignedInBookingSettingsSession(page, harness.hostMetadata);
+  await page.keyboard.press("Escape");
   await expect(payments).toContainText("Free paid-booking trial ends");
+  await expect(main.getByLabel("Consultation price (USD)")).toHaveValue(
+    "75.00",
+  );
   await expect(start).toHaveCount(0);
   expect(harness.paymentActions).toEqual(["trial"]);
 });

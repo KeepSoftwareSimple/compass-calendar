@@ -1156,6 +1156,48 @@ export interface CapturedHostBookingRequests {
   setGetPayload: (next: Record<string, unknown>) => void;
 }
 
+/** Rehydrate the mocked React session after navigation or a full reload;
+ * the e2e API fixture is persistent, but there is no real SuperTokens cookie. */
+export async function restoreSignedInBookingSettingsSession(
+  page: Page,
+  hostMetadata: Record<string, unknown>,
+) {
+  await page.waitForFunction(
+    () =>
+      (
+        window as Window & {
+          __COMPASS_E2E_HOOKS__?: { setAuthenticated: (v: boolean) => void };
+        }
+      ).__COMPASS_E2E_HOOKS__ !== undefined,
+  );
+  await page.evaluate(() => {
+    (
+      window as Window & {
+        __COMPASS_E2E_HOOKS__?: { setAuthenticated: (v: boolean) => void };
+      }
+    ).__COMPASS_E2E_HOOKS__?.setAuthenticated(true);
+  });
+
+  await page.waitForFunction(() => {
+    const bridge = (
+      window as Window & {
+        __COMPASS_E2E_STORE__?: { userMetadata?: unknown };
+      }
+    ).__COMPASS_E2E_STORE__;
+    return Boolean(bridge?.userMetadata);
+  });
+  await page.evaluate((metadata) => {
+    const bridge = (
+      window as Window & {
+        __COMPASS_E2E_STORE__?: {
+          userMetadata?: { set: (metadata: unknown) => void };
+        };
+      }
+    ).__COMPASS_E2E_STORE__;
+    bridge?.userMetadata?.set(metadata);
+  }, hostMetadata);
+}
+
 export async function prepareSignedInBookingSettingsPage(
   page: Page,
   options: HostBookingSettingsStubOptions = {},
@@ -1456,40 +1498,7 @@ export async function prepareSignedInBookingSettingsPage(
     : page.getByRole("heading", { level: 1 }).getByRole("button");
   await expect(heading).toBeVisible({ timeout: 15000 });
 
-  await page.waitForFunction(
-    () =>
-      (
-        window as Window & {
-          __COMPASS_E2E_HOOKS__?: { setAuthenticated: (v: boolean) => void };
-        }
-      ).__COMPASS_E2E_HOOKS__ !== undefined,
-  );
-  await page.evaluate(() => {
-    (
-      window as Window & {
-        __COMPASS_E2E_HOOKS__?: { setAuthenticated: (v: boolean) => void };
-      }
-    ).__COMPASS_E2E_HOOKS__?.setAuthenticated(true);
-  });
-
-  await page.waitForFunction(() => {
-    const bridge = (
-      window as Window & {
-        __COMPASS_E2E_STORE__?: { userMetadata?: unknown };
-      }
-    ).__COMPASS_E2E_STORE__;
-    return Boolean(bridge?.userMetadata);
-  });
-  await page.evaluate((metadata) => {
-    const bridge = (
-      window as Window & {
-        __COMPASS_E2E_STORE__?: {
-          userMetadata?: { set: (metadata: unknown) => void };
-        };
-      }
-    ).__COMPASS_E2E_STORE__;
-    bridge?.userMetadata?.set(metadata);
-  }, hostMetadata);
+  await restoreSignedInBookingSettingsSession(page, hostMetadata);
 
   await page.keyboard.press("Escape");
   if (options.standalone || options.openSettings === false) {
