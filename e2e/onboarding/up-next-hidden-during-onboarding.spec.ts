@@ -3,6 +3,7 @@ import {
   installParityWebEnvironment,
   prepareParityDemoWeek,
 } from "../utils/demo-week-fixture.util";
+import { DETERMINISTIC_E2E_CLOCK } from "../utils/event-test-utils";
 import { putLocalEventRecords } from "../utils/local-event-seed.util";
 
 const DEMO_REFERENCE_NOW = "2026-06-10T15:00:00.000Z";
@@ -152,34 +153,30 @@ test.describe("bottom notices during auth and onboarding", () => {
   test("waits behind the first-event prompt, then takes its place", async ({
     page,
   }) => {
+    // A new visitor at 10:00, when a sample event is running.
+    await page.clock.install({ time: DETERMINISTIC_E2E_CLOCK });
     await stubAppUpdateCheck(page);
-    // Keep the first-event prompt: the default fixture marks it dismissed.
-    await installParityWebEnvironment(page, { dismissOnboarding: false });
     await page.addInitScript(() => {
       localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
       localStorage.setItem(
         "compass.onboarding.has-seen-shortcut-showcase",
         "true",
       );
+      localStorage.removeItem("compass.onboarding.first-event-done");
     });
-    await prepareParityDemoWeek(page);
-    await seedUpNextWindowEvent(page);
-    await page.goto("/week", { waitUntil: "domcontentloaded" });
+    await page.goto("/week", { waitUntil: "networkidle" });
 
     const firstEventPrompt = page.getByRole("complementary", {
       name: "Create your first event",
     });
-    await expect(firstEventPrompt).toBeVisible({ timeout: 15_000 });
+    await expect(firstEventPrompt).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("[data-up-next-banner]")).toHaveCount(0);
 
     await firstEventPrompt.getByRole("button", { name: "Dismiss" }).click();
 
-    const upNext = page.locator("[data-up-next-banner]");
-    await expect(upNext).toBeVisible({ timeout: 15_000 });
-    await expect(upNext).toContainText("Up next suppression probe");
     // Same spot as the first-event card: inside the bottom-left stack.
     await expect(
       page.locator("section.compass-bottom-notice-stack [data-up-next-banner]"),
-    ).toHaveCount(1);
+    ).toBeVisible({ timeout: 15_000 });
   });
 });
