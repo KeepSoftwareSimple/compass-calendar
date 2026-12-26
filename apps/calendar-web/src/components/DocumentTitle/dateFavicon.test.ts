@@ -1,5 +1,9 @@
-import { dateFaviconPixels, dateFaviconSvg } from "./dateFavicon";
-import { describe, expect, it } from "bun:test";
+import {
+  dateFaviconHref,
+  dateFaviconPixels,
+  dateFaviconSvg,
+} from "./dateFavicon";
+import { afterEach, describe, expect, it, spyOn } from "bun:test";
 
 describe("dateFaviconPixels", () => {
   it("stamps a two-digit day on the page", () => {
@@ -30,5 +34,46 @@ describe("dateFaviconSvg", () => {
     expect(light).toContain('fill="#2b2a27"');
     expect(dark).toContain('fill="#c6d0d9"');
     expect(light).not.toBe(dark);
+  });
+});
+
+describe("dateFaviconHref", () => {
+  const spies: { mockRestore: () => void }[] = [];
+  afterEach(() => {
+    for (const spy of spies.splice(0)) spy.mockRestore();
+  });
+
+  // Safari doesn't show SVG tab icons, so browsers with a canvas get a PNG.
+  it("draws a PNG when a canvas is available", () => {
+    const fills: string[] = [];
+    const ctx = {
+      set fillStyle(color: string) {
+        fills.push(color);
+      },
+      fillRect: () => {},
+    };
+    spies.push(
+      spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+        ctx as unknown as CanvasRenderingContext2D,
+      ),
+      spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+        "data:image/png;base64,stub",
+      ),
+    );
+
+    expect(dateFaviconHref(24, "light-beach")).toBe(
+      "data:image/png;base64,stub",
+    );
+    expect(fills).toContain("#2b2a27");
+  });
+
+  it("falls back to the SVG without a canvas", () => {
+    spies.push(
+      spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null),
+    );
+
+    expect(dateFaviconHref(24, "light-beach")).toStartWith(
+      "data:image/svg+xml,",
+    );
   });
 });

@@ -30,7 +30,14 @@ mock.module("@tanstack/react-router", () => ({
 const { useDateFavicon } = await import("./useDateFavicon");
 
 let link: HTMLLinkElement;
-const iconHref = () => link.getAttribute("href");
+// The tab icon is a <head> link with no accessible role, so tests read it
+// structurally.
+const iconLinks = () =>
+  [...document.head.getElementsByTagName("link")].filter(
+    (el) => el.rel === "icon",
+  );
+const liveIcon = () => iconLinks()[0];
+const iconHref = () => liveIcon()?.getAttribute("href");
 
 afterAll(() => {
   isRouterMocked = false;
@@ -48,7 +55,7 @@ describe("useDateFavicon", () => {
   });
 
   afterEach(() => {
-    link.remove();
+    for (const icon of iconLinks()) icon.remove();
   });
 
   it("shows the Day route's date", () => {
@@ -74,6 +81,17 @@ describe("useDateFavicon", () => {
 
     unmount();
 
+    expect(liveIcon()).toBe(link);
     expect(iconHref()).toBe("/favicon.ico");
+  });
+
+  // Safari ignores an href edit on the icon it already loaded, so the static
+  // link must be replaced by a new element, leaving exactly one icon link.
+  it("swaps in a new icon element instead of editing the static one", () => {
+    renderHook(() => useDateFavicon());
+
+    expect(liveIcon()).not.toBe(link);
+    expect(link.isConnected).toBe(false);
+    expect(iconLinks()).toHaveLength(1);
   });
 });

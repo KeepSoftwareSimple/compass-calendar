@@ -74,6 +74,36 @@ export function dateFaviconSvg(day: number, theme: ThemeName): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${rects}</svg>`;
 }
 
+// 32px PNG: Safari shows PNG tab icons but not SVG ones, so the SVG is only
+// the fallback where a canvas can't draw (tests, very old browsers).
+const PNG_SIZE = 32;
+
+function dateFaviconPng(day: number, theme: ThemeName): string | null {
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = PNG_SIZE;
+    canvas.height = PNG_SIZE;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    const ink = INK[theme];
+    const scale = PNG_SIZE / 16;
+    dateFaviconPixels(day).forEach((row, y) => {
+      [...row].forEach((c, x) => {
+        if (c === " ") return;
+        ctx.fillStyle = ink[c];
+        ctx.fillRect(x * scale, y * scale, scale, scale);
+      });
+    });
+    const png = canvas.toDataURL("image/png");
+    return png.startsWith("data:image/png") ? png : null;
+  } catch {
+    return null;
+  }
+}
+
 export function dateFaviconHref(day: number, theme: ThemeName): string {
-  return `data:image/svg+xml,${encodeURIComponent(dateFaviconSvg(day, theme))}`;
+  return (
+    dateFaviconPng(day, theme) ??
+    `data:image/svg+xml,${encodeURIComponent(dateFaviconSvg(day, theme))}`
+  );
 }
