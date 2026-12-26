@@ -25,6 +25,44 @@ Check the team's Heartbeats list and import any existing Compass heartbeats by n
 
 Set the three private heartbeat URLs in the deployment host's Compose environment as `UPTIME_BOOKING_HEARTBEAT`, `UPTIME_EMAIL_HEARTBEAT` and `UPTIME_SYNC_HEARTBEAT`. Store the daily test heartbeat separately in the GitHub environment secret `UPTIME_BOOKING_JOURNEY_HEARTBEAT`. After the normal service rollout, verify all four receive live samples before enabling `publish_heartbeats`. Set the incident escalation and recovery windows in Better Stack and verify the primary responder receives the alert during the staging drill.
 
+## Booking-link guarantee evidence
+
+The independent Better Stack checks remain at three minutes under the existing plan.
+They cannot observe every one-minute interruption. The staging-cloud VPS also
+runs `compass-booking-availability.timer` every 30 seconds to collect supplementary
+external-to-production evidence. It samples only the public guest shell and JSON
+profile of the dedicated `compass-qa-monitor-26` fixture, uses fixed HTTPS GETs,
+and never calls `/slots`, creates bookings, touches calendar events or sends alerts.
+The enabled profile alone does not prove slots are bookable or a booking can
+be confirmed; continue the release/daily guest checks.
+
+The sampler stores per-request UTC start/end, HTTP status and result (no
+response bodies) in `/var/lib/compass-booking-availability/samples-YYYY-MM-DD.jsonl`
+on staging-cloud, retaining approximately 32 days. `ok` means the sampled
+contract passed; `coverage-gap` means the profile is missing, disabled or
+conflicting; `probe-failed` means a transport/HTTP/response-contract failure.
+Investigate the cause rather than automatically declaring a platform outage.
+Staging and production share a VPS provider, so the extra signal is not fully
+independent. A missing sample is missing evidence, not proof of an outage or
+a recovery. Even adjacent failures do not establish uninterrupted failure or
+an exact start/end time. Corroborate with Better Stack incidents, deployment
+and recovery timestamps, application/provider logs, and credible reports from
+the affected customers. Do not deny a claim solely because these monitors
+did not detect it. See the [claim runbook](booking-reliability-guarantee.md).
+
+Only staging-cloud installs the timer during a normal deploy using its existing
+SSH authorization. The setup step runs the deterministic sampler tests, verifies
+the timer is enabled/active and reads one sanitized sample; its failure is a
+warning rather than a barrier to a corrective production release. To investigate
+missing coverage, read the existing staging host's `systemctl status
+compass-booking-availability.timer` and `journalctl -u
+compass-booking-availability.service`, and inspect the relevant case window in
+the JSONL files. Do not use a real customer's account as the monitor fixture.
+If the dedicated QA slug needs rotation, update the sampler's fixed fixture and
+the separate production release availability setting together. To disable this
+supplemental check, stop and disable the timer and remove its staging-only
+installation step; preserve existing evidence for any open claim.
+
 ## Recovery
 
 Use **Recover a monitored frontend** on main with the staging-cloud or production environment. Set `UPTIME_PUBLIC_MEET_SLUG` to the same guest link as the environment’s Meet monitor (production defaults to `tyler`) and the trusted SSH host key in `UPTIME_SSH_KNOWN_HOSTS`. Existing environment SSH credentials are used. An empty incident ID is read-only Meet diagnostics. Container output stays on the host in `~/compass/.uptime`; only the state and bindings appear in Actions.
