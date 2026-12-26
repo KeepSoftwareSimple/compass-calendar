@@ -11,6 +11,105 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-26
+
+One finding, shipped as the consultant-page billed-term pin. #5824's
+`/for/consultants` page quotes Compass Pro as `$7.99 a month` in the body
+(already caught by this file's `a month` regex) and as `$7.99/month` in the
+meta description and Open Graph tags, which that regex never sees.
+`data-compass-monthly` is already pinned to `BILLING_PLAN.DISPLAY_PRICE`.
+Changing the amount would fail the body quotes and the calculator attribute,
+then go green with search and social cards still on $7.99. The slash forms
+now have to match `formatBillingMoney` and `DISPLAY_PRICE.interval`. The
+window after #5818 (the 11:00 sweep's knip cleanup, excluded) is 33 feature
+and fix merges: #5819, #5820, #5821, #5822, #5823, #5826, #5827, #5828,
+#5829, #5825, #5824, #5830, #5831, #5832, #5837, #5833, #5836, #5838,
+#5839, #5835, #5840, #5843, #5842, #5834, #5844, #5841, #5845, #5847,
+#5846, #5848, #5849, #5850 and #5851. Gate step 1 was clean on all three
+detectors before any diff was read: `bun knip` reports no unused files or
+exports (the standing `.css` compiled-extension hint, already judged
+permanent on 2026-12-25), `bun lint` passes every rule, `bun type-check`
+passes.
+
+**Examined and left alone.**
+
+- **Meet landing billed terms (#5822).** `meet-landing.copy.ts` already
+  interpolates `BILLING_PLAN.DISPLAY_PRICE` and `TRIAL_LENGTH_DAYS`. The
+  `$7.99 a month` string in `render-meet-landing-html.test.ts` is a pin of
+  that interpolated output, not a second owner.
+
+- **Stripe 2.9% + 30¢ and Calendly $12 in `consultant-fees.ts`.** Those
+  numbers are competitor and processor rates cited from their pages, not a
+  Compass-owned constant. The HTML footnote is the source list; the
+  calculator implements those rates. They change when Stripe or Calendly
+  change, as one research task, not when `DISPLAY_PRICE` changes.
+
+- **`consultant-fees.dom.test.ts` `$7.99`.** The no-session Compass row is
+  the calculator reading `data-compass-monthly` from the HTML fixture. That
+  attribute is already pinned. Updating it to a new plan amount fails this
+  test until the expected display is updated too.
+
+- **`mystery.js` / `mystery.dom.test.js`.** Off limits under the 30-day
+  churn guard (#5817). #5840 (quiz in the mystery window) and #5841 (Live
+  from X) added to those files; not a sweep lead.
+
+- **X mentions spend cap.** `X_MONTHLY_POST_CAP` (default 2000) is the
+  owner in config. `X_DOLLARS_PER_POST` is the X price used to word the
+  alert. Comments that say "$10" are arithmetic on those two, not a second
+  owner. Client `POSTS_REFRESH_MS` (30s) and backend `X_MENTIONS_POLL_MS`
+  (2 min) are different knobs: how often the toy asks Compass vs how often
+  Compass asks X.
+
+- **#5825 `AD_CLICK_OWNER`.** Isolates a click to the account that stored
+  it. `AD_CLICK_TTL_MS` (90 days) stays independent of referral 60-day and
+  RSVP-observation 90-day windows, same keep as 2026-12-25.
+
+- **#5836 `compass-mark.svg`.** One source for the marketing mark, loaded
+  by static HTML and `CompassBrandMark`. `copy-static-assets.ts` is
+  churn-guarded (#5513). `dateFavicon` vs homepage calendar pixels stays
+  as judged on 2026-12-25.
+
+- **Guest setup flags (#5838, #5850).** `GUEST_MEETING_SETUP_READY_TO_PUBLISH`
+  and `GUEST_MEETING_SETUP_PAID_INTENT` are new storage keys with different
+  jobs (resume at review vs contextual paid copy). Not copies of each
+  other or of the draft schema.
+
+- **#5849 address availability.** A bounded pre-publish read. The 3s
+  timeout is this check's own deadline, not a copy of another limiter.
+
+- **#5831 same-day offered times, #5837 selected day across timezone,
+  #5839 a/p on 10–12, #5833 wizard headings, #5835 guest price disclosure,
+  #5845 meeting names on details, #5847/#5848 payment drafts.** Behavior
+  and validation on the publish and guest paths. No second owner of a
+  shared constant.
+
+- **"Up to three" meeting types, 24-hour reminder copy, cancellation
+  placeholder.** Marketing prose and a field hint, same keep as 12-13
+  onward. `BOOKING_MAX_MEETING_TYPES` and
+  `BOOKING_CANCELLATION_POLICY_MAX_LENGTH` stay imported at the product
+  sites.
+
+- **Copy, pixels, fonts, e2e.** #5819 needle, #5820 sign-up hint, #5821 /
+  #5829 staging e2e, #5826 / #5828 / #5832 audience copy, #5827 tap
+  wording, #5832 FAQ removal, #5843 heading font, #5842 fee-sources
+  toggle, #5834 decorative shadows, #5844 on-demand practice. No second
+  owner.
+
+- **#5823 / #5830 / #5851 ad conversion docs and first-host-booking
+  qualification.** Analytics and reporting. Click-kind and attribution
+  window live in `ad-click.util.ts`, not restated as literals in the
+  export path.
+
+- **Billed terms elsewhere.** Homepage, `/calendar`, compare, `/for` body
+  quotes, and welcome remain pinned. Annual `$79.99` still has no owner.
+  Meet interpolates.
+
+- **Churn-guarded files.** `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495 /
+  #5741), `landing-calendar-open.util.ts` (#5532),
+  `landing-pricing-copy.test.ts` (#5487 / #5632). Dead
+  `<!-- footer-pirate -->` still waits until 2027-01-12.
+
 ## 2026-12-25 (second sweep)
 
 One finding, shipped as the knip entry-pattern cleanup, and it did not come
