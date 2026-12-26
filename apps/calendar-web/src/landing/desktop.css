@@ -1664,16 +1664,3 @@ button.todo:hover span + span {
   overflow-y: auto;
   list-style: none;
 }
-.posts-list li {
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  background: var(--background);
-}
-.posts-list .copy {
-  max-width: none;
-  overflow-wrap: anywhere;
-}
-.posts-list .fresh {
-  border-color: var(--accent);
-  box-shadow: 3px 3px 0 var(--accent);
-}

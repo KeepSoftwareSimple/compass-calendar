@@ -784,60 +784,87 @@ function wireTrivia(root) {
   intro();
 }
 
-// Posts on X that mention @CompassCalendar, from the backend's cache. The
-// backend asks X every two minutes; this window asks the backend every 30
-// seconds while it's open, so a new post shows up within a few minutes.
-const POSTS_REFRESH_MS = 30_000;
-export function postAge(createdAt, now = new Date()) {
-  const minutes = Math.max(0, Math.round((now - new Date(createdAt)) / 60_000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} hr ago`;
-  return new Date(createdAt).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
+// X's own embed script. It shows each post the way X requires (author, logo,
+// links, edits) and skips deleted ones. Loaded only once someone opens the
+// window, so other visitors never contact X.
+const X_WIDGETS = "https://platform.x.com/widgets.js";
+let widgets;
+function loadXWidgets() {
+  widgets ??= new Promise((resolve, reject) => {
+    const script = el("script", { src: X_WIDGETS, async: true });
+    script.onload = () => window.twttr.ready(resolve);
+    script.onerror = () => {
+      widgets = undefined;
+      script.remove();
+      reject(new Error("X embeds didn't load"));
+    };
+    document.head.append(script);
   });
+  return widgets;
 }
 
-async function wirePosts(win, apiBase) {
+// Posts on X that mention @CompassCalendar. The backend asks X every two
+// minutes; this window asks the backend every 30 seconds while it's open, so a
+// new post shows up within a few minutes.
+const POSTS_REFRESH_MS = 30_000;
+async function wirePosts(win, apiBase, loadWidgets) {
   const list = win.querySelector("#posts-list");
-  let shown = new Set();
-  let feed;
+  const items = new Map();
+  const gone = new Set();
+  const empty = el("li", {
+    className: "dim",
+    textContent: "No posts yet. Be the first.",
+  });
+  let posts = [];
   const load = async () => {
     const response = await fetch(`${apiBase}/public/x-mentions`);
     if (!response.ok) throw new Error(`x-mentions ${response.status}`);
     return response.json();
   };
-  const render = (posts) => {
-    const first = shown.size === 0;
-    list.replaceChildren(
-      ...(posts.length
-        ? posts.map((post) => {
-            const item = el("li", {}, [
-              el("p", { className: "copy", textContent: post.text }),
-              el("p", { className: "small dim" }, [
-                `${postAge(post.createdAt)} · `,
-                el("a", {
-                  href: `https://x.com/i/web/status/${post.id}`,
-                  target: "_blank",
-                  rel: "noopener noreferrer",
-                  textContent: "View on X ↗",
-                }),
-              ]),
-            ]);
-            if (!first && !shown.has(post.id)) item.className = "fresh";
-            return item;
-          })
-        : [
-            el("li", {
-              className: "dim",
-              textContent: "No posts yet. Be the first.",
-            }),
-          ]),
-    );
-    shown = new Set(posts.map((post) => post.id));
+  const embed = async (id, item) => {
+    try {
+      const x = await loadWidgets();
+      const post = await x.widgets.createTweet(id, item, { dnt: true });
+      if (post) {
+        item.querySelector("a")?.remove();
+        return;
+      }
+      // Deleted or made private on X.
+      gone.add(id);
+      items.delete(id);
+      render();
+    } catch {
+      // The plain link stays, and the next refresh tries again.
+      items.delete(id);
+    }
   };
+  const render = () => {
+    const ids = posts.map((post) => post.id).filter((id) => !gone.has(id));
+    const added = ids.filter((id) => !items.has(id));
+    for (const id of added) {
+      items.set(
+        id,
+        el("li", {}, [
+          el("a", {
+            href: `https://x.com/i/web/status/${id}`,
+            target: "_blank",
+            rel: "noopener noreferrer",
+            textContent: "View on X ↗",
+          }),
+        ]),
+      );
+    }
+    // Moving an embed reloads it, so touch only what changed.
+    const wanted = ids.length ? ids.map((id) => items.get(id)) : [empty];
+    for (const child of [...list.children])
+      if (!wanted.includes(child)) child.remove();
+    wanted.forEach((item, i) => {
+      if (list.children[i] !== item)
+        list.insertBefore(item, list.children[i] ?? null);
+    });
+    for (const id of added) void embed(id, items.get(id));
+  };
+  let feed;
   try {
     feed = await load();
   } catch {
@@ -845,20 +872,28 @@ async function wirePosts(win, apiBase) {
   }
   if (!feed?.enabled) return;
   MYSTERIES.push("posts");
-  render(feed.posts ?? []);
+  posts = feed.posts ?? [];
+  const show = () => {
+    if (!win.hidden) render();
+  };
+  show();
+  new MutationObserver(show).observe(win, { attributeFilter: ["hidden"] });
   const timer = setInterval(() => {
     if (win.hidden) return;
     load()
-      .then((next) => render(next.posts ?? []))
+      .then((next) => {
+        posts = next.posts ?? [];
+        show();
+      })
       .catch(() => {});
   }, POSTS_REFRESH_MS);
   timer.unref?.();
 }
 
-export function wireMystery(apiBase = "/api") {
+export function wireMystery(apiBase = "/api", loadWidgets = loadXWidgets) {
   wireQuiz(document.querySelector("#quiz"));
   const posts = document.querySelector('[data-win="posts"]');
-  if (posts) void wirePosts(posts, apiBase);
+  if (posts) void wirePosts(posts, apiBase, loadWidgets);
   wireSlop(document.querySelector('[data-win="slop"]'));
   wireLife(document.querySelector('[data-win="life"]'));
   wireTrivia(document.querySelector("#trivia"));

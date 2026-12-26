@@ -10,7 +10,10 @@ const logger = Logger("app:x-mentions");
  * Posts on X that mention the Compass account, for the homepage's live posts
  * mystery. One poll every two minutes asks only for posts newer than the last
  * one seen, so X bills each post once ($0.005 a post read with the app's
- * bearer token). Visitors read the cache and never cause a call to X.
+ * bearer token). Visitors read the cache and never cause an API call to X.
+ *
+ * Only post ids are kept. The homepage shows each one with X's own embed,
+ * which follows X's display rules and drops posts that were deleted.
  *
  * Spending guard: every post read is counted per calendar month in Mongo.
  * Fetching stops before X_MONTHLY_POST_CAP (default 2,000 posts, $10), and
@@ -18,18 +21,16 @@ const logger = Logger("app:x-mentions");
  */
 export const X_MENTIONS_POLL_MS = 2 * 60_000;
 const BACKOFF_MS = 15 * 60_000;
-export const X_MENTIONS_PAGE = 20;
+export const X_MENTIONS_PAGE = 10;
 export const X_DOLLARS_PER_POST = 0.005;
 // A user lookup costs $0.010, two posts' worth.
 const LOOKUP_COST_IN_POSTS = 2;
-const KEEP_POSTS = 30;
+const KEEP_POSTS = 10;
 const ALERT_SHARES = [0.5, 1];
 const API = "https://api.x.com/2";
 
 export interface XMentionPost {
   id: string;
-  text: string;
-  createdAt: string;
 }
 
 let posts: XMentionPost[] = [];
@@ -174,25 +175,16 @@ export async function pollXMentions(now = new Date()): Promise<void> {
 
   const url = new URL(`${API}/users/${accountId}/mentions`);
   url.searchParams.set("max_results", String(X_MENTIONS_PAGE));
-  url.searchParams.set("tweet.fields", "created_at");
   if (sinceId) url.searchParams.set("since_id", sinceId);
   const response = await getX(url, token);
   if (!response) return;
   const body = (await response.json()) as {
-    data?: { id: unknown; text: string; created_at?: string }[];
+    data?: { id: unknown }[];
     meta?: { newest_id?: unknown };
   };
   const fresh = (body.data ?? []).flatMap((post) => {
     const id = xId(post.id);
-    return id
-      ? [
-          {
-            id,
-            text: String(post.text),
-            createdAt: post.created_at ?? now.toISOString(),
-          },
-        ]
-      : [];
+    return id ? [{ id }] : [];
   });
   if (body.data?.length) await recordReads(body.data.length, now);
   sinceId = xId(body.meta?.newest_id) ?? sinceId;
