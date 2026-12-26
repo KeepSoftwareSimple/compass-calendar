@@ -40,7 +40,7 @@ describe("email provider factory", () => {
       const provider = buildEmailProvider(resendEnv);
       await provider.send({
         idempotencyKey: "user-1:welcome-1",
-        to: "guest@example.com",
+        to: "uptime-guest@mail.compasscalendar.com",
         subject: "Hello",
         html: "<p>Hi</p>",
         text: "Hi",
