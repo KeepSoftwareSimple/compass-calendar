@@ -166,7 +166,7 @@
   line-height: 1.25;
 }
 
-.meet-guarantee-preview p + p {
+.meet-guarantee-qualification {
   color: var(--muted);
   font-size: 0.875rem;
   line-height: 1.5;

@@ -1125,7 +1125,7 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.consultant-walkthrough .guide-types li {
+:where(.consultant-walkthrough) .guide-types li {
   flex-wrap: wrap;
 }
 

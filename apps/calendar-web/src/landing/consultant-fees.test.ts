@@ -53,9 +53,13 @@ describe("consultant fee calculator", () => {
     expect(hero).toContain("Create your booking link");
     expect(hero).toContain("Your booking link goes down? Get a year free.");
     expect(hero).toContain("at least one continuous minute because of Compass");
-    expect(hero).toContain("Illustrative example, not a live booking or payment.");
+    expect(hero).toContain(
+      "Illustrative example, not a live booking or payment.",
+    );
     expect(hero).toContain("Start free, no card needed.");
-    expect(hero).toContain("upgrade to Compass Pro ($7.99/month) and connect Stripe");
+    expect(hero).toContain(
+      "upgrade to Compass Pro ($7.99/month) and connect Stripe",
+    );
 
     // The paid-intent entry still starts the free draft, not a billing checkout.
     const source = new URL(
