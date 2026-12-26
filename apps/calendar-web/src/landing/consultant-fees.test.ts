@@ -56,9 +56,14 @@ describe("consultant fee calculator", () => {
     expect(hero).toContain(
       "Illustrative example, not a live booking or payment.",
     );
-    expect(hero).toContain("Start free, no card needed.");
+    expect(hero).toContain("Try paid bookings free for 30 days.");
     expect(hero).toContain(
-      "upgrade to Compass Pro ($7.99/month) and connect Stripe",
+      "Connect Stripe, then start your trial if eligible.",
+    );
+    expect(hero).toContain("No Compass billing card or automatic charge.");
+    expect(hero).toContain("Continue for $7.99/month if you subscribe.");
+    expect(html).toContain(
+      "New paid bookings pause unless you have paid access.",
     );
 
     // The paid-intent entry still starts the free draft, not a billing checkout.

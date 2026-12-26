@@ -101,6 +101,11 @@ const monthlyPrice = new Intl.NumberFormat("en-US", {
 
 export const MEET_FREE_SUMMARY = "Unlimited bookings. No card or trial.";
 
+export const MEET_PAYMENT_TRIAL_HEADLINE = "Try paid bookings free for 30 days";
+export const MEET_PAYMENT_TRIAL_LEDE =
+  "Get paid before you meet. Eligible hosts can start their 30-day paid-booking trial after Stripe is ready, without a Compass billing card or automatic charge.";
+export const MEET_PAYMENT_TRIAL_TERMS = `One trial per verified, eligible account; current and former Compass Pro subscribers are not eligible. Subscribe for ${monthlyPrice}/month if you want to keep taking paid bookings. Free meeting types keep working and existing bookings remain. New paid bookings pause when the trial ends unless you have paid access. Standard Stripe processing fees apply; Compass charges no transaction fee.`;
+
 export const MEET_COMPARE_HEADING = "The Calendly alternative";
 export const MEET_COMPARE_LEDE =
   "Compass Meetings is a Calendly alternative for independent consultants who meet with clients often, like fractional CTOs, architects and product or growth advisors. You get the booking link, the reminders and the calendar checks, without Calendly’s complexity or its monthly bill.";
@@ -144,7 +149,7 @@ export const MEET_PRICING_PLANS = [
     name: "Compass Pro",
     price: monthlyPrice,
     cadence: "per month",
-    summary: `Compass Meetings plus the full Compass Calendar. ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
+    summary: `Compass Meetings plus the full Compass Calendar. Separate ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day Calendar trial.`,
     features: [
       "Everything in Meetings Free",
       "Paid sessions, no Compass transaction fee",
@@ -201,6 +206,10 @@ export const MEET_FAQS = [
     answer: `Paid bookings through Stripe, one-time booking links and the option to remove Compass branding from invites. It also includes Compass Calendar, our fast calendar. Compass Pro is ${monthlyPrice} a month; the Calendar has a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
   },
   {
+    question: "Can I try paid bookings?",
+    answer: `${MEET_PAYMENT_TRIAL_LEDE} ${MEET_PAYMENT_TRIAL_TERMS}`,
+  },
+  {
     question: "Which calendars and video tools does it work with?",
     answer:
       "Compass can add Google Meet links on supported Google calendars and Teams links on supported Microsoft calendars. Bookings on iCloud calendars don’t add a video link. You can set a place or phone number instead.",
@@ -228,12 +237,12 @@ export const MEET_FAQS = [
   {
     question: "What happens if I stop paying?",
     answer:
-      "Free meeting types keep working and existing meetings stay on your calendar. Paid meeting types stop accepting new bookings when Compass Pro ends. You can’t create new one-time links on the free plan.",
+      "Free meeting types keep working and existing meetings stay on your calendar. Paid meeting types stop accepting new bookings when your paid-booking trial or Compass Pro access ends. You can’t create new one-time links on the free plan.",
   },
   {
     question: "Can it take payments or book a team?",
     answer:
-      "With Compass Pro, connect Stripe to charge for one-on-one meetings in US dollars by card before the booking is confirmed. Payments go to your own Stripe account; Compass charges no transaction fee. Standard Stripe processing fees apply. Team scheduling isn’t available yet.",
+      "With Compass Pro or an active paid-booking trial, connect Stripe to charge for one-on-one meetings in US dollars by card before the booking is confirmed. Payments go to your own Stripe account; Compass charges no transaction fee. Standard Stripe processing fees apply. Team scheduling isn’t available yet.",
   },
   {
     question: "Can I put it on my website?",

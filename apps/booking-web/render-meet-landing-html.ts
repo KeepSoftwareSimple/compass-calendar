@@ -18,6 +18,9 @@ import {
   MEET_LANDING_HTML_TITLE,
   MEET_LANDING_META_DESCRIPTION,
   MEET_LANDING_SUPPORTING,
+  MEET_PAYMENT_TRIAL_HEADLINE,
+  MEET_PAYMENT_TRIAL_LEDE,
+  MEET_PAYMENT_TRIAL_TERMS,
   MEET_PRICING_LEDE,
 } from "./src/landing/meet-landing.copy";
 import path from "node:path";
@@ -133,6 +136,8 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
         <h1>${escapeHtml(MEET_LANDING_HEADLINE)}</h1>
         <p>${escapeHtml(MEET_LANDING_SUPPORTING)}</p>
         <p>${escapeHtml(MEET_FREE_SUMMARY)}</p>
+        <p><strong>${escapeHtml(MEET_PAYMENT_TRIAL_HEADLINE)}</strong></p>
+        <p>${escapeHtml(MEET_PAYMENT_TRIAL_LEDE)} ${escapeHtml(MEET_PAYMENT_TRIAL_TERMS)}</p>
         <p><strong>${escapeHtml(MEET_GUARANTEE_HEADLINE)}</strong></p>
         <p><small>${escapeHtml(MEET_GUARANTEE_QUALIFICATION)} <a href="#booking-link-guarantee">How it works</a>.</small></p>
         <section id="booking-example">

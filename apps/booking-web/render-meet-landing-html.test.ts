@@ -52,6 +52,15 @@ describe("renderMeetLandingHtml", () => {
     expect(html).not.toContain("before every meeting");
     expect(html).toContain("If the meeting is less than an hour away");
     expect(html).toContain("Compass Pro is $7.99 a month");
+    expect(html).toContain("Try paid bookings free for 30 days");
+    expect(html).toContain("after Stripe is ready");
+    expect(html).toContain(
+      "without a Compass billing card or automatic charge",
+    );
+    expect(html).toContain("One trial per verified, eligible account");
+    expect(html).toContain("Subscribe for $7.99/month");
+    expect(html).toContain("New paid bookings pause when the trial ends");
+    expect(html).toContain("Calendar has a 7-day trial");
     expect(html).toContain(
       "in US dollars by card before the booking is confirmed",
     );
