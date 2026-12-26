@@ -23,6 +23,7 @@ import {
   composeLocalOccurrenceId,
   parseLocalOccurrenceId,
 } from "@web/events/recurrence/local-occurrence-id";
+import { scheduleAlignedToRule } from "@web/events/recurrence/projectRecurringEdit";
 import { truncateSeriesRulesBefore } from "@web/events/recurrence/truncate-series-rules.util";
 import { type LocalEventRecord } from "@web/events/types/local-event.record";
 import { type EventRepository } from "./event.repository.types";
@@ -79,6 +80,19 @@ function resolveRecurrence(
   }
   if (recurrence.kind === "single") return { kind: "single" };
   return fallback;
+}
+
+// Same rule sync applies (scheduleForRulesEdit): a rules edit that leaves
+// the start where it was re-anchors the series on the new rule's first
+// match, so removing the edited occurrence's weekday removes that day too.
+async function alignRulesEditStart(
+  event: Event,
+  input: ReplaceEventInput,
+  previous: EventSchedule,
+): Promise<Event> {
+  if (input.recurrence.kind !== "series") return event;
+  if (!dayjs(event.schedule.start).isSame(previous.start)) return event;
+  return { ...event, schedule: await scheduleAlignedToRule(event) };
 }
 
 // A series record's recurrence is guaranteed `kind === "series"` by the
@@ -287,7 +301,7 @@ export class LocalEventRepository implements EventRepository {
               resolvedSchedule,
             )
           : resolvedSchedule;
-      const event: Event = {
+      const edited: Event = {
         ...record.event,
         calendarId: input.calendarId ?? record.event.calendarId,
         content: detailsContent(input.content),
@@ -295,6 +309,11 @@ export class LocalEventRepository implements EventRepository {
         recurrence,
         updatedAt: nowDateTime(),
       };
+      const event = await alignRulesEditStart(
+        edited,
+        input,
+        record.event.schedule,
+      );
       await this.store.putEvent({ ...record, event });
       return event;
     }
@@ -313,20 +332,23 @@ export class LocalEventRepository implements EventRepository {
     await this.store.putEvent({ ...record, event: truncated });
 
     const id = composeLocalOccurrenceId(record.id, occurrenceStart);
-    const event: Event = {
+    const splitSchedule = occurrenceScheduleAt(
+      record.event.schedule,
+      occurrenceStart,
+    );
+    const remainder: Event = {
       id,
       calendarId: input.calendarId ?? record.event.calendarId,
       content: detailsContent(input.content),
       // A content-only edit omits schedule: start the remainder at the split
       // occurrence, not the series' first one, or it would repeat every
       // earlier instance.
-      schedule:
-        input.schedule ??
-        occurrenceScheduleAt(record.event.schedule, occurrenceStart),
+      schedule: input.schedule ?? splitSchedule,
       recurrence,
       createdAt: nowDateTime(),
       updatedAt: null,
     };
+    const event = await alignRulesEditStart(remainder, input, splitSchedule);
     await this.store.putEvent({
       version: 2,
       id,
