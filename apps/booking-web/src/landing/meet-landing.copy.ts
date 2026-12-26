@@ -1,4 +1,5 @@
 import { BILLING_PLAN } from "@core/constants/billing.constants";
+import { SUPPORT_EMAIL } from "@core/constants/core.constants";
 
 /** Canonical URL for the bare `/meet` landing page (SEO and Open Graph). */
 export const MEET_LANDING_CANONICAL_URL =
@@ -22,7 +23,12 @@ export const MEET_GUARANTEE_HEADLINE =
 export const MEET_GUARANTEE_QUALIFICATION =
   "If an active, published link is unusable for five continuous minutes because of Compass. One award per account per rolling 12 months.";
 
-export const MEET_GUARANTEE_SUPPORT_EMAIL = "tyler@switchback.tech";
+/**
+ * Where a host claims the guarantee. Named separately from SUPPORT_EMAIL so
+ * claims can move to their own mailbox in one line, but never a second copy
+ * of the address itself.
+ */
+export const MEET_GUARANTEE_SUPPORT_EMAIL = SUPPORT_EMAIL;
 
 export const MEET_GUARANTEE_TERMS = [
   {

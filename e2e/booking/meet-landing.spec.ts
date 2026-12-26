@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { SUPPORT_EMAIL } from "@core/constants/core.constants";
 import { expectNoAxeViolations } from "../utils/axe-assertion";
 import { publicBookingAppUrl } from "./booking-harness";
 
@@ -77,7 +78,7 @@ test.describe("meeting landing page", () => {
     ).toBeVisible();
     await expect(terms.getByRole("link")).toHaveAttribute(
       "href",
-      "mailto:tyler@switchback.tech",
+      `mailto:${SUPPORT_EMAIL}`,
     );
     await expect(terms).toBeFocused();
   });

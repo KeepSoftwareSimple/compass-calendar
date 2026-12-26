@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from "@core/constants/core.constants";
 import { type SyncConnectionSummary } from "@core/types/user.types";
 import {
   CALENDAR_DELAYED_FALLBACK_TITLE,
@@ -288,7 +289,7 @@ describe("getGoogleSyncStatus", () => {
       ),
     ).toEqual({
       variant: "error",
-      text: "We couldn't update your calendar. Last updated 15 min ago. Reconnect, or email tyler@switchback.tech for help.",
+      text: `We couldn't update your calendar. Last updated 15 min ago. Reconnect, or email ${SUPPORT_EMAIL} for help.`,
     });
   });
 });
