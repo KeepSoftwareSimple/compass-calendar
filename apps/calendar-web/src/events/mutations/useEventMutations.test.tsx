@@ -398,6 +398,33 @@ describe("useEventMutations", () => {
     });
   });
 
+  test("keeps the series ask on screen once the server confirms the delete", async () => {
+    const { port, mocks } = createTestToastPort();
+    registerToastPort(port);
+    const context = setup();
+    const first = occurrence(event().id);
+    context.queryClient.setQueryData(calendarKey, normalized(first));
+
+    act(() =>
+      context.hook.result.current.mutations.delete({
+        id: first.id,
+        scope: "this",
+      }),
+    );
+    await waitFor(() => expect(context.calls).toHaveLength(1));
+    context.pending.resolve();
+
+    // Recorded in the same success handler that used to replace the ask.
+    await waitFor(() =>
+      expect(useUndoHistoryStore.getState().past).toHaveLength(1),
+    );
+    expect(mocks.toast).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(
+      useRecurrenceScopeOpportunityStore.getState().opportunity,
+    ).toMatchObject({ kind: "delete", original: first, status: "ready" });
+  });
+
   test("does not coalesce a promoted series edit behind a later narrow edit", async () => {
     const context = setup();
     const seriesId = event().id;
@@ -2574,7 +2601,8 @@ describe("undo history recording", () => {
     expect(useUndoHistoryStore.getState().past).toEqual([
       { kind: "delete", event: recurring },
     ]);
-    expect(mocks.toast).toHaveBeenCalled();
+    // The series ask is this delete's confirmation.
+    expect(mocks.toast).not.toHaveBeenCalled();
 
     act(() =>
       context.hook.result.current.mutations.delete({
@@ -2587,6 +2615,7 @@ describe("undo history recording", () => {
       { kind: "delete", event: recurring },
       { kind: "delete", event: standalone },
     ]);
+    expect(mocks.toast).toHaveBeenCalled();
   });
 
   test("does not record or toast a failed delete", async () => {
