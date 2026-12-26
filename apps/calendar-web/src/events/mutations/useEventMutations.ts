@@ -1152,7 +1152,9 @@ export function useEventMutations(
           skipRepository: !existing,
           opportunityId,
           undoEntry: undoEntryForWrite(entry),
-          deletedToast,
+          // The series ask already says "Deleted" and shares this toast's id,
+          // so confirming here would replace its buttons mid-choice.
+          deletedToast: opportunityId === undefined ? deletedToast : undefined,
         });
       },
       rsvp: ({ id, responseStatus, scope, accountEmail }: RsvpPayload) => {

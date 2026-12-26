@@ -206,6 +206,50 @@ describe("provider-linked recurring scopes (this / thisAndFollowing)", () => {
       ]);
     });
 
+    it("keeps a day deleted before the split out of the provider's rules", async () => {
+      const { tenantId, principalId, calendar, master } = await seedMaster();
+      await events.upsertException(
+        master,
+        SECOND_START_UTC as DateTime,
+        {
+          content: master.content,
+          schedule: master.schedule,
+          cancelled: true,
+          providerIdentity: null,
+        },
+        now(),
+      );
+      const command = await followingCommand(
+        master,
+        "delete",
+        "2026-07-28T09:00:00-06:00",
+      );
+      const writer = new FakeProviderEventWriter();
+      writer.fetchEventResult = providerSeries("Old", "etag-1", weekly3);
+
+      await executeProviderSeriesFollowingDelete(
+        deleteDeps(writer),
+        command,
+        master,
+        calendar,
+        now,
+      );
+
+      const rules = [
+        "RRULE:FREQ=WEEKLY;UNTIL=20260728T145959Z",
+        "EXDATE:20260721T150000Z",
+      ];
+      expect(writer.patchCalls[0]?.recurrence).toEqual({
+        kind: "series",
+        rules,
+      });
+      const stored = await events.findById(tenantId, principalId, master._id);
+      expect(stored?.recurrence).toEqual({ kind: "seriesMaster", rules });
+      expect(await occurrenceStartsFor(master._id)).toEqual([
+        "2026-07-14T15:00:00.000Z",
+      ]);
+    });
+
     it("confirms without re-patching when the truncation already landed", async () => {
       const { calendar, master } = await seedMaster();
       const command = await followingCommand(master, "delete");

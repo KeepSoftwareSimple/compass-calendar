@@ -4,6 +4,7 @@ import {
   type ProviderEventId,
 } from "@core/types/sync/identity.contracts";
 import {
+  excludeInstants,
   isFollowingSplitAtSeriesStart,
   truncateRulesBefore,
 } from "@sync/domain/occurrence-projection";
@@ -32,8 +33,9 @@ import { reprojectOccurrences } from "@sync/domain/reproject";
 import {
   buildRemainderMaster,
   deleteFollowingExceptions,
+  exceptionInstant,
+  isCancelledException,
   reprojectMaster,
-  truncatedSeriesMaster,
 } from "@sync/domain/series-exception";
 import { resolveSeriesMasterForOccurrence } from "@sync/domain/series-split-successor";
 import {
@@ -159,10 +161,21 @@ async function splitProviderSeriesAt(
     providerEventId: target.providerEventId,
   };
   await deleteFollowingExceptions(deps, command, master._id, splitAt);
-  const truncateRecurrence: ProviderWriteRecurrence = {
-    kind: "series",
-    rules: truncateRulesBefore(target.seriesRules, splitAt),
-  };
+  // Write the days already deleted before the split into the rules. Google can
+  // reissue a truncated series under a new id (seen on series it split itself,
+  // ids ending `_R<date>`), and the reissue forgets per-instance deletions, so
+  // those days would reappear.
+  const kept = await deps.events.findSeriesExceptions(
+    command.tenantId,
+    command.principalId,
+    master._id,
+  );
+  const rules = excludeInstants(
+    truncateRulesBefore(target.seriesRules, splitAt),
+    kept.filter(isCancelledException).map(exceptionInstant),
+    master.schedule,
+  );
+  const truncateRecurrence: ProviderWriteRecurrence = { kind: "series", rules };
 
   const fetched = await resolveCurrentProviderEvent(
     deps,
@@ -212,7 +225,9 @@ async function splitProviderSeriesAt(
   }
 
   const truncated: EventRecord = {
-    ...truncatedSeriesMaster(master, splitAt, now()),
+    ...master,
+    recurrence: { kind: "seriesMaster", rules },
+    updatedAt: now(),
     providerVersion: providerVersion as ProviderEventVersion,
     providerUpdatedAt: null,
     deliveryState: "confirmed",

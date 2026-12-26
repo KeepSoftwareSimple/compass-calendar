@@ -311,6 +311,28 @@ export function truncateRulesBefore(
   );
 }
 
+// The rules with an EXDATE line for each deleted instant they do not already
+// exclude. Sorted, so a retry builds the same rules and reads as a replay.
+export function excludeInstants(
+  rules: readonly string[],
+  instants: readonly DateTime[],
+  schedule: EventSchedule,
+): string[] {
+  const excluded = new Set(
+    dateListInstants(rules, "EXDATE", schedule).map((date) => date.getTime()),
+  );
+  const lines = instants
+    .filter((instant) => !excluded.has(new Date(instant).getTime()))
+    .map((instant) => {
+      const start = dayjs.utc(instant);
+      return schedule.kind === "allDay"
+        ? `EXDATE;VALUE=DATE:${start.format(dayjs.DateFormat.YEAR_MONTH_DAY_COMPACT_FORMAT)}`
+        : `EXDATE:${start.format(dayjs.DateFormat.RFC5545)}`;
+    })
+    .sort();
+  return [...rules, ...lines];
+}
+
 // Removes COUNT and UNTIL from each rule, leaving an open-ended pattern. Used to
 // derive the remainder series of a thisAndFollowing split (it continues the
 // original cadence from the split point, unbounded). Naturally a no-op on
