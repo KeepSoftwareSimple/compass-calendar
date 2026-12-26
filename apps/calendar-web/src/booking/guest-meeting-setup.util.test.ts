@@ -16,6 +16,7 @@ import {
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup.util";
 import {
+  isGuestMeetingSetupCalendlyIntent,
   isGuestMeetingSetupPaidIntent,
   rememberGuestMeetingSetupIntent,
 } from "@web/booking/guest-meeting-setup-draft.util";
@@ -82,6 +83,17 @@ describe("guest meeting setup draft", () => {
     clearGuestMeetingSetupDraft();
     writeGuestMeetingSetupDraft(draft());
     expect(isGuestMeetingSetupPaidIntent()).toBe(false);
+  });
+
+  it("preserves only the explicit Calendly migration intent", () => {
+    rememberGuestMeetingSetupIntent("?meetingSetup=1&from=calendly_switch");
+    expect(isGuestMeetingSetupCalendlyIntent()).toBe(true);
+    expect(isGuestMeetingSetupPaidIntent()).toBe(false);
+    rememberGuestMeetingSetupIntent("?meetingSetup=1&from=homepage_plan");
+    expect(isGuestMeetingSetupCalendlyIntent()).toBe(false);
+    rememberGuestMeetingSetupIntent("?meetingSetup=1&from=calendly_switch");
+    clearGuestMeetingSetupDraft();
+    expect(isGuestMeetingSetupCalendlyIntent()).toBe(false);
   });
 
   it("clears the draft once it has been claimed", () => {

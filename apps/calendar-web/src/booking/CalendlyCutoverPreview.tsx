@@ -18,9 +18,13 @@ const placements = [
   ["automation", "Automation"],
 ] as const;
 
-export function CalendlyCutoverPreview() {
+export function CalendlyCutoverPreview({
+  initialCompassUrl = "",
+}: {
+  initialCompassUrl?: string;
+} = {}) {
   const [calendlyUrl, setCalendlyUrl] = useState("");
-  const [compassUrl, setCompassUrl] = useState("");
+  const [compassUrl, setCompassUrl] = useState(initialCompassUrl);
   const [placement, setPlacement] =
     useState<(typeof placements)[number][0]>("website");
   const [draft, setDraft] = useState<ReturnType<typeof makeCutoverDraft>>(null);
@@ -30,7 +34,7 @@ export function CalendlyCutoverPreview() {
     const next = makeCutoverDraft({ calendlyUrl, compassUrl, placement });
     if (!next) {
       setFeedback(
-        "Enter a Calendly event link and a Compass Meetings link without private details.",
+        "Enter a Calendly booking link and a Compass Meetings link without private details.",
       );
       return;
     }
@@ -44,17 +48,17 @@ export function CalendlyCutoverPreview() {
       className="flex flex-col gap-2"
     >
       <h3 id="calendly-cutover-heading" className="font-medium text-sm">
-        Switch from Calendly preview
+        Switch one link at a time
       </h3>
       <p className="text-sm text-text-muted">
         This checklist only records what you do. Keep existing meetings and
-        their cancellation and reschedule links in Calendly. The draft clears
-        when you leave these settings.
+        their cancellation and reschedule links in Calendly. Old links do not
+        redirect. The draft clears when you leave these settings.
       </p>
       {!draft ? (
         <>
           <label className="flex flex-col gap-1 text-sm">
-            Calendly event link
+            Calendly booking link
             <input
               className={BOOKING_TEXT_INPUT_CLASS_NAME}
               type="url"
@@ -139,8 +143,18 @@ export function CalendlyCutoverPreview() {
             <div className="space-y-2">
               <p className="text-sm">
                 Open the Compass link in a signed-out browser and check that
-                guests see the intended meeting.
+                guests see the intended meeting. Use a free test type to avoid a
+                real charge. Check your calendar and invite, then cancel the
+                test.
               </p>
+              <a
+                className="underline"
+                href={draft.compassUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open new link to preview
+              </a>
               <button
                 className="c-button c-button-secondary"
                 type="button"

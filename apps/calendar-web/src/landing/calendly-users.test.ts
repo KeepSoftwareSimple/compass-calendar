@@ -34,6 +34,12 @@ describe("Calendly migration guide", () => {
     expect(guide).toContain("What are you trying to decide?");
     expect(guide).toContain("private browser window");
     expect(guide).toContain("Calendly links won't redirect to Compass");
-    expect(guide).toContain('href="/meetings?meetingSetup=1"');
+    expect(guide).toContain(
+      'href="/meetings?meetingSetup=1&amp;from=calendly_switch"',
+    );
+    expect(guide).toContain("Import my Calendly meetings");
+    expect(guide).toContain(
+      "Payment prices and checkout settings aren't imported",
+    );
   });
 });

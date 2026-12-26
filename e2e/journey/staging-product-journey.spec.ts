@@ -301,15 +301,20 @@ test("guide CTAs carry only incoming campaign tags through the handoff", async (
     "utm_source=external_qa&utm_campaign=guide_check&gclid=sample&token=ignore";
 
   await page.goto("/for/calendly-users");
-  const meet = page.getByRole("link", {
-    name: "Get a free booking link",
-    exact: true,
-  });
-  await expect(meet).toHaveAttribute("href", "/meetings?meetingSetup=1");
+  const meet = page
+    .getByRole("link", {
+      name: "Import my Calendly meetings",
+      exact: true,
+    })
+    .first();
+  await expect(meet).toHaveAttribute(
+    "href",
+    "/meetings?meetingSetup=1&from=calendly_switch",
+  );
 
   await page.goto(`/for/calendly-users?${campaign}`);
   const meetHref =
-    "/meetings?meetingSetup=1&utm_source=external_qa&utm_campaign=guide_check&gclid=sample";
+    "/meetings?meetingSetup=1&from=calendly_switch&utm_source=external_qa&utm_campaign=guide_check&gclid=sample";
   await expect(meet).toHaveAttribute("href", meetHref);
   await meet.click();
   await expect(page).toHaveURL((url) => url.pathname + url.search === meetHref);

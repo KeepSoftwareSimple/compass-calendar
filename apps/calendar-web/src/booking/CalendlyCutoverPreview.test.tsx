@@ -9,10 +9,10 @@ test("records a verified switch and manual rollback without changing either URL"
     fireEvent.click(screen.getByRole("button", { name }));
   click("Prepare checklist");
   expect(screen.getByRole("status")).toHaveTextContent(
-    "Enter a Calendly event link",
+    "Enter a Calendly booking link",
   );
   fireEvent.change(
-    screen.getByRole("textbox", { name: "Calendly event link" }),
+    screen.getByRole("textbox", { name: "Calendly booking link" }),
     {
       target: { value: "https://calendly.com/solo/discovery" },
     },
@@ -39,4 +39,24 @@ test("records a verified switch and manual rollback without changing either URL"
   expect(screen.getByRole("textbox", { name: "New Compass link" })).toHaveValue(
     "https://compasscalendar.com/meet/solo?type=discovery",
   );
+});
+
+test("prefills the live Compass link for a profile-level Calendly link", () => {
+  render(
+    <CalendlyCutoverPreview initialCompassUrl="https://www.compasscalendar.com/meet/solo" />,
+  );
+  expect(
+    screen.getByRole("textbox", { name: "Compass Meetings link" }),
+  ).toHaveValue("https://www.compasscalendar.com/meet/solo");
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Calendly booking link" }),
+    { target: { value: "https://calendly.com/solo" } },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Prepare checklist" }));
+  expect(
+    screen.getByRole("link", { name: "Open new link to preview" }),
+  ).toHaveAttribute("href", "https://www.compasscalendar.com/meet/solo");
+  expect(
+    screen.queryByRole("button", { name: "I replaced this link" }),
+  ).toBeNull();
 });

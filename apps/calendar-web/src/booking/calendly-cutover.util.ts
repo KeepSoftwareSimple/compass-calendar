@@ -62,8 +62,10 @@ export function makeCutoverDraft(input: {
   if (
     !old ||
     !calendlyOrigins.has(old.origin) ||
-    !/^\/[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9_-]*\/?$/iu.test(old.pathname) ||
-    /^\/(d|app|api|login|settings|cancel|cancellations|reschedule|reschedulings)\//iu.test(
+    !/^\/[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)?\/?$/iu.test(
+      old.pathname,
+    ) ||
+    /^\/(d|app|api|login|settings|cancel|cancellations|reschedule|reschedulings)(?:\/|$)/iu.test(
       old.pathname,
     ) ||
     !next ||

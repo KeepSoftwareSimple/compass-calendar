@@ -14,6 +14,9 @@ type Props = Readonly<{
   onChange: (patch: Partial<AdminPutBookingPageInput>) => void;
   /** Signed-in hosts can paste a token instead, to bring hours too. */
   allowToken: boolean;
+  initiallyOpen?: boolean;
+  onApplied?: () => void;
+  isPublished?: boolean;
 }>;
 
 /**
@@ -22,20 +25,32 @@ type Props = Readonly<{
  * Either goes to the API for one read and is cleared here; the host saves
  * as usual.
  */
-export function BookingCalendlyImport({ form, onChange, allowToken }: Props) {
-  const [isOpen, setIsOpen] = useState(false);
+export function BookingCalendlyImport({
+  form,
+  onChange,
+  allowToken,
+  initiallyOpen = false,
+  onApplied,
+  isPublished = false,
+}: Props) {
+  const [isOpen, setIsOpen] = useState(initiallyOpen);
   const [input, setInput] = useState("");
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<string[]>([]);
+  const [preview, setPreview] = useState<ReturnType<
+    typeof calendlyImportPatch
+  > | null>(null);
 
   const close = () => {
     setIsOpen(false);
     setInput("");
     setError(null);
+    setPreview(null);
   };
 
   const runImport = async () => {
+    if (isPending) return;
     const value = input.trim();
     if (value === "") {
       setError("Paste your Calendly link first.");
@@ -53,17 +68,10 @@ export function BookingCalendlyImport({ form, onChange, allowToken }: Props) {
         source === "link"
           ? await BookingApi.importCalendlyLink(value)
           : await BookingApi.importCalendly(value);
-      const { patch, summary: lines } = calendlyImportPatch(form, result);
-      onChange(patch);
-      setSummary(
-        result.weeklyAvailability.length > 0
-          ? [
-              ...lines,
-              "Date-specific hours and days off don’t carry over. Add days off in Time off and compare each meeting type’s hours before sharing.",
-            ]
-          : lines,
-      );
-      close();
+      const mapped = calendlyImportPatch(form, result);
+      setPreview(mapped);
+      setInput("");
+      setIsOpen(false);
       track("calendly_import_completed", {
         source,
         meeting_types: result.meetingTypes.length,
@@ -85,11 +93,69 @@ export function BookingCalendlyImport({ form, onChange, allowToken }: Props) {
 
   return (
     <section aria-label="Import from Calendly" className="flex flex-col gap-2">
-      {isOpen ? (
+      {preview ? (
+        <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+          <h3 className="font-medium text-sm">Review your Calendly import</h3>
+          <div className="space-y-1 text-sm">
+            {preview.summary.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+            {preview.patch.meetingTypes?.map((type) => (
+              <p key={type.id}>
+                {type.label}, {type.durationMinutes} min
+              </p>
+            ))}
+          </div>
+          <p className="text-sm text-text-muted">
+            Payment prices, date-specific hours and days off don’t carry over.
+            Review per-type hours, questions, location and buffers. Add days off
+            in Time off. Imported types are free until you set their prices in
+            Compass. Existing Calendly appointments are not moved.
+          </p>
+          {preview.patch.weeklyAvailability == null ? (
+            <p className="text-sm text-text-muted">
+              Weekly hours were not imported. The draft keeps its existing
+              hours; review them before publishing.
+            </p>
+          ) : null}
+          {isPublished && preview.patch.meetingTypes ? (
+            <p className="font-medium text-sm">
+              Applying replaces the meeting types in your draft, including any
+              existing prices. Saving changes would update your published
+              Compass page. Existing bookings stay as they are.
+            </p>
+          ) : null}
+          <div className="flex flex-wrap gap-2">
+            <button
+              className="c-button c-button-primary"
+              type="button"
+              disabled={Object.keys(preview.patch).length === 0}
+              onClick={() => {
+                onChange(preview.patch);
+                setSummary([
+                  "Import added to your draft. Review it before publishing.",
+                ]);
+                onApplied?.();
+                close();
+              }}
+            >
+              Use imported draft
+            </button>
+            <button
+              className="c-button c-button-secondary"
+              type="button"
+              onClick={close}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : isOpen ? (
         <div className="flex flex-col gap-2 rounded-md border border-border p-3">
           <p className="text-sm text-text-muted">
             Paste your Calendly link, like calendly.com/yourname, and your
-            meeting types and lengths come over.
+            meeting types and lengths come over. Weekly hours, days off and
+            prices cannot be read from a public link.
             {allowToken
               ? " To bring your weekly hours and buffers too, paste a personal access token instead. In Calendly, open Integrations, then API and webhooks. Compass uses it once and doesn't save it."
               : null}
@@ -104,6 +170,7 @@ export function BookingCalendlyImport({ form, onChange, allowToken }: Props) {
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
+                  event.stopPropagation();
                   void runImport();
                 }
               }}
@@ -159,16 +226,30 @@ export function BookingCalendlyImport({ form, onChange, allowToken }: Props) {
       {summary.length > 0 ? (
         <div className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm">
           <h3 className="font-medium">Before you replace a Calendly link</h3>
+          <p>
+            Try the{" "}
+            <a
+              className="underline"
+              href="/meet#booking-example"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              sample guest booking
+            </a>{" "}
+            first. No email, payment or real appointment is created.
+          </p>
           <ol className="list-decimal space-y-1 pl-5">
             <li>Review your types, hours and location, then save.</li>
             <li>
               Paste your Compass booking link into a private browser window.
               Check that a day off has no times and book an open slot using an
-              email address you can check.
+              email address you can check (use a free meeting type).
             </li>
             <li>
               Check the confirmation and your calendar, then cancel the test.
-              Replace one link first. Keep Calendly for existing appointments.
+              Replace one link first. Old Calendly links do not redirect. Keep
+              Calendly for existing appointments and their reschedule or
+              cancellation links.
             </li>
           </ol>
         </div>

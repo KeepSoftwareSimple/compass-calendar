@@ -7,6 +7,7 @@ import { type Calendar } from "@core/types/calendar.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
 import { type SyncConnectionSummary } from "@core/types/user.types";
 import { EmailConfirmationRequiredNotice } from "@web/auth/EmailConfirmationRequiredNotice";
+import { BookingCalendlyImport } from "@web/booking/BookingCalendlyImport";
 import { bookingSlugParseMessage } from "@web/booking/booking.util";
 import { BookingSetupAddressStep } from "@web/booking/setup/BookingSetupAddressStep";
 import { BookingSetupDestinationStep } from "@web/booking/setup/BookingSetupDestinationStep";
@@ -38,6 +39,10 @@ interface BookingSetupWizardProps {
   isPending: boolean;
   addressCheckStatus?: GuestAddressCheckStatus;
   onAddressChange: (slug: string) => void;
+  onImport?: (patch: Partial<AdminPutBookingPageInput>) => void;
+  onImportApplied?: () => void;
+  calendlyIntent?: boolean;
+  allowCalendlyToken?: boolean;
   onBack: () => void;
   onContinue: () => void;
   onDestinationChange: (destinationCalendarId: CalendarId) => void;
@@ -99,6 +104,10 @@ export function BookingSetupWizard({
   isPending,
   addressCheckStatus = "idle",
   onAddressChange,
+  onImport,
+  onImportApplied,
+  calendlyIntent = false,
+  allowCalendlyToken = false,
   onBack,
   onContinue,
   onDestinationChange,
@@ -222,6 +231,15 @@ export function BookingSetupWizard({
         <p className="text-sm text-text">{stepSentence}</p>
       </div>
 
+      {setupStep === "address" && onImport ? (
+        <BookingCalendlyImport
+          allowToken={allowCalendlyToken}
+          form={form}
+          initiallyOpen={calendlyIntent}
+          onChange={onImport}
+          onApplied={onImportApplied}
+        />
+      ) : null}
       <div
         className="c-welcome-step-in"
         key={`body-${setupStep}`}
@@ -271,6 +289,8 @@ export function BookingSetupWizard({
             slug={form.slug ?? ""}
             timeZone={form.timeZone}
             weeklyAvailability={form.weeklyAvailability}
+            calendlyIntent={calendlyIntent}
+            meetingTypes={form.meetingTypes}
           />
         ) : null}
       </div>
