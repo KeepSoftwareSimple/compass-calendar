@@ -140,11 +140,14 @@ describe("homepage plan pricing copy", () => {
     expect(intervalNamed(`/${card}`)).toBe(true);
   });
 
-  it("quotes the trial length from the billing plan", async () => {
-    const quoted = (await readHomepagePlanCopy()).match(
-      /(?<days>\d+)[-\s]day/iu,
+  it("quotes the Calendar trial length from the billing plan separately from the paid-booking trial", async () => {
+    const copy = await readHomepagePlanCopy();
+    const quoted = requireGroup(
+      copy,
+      />Start (?<value>\d+)-day trial<\/a>/u,
+      "Calendar trial CTA",
     );
-
-    expect(quoted?.groups?.days).toBe(String(BILLING_PLAN.TRIAL_LENGTH_DAYS));
+    expect(quoted).toBe(String(BILLING_PLAN.TRIAL_LENGTH_DAYS));
+    expect(copy).toContain("30-day paid-booking trial for eligible hosts");
   });
 });
