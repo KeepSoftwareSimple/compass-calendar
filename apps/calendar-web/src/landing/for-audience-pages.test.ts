@@ -63,6 +63,17 @@ describe("audience pages under /for", () => {
       const html = await source(file);
       const named = html.match(/\$\d+(\.\d+)? a month/g) ?? [];
       for (const quote of named) expect(quote).toBe(`${price} a month`);
+      // #5824's consultant meta tags say "$7.99/month", which the "a month"
+      // pattern does not see. Changing DISPLAY_PRICE would leave search and
+      // Open Graph on the old number after the body quotes were updated.
+      const slashed = html.match(/\$\d+(?:\.\d+)?\/(?:month|mo)\b/g) ?? [];
+      for (const quote of slashed) {
+        expect(quote).toBe(
+          quote.endsWith("/month")
+            ? `${price}/${BILLING_PLAN.DISPLAY_PRICE.interval}`
+            : `${price}/mo`,
+        );
+      }
     }
   });
 });
