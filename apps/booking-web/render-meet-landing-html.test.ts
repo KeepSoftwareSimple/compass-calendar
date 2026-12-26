@@ -29,6 +29,10 @@ describe("renderMeetLandingHtml", () => {
     expect(html).toContain('type="application/ld+json"');
     expect(html).toContain("<noscript>");
     expect(html).toContain('id="booking-link-guarantee"');
+    expect(html).toContain('id="booking-example"');
+    expect(html).toContain(
+      "Enable JavaScript to try the interactive guest booking example.",
+    );
     expect(html).toContain("five continuous minutes because of Compass");
     expect(html).toContain("One award per account per rolling 12 months");
     expect(html).toContain("Report the problem within 30 days");
@@ -70,6 +74,9 @@ describe("renderMeetLandingHtml", () => {
     expect(head).toContain('localStorage.getItem("compass.auth")');
     expect(head).toContain('new URL("/meetings", window.location.origin)');
     expect(head).toContain("window.location.replace(app.href)");
+    expect(head).toContain(
+      '["#booking-link-guarantee", "#booking-example"].includes(window.location.hash)',
+    );
     // Only the bare /meet shell redirects; host pages share the base shell.
     expect(baseIndexHtml).not.toContain(
       'new URL("/meetings", window.location.origin)',
