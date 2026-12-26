@@ -35,7 +35,8 @@ const MEET_LANDING_OG_TITLE =
  * Signed-in hosts skip the landing page and open the Meet app, the same way
  * the homepage opens the calendar for them (calendar-web
  * src/landing/index.html). Runs before the page can paint. The app checks the
- * session and asks them to log in if it has expired.
+ * session and asks them to log in if it has expired. Explicit guest demo and
+ * guarantee links stay on the public page, even for signed-in hosts.
  */
 const SIGNED_IN_REDIRECT_SCRIPT = `<script>
       (() => {
@@ -49,7 +50,7 @@ const SIGNED_IN_REDIRECT_SCRIPT = `<script>
           typeof auth?.hasAuthenticated === "boolean"
             ? auth.hasAuthenticated
             : auth?.isGoogleAuthenticated === true;
-        if (!hasAuthenticated || window.location.hash === "#booking-link-guarantee") return;
+        if (!hasAuthenticated || ["#booking-link-guarantee", "#booking-example"].includes(window.location.hash)) return;
 
         const app = new URL("${ROOT_ROUTES.MEETINGS}", window.location.origin);
         for (const [key, value] of new URLSearchParams(window.location.search)) {
@@ -133,6 +134,11 @@ export function renderMeetLandingHtml(baseIndexHtml: string): string {
         <p>${escapeHtml(MEET_LANDING_SUPPORTING)}</p>
         <p>${escapeHtml(MEET_FREE_SUMMARY)}</p>
         <p><strong>${escapeHtml(MEET_GUARANTEE_HEADLINE)}</strong> ${escapeHtml(MEET_GUARANTEE_QUALIFICATION)} <a href="#booking-link-guarantee">How it works</a>.</p>
+        <section id="booking-example">
+          <h2>See what your clients see</h2>
+          <p>Enable JavaScript to try the interactive guest booking example. No meeting is created and no email is sent.</p>
+          <p><a href="${meetingSetupRootHref()}">${escapeHtml(MEET_LANDING_CTA_LABEL)}</a></p>
+        </section>
         <ul>${MEET_LANDING_FEATURES.map((feature) => `<li><strong>${escapeHtml(feature.title)}</strong> ${escapeHtml(feature.body)}</li>`).join("")}</ul>
         <h2>${escapeHtml(MEET_COMPARE_HEADING)}</h2>
         <p>${escapeHtml(MEET_COMPARE_LEDE)}</p>
