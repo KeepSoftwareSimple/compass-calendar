@@ -174,9 +174,8 @@ test.describe("bottom notices during auth and onboarding", () => {
 
     await firstEventPrompt.getByRole("button", { name: "Dismiss" }).click();
 
-    // Same spot as the first-event card: inside the bottom-left stack.
-    await expect(
-      page.locator("section.compass-bottom-notice-stack [data-up-next-banner]"),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("[data-up-next-banner]")).toBeVisible({
+      timeout: 15_000,
+    });
   });
 });

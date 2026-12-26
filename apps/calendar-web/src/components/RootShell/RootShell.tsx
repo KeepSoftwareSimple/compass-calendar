@@ -338,17 +338,20 @@ export function RootShell() {
         <ConnectCalendarPromptGate />
       )}
       {shouldShowPointerHint(onboardingFlags) && <PointerHint />}
-      <BottomNoticeStack suppressed={suppressBottomNoticeStack}>
-        {/* Phone visitors only see MobileGate; a bottom notice card steals
-            tray touches and breaks time blocking practice drag/tap. */}
-        {activeOnboardingSurface === "firstEventPrompt" && <FirstEventPrompt />}
-        {/* One prompt at a time: Up Next waits while the first-event card
-            is up, then takes its place in the same spot. */}
-        {!isMobile && !isMeetApp && !checkoutRequested && (
+      {/* One prompt at a time: Up Next waits while the first-event card
+          is up. */}
+      {!isMobile &&
+        !isMeetApp &&
+        !checkoutRequested &&
+        !suppressBottomNoticeStack && (
           <UpNextBanner
             hidden={activeOnboardingSurface === "firstEventPrompt"}
           />
         )}
+      <BottomNoticeStack suppressed={suppressBottomNoticeStack}>
+        {/* Phone visitors only see MobileGate; a bottom notice card steals
+            tray touches and breaks time blocking practice drag/tap. */}
+        {activeOnboardingSurface === "firstEventPrompt" && <FirstEventPrompt />}
         {/* One ask at a time: the meeting setup flow ends in its own sign-up,
             and the Life view shows its own intro to visitors who may not yet
             know what this app is. */}
