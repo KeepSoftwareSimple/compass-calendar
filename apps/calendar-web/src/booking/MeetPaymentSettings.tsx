@@ -1,10 +1,14 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { BILLING_PLAN } from "@core/constants/billing.constants";
 import {
   type AdminPutBookingPageInput,
   type BookingMeetingType,
 } from "@core/types/booking.contracts";
 import { BookingApi } from "@web/api/booking.api";
+import { formatBillingPriceLine } from "@web/billing/billing-display";
 import { useAppAccess } from "@web/billing/useAppAccess";
+import { bookingQueryKeys } from "@web/booking/booking.query";
 import { formMeetingTypes } from "@web/booking/booking-meeting-types.util";
 import { MeetCancellationPolicyField } from "@web/booking/MeetCancellationPolicyField";
 import { MeetPaymentPriceField } from "@web/booking/MeetPaymentPriceField";
@@ -29,6 +33,25 @@ export function MeetPaymentSettings({
     retry: false,
   });
   const access = useAppAccess();
+  const queryClient = useQueryClient();
+  const trialKey = bookingQueryKeys.paymentTrial;
+  const trial = useQuery({
+    queryKey: trialKey,
+    queryFn: BookingApi.getPaymentTrial,
+    enabled,
+    retry: false,
+    refetchInterval: (query) =>
+      query.state.data?.state === "active" ? 60_000 : false,
+  });
+  const trialState = trial.data?.state;
+  useEffect(() => {
+    if (trialState === "active" || trialState === "expired")
+      void queryClient.invalidateQueries({ queryKey: bookingQueryKeys.status });
+  }, [queryClient, trialState]);
+  const startTrial = useMutation({
+    mutationFn: BookingApi.startPaymentTrial,
+    onSuccess: (result) => queryClient.setQueryData(trialKey, result),
+  });
   const onboarding = useMutation({
     mutationFn: BookingApi.startPaymentsOnboarding,
     onSuccess: (url) => window.location.assign(url),
@@ -37,11 +60,53 @@ export function MeetPaymentSettings({
   const paidTypes = types.filter((type) => type.paymentPrice !== undefined);
   const unavailable =
     status.isError || status.data === "unavailable" || !status.data;
-  if (!enabled || status.isPending || (unavailable && paidTypes.length === 0))
+  if (
+    !enabled ||
+    status.isPending ||
+    trial.isPending ||
+    (unavailable && paidTypes.length === 0 && trial.data?.state !== "active")
+  )
     return null;
 
   const ready = status.data === "ready" && !status.isError;
-  const needsPro = access.kind === "server" && access.isReadOnly;
+  const activeTrial =
+    trial.data?.state === "active" && Date.parse(trial.data.endsAt) > Date.now()
+      ? trial.data
+      : undefined;
+  const needsPro =
+    access.kind === "server" && access.isReadOnly && !activeTrial;
+  const canStartTrial =
+    trial.data?.state === "available" &&
+    access.kind === "server" &&
+    (access.isReadOnly || access.isCardlessTrial);
+  const trialNotice = activeTrial ? (
+    <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+      <p className="font-medium text-text">
+        Free paid-booking trial ends{" "}
+        {new Date(activeTrial.endsAt).toLocaleString(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZoneName: "short",
+        })}
+      </p>
+      <p className="text-sm text-text-muted">
+        You won't be charged automatically. To keep accepting payments after
+        your trial, subscribe for{" "}
+        {formatBillingPriceLine(BILLING_PLAN.DISPLAY_PRICE)}. Otherwise, new
+        paid bookings pause. Your free meeting types and existing bookings stay
+        available.
+      </p>
+      <OverlayPanelActionButton
+        type="button"
+        onClick={() => settingsActions.openSettings("billing")}
+      >
+        Keep accepting payments
+      </OverlayPanelActionButton>
+    </div>
+  ) : null;
   const updateType = (id: string, patch: Partial<BookingMeetingType>) =>
     onChange({
       meetingTypes: types.map((type) =>
@@ -91,19 +156,26 @@ export function MeetPaymentSettings({
             : "Paid bookings are unavailable right now."}{" "}
           Your existing prices are retained until you change them.
         </p>
+        {trialNotice}
         {recoveryActions}
       </section>
     );
   }
 
-  if (needsPro) {
-    const trialAvailable = access.status === "awaiting_checkout";
+  if (needsPro && !canStartTrial) {
+    const trialAvailable =
+      trial.isError &&
+      access.kind === "server" &&
+      access.status === "awaiting_checkout";
     return (
       <section className="flex flex-col gap-2" aria-label="Payments">
         <h3 className="font-medium text-text">Pay to book</h3>
         <p className="text-sm text-text-muted">
-          Free meetings stay free. Charging for a session is part of Compass
-          Pro, and Compass takes no cut of what your guests pay.
+          Free meetings stay free.{" "}
+          {trial.data?.state === "expired"
+            ? "Your 30-day paid-booking trial has ended. Subscribe to resume paid bookings."
+            : "Charging for a session is part of Compass Pro."}{" "}
+          Compass takes no cut of what your guests pay.
           {trialAvailable ? " You can start a Pro trial without a card." : null}
         </p>
         <OverlayPanelActionButton
@@ -114,7 +186,8 @@ export function MeetPaymentSettings({
         </OverlayPanelActionButton>
         {paidTypes.length > 0 ? (
           <p className="text-sm text-text-muted">
-            Your paid meeting types cannot accept new bookings on the free plan.
+            New bookings for your paid meeting types are paused. Existing
+            bookings and payments are unchanged.
           </p>
         ) : null}
         {recoveryActions}
@@ -125,7 +198,36 @@ export function MeetPaymentSettings({
   return (
     <section className="flex flex-col gap-2" aria-label="Payments">
       <h3 className="font-medium text-text">Pay to book</h3>
-      {ready ? (
+      {trialNotice}
+      {canStartTrial ? (
+        <div className="flex flex-col gap-2 rounded-md border border-border p-3">
+          <p className="font-medium text-text">
+            Try paid bookings free for 30 days
+          </p>
+          <p className="text-sm text-text-muted">
+            One trial per eligible account. No Compass subscription or card
+            required; standard Stripe processing fees apply. Your 30 days start
+            once Stripe is ready and you click Start trial.
+          </p>
+          {ready ? (
+            <OverlayPanelActionButton
+              type="button"
+              disabled={startTrial.isPending}
+              onClick={() => startTrial.mutate()}
+            >
+              Start paid-booking trial
+            </OverlayPanelActionButton>
+          ) : null}
+          {startTrial.isError ? (
+            <p role="alert" className="text-error text-sm">
+              Could not start the trial. Try again.
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      {ready && needsPro ? (
+        recoveryActions
+      ) : ready ? (
         <>
           <p className="font-medium text-sm text-text">Stripe connected</p>
           <p className="text-sm text-text-muted">

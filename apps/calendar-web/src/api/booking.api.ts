@@ -17,6 +17,7 @@ import {
   isSavedBookingPage,
   MeetHostOnboardingResponseSchema,
   MeetHostPaymentsStatusSchema,
+  MeetPaymentTrialStatusSchema,
 } from "@core/types/booking.contracts";
 import {
   type BookingBranding,
@@ -51,6 +52,16 @@ const BookingApi = {
   async getPaymentsStatus() {
     const response = await BaseApi.get<unknown>("/booking/page/payments");
     return MeetHostPaymentsStatusSchema.parse(response.data);
+  },
+
+  async getPaymentTrial() {
+    const response = await BaseApi.get<unknown>("/booking/page/payment-trial");
+    return MeetPaymentTrialStatusSchema.parse(response.data);
+  },
+
+  async startPaymentTrial() {
+    const response = await BaseApi.post<unknown>("/booking/page/payment-trial");
+    return MeetPaymentTrialStatusSchema.parse(response.data);
   },
 
   async startPaymentsOnboarding(): Promise<string> {

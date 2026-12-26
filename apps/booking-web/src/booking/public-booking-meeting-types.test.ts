@@ -59,3 +59,38 @@ describe("hidden meeting types", () => {
     expect(optionalMeetingTypeId([hiddenIntro, deep], "intro")).toBe("intro");
   });
 });
+
+describe("paused paid bookings", () => {
+  const paid = {
+    ...intro,
+    label: "Paid consultation",
+    paymentPrice: { amountMinor: 7500, currency: "usd" as const },
+  };
+  const paused = {
+    durationMinutes: 15 as const,
+    meetingTypes: [paid, deep],
+    paidBookingsPaused: true,
+  };
+
+  it("offers the visible free type on a new general link without changing a direct paid link or saved slot", () => {
+    const selected = selectPublicMeetingType(paused, undefined);
+    expect(selected?.selected.id).toBe("deep-dive");
+    expect(selected?.requestTypeId).toBe("deep-dive");
+    expect(selected?.listed.map((type) => type.id)).toEqual(["deep-dive"]);
+    expect(
+      selectPublicMeetingType(paused, "intro")?.selected.paymentPrice,
+    ).toEqual(paid.paymentPrice);
+    expect(
+      selectPublicMeetingType(paused, undefined, false)?.selected.paymentPrice,
+    ).toEqual(paid.paymentPrice);
+  });
+
+  it("keeps an all-paid link priced rather than inventing a free type", () => {
+    const selected = selectPublicMeetingType(
+      { ...paused, meetingTypes: [paid] },
+      undefined,
+    );
+    expect(selected?.selected.paymentPrice).toEqual(paid.paymentPrice);
+    expect(selected?.listed).toEqual([]);
+  });
+});

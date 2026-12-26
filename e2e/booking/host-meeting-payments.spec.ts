@@ -1,5 +1,8 @@
 import { devices, expect, test } from "@playwright/test";
-import { prepareSignedInBookingSettingsPage } from "./booking-harness";
+import {
+  prepareSignedInBookingSettingsPage,
+  restoreSignedInBookingSettingsSession,
+} from "./booking-harness";
 
 const meetingTypes = [
   { id: "default", label: "Consultation", durationMinutes: 45 },
@@ -14,7 +17,7 @@ test.describe("mobile host", () => {
     isMobile: true,
     hasTouch: true,
   });
-  test("a free host can publish and share, then find Compass Pro", async ({
+  test("a free host can publish and share, then prepare a paid-booking trial without starting the clock", async ({
     page,
   }) => {
     const harness = await prepareSignedInBookingSettingsPage(page, {
@@ -34,22 +37,14 @@ test.describe("mobile host", () => {
     await expect(
       main.getByRole("link", { name: "Open meeting page" }),
     ).toHaveAttribute("href", "https://compasscalendar.com/meet/hostuser");
-    await expect(main.getByRole("region", { name: "Payments" })).toContainText(
-      "Free meetings stay free",
-    );
+    const payments = main.getByRole("region", { name: "Payments" });
+    await expect(payments).toContainText("Try paid bookings free for 30 days");
     await expect(
-      main.getByRole("button", { name: "Connect Stripe" }),
-    ).toHaveCount(0);
-    await expect(main.getByRole("region", { name: "Payments" })).toContainText(
-      "You can start a Pro trial without a card.",
-    );
-    await main.getByRole("button", { name: "View Pro trial" }).click();
-    const settings = page.getByRole("dialog", { name: "Settings" });
-    await expect(settings).toBeVisible();
-    await expect(
-      settings.getByRole("button", { name: "Start trial" }),
+      payments.getByRole("button", { name: "Connect Stripe" }),
     ).toBeVisible();
-    await expect(settings).toContainText("No card required.");
+    await expect(
+      payments.getByRole("button", { name: "Start paid-booking trial" }),
+    ).toHaveCount(0);
     expect(harness.paymentActions).toEqual([]);
     expect(harness.putBodies.at(-1)?.enabled).toBe(true);
   });
@@ -194,4 +189,47 @@ test("incomplete Stripe setup does not let a host enter a price", async ({
     main.getByRole("button", { name: "Finish Stripe setup" }),
   ).toBeVisible();
   await expect(main.getByLabel("Consultation price (USD)")).toHaveCount(0);
+});
+
+test("a verified free host can activate one paid-booking trial, save a price, and reload without starting a Calendar trial", async ({
+  page,
+}) => {
+  const harness = await prepareSignedInBookingSettingsPage(page, {
+    standalone: true,
+    billing: "free",
+    payments: "ready",
+    meetingTypes,
+  });
+  const main = page.getByRole("main");
+  const payments = main.getByRole("region", { name: "Payments" });
+  const start = payments.getByRole("button", {
+    name: "Start paid-booking trial",
+  });
+  await expect(start).toBeVisible();
+  await expect(main.getByLabel("Consultation price (USD)")).toHaveCount(0);
+  await start.click();
+  await expect(payments).toContainText("Free paid-booking trial ends");
+  await expect(payments).toContainText("You won't be charged automatically");
+  await expect(payments).toContainText(
+    "Your free meeting types and existing bookings stay available",
+  );
+  await expect(start).toHaveCount(0);
+  await main.getByLabel("Consultation price (USD)").fill("75.00");
+  await main.getByRole("button", { name: "Save changes" }).click();
+  await expect
+    .poll(() => harness.putBodies.at(-1)?.meetingTypes)
+    .toMatchObject([
+      { id: "default", paymentPrice: { amountMinor: 7500, currency: "usd" } },
+    ]);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  // The host remains signed in; this mocked harness has to restore the session
+  // bridge after a full reload, while server trial/price state stays untouched.
+  await restoreSignedInBookingSettingsSession(page, harness.hostMetadata);
+  await page.keyboard.press("Escape");
+  await expect(payments).toContainText("Free paid-booking trial ends");
+  await expect(main.getByLabel("Consultation price (USD)")).toHaveValue(
+    "75.00",
+  );
+  await expect(start).toHaveCount(0);
+  expect(harness.paymentActions).toEqual(["trial"]);
 });

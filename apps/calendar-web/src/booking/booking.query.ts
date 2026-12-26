@@ -27,6 +27,7 @@ import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
 export const bookingQueryKeys = {
   page: ["booking", "page"] as const,
   status: ["booking", "page", "status"] as const,
+  paymentTrial: ["booking", "payment-trial"] as const,
 };
 
 export function bookingPageQueryOptions() {
@@ -134,9 +135,14 @@ function handleBookingSaveError(
       return;
     }
     if (code === "BILLING_REQUIRED") {
+      void queryClient.invalidateQueries({ queryKey: billingQueryKeys.status });
       void queryClient.invalidateQueries({
-        queryKey: billingQueryKeys.status,
+        queryKey: bookingQueryKeys.paymentTrial,
       });
+      showErrorToast(
+        getApiErrorMessage(error) ||
+          "Review your payment settings before saving a paid meeting.",
+      );
       return;
     }
     if (bookingSaveErrorInline(error)) {

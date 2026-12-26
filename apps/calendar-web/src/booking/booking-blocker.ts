@@ -77,7 +77,14 @@ function reasonBlocker(
   connections: readonly SyncConnectionSummary[],
 ): BookingBlocker {
   if (reason.kind === "billing") {
-    return { action: "info", message: line(BOOKING_BILLING_STATUS_COPY) };
+    return {
+      action: "info",
+      message: line(
+        reason.reason === "PAID_MEETINGS_PAUSED"
+          ? "New paid bookings are paused. Subscribe or offer a free meeting type in your payment settings."
+          : BOOKING_BILLING_STATUS_COPY,
+      ),
+    };
   }
   if (reason.kind === "calendar") {
     return {

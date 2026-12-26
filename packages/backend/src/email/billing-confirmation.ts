@@ -77,6 +77,20 @@ const REFERRAL_NOTE =
 const FEEDBACK =
   "Questions or feedback? Just reply to this email. It goes straight to the person who builds Compass, and every reply gets read.";
 
+/** Transactional notice for a host who explicitly activated this trial. */
+export function meetPaymentTrialEndingContent(endsAt: Date) {
+  return {
+    subject: "Your free paid-booking trial is ending",
+    paragraphs: [
+      `Your paid-booking trial in Compass Meetings ends ${dayjs(endsAt).utc().format("MMMM D, YYYY [at] HH:mm [UTC]")}. You won't be charged automatically.`,
+      "Subscribe before then to continue accepting new paid bookings. Otherwise, your paid meeting types pause. Your free meetings, existing bookings and payments are unchanged.",
+      "You can also make a meeting free in your Meetings settings, if you prefer. Your saved prices will stay in place until you change them.",
+      FEEDBACK,
+    ],
+    cta: { label: "Keep accepting payments", href: billingHref() },
+  };
+}
+
 export function billingConfirmationContent(
   kind: BillingConfirmationKind,
   billing: BillingSnapshot,

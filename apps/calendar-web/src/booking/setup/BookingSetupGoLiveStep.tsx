@@ -94,8 +94,8 @@ export function BookingSetupGoLiveStep({
       ) : null}
       {isGuestMeetingSetupPaidIntent() ? (
         <p className="mt-3 text-sm text-text-muted">
-          Start with a free link. After publishing, upgrade to Pro and connect
-          Stripe to charge for meetings.
+          Start with a free link. After publishing, connect Stripe and start
+          your 30-day paid-booking trial if eligible.
         </p>
       ) : null}
     </>

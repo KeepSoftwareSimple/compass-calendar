@@ -34,6 +34,7 @@ import {
   PublicGetBookingReservationResponseSchema,
   RescheduleBookingReservationInputSchema,
   RescheduleBookingReservationResponseSchema,
+  resolveBookingMeetingTypes,
   toPublicBookingPage,
 } from "@core/types/booking.contracts";
 import { createsGoogleMeetFromConference } from "@core/types/calendar.contracts";
@@ -96,6 +97,7 @@ import {
   resolveBookingInviteAttribution,
 } from "@backend/booking/services/booking-invite-attribution";
 import {
+  accessAllowsPaidBookings,
   emptyBookableStatus,
   hostAllowsGuestWrites,
   mapProbeToStatus,
@@ -903,6 +905,10 @@ export class PublicBookingService {
       ...publicBookingBranding(page),
       showAttribution: await resolveBookingInviteAttribution(page),
       offeredTimes: Boolean(page.offeredWindows),
+      ...(!accessAllowsPaidBookings(access) &&
+      meetingTypesForMeetAccess(page, access).some((type) => type.paymentPrice)
+        ? { paidBookingsPaused: true }
+        : {}),
     });
   }
 
@@ -912,6 +918,19 @@ export class PublicBookingService {
     const page = await bookingPageRepository.findByUserId(userId);
     if (!page?.enabled) {
       return emptyBookableStatus();
+    }
+    const visibleTypes = resolveBookingMeetingTypes(page).filter(
+      (type) => !type.hidden,
+    );
+    if (
+      visibleTypes.length > 0 &&
+      visibleTypes.every((type) => type.paymentPrice) &&
+      !accessAllowsPaidBookings(await resolveMeetAccess(userId))
+    ) {
+      return BookingPageStatusResponseSchema.parse({
+        bookable: false,
+        reasons: [{ kind: "billing", reason: "PAID_MEETINGS_PAUSED" }],
+      });
     }
     const now = new Date();
     const probe = await probeBookability(
@@ -993,7 +1012,7 @@ export class PublicBookingService {
     if (
       meetingType.paymentPrice &&
       (query.oneTimeToken ||
-        access !== "full" ||
+        !accessAllowsPaidBookings(access) ||
         !page.stripeMerchantId ||
         !acceptsNewMeetCheckouts())
     ) {
@@ -1227,8 +1246,8 @@ export class PublicBookingService {
       input.meetingTypeId,
     );
     if (
-      // Paid sessions are a Compass Pro feature; Compass takes no cut.
-      access !== "full" ||
+      // Only a subscription or active Meetings payment trial permits new paid bookings.
+      !accessAllowsPaidBookings(access) ||
       !type?.paymentPrice ||
       !page.stripeMerchantId ||
       !(await stripe.hostCanCharge(page.stripeMerchantId))

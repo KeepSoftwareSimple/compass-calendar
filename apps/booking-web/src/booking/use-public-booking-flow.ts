@@ -103,7 +103,11 @@ export function usePublicBookingFlow() {
   rememberOneTimeToken(slug, search.once);
   const pageQuery = usePublicBookingPageQuery(slug);
   const meetingType = pageQuery.data
-    ? selectPublicMeetingType(pageQuery.data, search.type)
+    ? selectPublicMeetingType(
+        pageQuery.data,
+        search.type,
+        selectedSlotStart === null,
+      )
     : null;
   // Before page meta lands, trust `?type=` so the first month still loads in
   // parallel; the server rejects an unknown id without offering another type.

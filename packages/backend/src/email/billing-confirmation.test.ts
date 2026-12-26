@@ -1,6 +1,7 @@
 import {
   billingConfirmationContent,
   billingConfirmationFor,
+  meetPaymentTrialEndingContent,
 } from "@backend/email/billing-confirmation";
 import { describe, expect, it } from "bun:test";
 
@@ -79,4 +80,13 @@ describe("billing confirmation email", () => {
     expect(body).toContain("what made you decide to cancel?");
     expect(body).not.toContain("I read every reply");
   });
+});
+
+it("reminds a paid-booking trial host without suggesting an automatic charge or cancellation", () => {
+  const copy = meetPaymentTrialEndingContent(new Date("2027-01-25T13:00:00Z"));
+  expect(copy.paragraphs.join(" ")).toContain("January 25, 2027");
+  expect(copy.paragraphs.join(" ")).toContain("won't be charged automatically");
+  expect(copy.paragraphs.join(" ")).toContain(
+    "existing bookings and payments are unchanged",
+  );
 });

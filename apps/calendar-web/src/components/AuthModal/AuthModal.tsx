@@ -384,7 +384,7 @@ export const AuthModal: FC = () => {
           <p className="text-sm text-text-muted">
             Sign up to publish your meeting page. Your settings are saved.
             {isGuestMeetingSetupPaidIntent()
-              ? " After publishing, upgrade to Pro and connect Stripe to charge for meetings."
+              ? " After publishing, connect Stripe and start your 30-day paid-booking trial if eligible."
               : null}
           </p>
         ) : null}

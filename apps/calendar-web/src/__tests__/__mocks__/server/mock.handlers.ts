@@ -121,6 +121,9 @@ export const globalHandlers = [
   http.post(`${ENV_WEB.API_BASEURL}/booking/address-availability`, () => {
     return HttpResponse.json({ available: true }, { status: Status.OK });
   }),
+  http.get(`${ENV_WEB.API_BASEURL}/booking/page/payment-trial`, () =>
+    HttpResponse.json({ state: "unavailable" }),
+  ),
   http.get(`${ENV_WEB.API_BASEURL}/booking/page/status`, () => {
     return HttpResponse.json(
       { bookable: true, reasons: [] },

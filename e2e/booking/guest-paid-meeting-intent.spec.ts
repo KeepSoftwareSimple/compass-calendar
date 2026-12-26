@@ -9,7 +9,7 @@ test.use({
 });
 
 const paidNextSteps =
-  /upgrade to Pro and connect Stripe to charge for meetings/;
+  /connect Stripe and start your 30-day paid-booking trial if eligible/;
 
 test("paid consultant setup keeps its purpose through review, signup and resume without changing free setup", async ({
   page,

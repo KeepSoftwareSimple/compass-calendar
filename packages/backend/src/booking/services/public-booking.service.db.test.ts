@@ -459,6 +459,7 @@ describe("PublicBookingService", () => {
 
   it.each([
     "success",
+    "trial expires after checkout",
     "unpaid cancellation",
     "unpaid expiration",
     "missing webhook while paused",
@@ -547,6 +548,33 @@ describe("PublicBookingService", () => {
             { id: "free-type", label: "Free intro", durationMinutes: 15 },
           ],
         });
+        if (scenario === "trial expires after checkout") {
+          spyOn(billingGuard, "assertBillingAllowsWrites").mockRejectedValue(
+            eventMutationError("BILLING_REQUIRED", "Calendar is read-only"),
+          );
+          await mongoService.user.updateOne(
+            { _id: userId },
+            {
+              $set: {
+                meetPaymentTrial: {
+                  startedAt: new Date(Date.now() - 1000),
+                  endsAt: new Date(Date.now() + 86_400_000),
+                },
+              },
+            },
+          );
+          const range = {
+            start: `${BOOKING_MONDAY}T00:00:00.000Z`,
+            end: `${BOOKING_TUESDAY}T00:00:00.000Z`,
+            timeZone: "UTC",
+          };
+          expect(
+            (await service.getPublicPage(slug)).paidBookingsPaused,
+          ).toBeUndefined();
+          await expect(
+            service.getSlots(slug, { ...range, meetingTypeId: "default" }),
+          ).resolves.toMatchObject({ bookable: true });
+        }
         const token = generateCancelToken();
         const paidInput = {
           slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
@@ -637,6 +665,32 @@ describe("PublicBookingService", () => {
           expect(refund).not.toHaveBeenCalled();
           expect(await emailRows()).toHaveLength(0);
           return;
+        }
+
+        if (scenario === "trial expires after checkout") {
+          await mongoService.user.updateOne(
+            { _id: userId },
+            { $set: { "meetPaymentTrial.endsAt": new Date(Date.now() - 1) } },
+          );
+          expect((await service.getPublicPage(slug)).paidBookingsPaused).toBe(
+            true,
+          );
+          await expect(
+            service.beginPaidCheckout(slug, {
+              ...paidInput,
+              slotStart: `${BOOKING_MONDAY}T11:00:00.000Z`,
+              token: generateCancelToken(),
+              answers,
+            }),
+          ).rejects.toMatchObject({ bookingCode: "PAYMENT_UNAVAILABLE" });
+          await expect(
+            service.getSlots(slug, {
+              start: `${BOOKING_MONDAY}T00:00:00.000Z`,
+              end: `${BOOKING_TUESDAY}T00:00:00.000Z`,
+              timeZone: "UTC",
+              meetingTypeId: "free-type",
+            }),
+          ).resolves.toMatchObject({ bookable: true });
         }
 
         if (scenario === "missing webhook while paused") {
@@ -1067,6 +1121,25 @@ describe("PublicBookingService", () => {
         }),
       ).rejects.toMatchObject({ bookingCode: "PAYMENT_UNAVAILABLE" });
       expect(createCheckout).not.toHaveBeenCalled();
+      expect((await service.getHostPageStatus(userId)).bookable).toBe(true);
+      // An all-paid page must not promise availability in the host status.
+      await bookingPageRepository.upsertByUserId(userId, {
+        ...fields,
+        stripeMerchantId: "acct_CompassFixture",
+        meetingTypes: [
+          {
+            id: "session",
+            label: "Paid session",
+            durationMinutes: 60,
+            paymentPrice: price,
+          },
+        ],
+        durationMinutes: 60,
+      });
+      expect(await service.getHostPageStatus(userId)).toEqual({
+        bookable: false,
+        reasons: [{ kind: "billing", reason: "PAID_MEETINGS_PAUSED" }],
+      });
     } finally {
       CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION = config;
       gateway.mockRestore();
