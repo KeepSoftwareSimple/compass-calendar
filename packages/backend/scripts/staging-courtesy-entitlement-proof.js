@@ -3,7 +3,11 @@
 
 import { chromium } from "@playwright/test";
 import Stripe from "stripe";
-import { inspectStagingAnnualPrice } from "./staging-courtesy-annual-price.js";
+import {
+  ensureStagingAnnualParity,
+  getStagingAnnualParityGuardCode,
+  inspectStagingAnnualPrice,
+} from "./staging-courtesy-annual-price.js";
 import {
   ensureStagingBillingEvents,
   getStagingWebhookGuardCode,
@@ -146,13 +150,22 @@ try {
   check(v1 || v2);
   phase = "existing annual staging plan";
   const product = id(configured.product);
-  const { price: annual, diagnostics } = await inspectStagingAnnualPrice(
+  const annualDiagnosis = await inspectStagingAnnualPrice(
     configured,
     stripe.prices,
   );
   console.log(
-    `staging annual catalog diagnosis: ${JSON.stringify(diagnostics)}`,
+    `staging annual catalog diagnosis: ${JSON.stringify(annualDiagnosis.diagnostics)}`,
   );
+  let annual = annualDiagnosis.price;
+  if (process.env.STAGING_TEST_ANNUAL_REPAIR === "true") {
+    phase = "exact staging test annual catalog parity";
+    const parity = await ensureStagingAnnualParity(key, configured, stripe);
+    annual = parity.price;
+    console.log(
+      `staging test $79.99 USD/year price verified; created=${parity.created}; canonical unique; same existing product`,
+    );
+  }
   check(annual && id(annual.product) === product);
   phase = "disposable staged account signup";
   browser = await chromium.launch({ headless: true });
@@ -309,6 +322,10 @@ try {
   );
 } catch (error) {
   failed = true;
+  const annualGuard = getStagingAnnualParityGuardCode(error);
+  if (annualGuard) {
+    console.error(`staging annual parity guard stopped: ${annualGuard}`);
+  }
   console.error(
     `staging courtesy acceptance stopped at ${phase}; type=${error instanceof Stripe.errors.StripeError ? error.type : "assertion or timeout"}`,
   );
