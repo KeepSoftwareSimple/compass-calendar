@@ -110,6 +110,61 @@ test.describe("meeting landing page", () => {
     });
   }
 
+  for (const { width, signedIn } of [
+    { width: 390, signedIn: false },
+    { width: 1280, signedIn: true },
+  ]) {
+    test(`direct guest demo works at ${width}px (signed in: ${signedIn})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      if (signedIn) {
+        await page.addInitScript(() => {
+          localStorage.setItem(
+            "compass.auth",
+            JSON.stringify({ hasAuthenticated: true }),
+          );
+        });
+      }
+      await page.goto(publicBookingAppUrl("/meet#booking-example"));
+      await expect(page).toHaveURL(/\/meet#booking-example$/);
+      const section = page.getByRole("region", {
+        name: "See what your clients see",
+      });
+      await expect(section).toBeFocused();
+      await expect(
+        section.getByRole("heading", {
+          level: 2,
+          name: "See what your clients see",
+        }),
+      ).toBeInViewport();
+      await expect(
+        section.getByText("No meeting is created and no email is sent.", {
+          exact: false,
+        }),
+      ).toBeVisible();
+      const example = section.getByRole("region", {
+        name: "What your guests see",
+      });
+      await example.getByRole("button", { name: "10:00 AM" }).click();
+      await expect(
+        example.getByRole("heading", { name: "Your details" }),
+      ).toBeFocused();
+      await example
+        .getByRole("button", { name: "Confirm example booking" })
+        .click();
+      await expect(
+        example.getByRole("heading", { name: "You’re meeting with Alex Chen" }),
+      ).toBeFocused();
+      await expect(
+        section.getByRole("link", { name: "Get a free booking link" }),
+      ).toHaveAttribute("href", "/meetings?meetingSetup=1");
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+    });
+  }
+
   test("/meet/ with a trailing slash renders the same page", async ({
     page,
   }) => {
