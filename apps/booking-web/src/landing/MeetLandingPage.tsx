@@ -100,10 +100,11 @@ export function MeetLandingPage() {
   }, []);
 
   useEffect(() => {
-    if (window.location.hash === "#booking-link-guarantee") {
-      const terms = document.getElementById("booking-link-guarantee");
-      terms?.focus({ preventScroll: true });
-      terms?.scrollIntoView();
+    const hash = window.location.hash;
+    if (hash === "#booking-link-guarantee" || hash === EXAMPLE_ANCHOR) {
+      const section = document.getElementById(hash.slice(1));
+      section?.focus({ preventScroll: true });
+      section?.scrollIntoView();
     }
   }, []);
 
@@ -209,7 +210,12 @@ export function MeetLandingPage() {
           </ol>
         </section>
 
-        <section aria-labelledby="meet-try-heading" className="meet-section">
+        <section
+          id="booking-example"
+          tabIndex={-1}
+          aria-labelledby="meet-try-heading"
+          className="meet-section"
+        >
           <div className="meet-reveal">
             <p className="meet-kicker">Try it</p>
             <h2 id="meet-try-heading" className="meet-h2">
@@ -220,8 +226,12 @@ export function MeetLandingPage() {
               no email is sent.
             </p>
           </div>
-          <div id="booking-example" className="meet-reveal">
+          <div className="meet-reveal">
             <MeetLandingExample />
+          </div>
+          <div className="meet-actions">
+            {setupCta("landing")}
+            <p className="meet-fine">{MEET_FREE_SUMMARY}</p>
           </div>
         </section>
 
