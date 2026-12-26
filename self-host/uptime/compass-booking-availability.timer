@@ -1,0 +1,10 @@
+[Unit]
+Description=Collect booking-link availability evidence every 30 seconds
+
+[Timer]
+OnActiveSec=30s
+OnUnitActiveSec=30s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
