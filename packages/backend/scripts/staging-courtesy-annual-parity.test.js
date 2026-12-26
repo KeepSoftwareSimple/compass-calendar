@@ -78,11 +78,7 @@ test("fails without catalog write for wrong mode, price, product or annual catal
     [key, monthly, testCatalog([], { liveProduct: true })],
     [key, monthly, testCatalog([], { more: true })],
     [key, monthly, testCatalog([{ ...annual, unit_amount: 100 }])],
-    [
-      key,
-      monthly,
-      testCatalog([annual, { ...annual, id: "price_duplicate" }]),
-    ],
+    [key, monthly, testCatalog([annual, { ...annual, id: "price_duplicate" }])],
   ]) {
     await assert.rejects(ensureStagingAnnualParity(k, price, mock.api));
     assert.equal(mock.writes.length, 0);
