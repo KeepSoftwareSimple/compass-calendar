@@ -9,6 +9,7 @@ import {
   requireTestKey,
 } from "./staging-guarantee-billing-proof.js";
 import { randomUUID } from "node:crypto";
+import { ensureStagingBillingEvents } from "./staging-courtesy-webhook-repair.js";
 
 const origin = "https://staging.compasscalendar.com";
 const webhook = `${origin}/api/billing/webhook/stripe`;
@@ -117,6 +118,19 @@ try {
       console.log(
         `modern destination preflight: exact=${same.length}, enabled-test-self-snapshot=${correctlyScoped.length}, eligible=${Boolean(v2)}`,
       );
+      if (!v2 && process.env.STAGING_PLATFORM_EVENT_REPAIR === "true") {
+        // Never modify a live/connected-account endpoint or guess another URL.
+        // The test price and exact modern snapshot scope are required first.
+        check(!endpoints.has_more);
+        phase = "exact staging platform snapshot event repair";
+        v2 = await ensureStagingBillingEvents(
+          key,
+          stripe.v2.core.eventDestinations,
+        );
+        console.log(
+          "staging-only event destination coverage verified; original scope and events preserved",
+        );
+      }
     } catch (error) {
       console.log(
         `modern destination preflight unavailable: type=${error instanceof Stripe.errors.StripeError ? error.type : "unsupported"}`,
