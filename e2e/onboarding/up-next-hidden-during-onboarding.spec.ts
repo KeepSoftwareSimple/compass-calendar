@@ -148,4 +148,38 @@ test.describe("bottom notices during auth and onboarding", () => {
       "Up next suppression probe",
     );
   });
+
+  test("waits behind the first-event prompt, then takes its place", async ({
+    page,
+  }) => {
+    await stubAppUpdateCheck(page);
+    await page.addInitScript(() => {
+      localStorage.setItem("compass.onboarding.has-seen-welcome", "true");
+      localStorage.setItem(
+        "compass.onboarding.has-seen-shortcut-showcase",
+        "true",
+      );
+      localStorage.removeItem("compass.onboarding.first-event-done");
+    });
+    await installParityWebEnvironment(page);
+    await prepareParityDemoWeek(page);
+    await seedUpNextWindowEvent(page);
+    await page.goto("/week", { waitUntil: "domcontentloaded" });
+
+    const firstEventPrompt = page.getByRole("complementary", {
+      name: "Create your first event",
+    });
+    await expect(firstEventPrompt).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator("[data-up-next-banner]")).toHaveCount(0);
+
+    await firstEventPrompt.getByRole("button", { name: "Dismiss" }).click();
+
+    const upNext = page.locator("[data-up-next-banner]");
+    await expect(upNext).toBeVisible({ timeout: 15_000 });
+    await expect(upNext).toContainText("Up next suppression probe");
+    // Same spot as the first-event card: inside the bottom-left stack.
+    await expect(
+      page.locator("section.compass-bottom-notice-stack [data-up-next-banner]"),
+    ).toHaveCount(1);
+  });
 });

@@ -67,7 +67,7 @@ describe("UpNextBanner", () => {
     expect(screen.getByText("Soon Event")).toBeInTheDocument();
     const openButton = screen.getByRole("button", { name: "Open" });
     expect(openButton).toBeInTheDocument();
-    expect(openButton.className).toContain("bg-accent-secondary");
+    expect(openButton.className).toContain("c-button-primary");
     expect(screen.getByText("N")).toBeInTheDocument();
   });
 
@@ -85,6 +85,21 @@ describe("UpNextBanner", () => {
       const snapshot = useUpNextAvailabilityStore.getState();
       expect(snapshot.hasUpNext).toBe(true);
       expect(snapshot.hasConference).toBe(true);
+    });
+  });
+
+  it("stays hidden while another notice card is showing, but N still opens it", async () => {
+    const user = userEvent.setup();
+    render(<UpNextBanner hidden />, {
+      events: [timedEvent(SOON_EVENT_ID, "Soon Event", 2)],
+    });
+
+    expect(screen.queryByRole("status")).toBeNull();
+
+    await user.keyboard("n");
+
+    await waitFor(() => {
+      expect(useDraftStore.getState().status?.isFormOpen).toBe(true);
     });
   });
 
