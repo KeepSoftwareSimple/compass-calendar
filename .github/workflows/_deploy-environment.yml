@@ -479,3 +479,48 @@ jobs:
           # default_profiles() and leave them unstarted.
           DEPLOY_PROFILES="${COMPOSE_PROFILES:+${COMPOSE_PROFILES},}booking,sync"
           ssh -i ~/.ssh/staging_key "$SSH_USER@$SSH_HOST" "cd ~/compass && COMPOSE_PROFILES='${DEPLOY_PROFILES}' ./compass update"
+
+      # Evidence-only; do not block a corrective production deploy if the
+      # staging sampler cannot be installed. Its separate timer and output
+      # are verified below; Better Stack remains the alert source.
+      - name: Install staging production booking evidence sampler
+        if: inputs.environment == 'staging-cloud'
+        continue-on-error: true
+        env:
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          UPTIME_PRODUCTION_READONLY_MEET_SLUG: ${{ vars.UPTIME_PRODUCTION_READONLY_MEET_SLUG }}
+        run: |
+          set -euo pipefail
+          cd deploy-overlay/self-host/uptime
+          PYTHONDONTWRITEBYTECODE=1 python3 booking_availability_sampler_test.py
+          if ! [[ $UPTIME_PRODUCTION_READONLY_MEET_SLUG =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "::warning::Configure UPTIME_PRODUCTION_READONLY_MEET_SLUG with the dedicated production QA slug"
+            exit 1
+          fi
+          printf 'UPTIME_PRODUCTION_READONLY_MEET_SLUG=%s\n' "$UPTIME_PRODUCTION_READONLY_MEET_SLUG" > "$RUNNER_TEMP/booking-availability.conf"
+          # This uses only the existing staging deploy grant. No elevation,
+          # new credentials, production SSH or external monitoring spend.
+          ssh -i ~/.ssh/staging_key "$SSH_USER@$SSH_HOST" 'if [ "$(id -u)" -ne 0 ]; then echo "Sampler needs existing root deploy user" >&2; exit 1; fi; command -v systemctl; command -v python3; mkdir -p ~/compass/.uptime-sampler-install'
+          scp -i ~/.ssh/staging_key booking_availability_sampler.py compass-booking-availability.service compass-booking-availability.timer "$RUNNER_TEMP/booking-availability.conf" \
+            "$SSH_USER@$SSH_HOST:~/compass/.uptime-sampler-install/"
+          ssh -i ~/.ssh/staging_key "$SSH_USER@$SSH_HOST" 'set -eu
+            cd ~/compass/.uptime-sampler-install
+            install -d -m 0755 /usr/local/lib/compass-uptime /etc/compass-uptime
+            install -m 0644 booking-availability.conf /etc/compass-uptime/booking-availability.conf.new
+            mv /etc/compass-uptime/booking-availability.conf.new /etc/compass-uptime/booking-availability.conf
+            install -m 0644 booking_availability_sampler.py /usr/local/lib/compass-uptime/booking_availability_sampler.py.new
+            mv /usr/local/lib/compass-uptime/booking_availability_sampler.py.new /usr/local/lib/compass-uptime/booking_availability_sampler.py
+            for unit in compass-booking-availability.service compass-booking-availability.timer; do
+              install -m 0644 "$unit" "/etc/systemd/system/$unit.new"
+              mv "/etc/systemd/system/$unit.new" "/etc/systemd/system/$unit"
+            done
+            systemctl daemon-reload
+            systemctl start compass-booking-availability.service
+            systemctl enable --now compass-booking-availability.timer
+            systemctl is-active compass-booking-availability.timer
+            systemctl is-enabled compass-booking-availability.timer
+            sample="/var/lib/compass-booking-availability/samples-$(date -u +%F).jsonl"
+            test -s "$sample"
+            tail -n 1 "$sample"
+          '

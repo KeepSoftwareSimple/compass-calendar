@@ -1,0 +1,18 @@
+[Unit]
+Description=Sample production public booking shell and profile from staging
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/compass-uptime/booking_availability_sampler.py
+EnvironmentFile=/etc/compass-uptime/booking-availability.conf
+DynamicUser=yes
+StateDirectory=compass-booking-availability
+StateDirectoryMode=0750
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+TimeoutStartSec=15s
