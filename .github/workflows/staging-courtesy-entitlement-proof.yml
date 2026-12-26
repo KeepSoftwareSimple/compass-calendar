@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/staging-courtesy-entitlement-proof.yml'
       - 'packages/backend/scripts/staging-courtesy-entitlement-proof.js'
+      - 'packages/backend/scripts/staging-courtesy-webhook-repair.js'
 permissions:
   contents: read
 concurrency:
@@ -27,11 +28,14 @@ jobs:
       - run: bunx playwright install --with-deps chromium
       - name: Validate live-key and calendar bounds guards
         working-directory: packages/backend
-        run: bun test scripts/staging-guarantee-billing-proof.test.js
+        run: bun test scripts/staging-guarantee-billing-proof.test.js scripts/staging-courtesy-webhook-repair.test.js
       - name: Run one disposal-only hosted staging acceptance
         working-directory: packages/backend
         env:
           STRIPE_TEST_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_TEST_PRICE: ${{ secrets.STRIPE_PRICE_ID }}
           STAGING_EMAIL_ALLOWLIST: ${{ vars.EMAIL_ALLOWLIST }}
+          # One explicit merge title authorizes this test-only event union;
+          # future proof changes return to read-only webhook preflight.
+          STAGING_PLATFORM_EVENT_REPAIR: ${{ contains(github.event.head_commit.message, 'Repair staged courtesy entitlement webhook event coverage') && 'true' || 'false' }}
         run: bun run scripts/staging-courtesy-entitlement-proof.js
