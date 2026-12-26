@@ -3,6 +3,7 @@
 
 import { chromium } from "@playwright/test";
 import Stripe from "stripe";
+import { inspectStagingAnnualPrice } from "./staging-courtesy-annual-price.js";
 import {
   ensureStagingBillingEvents,
   getStagingWebhookGuardCode,
@@ -145,18 +146,14 @@ try {
   check(v1 || v2);
   phase = "existing annual staging plan";
   const product = id(configured.product);
-  const prices = await stripe.prices.list({
-    active: true,
-    product,
-    currency: configured.currency,
-    recurring: { interval: "year", usage_type: "licensed" },
-    limit: 100,
-  });
-  const annuals = prices.data.filter(
-    (x) => x.livemode === false && x.recurring?.interval_count === 1,
+  const { price: annual, diagnostics } = await inspectStagingAnnualPrice(
+    configured,
+    stripe.prices,
   );
-  check(!prices.has_more && annuals.length === 1);
-  const annual = annuals[0];
+  console.log(
+    `staging annual catalog diagnosis: ${JSON.stringify(diagnostics)}`,
+  );
+  check(annual && id(annual.product) === product);
   phase = "disposable staged account signup";
   browser = await chromium.launch({ headless: true });
   page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
