@@ -45,6 +45,9 @@ test.describe("mobile host", () => {
     await expect(
       payments.getByRole("button", { name: "Start paid-booking trial" }),
     ).toHaveCount(0);
+    await expect(payments).toContainText(
+      "You can leave and come back here to finish setup",
+    );
     expect(harness.paymentActions).toEqual([]);
     expect(harness.putBodies.at(-1)?.enabled).toBe(true);
   });
@@ -86,12 +89,30 @@ test("a Pro host saves the exact entered price and cancellation policy", async (
   const price = main.getByLabel("Consultation price (USD)");
   const save = main.getByRole("button", { name: "Save changes" });
   await price.fill("75.00");
+  const preview = main.getByRole("link", {
+    name: "Preview Consultation booking page",
+  });
+  await expect(main.getByText("Consultation checkout preview")).toBeVisible();
+  await expect(main.getByText(/pays \$75.00 USD on Stripe/)).toBeVisible();
+  await expect(
+    main.getByText("Save changes before sharing this price."),
+  ).toBeVisible();
+  await expect(preview).toHaveCount(0);
   await save.click();
   await expect
     .poll(() => harness.putBodies.at(-1)?.meetingTypes)
     .toMatchObject([
       { id: "default", paymentPrice: { amountMinor: 7500, currency: "usd" } },
     ]);
+  await expect(preview).toHaveAttribute(
+    "href",
+    "https://compasscalendar.com/meet/hostuser?type=default",
+  );
+  await expect(preview).toHaveAttribute("target", "_blank");
+  await expect(
+    main.getByText(/No payment is made by opening the page/),
+  ).toBeVisible();
+  expect(harness.paymentActions).toEqual([]);
   const policy = main.getByLabel("Consultation cancellation policy");
   await policy.fill("Full refund up to 24 hours before the meeting.");
   await save.click();
@@ -231,5 +252,36 @@ test("a verified free host can activate one paid-booking trial, save a price, an
     "75.00",
   );
   await expect(start).toHaveCount(0);
+  await expect(
+    main.getByRole("link", { name: "Preview Consultation booking page" }),
+  ).toHaveAttribute(
+    "href",
+    "https://compasscalendar.com/meet/hostuser?type=default",
+  );
   expect(harness.paymentActions).toEqual(["trial"]);
+});
+
+test("a blocked published page does not advertise a paid preview link", async ({
+  page,
+}) => {
+  const paidMeetingType = {
+    ...meetingTypes[0]!,
+    paymentPrice: { amountMinor: 7500, currency: "usd" },
+  };
+  const harness = await prepareSignedInBookingSettingsPage(page, {
+    standalone: true,
+    billing: "pro",
+    payments: "ready",
+    pageStatus: { bookable: false, reasons: [] },
+    meetingTypes: [paidMeetingType],
+  });
+  const main = page.getByRole("main");
+  await expect(main.getByText("Consultation checkout preview")).toBeVisible();
+  await expect(
+    main.getByText("Check your meeting page status before sharing this price."),
+  ).toBeVisible();
+  await expect(
+    main.getByRole("link", { name: "Preview Consultation booking page" }),
+  ).toHaveCount(0);
+  expect(harness.paymentActions).toEqual([]);
 });
