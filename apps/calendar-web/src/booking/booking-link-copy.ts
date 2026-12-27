@@ -21,7 +21,7 @@ export interface BookingLinkCopyMessages {
  */
 export function reportBookingLinkCopied(
   didCopy: boolean,
-  source: "button" | "save",
+  source: "button" | "save" | "message",
   messages: BookingLinkCopyMessages = COPY_BUTTON_MESSAGES,
 ): void {
   if (didCopy) {

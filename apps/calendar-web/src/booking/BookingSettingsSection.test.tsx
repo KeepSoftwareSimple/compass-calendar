@@ -796,6 +796,57 @@ describe("BookingSettingsSection", () => {
     });
   });
 
+  it("copies a booking message only for a checked, live page and tracks successful copies", async () => {
+    const user = userEvent.setup({ delay: null });
+    const { port, mocks } = createTestToastPort();
+    registerToastPort(port);
+    const writeText = mock(() => Promise.resolve());
+    setClipboard({ writeText });
+    userMetadataActions.set(healthyGoogleMetadata);
+    const livePage = { ...savedOffPage(), enabled: true };
+    server.use(http.get(bookingPageUrl, () => HttpResponse.json(livePage)));
+
+    const { wrapper, queryClient } = createStoreWrapper();
+    queryClient.setQueryData(calendarQueryKeys.all, [writableCalendar]);
+    render(
+      <HotkeysProvider>
+        <BookingSettingsSection />
+      </HotkeysProvider>,
+      { wrapper },
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Copy booking message" }),
+    );
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith(
+        `Here's my booking link if you'd like to pick a time that works for you: ${livePage.bookingUrl}`,
+      );
+      expect(mockTrack).toHaveBeenCalledWith("booking_link_copied", {
+        source: "message",
+      });
+      expect(mocks.toast).toHaveBeenCalledWith(
+        "Booking message copied. Paste it into an email or text.",
+        expect.any(Object),
+      );
+    });
+
+    mockTrack.mockClear();
+    writeText.mockImplementation(() => Promise.reject(new Error("denied")));
+    await user.click(
+      screen.getByRole("button", { name: "Copy booking message" }),
+    );
+    await waitFor(() => {
+      expect(mocks.toast).toHaveBeenCalledWith(
+        "Could not copy the message. Copy the meeting link instead.",
+        expect.any(Object),
+      );
+    });
+    expect(mockTrack).not.toHaveBeenCalledWith("booking_link_copied", {
+      source: "message",
+    });
+  });
+
   it("copies a website button for a live page", async () => {
     const user = userEvent.setup({ delay: null });
     const writeText = mock(() => Promise.resolve());
