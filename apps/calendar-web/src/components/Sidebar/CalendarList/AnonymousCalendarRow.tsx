@@ -20,8 +20,6 @@ import {
   selectSyncConnections,
   useUserMetadataStore,
 } from "@web/auth/state/user-metadata.store";
-import { shouldShowTrialSignupPrompt } from "@web/billing/should-show-trial-signup-prompt";
-import { useAppAccess } from "@web/billing/useAppAccess";
 import { useAuthModal } from "@web/components/AuthModal/hooks/useAuthModal";
 import {
   Tooltip,
@@ -29,9 +27,9 @@ import {
   TooltipTrigger,
 } from "@web/components/Tooltip/Tooltip";
 
-export const ANONYMOUS_CALENDAR_ROW_TRIAL_MESSAGE = "Start your trial to sync";
+export const ANONYMOUS_CALENDAR_ROW_SIGNUP_MESSAGE = "Sign up free to sync";
 
-const ANONYMOUS_ROW_TRIAL_ARIA_LABEL = "Start your trial to save this calendar";
+const ANONYMOUS_ROW_SIGNUP_ARIA_LABEL = "Sign up free to save this calendar";
 
 const TOOLTIP_ACTION_BUTTON_CLASSNAME =
   "c-button-compact c-button-primary self-start rounded-xs px-2 py-1 text-s";
@@ -44,9 +42,8 @@ export const AnonymousCalendarRow: FC<AnonymousCalendarRowProps> = ({
   calendar,
 }) => {
   const { authenticated } = useSession();
-  const access = useAppAccess();
   const connections = useUserMetadataStore(selectSyncConnections);
-  const showTrialPrompt = shouldShowTrialSignupPrompt(access, authenticated);
+  const showSignupPrompt = !authenticated;
   const hasConnectedAccount = connections.length > 0;
   const { openModal } = useAuthModal();
   const isDirty = useSyncExternalStore(
@@ -63,8 +60,8 @@ export const AnonymousCalendarRow: FC<AnonymousCalendarRowProps> = ({
     openModal("signUp");
   }, [openModal]);
 
-  const rowAriaLabel = showTrialPrompt
-    ? `${LOCAL_DEVICE_ONLY_LABEL}. ${ANONYMOUS_ROW_TRIAL_ARIA_LABEL}`
+  const rowAriaLabel = showSignupPrompt
+    ? `${LOCAL_DEVICE_ONLY_LABEL}. ${ANONYMOUS_ROW_SIGNUP_ARIA_LABEL}`
     : `${LOCAL_DEVICE_ONLY_LABEL} calendar`;
 
   const rowButton = (
@@ -93,18 +90,18 @@ export const AnonymousCalendarRow: FC<AnonymousCalendarRowProps> = ({
 
   return (
     <li className="flex min-w-0 items-center gap-1">
-      {showTrialPrompt ? (
+      {showSignupPrompt ? (
         <Tooltip interactive>
           <TooltipTrigger asChild>{rowButton}</TooltipTrigger>
           <TooltipContent className="flex max-w-55 flex-col gap-1.5">
             <span>{LOCAL_DEVICE_ONLY_SUBTITLE}</span>
-            <span>{ANONYMOUS_CALENDAR_ROW_TRIAL_MESSAGE}</span>
+            <span>{ANONYMOUS_CALENDAR_ROW_SIGNUP_MESSAGE}</span>
             <button
               className={TOOLTIP_ACTION_BUTTON_CLASSNAME}
               onClick={handleOpenSignUp}
               type="button"
             >
-              Start trial
+              Sign up free
             </button>
           </TooltipContent>
         </Tooltip>

@@ -1,17 +1,12 @@
-import { BILLING_PLAN } from "@core/constants/billing.constants";
 import { type ProviderKind } from "@core/types/sync/identity.contracts";
 
-/** OAuth provider that gets the trial primary CTA on welcome screen 3. */
-export function welcomeTrialPrimaryProvider(
+/** OAuth provider that gets the signup primary CTA on welcome screen 3. */
+export function welcomeSignupPrimaryProvider(
   available: readonly ProviderKind[],
 ): ProviderKind | null {
   if (available.includes("google")) return "google";
   return available[0] ?? null;
 }
 
-/** Short trial terms for welcome screen 3 (same facts as `formatTrialStartPriceLine`). */
-export function welcomeTrialCardTermsLine(
-  trialLengthDays: number = BILLING_PLAN.TRIAL_LENGTH_DAYS,
-): string {
-  return `${trialLengthDays}-day trial. No card required.`;
-}
+/** Calendar is free; no trial countdown or payment method is required. */
+export const FREE_CALENDAR_SIGNUP_TERMS = "Free Calendar. No card required.";

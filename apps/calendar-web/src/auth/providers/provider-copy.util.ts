@@ -30,7 +30,7 @@ export const CALENDAR_HOST_EXPLAINER =
 /** Anonymous local-only calendar row and onboarding device-only path. */
 export const LOCAL_DEVICE_ONLY_LABEL = "On this device only";
 
-/** Anonymous explore: nudge to connect and start a trial. */
+/** Anonymous explore: nudge to connect a free account. */
 export const LOCAL_DEVICE_ONLY_SUBTITLE =
   "Events stay in this browser until you connect an account.";
 
@@ -61,14 +61,14 @@ export const CONNECT_CALENDAR_LABEL: Record<ProviderKind, string> = {
   apple: "Connect Apple Calendar",
 };
 
-/** Anonymous connect chooser copy (Trial v2): trial framing before OAuth. */
-export const ANONYMOUS_TRIAL_CONNECT_CALENDAR_LABEL: Record<
+/** Anonymous connect chooser copy before OAuth. */
+export const ANONYMOUS_SIGNUP_CONNECT_CALENDAR_LABEL: Record<
   ProviderKind,
   string
 > = {
-  google: "Start your trial to connect Google",
-  microsoft: "Start your trial to connect Microsoft",
-  apple: "Start your trial to connect Apple",
+  google: "Sign up with Google",
+  microsoft: "Sign up with Microsoft",
+  apple: "Sign up with Apple",
 };
 
 export const RECONNECT_CALENDAR_LABEL: Record<ProviderKind, string> = {

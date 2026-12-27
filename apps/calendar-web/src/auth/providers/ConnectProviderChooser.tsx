@@ -25,7 +25,7 @@ import {
 import { openingProviderLabel } from "@web/auth/providers/connection-provider.util";
 import { PROVIDER_LOGO } from "@web/auth/providers/ProviderMark";
 import {
-  ANONYMOUS_TRIAL_CONNECT_CALENDAR_LABEL,
+  ANONYMOUS_SIGNUP_CONNECT_CALENDAR_LABEL,
   CONNECT_CALENDAR_LABEL,
 } from "@web/auth/providers/provider-copy.util";
 import { useAvailableConnectProviders } from "@web/auth/providers/useAvailableConnectProviders";
@@ -40,7 +40,7 @@ const SIDEBAR_PRIMARY_CLASSNAME =
 
 type ConnectProviderChooserBaseProps = {
   newAccount?: boolean;
-  /** Signed-out only: OAuth returns to the signup trial step for new accounts. */
+  /** Signed-out only: start the existing signup flow for new accounts. */
   signupFlow?: boolean;
   /** Signed-out only: `signup_started` source, so each entry point is measurable. */
   signupSource?: SignupSource;
@@ -182,7 +182,7 @@ export const ConnectProviderChooser: FC<ConnectProviderChooserProps> = ({
             labels={
               authenticated
                 ? CONNECT_CALENDAR_LABEL
-                : ANONYMOUS_TRIAL_CONNECT_CALENDAR_LABEL
+                : ANONYMOUS_SIGNUP_CONNECT_CALENDAR_LABEL
             }
             loadingKind={connectingKind ?? null}
             onSignIn={runConnect}

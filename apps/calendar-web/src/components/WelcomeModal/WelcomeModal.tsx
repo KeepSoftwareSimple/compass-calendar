@@ -1,7 +1,6 @@
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/csr/EnvelopeSimple";
 import classNames from "classnames";
 import { type Ref, useContext, useEffect, useRef, useState } from "react";
-import { BILLING_PLAN } from "@core/constants/billing.constants";
 import { type ProviderKind } from "@core/types/sync/identity.contracts";
 import { SessionContext } from "@web/auth/compass/session/session.context";
 import { trackSignupStartedAtClick } from "@web/auth/posthog/signup-funnel";
@@ -13,7 +12,6 @@ import {
 } from "@web/auth/providers/sign-in-provider.util";
 import { useIsProviderAvailable } from "@web/auth/providers/useIsProviderAvailable";
 import { useSignInProviders } from "@web/auth/providers/useSignInProviders";
-import { useAppConfigQuery } from "@web/billing/billing.query";
 import { MODAL_DISMISS_MS } from "@web/common/constants/motion.constants";
 import { useDismissTransition } from "@web/common/hooks/useDismissTransition";
 import { AuthChoiceButton } from "@web/components/AuthModal/components/AuthChoiceButton";
@@ -38,8 +36,8 @@ import {
   markWelcomeSeen,
 } from "./welcome.modal.util";
 import {
-  welcomeTrialCardTermsLine,
-  welcomeTrialPrimaryProvider,
+  FREE_CALENDAR_SIGNUP_TERMS,
+  welcomeSignupPrimaryProvider,
 } from "./welcome-account-choice.util";
 import {
   emitWelcomeIntroAnalyticsOnce,
@@ -65,9 +63,6 @@ const HOVER_HINT_CLASS =
 
 export function WelcomeModal() {
   const { authenticated } = useContext(SessionContext);
-  const trialLengthDays =
-    useAppConfigQuery().data?.billing.trialLengthDays ??
-    BILLING_PLAN.TRIAL_LENGTH_DAYS;
   const { openModal, isOpen: isAuthModalOpen } = useAuthModal();
   const { available, isLoading, startSignIn } = useSignInProviders({
     signupFlow: true,
@@ -111,9 +106,9 @@ export function WelcomeModal() {
   const [handingOff, setHandingOff] = useState(false);
   // Each screen has one primary button, and Enter is its native activation.
   const primaryRef = useRef<HTMLButtonElement>(null);
-  const trialPrimaryProvider = welcomeTrialPrimaryProvider(available);
-  const secondarySignInProviders = trialPrimaryProvider
-    ? available.filter((kind) => kind !== trialPrimaryProvider)
+  const signupPrimaryProvider = welcomeSignupPrimaryProvider(available);
+  const secondarySignInProviders = signupPrimaryProvider
+    ? available.filter((kind) => kind !== signupPrimaryProvider)
     : available;
   const faq = useFaqDisclosure();
   // FAQ digits only toggle FAQ on the screen that shows it; the rest no-op until
@@ -273,8 +268,8 @@ export function WelcomeModal() {
       if (isAuthShortcutBlocked() || closing) return;
       e.preventDefault();
       if (step === 3) {
-        if (trialPrimaryProvider) {
-          handOffToProvider(trialPrimaryProvider);
+        if (signupPrimaryProvider) {
+          handOffToProvider(signupPrimaryProvider);
         } else {
           handOffToAuth("sign_up");
         }
@@ -507,15 +502,15 @@ export function WelcomeModal() {
               </p>
             </div>
             <div className="flex w-full flex-col items-center gap-3">
-              {trialPrimaryProvider ? (
+              {signupPrimaryProvider ? (
                 <>
                   {renderProviderChoice(
-                    trialPrimaryProvider,
+                    signupPrimaryProvider,
                     "Enter",
                     primaryRef,
                   )}
                   <p className="text-center text-text-muted text-xs">
-                    {welcomeTrialCardTermsLine(trialLengthDays)}
+                    {FREE_CALENDAR_SIGNUP_TERMS}
                   </p>
                 </>
               ) : (

@@ -253,7 +253,7 @@ test("Meet bottom CTA reaches account signup without asking for a card", async (
   await expect(signup.getByRole("textbox", { name: "Email" })).toHaveCount(0);
   await expect(signup.getByLabel("Password", { exact: true })).toHaveCount(0);
   await expect(
-    signup.getByText(/Your \d+-day free trial starts when you sign up/),
+    signup.getByText("Compass Calendar is free. No card or trial required."),
   ).toHaveCount(0);
 
   await signup

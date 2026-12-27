@@ -25,8 +25,8 @@ test("a guest can dismiss and resume Meetings publish without losing the draft o
   const emailInstead = signup.getByRole("button", {
     name: "Sign up with email instead",
   });
-  const genericTrialCopy = signup.getByText(
-    /Your \d+-day free trial starts when you sign up/,
+  const genericCalendarSignupCopy = signup.getByText(
+    "Compass Calendar is free. No card or trial required.",
   );
   const slug = "resume-guest-qa";
 
@@ -57,7 +57,7 @@ test("a guest can dismiss and resume Meetings publish without losing the draft o
   await publish.click();
   await expect(contextualCopy).toBeVisible();
   await expect(emailInstead).toBeVisible();
-  await expect(genericTrialCopy).toHaveCount(0);
+  await expect(genericCalendarSignupCopy).toHaveCount(0);
   await expect(signup.getByRole("textbox", { name: "Email" })).toHaveCount(0);
 
   // Retry in the same mounted wizard without reloading or losing context.
@@ -73,7 +73,7 @@ test("a guest can dismiss and resume Meetings publish without losing the draft o
   await page.reload();
   await expect(contextualCopy).toBeVisible();
   await expect(emailInstead).toBeVisible();
-  await expect(genericTrialCopy).toHaveCount(0);
+  await expect(genericCalendarSignupCopy).toHaveCount(0);
 
   // Dismiss as in the actual visitor repro, then explicitly resume.
   await signup
@@ -87,12 +87,12 @@ test("a guest can dismiss and resume Meetings publish without losing the draft o
   await publish.click();
   await expect(contextualCopy).toBeVisible();
   await expect(emailInstead).toBeVisible();
-  await expect(genericTrialCopy).toHaveCount(0);
+  await expect(genericCalendarSignupCopy).toHaveCount(0);
 
   // A separate Calendar signup remains a Calendar trial, even with a draft.
   await signup.getByRole("button", { name: "Back to meeting setup" }).click();
   await page.goto("/week?auth=signup");
-  await expect(genericTrialCopy).toBeVisible();
+  await expect(genericCalendarSignupCopy).toBeVisible();
   await expect(contextualCopy).toHaveCount(0);
   await expect(signup.getByRole("textbox", { name: "Email" })).toBeVisible();
   expect(harness.putBodies).toEqual([]);

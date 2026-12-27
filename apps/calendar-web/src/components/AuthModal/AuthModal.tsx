@@ -411,8 +411,7 @@ export const AuthModal: FC = () => {
         ) : null}
         {currentView === "signUp" && !signUpForMeetings ? (
           <p className="text-sm text-text-muted">
-            Your {trialLengthDays}-day free trial starts when you sign up. No
-            card needed.
+            Compass Calendar is free. No card or trial required.
           </p>
         ) : null}
         {providerOnlyMeetSignUp ? (

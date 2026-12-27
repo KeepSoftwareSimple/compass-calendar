@@ -83,3 +83,31 @@ test("welcomes a first-time user and seeds sample events", async ({
     page.getByRole("complementary", { name: "Create your first event" }),
   ).toHaveCount(0);
 });
+
+test("the free guest Calendar signup command opens signup, not a trial", async ({
+  page,
+}) => {
+  await page.goto("/week", { waitUntil: "domcontentloaded" });
+  await page
+    .getByRole("dialog", { name: "Welcome to Compass Calendar" })
+    .getByRole("button", { name: "Open guest calendar" })
+    .click();
+  await expect(
+    page.getByRole("button", {
+      name: "On this device only. Sign up free to save this calendar",
+    }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open command palette" }).click();
+  await expect(page.getByRole("option", { name: "Start trial" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("option", { name: "Sign up free" }).click();
+  await expect(page).toHaveURL(/auth=signup/);
+  const signup = page.getByRole("dialog", { name: "Nice to meet you" });
+  await expect(
+    signup.getByText("Compass Calendar is free. No card or trial required."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: /Start your .*trial/ }),
+  ).toHaveCount(0);
+});

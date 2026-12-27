@@ -522,6 +522,11 @@ describe("AuthModal", () => {
         expect(screen.getByLabelText(/name/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+        expect(
+          screen.getByText(
+            "Compass Calendar is free. No card or trial required.",
+          ),
+        ).toBeInTheDocument();
       });
     });
 
@@ -607,7 +612,9 @@ describe("AuthModal", () => {
         screen.queryByText(/your settings are saved/i),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByText(/your \d+-day free trial starts/i),
+        screen.queryByText(
+          "Compass Calendar is free. No card or trial required.",
+        ),
       ).not.toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: /sign up with email instead/i }),
@@ -644,7 +651,9 @@ describe("AuthModal", () => {
       try {
         await renderWithProviders(<ModalTrigger />, "/day?auth=signup");
         expect(
-          await screen.findByText(/your \d+-day free trial starts/i),
+          await screen.findByText(
+            "Compass Calendar is free. No card or trial required.",
+          ),
         ).toBeVisible();
         expect(screen.getByLabelText(/password/i)).toBeVisible();
         expect(

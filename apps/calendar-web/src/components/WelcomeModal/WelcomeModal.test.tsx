@@ -722,7 +722,7 @@ describe("WelcomeModal", () => {
     expect(localStorage.getItem(STORAGE_KEYS.HAS_SEEN_WELCOME)).toBeNull();
   });
 
-  it("focuses the trial primary on step 3 and keeps Tab inside the dialog", async () => {
+  it("focuses the signup primary on step 3 and keeps Tab inside the dialog", async () => {
     const user = userEvent.setup();
     setSignInAvailability({ google: "available" });
 
@@ -784,7 +784,7 @@ describe("WelcomeModal", () => {
       resetProviderAvailabilityForTests();
     });
 
-    it("leads with the Google trial primary and keeps explore quiet", async () => {
+    it("leads with the Google signup primary and keeps explore quiet", async () => {
       const user = userEvent.setup();
       renderWelcomeModal();
       await goToChooseScreen(user);
@@ -793,7 +793,7 @@ describe("WelcomeModal", () => {
         name: "Continue with Google",
       });
       expect(trialPrimary).toHaveFocus();
-      expect(screen.getByText("7-day trial. No card required.")).toBeTruthy();
+      expect(screen.getByText("Free Calendar. No card required.")).toBeTruthy();
       expect(within(trialPrimary).getByText("Enter")).toBeTruthy();
       const explore = screen.getByRole("button", {
         name: "Continue as guest",
@@ -815,7 +815,7 @@ describe("WelcomeModal", () => {
       expect(emailSignUp.className).toBe(trialPrimary.className);
     });
 
-    it("starts Google auth from the trial primary without queueing the practice", async () => {
+    it("starts Google auth from the signup primary without queueing the practice", async () => {
       const user = userEvent.setup();
       renderWelcomeModal();
       await goToChooseScreen(user);
@@ -839,7 +839,7 @@ describe("WelcomeModal", () => {
       expect(startGoogleAuthorization).toHaveBeenCalled();
     });
 
-    it("renders Google as the trial primary and other providers as secondary", async () => {
+    it("renders Google as the signup primary and other providers as secondary", async () => {
       setSignInAvailability({
         google: "available",
         microsoft: "available",
@@ -870,7 +870,7 @@ describe("WelcomeModal", () => {
       ).toHaveLength(1);
     });
 
-    it("renders only the Google trial primary when it is the sole configured provider", async () => {
+    it("renders only the Google signup primary when it is the sole configured provider", async () => {
       const user = userEvent.setup();
       renderWelcomeModal();
       await goToChooseScreen(user);
