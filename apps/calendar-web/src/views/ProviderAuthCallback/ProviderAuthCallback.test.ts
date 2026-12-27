@@ -6,6 +6,7 @@ import {
   readProviderAuthorizationIntent,
   writeProviderAuthorizationIntent,
 } from "@web/auth/providers/authorization/provider-authorization.storage";
+import { readProviderSignInError } from "@web/auth/providers/authorization/provider-sign-in-error.store";
 import {
   resetMissingPermissionsStoreForTests,
   selectMissingPermissionsProvider,
@@ -230,6 +231,42 @@ describe("completeProviderAuthCallback (google)", () => {
       "We couldn't connect your Google account. Please try again.",
       expect.any(Object),
     );
+    expect(readProviderSignInError()).toBeNull();
+    expect(navigate).toHaveBeenCalledWith("/week", { replace: true });
+  });
+
+  it("returns to the login form with the reason when the exchange fails", async () => {
+    writeIntent("failed-exchange-state", "/week");
+    mockLoginOrSignup.mockRejectedValueOnce(new Error("exchange failed"));
+
+    await completeProviderAuthCallback({
+      provider: "google",
+      completeAuthentication,
+      navigate,
+      search: callbackSearch("failed-exchange-state"),
+    });
+
+    // A toast would stay hidden behind the login modal.
+    expect(readProviderSignInError()).toBe(
+      "We couldn't connect your Google account. Please try again.",
+    );
+    expect(navigate).toHaveBeenCalledWith("/week?auth=login", {
+      replace: true,
+    });
+  });
+
+  it("keeps login closed for a bare callback URL with no sign-in attempt", async () => {
+    spyOn(session, "doesSessionExist").mockResolvedValue(false);
+
+    await completeProviderAuthCallback({
+      provider: "google",
+      completeAuthentication,
+      navigate,
+      search: "",
+    });
+
+    expect(mockLoginOrSignup).not.toHaveBeenCalled();
+    expect(readProviderSignInError()).toBeNull();
     expect(navigate).toHaveBeenCalledWith("/week", { replace: true });
   });
 

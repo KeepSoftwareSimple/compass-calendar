@@ -228,4 +228,37 @@ describe("useLoadProfile", () => {
     showErrorToast.mockRestore();
     openAuthModal.mockRestore();
   });
+  it("leaves an OAuth callback alone when a stale session's profile request is unauthorized", async () => {
+    hasUserEverAuthenticated.mockReturnValue(true);
+    window.history.replaceState(
+      null,
+      "",
+      "/auth/google/callback?state=s1&code=c1",
+    );
+    const error = Object.assign(new Error("Request failed with status 401"), {
+      response: { status: Status.UNAUTHORIZED },
+    });
+    getProfile.mockRejectedValue(error);
+    const openAuthModal = spyOn(
+      openAuthModalUtil,
+      "openAuthModalFromOutsideRouter",
+    ).mockResolvedValue(undefined);
+    const { useLoadProfile } = await importHook();
+
+    try {
+      renderHook(() => useLoadProfile(true));
+
+      await waitFor(() => {
+        expect(getProfile).toHaveBeenCalled();
+      });
+      await flushPromises();
+      // Opening login here would rewrite the URL and drop code and state
+      // before the callback exchanges them.
+      expect(openAuthModal).not.toHaveBeenCalled();
+      expect(window.location.search).toBe("?state=s1&code=c1");
+    } finally {
+      openAuthModal.mockRestore();
+      window.history.replaceState(null, "", "/");
+    }
+  });
 });

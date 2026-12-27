@@ -3,6 +3,7 @@ import { Status } from "@core/errors/status.codes";
 import { type UserProfile } from "@core/types/user.types";
 import { UserApi } from "@web/api/user.api";
 import { isBackendUnavailableError } from "@web/api/util/backend-unavailable-error.util";
+import { isProviderAuthCallbackPath } from "@web/auth/callback/is-provider-auth-callback-path";
 import {
   getLastKnownEmail,
   hasUserEverAuthenticated,
@@ -66,7 +67,14 @@ export function useLoadProfile(
         }
 
         if (isUnauthorized) {
-          if (hasUserEverAuthenticated()) {
+          // On an OAuth callback the sign-in is already under way. Opening
+          // login here rewrites the URL, which drops the provider's code and
+          // state before the callback can exchange them, so an expired old
+          // session sent people straight back to login with no message.
+          if (
+            hasUserEverAuthenticated() &&
+            !isProviderAuthCallbackPath(window.location.pathname)
+          ) {
             // One clean prompt: seat the login form front and center. No
             // toast, since notices stay hidden while the modal is open.
             void openAuthModalFromOutsideRouter("login");

@@ -6,6 +6,7 @@
  */
 
 import { resetAuthSessionStoreForTests } from "@web/auth/compass/session/auth-session.store";
+import { setProviderSignInError } from "@web/auth/providers/authorization/provider-sign-in-error.store";
 import { resetConnectAppleStoreForTests } from "@web/auth/providers/connect-apple.store";
 import { resetMissingPermissionsStoreForTests } from "@web/auth/providers/missing-permissions.store";
 import {
@@ -170,6 +171,7 @@ const storeResets: StoreReset[] = [
   resetShortcutUsageProfileStoreForTests,
   resetShortcutLevelHiddenStoreForTests,
   resetPointerIntentSessionForTests,
+  () => setProviderSignInError(null),
 ];
 
 export function resetAllStores() {

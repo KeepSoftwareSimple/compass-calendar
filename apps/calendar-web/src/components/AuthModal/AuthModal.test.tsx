@@ -9,6 +9,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import { act, type ReactElement } from "react";
+import { setProviderSignInError } from "@web/auth/providers/authorization/provider-sign-in-error.store";
 import "@testing-library/jest-dom";
 import { resolveModifier } from "@tanstack/react-hotkeys";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -401,6 +402,19 @@ describe("AuthModal", () => {
       await waitFor(() => {
         expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+      });
+    });
+
+    it("shows why the last provider sign-in failed on the login form", async () => {
+      setProviderSignInError(
+        "We couldn't connect your Google account. Please try again.",
+      );
+      await renderWithProviders(<ModalTrigger />, "/day?auth=login");
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent(
+          "We couldn't connect your Google account. Please try again.",
+        );
       });
     });
 
