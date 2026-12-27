@@ -159,18 +159,22 @@ async function run() {
       : null;
   }
   try {
+    phase = "test-mode secret and configured price guard";
     requireTestKey(key, priceId);
+    phase = "staging reserved-recipient allowlist guard";
     const allowlist = (process.env.STAGING_EMAIL_ALLOWLIST ?? "")
       .split(",")
       .map((x) => x.trim().toLowerCase())
       .filter(Boolean);
     check(allowlist.length > 0 && !allowlist.includes(email));
+    phase = "published staging test Stripe and analytics configuration guard";
     const config = await fetch(`${origin}/api/config`, {
       redirect: "error",
       signal: AbortSignal.timeout(15000),
     });
     check(config.ok && new URL(config.url).origin === origin);
     assertStagingConfig(await config.json(), publishableKey, analyticsKey);
+    phase = "canonical active monthly Stripe sandbox price guard";
     stripe = new Stripe(key, { timeout: 15000, maxNetworkRetries: 1 });
     check(isMonthlyTestPrice(await stripe.prices.retrieve(priceId)));
 

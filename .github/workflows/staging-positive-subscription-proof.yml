@@ -33,7 +33,7 @@ jobs:
         env:
           STRIPE_TEST_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           STRIPE_TEST_PRICE: ${{ secrets.STRIPE_PRICE_ID }}
-          STRIPE_TEST_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+          STRIPE_TEST_PUBLISHABLE_KEY: ${{ vars.STRIPE_PUBLISHABLE_KEY }}
           STAGING_EMAIL_ALLOWLIST: ${{ vars.EMAIL_ALLOWLIST }}
           STAGING_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
         run: bun run scripts/staging-positive-subscription-proof.js
