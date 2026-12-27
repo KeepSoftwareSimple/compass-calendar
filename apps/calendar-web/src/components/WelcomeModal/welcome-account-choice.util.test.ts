@@ -1,21 +1,20 @@
-import { BILLING_PLAN } from "@core/constants/billing.constants";
 import {
-  welcomeTrialCardTermsLine,
-  welcomeTrialPrimaryProvider,
+  FREE_CALENDAR_SIGNUP_TERMS,
+  welcomeSignupPrimaryProvider,
 } from "./welcome-account-choice.util";
 import { describe, expect, it } from "bun:test";
 
 describe("welcome-account-choice.util", () => {
-  it("prefers Google for the trial primary when sign-in providers include it", () => {
-    expect(welcomeTrialPrimaryProvider(["microsoft", "google"])).toBe("google");
-    expect(welcomeTrialPrimaryProvider(["google"])).toBe("google");
-    expect(welcomeTrialPrimaryProvider(["microsoft"])).toBe("microsoft");
-    expect(welcomeTrialPrimaryProvider([])).toBeNull();
+  it("prefers Google for the signup primary when sign-in providers include it", () => {
+    expect(welcomeSignupPrimaryProvider(["microsoft", "google"])).toBe(
+      "google",
+    );
+    expect(welcomeSignupPrimaryProvider(["google"])).toBe("google");
+    expect(welcomeSignupPrimaryProvider(["microsoft"])).toBe("microsoft");
+    expect(welcomeSignupPrimaryProvider([])).toBeNull();
   });
 
-  it("uses billing trial length and card requirement in the terms line", () => {
-    expect(welcomeTrialCardTermsLine()).toBe(
-      `${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial. No card required.`,
-    );
+  it("states that Calendar is free without a card", () => {
+    expect(FREE_CALENDAR_SIGNUP_TERMS).toBe("Free Calendar. No card required.");
   });
 });

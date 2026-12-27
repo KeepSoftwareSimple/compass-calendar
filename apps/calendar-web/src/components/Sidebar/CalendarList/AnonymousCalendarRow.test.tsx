@@ -15,7 +15,7 @@ import * as realAppAccess from "@web/billing/useAppAccess";
 import { createObjectIdString } from "@web/common/utils/id/object-id.util";
 import * as realAuthModal from "@web/components/AuthModal/hooks/useAuthModal";
 import {
-  ANONYMOUS_CALENDAR_ROW_TRIAL_MESSAGE,
+  ANONYMOUS_CALENDAR_ROW_SIGNUP_MESSAGE,
   AnonymousCalendarRow,
 } from "./AnonymousCalendarRow";
 import { beforeEach, describe, expect, it, mock } from "bun:test";
@@ -92,26 +92,24 @@ describe("AnonymousCalendarRow", () => {
     isActive: true,
   };
 
-  it("renders trial sync copy for anonymous visitors", async () => {
+  it("renders free signup sync copy for anonymous visitors", async () => {
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
     expect(screen.getByText("On this device only")).toBeInTheDocument();
-    expect(ANONYMOUS_CALENDAR_ROW_TRIAL_MESSAGE).toBe(
-      "Start your trial to sync",
-    );
+    expect(ANONYMOUS_CALENDAR_ROW_SIGNUP_MESSAGE).toBe("Sign up free to sync");
     screen
       .getByRole("button", {
-        name: "On this device only. Start your trial to save this calendar",
+        name: "On this device only. Sign up free to save this calendar",
       })
       .focus();
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Start trial" }),
+        screen.getByRole("button", { name: "Sign up free" }),
       ).toBeInTheDocument();
     });
   });
 
-  it("hides trial prompts for a paying subscriber", () => {
+  it("hides signup prompts for a paying subscriber", () => {
     mockAuthenticated = true;
     mockAppAccess = {
       kind: "server",
@@ -126,17 +124,17 @@ describe("AnonymousCalendarRow", () => {
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
     expect(
-      screen.queryByRole("button", { name: "Start trial" }),
+      screen.queryByRole("button", { name: "Sign up free" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByText(ANONYMOUS_CALENDAR_ROW_TRIAL_MESSAGE),
+      screen.queryByText(ANONYMOUS_CALENDAR_ROW_SIGNUP_MESSAGE),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "On this device only calendar" }),
     ).toBeInTheDocument();
   });
 
-  it("hides trial prompts for a trialing subscriber", () => {
+  it("hides signup prompts for a trialing subscriber", () => {
     mockAuthenticated = true;
     mockAppAccess = {
       kind: "server",
@@ -148,11 +146,11 @@ describe("AnonymousCalendarRow", () => {
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
     expect(
-      screen.queryByText(ANONYMOUS_CALENDAR_ROW_TRIAL_MESSAGE),
+      screen.queryByText(ANONYMOUS_CALENDAR_ROW_SIGNUP_MESSAGE),
     ).not.toBeInTheDocument();
   });
 
-  it("keeps trial prompts for signed-in users awaiting checkout", async () => {
+  it("does not prompt signed-in free Calendar users awaiting checkout", async () => {
     mockAuthenticated = true;
     mockAppAccess = {
       kind: "server",
@@ -163,16 +161,12 @@ describe("AnonymousCalendarRow", () => {
 
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
-    screen
-      .getByRole("button", {
-        name: "On this device only. Start your trial to save this calendar",
-      })
-      .focus();
-    await waitFor(() => {
-      expect(
-        screen.getByText(ANONYMOUS_CALENDAR_ROW_TRIAL_MESSAGE),
-      ).toBeInTheDocument();
-    });
+    expect(
+      screen.getByRole("button", { name: "On this device only calendar" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(ANONYMOUS_CALENDAR_ROW_SIGNUP_MESSAGE),
+    ).not.toBeInTheDocument();
   });
 
   it("records local mode when the row is clicked without opening sign-up", async () => {
@@ -180,7 +174,7 @@ describe("AnonymousCalendarRow", () => {
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
     const button = screen.getByRole("button", {
-      name: "On this device only. Start your trial to save this calendar",
+      name: "On this device only. Sign up free to save this calendar",
     });
     await user.click(button);
 
@@ -189,21 +183,21 @@ describe("AnonymousCalendarRow", () => {
     expect(mockOpenModal).not.toHaveBeenCalled();
   });
 
-  it("starts signup from the tooltip trial CTA", async () => {
+  it("starts signup from the tooltip CTA", async () => {
     const user = userEvent.setup();
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
     screen
       .getByRole("button", {
-        name: "On this device only. Start your trial to save this calendar",
+        name: "On this device only. Sign up free to save this calendar",
       })
       .focus();
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: "Start trial" }),
+        screen.getByRole("button", { name: "Sign up free" }),
       ).toBeInTheDocument();
     });
-    await user.click(screen.getByRole("button", { name: "Start trial" }));
+    await user.click(screen.getByRole("button", { name: "Sign up free" }));
 
     expect(mockTrackSignupStartedAtClick).toHaveBeenCalledWith("anon_nudge");
     expect(mockOpenModal).toHaveBeenCalledWith("signUp");
@@ -214,7 +208,7 @@ describe("AnonymousCalendarRow", () => {
     render(<AnonymousCalendarRow calendar={mockCalendar} />);
 
     const button = screen.getByRole("button", {
-      name: "On this device only. Start your trial to save this calendar",
+      name: "On this device only. Sign up free to save this calendar",
     });
     button.focus();
     await user.keyboard("{Enter}");
@@ -228,7 +222,7 @@ describe("AnonymousCalendarRow", () => {
 
     const dot = screen
       .getByRole("button", {
-        name: "On this device only. Start your trial to save this calendar",
+        name: "On this device only. Sign up free to save this calendar",
       })
       .querySelector("span[aria-hidden]");
 

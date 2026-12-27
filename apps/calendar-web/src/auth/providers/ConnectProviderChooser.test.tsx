@@ -242,14 +242,14 @@ describe("ConnectProviderChooser", () => {
       setProviderAvailabilityForTests("google", "available");
     });
 
-    it("uses trial connect copy on the prompt variant and starts sign-in", async () => {
+    it("uses signup connect copy on the prompt variant and starts sign-in", async () => {
       const user = userEvent.setup();
       renderChooser(<ConnectProviderChooser variant="prompt" />, {
         authenticated: false,
       });
 
       const button = screen.getByRole("button", {
-        name: "Start your trial to connect Google",
+        name: "Sign up with Google",
       });
       await user.click(button);
 

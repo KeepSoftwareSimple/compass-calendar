@@ -20,9 +20,9 @@ export const useAuthCmdItems = (): CommandItem[] => {
   return [
     {
       id: "sign-up",
-      label: "Start trial",
+      label: "Sign up free",
       icon: UserPlusIcon,
-      keywords: ["register", "create account", "sign up", "trial"],
+      keywords: ["register", "create account", "sign up", "free"],
       onClick: () => {
         void trackSignupStartedAtClick("command_palette");
         openModal("signUp");

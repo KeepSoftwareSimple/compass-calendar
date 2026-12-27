@@ -267,12 +267,12 @@ describe("CalendarList", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "On this device only. Start your trial to save this calendar",
+        name: "On this device only. Sign up free to save this calendar",
       }),
     ).toBeInTheDocument();
   });
 
-  it("gives guests a visible connect button and the trial terms above their calendar", () => {
+  it("gives guests a visible connect button and the free signup terms above their calendar", () => {
     const local = makeCalendar({
       name: "Compass",
       provider: "local",
@@ -287,7 +287,7 @@ describe("CalendarList", () => {
       screen.getByRole("button", { name: /connect/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("7-day trial. No card required."),
+      screen.getByText("Free Calendar. No card required."),
     ).toBeInTheDocument();
   });
 
@@ -302,11 +302,11 @@ describe("CalendarList", () => {
     });
 
     expect(
-      screen.queryByText("7-day trial. No card required."),
+      screen.queryByText("Free Calendar. No card required."),
     ).not.toBeInTheDocument();
   });
 
-  it("uses the Compass row instead of the anonymous trial row when signed in without a profile email", () => {
+  it("uses the Compass row instead of the anonymous signup row when signed in without a profile email", () => {
     const local = makeCalendar({
       name: "Compass",
       provider: "local",
@@ -327,7 +327,7 @@ describe("CalendarList", () => {
     expect(screen.queryByText("On this device only")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", {
-        name: "Start your trial to save this calendar",
+        name: "Sign up free to save this calendar",
       }),
     ).not.toBeInTheDocument();
   });

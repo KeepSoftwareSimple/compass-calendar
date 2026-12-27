@@ -97,16 +97,16 @@ describe("LocalModeConnectPrompt", () => {
     renderPrompt();
     expect(
       screen.queryByRole("complementary", {
-        name: "Start your trial",
+        name: "Sign up free",
       }),
     ).toBeNull();
   });
 
-  it("renders after one anonymous write with trial copy and S keycap", () => {
+  it("renders after one anonymous write with free signup copy and S keycap", () => {
     renderPrompt();
     expect(
       screen.getByRole("complementary", {
-        name: "Start your trial",
+        name: "Sign up free",
       }),
     ).toBeInTheDocument();
     expect(
@@ -165,7 +165,7 @@ describe("LocalModeConnectPrompt", () => {
     await waitFor(() => {
       expect(
         screen.queryByRole("complementary", {
-          name: "Start your trial",
+          name: "Sign up free",
         }),
       ).toBeNull();
     });

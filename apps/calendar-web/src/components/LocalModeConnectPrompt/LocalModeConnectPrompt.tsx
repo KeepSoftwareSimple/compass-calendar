@@ -14,12 +14,12 @@ import {
 } from "@web/shortcuts/notice-focus/useNoticeActionShortcut";
 import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
 
-export const LOCAL_MODE_CONNECT_PROMPT_ARIA_LABEL = "Start your trial";
+export const LOCAL_MODE_CONNECT_PROMPT_ARIA_LABEL = "Sign up free";
 
 export const LOCAL_MODE_CONNECT_PROMPT_MESSAGE =
-  "Want your real week here? Start a free 7-day trial and connect your calendar. No card needed.";
+  "Want your real week here? Sign up free and connect your calendar. No card needed.";
 
-export const LOCAL_MODE_CONNECT_PROMPT_CONNECT_LABEL = "Start trial";
+export const LOCAL_MODE_CONNECT_PROMPT_CONNECT_LABEL = "Sign up free";
 
 export const LocalModeConnectPrompt: FC = () => {
   const { isOpen: isAuthModalOpen, openModal } = useContext(AuthModalContext);
@@ -31,7 +31,7 @@ export const LocalModeConnectPrompt: FC = () => {
     beginDismiss(() => localModeConnectPromptActions.dismiss(writeCount));
   }, [beginDismiss, writeCount]);
 
-  const startTrial = useCallback(() => {
+  const signUp = useCallback(() => {
     localModeConnectPromptActions.connect(writeCount);
     openModal("signUp");
   }, [openModal, writeCount]);
@@ -45,7 +45,7 @@ export const LocalModeConnectPrompt: FC = () => {
     localModeConnectPromptActions.markShown(writeCount);
   }, [isLive, writeCount]);
 
-  useNoticeActionShortcut(TOAST_PRIMARY_ACTION_KEY, startTrial, {
+  useNoticeActionShortcut(TOAST_PRIMARY_ACTION_KEY, signUp, {
     enabled: isLive && !closing,
   });
 
@@ -71,7 +71,7 @@ export const LocalModeConnectPrompt: FC = () => {
         <NoticeDismissButton onClick={dismiss} />
       </div>
       <NoticePrimaryButton
-        onClick={startTrial}
+        onClick={signUp}
         shortcutKeys={TOAST_PRIMARY_ACTION_KEY}
       >
         {LOCAL_MODE_CONNECT_PROMPT_CONNECT_LABEL}

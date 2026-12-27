@@ -3,8 +3,7 @@ import { hasUserEverAuthenticated } from "@web/auth/compass/state/auth.state.uti
 import { ConnectProviderChooser } from "@web/auth/providers/ConnectProviderChooser";
 import { CONNECT_A_CALENDAR } from "@web/auth/providers/provider-copy.util";
 import { useAvailableSignInProviders } from "@web/auth/providers/useAvailableSignInProviders";
-import { useAppConfigQuery } from "@web/billing/billing.query";
-import { welcomeTrialCardTermsLine } from "@web/components/WelcomeModal/welcome-account-choice.util";
+import { FREE_CALENDAR_SIGNUP_TERMS } from "@web/components/WelcomeModal/welcome-account-choice.util";
 
 /**
  * Guests had no visible way to connect from the calendar itself: the only
@@ -13,10 +12,9 @@ import { welcomeTrialCardTermsLine } from "@web/components/WelcomeModal/welcome-
  * connect button at the top of the calendar list for every guest.
  */
 export const GuestConnectCalendarCta: FC = () => {
-  const trialLengthDays = useAppConfigQuery().data?.billing.trialLengthDays;
-  // A returning user who signed out is logging back in, not starting a trial.
+  // A returning user who signed out is logging back in, not creating a new account.
   const isNewVisitor = !hasUserEverAuthenticated();
-  // Without a configured provider the chooser renders nothing, so the trial
+  // Without a configured provider the chooser renders nothing, so the signup
   // line would float alone.
   if (useAvailableSignInProviders().length === 0) return null;
 
@@ -30,7 +28,7 @@ export const GuestConnectCalendarCta: FC = () => {
       />
       {isNewVisitor ? (
         <p className="text-pretty text-text-muted text-xs">
-          {welcomeTrialCardTermsLine(trialLengthDays)}
+          {FREE_CALENDAR_SIGNUP_TERMS}
         </p>
       ) : null}
     </div>

@@ -224,7 +224,7 @@ test("a full run clears the queue, shows the score, and graduates", async ({
   await expect(showcase).toContainText("Moves you learned");
   await expect(
     showcase.getByRole("button", {
-      name: "Start your trial to keep your calendar",
+      name: "Sign up free to keep your calendar",
     }),
   ).toBeVisible();
   // The untimed run's rematch is the timed challenge; reminders are gone.
