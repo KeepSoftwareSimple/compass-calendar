@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { APP_SHORTCUT_BINDINGS } from "@core/shortcuts/app-shortcut-bindings";
 import { KEYMAP } from "@core/shortcuts/keymap";
-import { readAuthenticated } from "@web/auth/compass/session/auth-session.store";
 import {
   availabilityActions,
   selectIsPickingAvailability,
@@ -12,7 +11,7 @@ import {
   startPickingAvailability,
   undoAvailability,
 } from "@web/availability/copy-availability";
-import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
+import { useOfferedTimesLink } from "@web/availability/useOfferedTimesLink";
 import {
   selectIsEventFormOpen,
   useDraftStore,
@@ -50,6 +49,7 @@ function useStopPickingWhenNoGrid() {
 export function useAvailabilityShortcuts() {
   const isPicking = useAvailabilityStore(selectIsPickingAvailability);
   useStopPickingWhenNoGrid();
+  const { canLink } = useOfferedTimesLink(isPicking);
 
   useAppShortcut(
     nav.otherShareAvailability.hotkey,
@@ -71,7 +71,7 @@ export function useAvailabilityShortcuts() {
       // Signed-in hosts get a link when they have a Meetings page; the copy
       // falls back to plain times when the link can't be made.
       void copyAvailability({
-        withLink: IS_BOOKING_ENABLED && readAuthenticated(),
+        withLink: canLink,
       });
     },
     { enabled: isPicking, preventDefault: true },

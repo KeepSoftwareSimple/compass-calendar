@@ -11,6 +11,11 @@ import {
 } from "@web/availability/availability.store";
 import { copyTextFrom } from "@web/common/utils/clipboard/clipboard.util";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
+import {
+  selectIsSidebarOpen,
+  useViewStore,
+  viewActions,
+} from "@web/events/stores/view.store";
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { getTimeTravelZone } from "@web/timezone/time-travel.store";
 
@@ -112,9 +117,14 @@ const runCopy = async ({
   return true;
 };
 
-export const startPickingAvailability = (source: "shortcut" | "palette") => {
+export const startPickingAvailability = (
+  source: "shortcut" | "palette" | "header",
+) => {
   if (useAvailabilityStore.getState().isPicking) return;
   availabilityActions.start();
+  if (!selectIsSidebarOpen(useViewStore.getState())) {
+    viewActions.setSidebarOpen(true);
+  }
   track("availability_picking_started", { source });
 };
 

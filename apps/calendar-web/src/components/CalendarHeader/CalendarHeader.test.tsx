@@ -4,7 +4,16 @@ import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
 import { createTestRouter } from "@web/__tests__/utils/providers/createTestRouter";
 import * as realUseSession from "@web/auth/compass/session/useSession";
 import * as trackModule from "@web/auth/posthog/track";
+import {
+  resetAvailabilityStoreForTests,
+  useAvailabilityStore,
+} from "@web/availability/availability.store";
 import { ROOT_ROUTES } from "@web/common/constants/routes";
+import {
+  initialViewState,
+  useViewStore,
+  viewActions,
+} from "@web/events/stores/view.store";
 import {
   initialPointerHintState,
   usePointerHintStore,
@@ -93,6 +102,48 @@ describe("CalendarHeader getting started", () => {
     await renderHeader(true);
     expect(
       screen.queryByRole("button", { name: "Getting started" }),
+    ).toBeNull();
+  });
+});
+
+describe("CalendarHeader share availability", () => {
+  afterEach(() => {
+    resetAvailabilityStoreForTests();
+    useViewStore.setState(initialViewState, true);
+  });
+
+  const renderView = async (view: "day" | "week" | "month" | "life") => {
+    const router = createTestRouter(
+      <CalendarHeader label="July 2026" view={view} />,
+      { initialEntries: [ROOT_ROUTES.WEEK] },
+    );
+    render(<RouterProvider router={router} />);
+    await waitFor(() => expect(router.state.status).toBe("idle"));
+  };
+
+  it("opens the picker and a closed sidebar, then lets users leave", async () => {
+    viewActions.setSidebarOpen(false);
+    await renderView("week");
+    const button = screen.getByRole("button", { name: "Share availability" });
+    fireEvent.click(button);
+    expect(useAvailabilityStore.getState().isPicking).toBe(true);
+    expect(useViewStore.getState().sidebar.isOpen).toBe(true);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button);
+    expect(useAvailabilityStore.getState().isPicking).toBe(false);
+  });
+
+  it("is available in Day view", async () => {
+    await renderView("day");
+    expect(
+      screen.getByRole("button", { name: "Share availability" }),
+    ).toBeTruthy();
+  });
+
+  it("is absent in Month view, which has no timed selection grid", async () => {
+    await renderView("month");
+    expect(
+      screen.queryByRole("button", { name: "Share availability" }),
     ).toBeNull();
   });
 });

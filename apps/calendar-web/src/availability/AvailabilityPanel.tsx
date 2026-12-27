@@ -12,6 +12,8 @@ import {
   copyAvailability,
 } from "@web/availability/copy-availability";
 import { useOfferedTimesLink } from "@web/availability/useOfferedTimesLink";
+import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
+import { copyText } from "@web/common/utils/clipboard/clipboard.util";
 import { getTimesLabel } from "@web/common/utils/datetime/web.date.util";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import { settingsActions } from "@web/settings/settings.store";
@@ -41,7 +43,8 @@ export function AvailabilityPanel() {
   const isCopying = useAvailabilityStore(selectIsCopyingAvailability);
   const timeZone = useEffectiveTimeZone();
   useTimeTravelZone();
-  const { canLink, checking, pageUrl } = useOfferedTimesLink(true);
+  const { canLink, checking, pageUrl, publicPageUrl, pageBlocked } =
+    useOfferedTimesLink(true);
   const message = buildAvailabilityMessage(
     canLink && pageUrl ? previewLink(pageUrl) : null,
   );
@@ -111,16 +114,60 @@ export function AvailabilityPanel() {
 
       {!canLink && !checking ? (
         <div className="flex flex-col gap-2 rounded-xs bg-surface-overlay p-2">
-          <p className="text-text leading-relaxed">
-            Add a link so they can book one of these times in one click.
-          </p>
-          <button
-            className={`${BUTTON_CLASS} c-button-secondary self-start`}
-            onClick={() => settingsActions.openSettings("booking")}
-            type="button"
-          >
-            Set up Meetings
-          </button>
+          {pageBlocked ? (
+            <>
+              <p className="text-text leading-relaxed">
+                Guests can’t book from your meeting page right now. Check
+                Meetings to see what needs attention.
+              </p>
+              <button
+                className={`${BUTTON_CLASS} c-button-secondary self-start`}
+                onClick={() => settingsActions.openSettings("booking")}
+                type="button"
+              >
+                Manage Meetings
+              </button>
+            </>
+          ) : publicPageUrl ? (
+            <>
+              <p className="text-text leading-relaxed">
+                Prefer to let guests choose from your regular availability?
+              </p>
+              <a
+                className="break-all text-text underline"
+                href={publicPageUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {publicPageUrl}
+              </a>
+              <button
+                className={`${BUTTON_CLASS} c-button-secondary self-start`}
+                onClick={() =>
+                  void copyText(publicPageUrl).then((didCopy) =>
+                    reportBookingLinkCopied(didCopy, "button"),
+                  )
+                }
+                type="button"
+              >
+                Copy booking link
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-text leading-relaxed">
+                Want guests to pick their own time instead? Set up a free
+                meeting page.
+              </p>
+              <button
+                className={`${BUTTON_CLASS} c-button-secondary self-start`}
+                onClick={() => settingsActions.openSettings("booking")}
+                type="button"
+              >
+                Set up Meetings
+              </button>
+            </>
+          )}
         </div>
       ) : null}
 

@@ -6,7 +6,8 @@ sending a booking link: the times you don't pick stay yours.
 
 ## Using it
 
-- **Start:** press `A` on the week or day view, or run **Share availability**
+- **Start:** click **Share availability** in the week or day header, press
+  `A`, or run **Share availability**
   from the command palette (`Mod+K`). The sidebar shows the Share
   availability panel while you pick.
 - **Pick with the mouse:** drag on the timed grid to add a time. A click adds
@@ -34,14 +35,18 @@ Month or Life view ends the round (the picks can still be brought back).
 
 ## Booking link
 
-When you are signed in and have saved a Meetings page address (the page
-itself can be off), Copy also makes a one-time link that books only the
+When you are signed in, have full Meetings access and have saved a Meetings
+page address (the page itself can be off), Copy also makes a one-time link that books only the
 times you picked and adds it as the message's last line:
 `If it's easier, you can book one of these times here: <link>`. The panel
 previews it with your page address. The guest lands on the first offered day
 and can book one time, once. Minimum notice doesn't apply to offered times;
-busy calendars still do. Without a Meetings page, the panel
-offers **Set up Meetings** and the message has no link. If the link can't be
+busy calendars still do. Without full access, the panel offers a separate **Copy booking link** action
+for a live public page. If Compass reports a booking blocker, the panel
+offers **Manage Meetings** instead of sharing that link. The reusable link uses regular availability, not the
+picked times. Without a live Meetings page, the panel offers **Set up
+Meetings** for a free page. The picked-times message remains free and
+contains no link. If the link can't be
 made (for example, the account has no full plan), the times are still
 copied without it.
 

@@ -384,7 +384,16 @@ test("Week: picking times passes over events and every drag adds a slot", async 
   const card = page.getByRole("button", { name: `Timed event: ${title}` });
   await expect(card).toBeVisible();
 
+  const share = page.getByRole("button", { name: "Share availability" });
+  await page.getByRole("button", { name: "Close sidebar" }).first().click();
+  await share.click();
+  const panel = page.getByRole("region", { name: "Share availability" });
+  await expect(panel).toBeVisible();
+  await expect(share).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("a");
+  await expect(panel).toHaveCount(0);
+  await page.keyboard.press("a");
+  await expect(panel).toBeVisible();
   const picked = page
     .getByRole("list", { name: "Picked times" })
     .getByRole("listitem");
