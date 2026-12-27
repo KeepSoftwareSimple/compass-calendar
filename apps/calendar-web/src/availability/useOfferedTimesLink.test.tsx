@@ -13,15 +13,18 @@ function renderLink({
   authenticated = true,
   enabled = true,
   isReadOnly = true,
+  bookable = true,
 }: {
   authenticated?: boolean;
   enabled?: boolean;
   isReadOnly?: boolean;
+  bookable?: boolean;
 } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   client.setQueryData(bookingQueryKeys.page, { bookingUrl, enabled });
+  client.setQueryData(bookingQueryKeys.status, { bookable });
   client.setQueryData(billingQueryKeys.config, {
     billing: { enforcement: true, isConfigured: true },
   });
@@ -45,7 +48,23 @@ describe("useOfferedTimesLink", () => {
   it("does not offer a one-time link to free hosts, but keeps the live reusable link", () => {
     expect(renderLink().current).toMatchObject({
       canLink: false,
+      pageBlocked: false,
       publicPageUrl: bookingUrl,
+    });
+  });
+
+  it("blocks both link paths for a published page with a confirmed booking blocker", () => {
+    expect(renderLink({ bookable: false }).current).toMatchObject({
+      canLink: false,
+      pageBlocked: true,
+      publicPageUrl: null,
+    });
+    expect(
+      renderLink({ bookable: false, isReadOnly: false }).current,
+    ).toMatchObject({
+      canLink: false,
+      pageBlocked: true,
+      publicPageUrl: null,
     });
   });
 

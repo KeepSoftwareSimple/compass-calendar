@@ -43,7 +43,7 @@ export function AvailabilityPanel() {
   const isCopying = useAvailabilityStore(selectIsCopyingAvailability);
   const timeZone = useEffectiveTimeZone();
   useTimeTravelZone();
-  const { canLink, checking, pageUrl, publicPageUrl } =
+  const { canLink, checking, pageUrl, publicPageUrl, pageBlocked } =
     useOfferedTimesLink(true);
   const message = buildAvailabilityMessage(
     canLink && pageUrl ? previewLink(pageUrl) : null,
@@ -114,7 +114,21 @@ export function AvailabilityPanel() {
 
       {!canLink && !checking ? (
         <div className="flex flex-col gap-2 rounded-xs bg-surface-overlay p-2">
-          {publicPageUrl ? (
+          {pageBlocked ? (
+            <>
+              <p className="text-text leading-relaxed">
+                Guests can’t book from your meeting page right now. Check
+                Meetings to see what needs attention.
+              </p>
+              <button
+                className={`${BUTTON_CLASS} c-button-secondary self-start`}
+                onClick={() => settingsActions.openSettings("booking")}
+                type="button"
+              >
+                Manage Meetings
+              </button>
+            </>
+          ) : publicPageUrl ? (
             <>
               <p className="text-text leading-relaxed">
                 Prefer to let guests choose from your regular availability?

@@ -42,7 +42,8 @@ times you picked and adds it as the message's last line:
 previews it with your page address. The guest lands on the first offered day
 and can book one time, once. Minimum notice doesn't apply to offered times;
 busy calendars still do. Without full access, the panel offers a separate **Copy booking link** action
-for a live public page. The reusable link uses regular availability, not the
+for a live public page. If Compass reports a booking blocker, the panel
+offers **Manage Meetings** instead of sharing that link. The reusable link uses regular availability, not the
 picked times. Without a live Meetings page, the panel offers **Set up
 Meetings** for a free page. The picked-times message remains free and
 contains no link. If the link can't be

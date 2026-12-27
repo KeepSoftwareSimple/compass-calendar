@@ -22,6 +22,7 @@ const TUESDAY_2_TO_4_CST = {
 };
 
 let offeredTimesLink = {
+  pageBlocked: false,
   canLink: false,
   checking: false,
   pageUrl: null as string | null,
@@ -38,6 +39,7 @@ describe("AvailabilityPanel", () => {
 
   beforeEach(() => {
     offeredTimesLink = {
+      pageBlocked: false,
       canLink: false,
       checking: false,
       pageUrl: null,
@@ -65,6 +67,7 @@ describe("AvailabilityPanel", () => {
   it("lets a free host share a reusable link separately from selected times", async () => {
     const url = "https://www.compasscalendar.com/meet/ada";
     offeredTimesLink = {
+      pageBlocked: false,
       canLink: false,
       checking: false,
       pageUrl: url,
@@ -85,6 +88,28 @@ describe("AvailabilityPanel", () => {
     await waitFor(() => expect(mockWriteText).toHaveBeenCalledWith(url));
     expect(useAvailabilityStore.getState().windows).toHaveLength(1);
     expect(useAvailabilityStore.getState().isPicking).toBe(true);
+  });
+
+  it("offers recovery instead of sharing a confirmed blocked page", () => {
+    offeredTimesLink = {
+      pageBlocked: true,
+      canLink: false,
+      checking: false,
+      pageUrl: "https://www.compasscalendar.com/meet/ada",
+      publicPageUrl: null,
+    };
+    availabilityActions.add(MONDAY_10_TO_1130_CST);
+    renderWithStore(<AvailabilityPanel />);
+    expect(
+      screen.getByRole("button", { name: "Manage Meetings" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Copy booking link" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Set up Meetings" }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: /Copy message/ })).toBeEnabled();
   });
 
   it("previews and copies the message, then leaves picking", async () => {
