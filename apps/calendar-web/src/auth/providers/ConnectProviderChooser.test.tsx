@@ -121,9 +121,7 @@ describe("ConnectProviderChooser", () => {
     const user = userEvent.setup();
     available = ["google", "microsoft"];
 
-    renderChooser(
-      <ConnectProviderChooser idleLabel="Connect a calendar" />,
-    );
+    renderChooser(<ConnectProviderChooser idleLabel="Connect a calendar" />);
 
     const trigger = screen.getByRole("button", {
       name: /Connect a calendar/,
