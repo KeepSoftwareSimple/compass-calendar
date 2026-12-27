@@ -25,6 +25,7 @@ import {
   cleanupTestDb,
   setupTestDb,
 } from "@backend/__tests__/helpers/mock.db.setup";
+import { mockEnv } from "@backend/__tests__/helpers/mock.setup";
 import * as billingGuard from "@backend/billing/billing.guard";
 import {
   generateCancelToken,
@@ -39,7 +40,15 @@ import { type CalendarBookingPort } from "@backend/booking/services/calendar-boo
 import { CalendarBookingService } from "@backend/booking/services/calendar-booking.service";
 import * as meetPaymentConfig from "@backend/booking/services/meet-payment.config";
 import { MEET_PAYMENT_KIND } from "@backend/booking/services/meet-payment.stripe";
+import {
+  beginMeetHostOnboarding,
+  meetHostPaymentsStatus,
+} from "@backend/booking/services/meet-payment-host.service";
 import { applyMeetConnectEvent } from "@backend/booking/services/meet-payment-settlement.service";
+import {
+  getMeetPaymentTrialStatus,
+  startMeetPaymentTrial,
+} from "@backend/booking/services/meet-payment-trial.service";
 import {
   PublicBookingService,
   publicBookingCompensationLog,
@@ -308,13 +317,18 @@ describe("PublicBookingService", () => {
   const enableBookingPage = async (
     slugName = "Host User",
     overrides: Record<string, unknown> = {},
+    useRealBilling = false,
   ) => {
     const userId = await createNamedUser(slugName);
     const calendar = writableCalendar();
     mockHealthySync([calendar]);
-    spyOn(billingGuard, "assertBillingAllowsWrites").mockResolvedValue(
-      undefined,
-    );
+    if (useRealBilling) {
+      spyOn(billingGuard, "assertBillingAllowsWrites").mockRestore();
+    } else {
+      spyOn(billingGuard, "assertBillingAllowsWrites").mockResolvedValue(
+        undefined,
+      );
+    }
     const page = await bookingPageService.putAdminPage(
       userId,
       samplePutInput({
@@ -469,6 +483,19 @@ describe("PublicBookingService", () => {
     "settles a paid checkout after %s without double-booking",
     async (scenario) => {
       const account = "acct_CompassFixture";
+      const trialJourney = scenario === "trial expires after checkout";
+      using _billing = mockEnv(
+        trialJourney
+          ? {
+              BILLING_ENFORCEMENT: true,
+              BILLING_BYPASS_EMAILS: [],
+              STRIPE_SECRET_KEY: "rk_test_fixture",
+              STRIPE_WEBHOOK_SECRET: "whsec_fixture",
+              STRIPE_PRICE_ID: "price_fixture",
+              STRIPE_PUBLISHABLE_KEY: "pk_test_fixture",
+            }
+          : {},
+      );
       const price = { amountMinor: 5000, currency: "usd" } as const;
       const config = CONFIG.MEET_STRIPE_PAYMENT_CONFIGURATION;
       const emailProvider = CONFIG.EMAIL_PROVIDER;
@@ -494,11 +521,18 @@ describe("PublicBookingService", () => {
         id: "re_CompassFixture",
         status: "succeeded",
       }));
+      let hostReady = !trialJourney;
+      const createHostAccount = mock(async () => ({ id: account }));
+      const createHostOnboardingLink = mock(async () => ({
+        url: "https://connect.stripe.com/fixture",
+      }));
       const gateway = spyOn(
         meetPaymentConfig,
         "meetStripeGateway",
       ).mockReturnValue({
-        hostCanCharge: async () => true,
+        hostCanCharge: async () => hostReady,
+        createHostAccount,
+        createHostOnboardingLink,
         createCheckout: async (
           _account: string,
           input: { attemptId: string },
@@ -523,46 +557,78 @@ describe("PublicBookingService", () => {
       CONFIG.EMAIL_PROVIDER = "log";
       CONFIG.BOOKING_HOST_EMAIL_ENABLED = true;
       try {
-        const { slug } = await enableBookingPage("Paid Meet Fixture");
+        // For the trial journey, publish as a verified free host with the
+        // actual billing guard instead of the usual mock Pro access.
+        const { slug, userId, calendarId } = await enableBookingPage(
+          "Paid Meet Fixture",
+          {},
+          trialJourney,
+        );
         const page = await bookingPageRepository.findBySlug(slug);
         if (!page) throw new Error("Expected a page fixture");
-        const { _id, userId, createdAt, updatedAt, ...fields } = page;
-        await bookingPageRepository.upsertByUserId(userId, {
-          ...fields,
-          stripeMerchantId: account,
-          meetingTypes: [
-            {
-              id: "default",
-              label: "Paid consultation",
-              durationMinutes: 30,
-              paymentPrice: price,
-              questions: [
-                {
-                  id: "company",
-                  label: "Company",
-                  kind: "short",
-                  required: true,
-                },
-              ],
-            },
-            { id: "free-type", label: "Free intro", durationMinutes: 15 },
-          ],
-        });
-        if (scenario === "trial expires after checkout") {
-          spyOn(billingGuard, "assertBillingAllowsWrites").mockRejectedValue(
-            eventMutationError("BILLING_REQUIRED", "Calendar is read-only"),
-          );
-          await mongoService.user.updateOne(
-            { _id: userId },
-            {
-              $set: {
-                meetPaymentTrial: {
-                  startedAt: new Date(Date.now() - 1000),
-                  endsAt: new Date(Date.now() + 86_400_000),
-                },
+        const { _id, userId: _userId, createdAt, updatedAt, ...fields } = page;
+        const meetingTypes = [
+          {
+            id: "default",
+            label: "Paid consultation",
+            durationMinutes: 30,
+            paymentPrice: price,
+            questions: [
+              {
+                id: "company",
+                label: "Company",
+                kind: "short" as const,
+                required: true,
               },
-            },
+            ],
+          },
+          { id: "free-type", label: "Free intro", durationMinutes: 15 },
+        ];
+        if (trialJourney) {
+          // Stripe and the provider are external seams, but no direct writes
+          // seed trial access, merchant association or priced settings.
+          const settings = samplePutInput({
+            destinationCalendarId: calendarId,
+            blockingCalendarIds: [calendarId],
+            meetingTypes,
+          });
+          await expect(
+            bookingPageService.putAdminPage(userId, settings),
+          ).rejects.toMatchObject({ bookingCode: "BILLING_REQUIRED" });
+          expect(await getMeetPaymentTrialStatus(userId)).toEqual({
+            state: "available",
+          });
+          expect(await meetHostPaymentsStatus(userId)).toBe("not_connected");
+          await expect(startMeetPaymentTrial(userId)).rejects.toMatchObject({
+            bookingCode: "PAYMENT_UNAVAILABLE",
+          });
+          await beginMeetHostOnboarding(userId);
+          await beginMeetHostOnboarding(userId);
+          expect(createHostAccount).toHaveBeenCalledTimes(1);
+          const returnUrl = new URL("/meetings", CONFIG.FRONTEND_URL).href;
+          expect(createHostOnboardingLink).toHaveBeenCalledTimes(2);
+          expect(createHostOnboardingLink).toHaveBeenCalledWith(account, {
+            refresh: returnUrl,
+            return: returnUrl,
+          });
+          expect(await meetHostPaymentsStatus(userId)).toBe("setup_required");
+          await expect(startMeetPaymentTrial(userId)).rejects.toMatchObject({
+            bookingCode: "PAYMENT_UNAVAILABLE",
+          });
+          hostReady = true;
+          expect(await meetHostPaymentsStatus(userId)).toBe("ready");
+          const activated = await startMeetPaymentTrial(userId);
+          expect(activated.state).toBe("active");
+          expect(await startMeetPaymentTrial(userId)).toEqual(activated);
+          await expect(
+            bookingPageService.putAdminPage(userId, settings),
+          ).resolves.toMatchObject({ slug, meetingTypes });
+          expect((await service.getPublicPage(slug)).meetingTypes).toEqual(
+            meetingTypes,
           );
+          expect(
+            (await mongoService.user.findOne({ _id: userId }))?.billing,
+          ).toBeUndefined();
           const range = {
             start: `${BOOKING_MONDAY}T00:00:00.000Z`,
             end: `${BOOKING_TUESDAY}T00:00:00.000Z`,
@@ -574,6 +640,12 @@ describe("PublicBookingService", () => {
           await expect(
             service.getSlots(slug, { ...range, meetingTypeId: "default" }),
           ).resolves.toMatchObject({ bookable: true });
+        } else {
+          await bookingPageRepository.upsertByUserId(userId, {
+            ...fields,
+            stripeMerchantId: account,
+            meetingTypes,
+          });
         }
         const token = generateCancelToken();
         const paidInput = {
