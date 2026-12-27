@@ -27,6 +27,9 @@ describe("renderMeetLandingHtml", () => {
     expect(html).toContain(MEET_LANDING_HEADLINE);
     expect(html).toContain("More client meetings. Fewer emails.");
     expect(html).toContain("Send one free link instead of trading emails");
+    expect(html).toContain(
+      "Set up your link before signing up. No card or trial.",
+    );
     expect(html).toContain('type="application/ld+json"');
     expect(html).toContain("<noscript>");
     expect(html).toContain('id="booking-link-guarantee"');
