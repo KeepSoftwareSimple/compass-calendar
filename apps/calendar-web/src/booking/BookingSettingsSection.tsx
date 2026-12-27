@@ -1131,6 +1131,10 @@ export function BookingSettingsSection({
           <MeetPaymentSettings
             form={form}
             enabled={Boolean(savedPage)}
+            savedPage={savedPage}
+            isBookable={
+              statusQuery.data?.bookable === true && !statusQuery.isError
+            }
             onChange={updateForm}
             onInvalidChange={reportInvalidPaymentInput}
           />
