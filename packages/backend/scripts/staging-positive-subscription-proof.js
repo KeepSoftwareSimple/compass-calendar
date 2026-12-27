@@ -97,13 +97,16 @@ export function isExactPaidInvoiceEvent(event, invoice, customer) {
   );
 }
 
-export function testCheckoutId(clientSecret) {
-  // This is the only secret field read from the browser. Never log it.
-  const match = /^(cs_test_[A-Za-z0-9]+)_secret_[A-Za-z0-9]+$/.exec(
-    clientSecret ?? "",
+export function selectOwnedOpenCheckout(list, userId, customerId) {
+  check(typeof customerId === "string" && customerId.length > 0);
+  check(list?.has_more === false && list.data?.length === 1);
+  const session = list.data[0];
+  check(
+    isOwnedSession(session, userId) &&
+      session.status === "open" &&
+      id(session.customer) === customerId,
   );
-  check(Boolean(match));
-  return match[1];
+  return session;
 }
 
 async function run() {
@@ -239,19 +242,40 @@ async function run() {
         before.data?.paymentMethod === null,
     );
 
-    phase = "real Compass checkout customer mapping (no payment)";
+    phase = "authenticated Compass checkout request (no payment)";
     // Use the normal authenticated app route so invoice delivery cannot race
-    // with a missing customer→Compass mapping. No charge can occur on creating
-    // this checkout; its test session is expired before direct Billing proof.
+    // with a missing customer→Compass mapping. No charge occurs on creating
+    // this checkout; expire its exact sandbox session before direct Billing proof.
     attemptedCheckout = true;
     const checkout = await api("/api/billing/checkout/session", "POST", {
       plan: "monthly",
     });
-    check(checkout.status === 200);
-    session = await stripe.checkout.sessions.retrieve(
-      testCheckoutId(checkout.data?.clientSecret),
+    console.log(`Compass checkout request: HTTP ${checkout.status}`);
+    phase = "exact staging-mapped Stripe customer guard";
+    const matches = await stripe.customers.list({ email, limit: 2 });
+    check(!matches.has_more && matches.data.length === 1);
+    customer = matches.data[0];
+    check(
+      isOwnedCustomer(customer, email, userId) &&
+        !customer.invoice_settings.default_payment_method &&
+        !customer.default_source,
     );
-    check(isOwnedSession(session, userId) && session.status === "open");
+    phase = "Compass checkout success response guard";
+    check(
+      checkout.status === 200 &&
+        typeof checkout.data?.clientSecret === "string" &&
+        checkout.data.clientSecret.length > 0,
+    );
+    // Do not derive a session ID by parsing Stripe's opaque client secret.
+    // The server-side test API must expose a single open subscription Checkout
+    // for the exact disposable customer and the same Compass client reference.
+    phase = "exact owned open sandbox Checkout guard";
+    const sessions = await stripe.checkout.sessions.list({
+      customer: customer.id,
+      limit: 2,
+    });
+    session = selectOwnedOpenCheckout(sessions, userId, customer.id);
+    phase = "exact canonical monthly Checkout line item guard";
     const items = await stripe.checkout.sessions.listLineItems(session.id, {
       limit: 2,
     });
@@ -260,15 +284,18 @@ async function run() {
         items.data.length === 1 &&
         items.data[0].price?.id === priceId,
     );
-    customer = await stripe.customers.retrieve(id(session.customer));
-    check(
-      isOwnedCustomer(customer, email, userId) &&
-        !customer.invoice_settings.default_payment_method &&
-        !customer.default_source,
-    );
+    phase = "expire exact unpaid sandbox Checkout guard";
     const expired = await stripe.checkout.sessions.expire(session.id);
-    check(expired.livemode === false && expired.status === "expired");
+    check(
+      isOwnedSession(expired, userId) &&
+        id(expired.customer) === customer.id &&
+        expired.id === session.id &&
+        expired.status === "expired",
+    );
     session = expired;
+    console.log(
+      "verified exact owned test customer and one unpaid monthly Checkout; Checkout expired",
+    );
 
     phase = "one positive sandbox subscription invoice (no real funds)";
     // Stripe's built-in test PaymentMethod, never real card data. No discounts,

@@ -5,7 +5,7 @@ import {
   isOwnedCustomer,
   isOwnedSession,
   isStagingPlatformEndpoint,
-  testCheckoutId,
+  selectOwnedOpenCheckout,
 } from "./staging-positive-subscription-proof.js";
 import { describe, expect, it } from "bun:test";
 
@@ -123,7 +123,7 @@ describe("positive subscription staging guard", () => {
       ),
     ).toBe(false);
   });
-  it("never accepts a live or unrelated customer or Checkout secret", () => {
+  it("never accepts a live or unrelated customer or Checkout", () => {
     expect(isOwnedCustomer(customer, customer.email, "owned")).toBe(true);
     expect(isOwnedCustomer(customer, customer.email, "other")).toBe(false);
     expect(
@@ -147,10 +147,46 @@ describe("positive subscription staging guard", () => {
         "owned",
       ),
     ).toBe(false);
-    expect(testCheckoutId("cs_test_example_secret_example")).toBe(
-      "cs_test_example",
-    );
-    expect(() => testCheckoutId("cs_live_example_secret_example")).toThrow();
-    expect(() => testCheckoutId("other")).toThrow();
+    const session = {
+      livemode: false,
+      mode: "subscription",
+      client_reference_id: "owned",
+      status: "open",
+      customer: "cus_fixture",
+    };
+    const list = { has_more: false, data: [session] };
+    expect(selectOwnedOpenCheckout(list, "owned", "cus_fixture")).toBe(session);
+    expect(() => selectOwnedOpenCheckout(list, "owned", "cus_other")).toThrow();
+    expect(() =>
+      selectOwnedOpenCheckout(list, "foreign", "cus_fixture"),
+    ).toThrow();
+    expect(() =>
+      selectOwnedOpenCheckout(
+        { ...list, has_more: true },
+        "owned",
+        "cus_fixture",
+      ),
+    ).toThrow();
+    expect(() =>
+      selectOwnedOpenCheckout(
+        { ...list, data: [session, session] },
+        "owned",
+        "cus_fixture",
+      ),
+    ).toThrow();
+    expect(() =>
+      selectOwnedOpenCheckout(
+        { ...list, data: [{ ...session, livemode: true }] },
+        "owned",
+        "cus_fixture",
+      ),
+    ).toThrow();
+    expect(() =>
+      selectOwnedOpenCheckout(
+        { ...list, data: [{ ...session, status: "complete" }] },
+        "owned",
+        "cus_fixture",
+      ),
+    ).toThrow();
   });
 });
