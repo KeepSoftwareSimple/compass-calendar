@@ -54,7 +54,7 @@ export async function beginMeetHostOnboarding(
   }
   // Returning to Compass is not proof of an active account. The host
   // settings read current Stripe capabilities when they reopen.
-  const settingsUrl = new URL("/?meetingSetup=1", CONFIG.FRONTEND_URL).href;
+  const settingsUrl = new URL("/meetings", CONFIG.FRONTEND_URL).href;
   return gateway.createHostOnboardingLink(accountId, {
     refresh: settingsUrl,
     return: settingsUrl,
