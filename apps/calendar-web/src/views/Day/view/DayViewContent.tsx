@@ -141,6 +141,7 @@ export const DayViewContent = memo(() => {
 
       <ResizableSidebarPanel isOpen={isSidebarOpen || isEventDetailsOpen}>
         <Sidebar
+          showShareAvailability
           calendarDate={dateInView}
           eventDetails={<SidebarEventDetails />}
           onSelectDate={navigateToDate}

@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type PropsWithChildren } from "react";
 import { createStoreWrapper } from "@web/__tests__/render-with-store";
@@ -8,8 +8,16 @@ import {
   resetGoogleSyncUIStateForTests,
   setSyncingSyncIndicatorOverride,
 } from "@web/auth/providers/sync.indicator.state";
+import {
+  resetAvailabilityStoreForTests,
+  useAvailabilityStore,
+} from "@web/availability/availability.store";
 import * as realUseversioncheck from "@web/components/Sidebar/SidebarActions/useVersionCheck";
-import { viewActions } from "@web/events/stores/view.store";
+import {
+  initialViewState,
+  useViewStore,
+  viewActions,
+} from "@web/events/stores/view.store";
 import { useSettingsStore } from "@web/settings/settings.store";
 import { afterAll, afterEach, describe, expect, it } from "bun:test";
 
@@ -158,5 +166,35 @@ describe("SidebarActions", () => {
       "Open command palette",
       expect.stringMatching(/^L1, Shortcut level 1,/),
     ]);
+  });
+
+  describe("Share availability", () => {
+    afterEach(() => {
+      resetAvailabilityStoreForTests();
+      useViewStore.setState(initialViewState, true);
+    });
+
+    it("is absent unless the view can share availability", () => {
+      const { wrapper } = createStoreWrapper();
+      render(<SidebarActions sections={[]} />, { wrapper });
+      expect(
+        screen.queryByRole("button", { name: "Share availability" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("starts and stops picking times", () => {
+      const { wrapper } = createStoreWrapper();
+      render(<SidebarActions sections={[]} showShareAvailability />, {
+        wrapper,
+      });
+      const button = screen.getByRole("button", {
+        name: "Share availability",
+      });
+      fireEvent.click(button);
+      expect(useAvailabilityStore.getState().isPicking).toBe(true);
+      expect(button.getAttribute("aria-pressed")).toBe("true");
+      fireEvent.click(button);
+      expect(useAvailabilityStore.getState().isPicking).toBe(false);
+    });
   });
 });

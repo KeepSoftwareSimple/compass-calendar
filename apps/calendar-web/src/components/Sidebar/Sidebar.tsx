@@ -40,6 +40,8 @@ export interface SidebarProps extends HTMLAttributes<HTMLDivElement> {
   onSelectDate: (date: Dayjs) => void;
   shortcutSections: ShortcutOverlaySection[];
   shortcutsViewLabel?: string;
+  /** Day and Week: show Share availability in the footer icon row. */
+  showShareAvailability?: boolean;
   /** Focused-item hint for the status line at the bottom of the sidebar. */
   statusHint?: readonly ShortcutTipPart[];
   pickerHighlightsVisibleRange?: boolean;
@@ -55,6 +57,7 @@ export function Sidebar({
   onSelectDate,
   shortcutSections,
   shortcutsViewLabel,
+  showShareAvailability,
   statusHint,
   pickerHighlightsVisibleRange,
   viewEnd,
@@ -71,6 +74,7 @@ export function Sidebar({
       {...props}
       shortcutSections={shortcutSections}
       shortcutsViewLabel={shortcutsViewLabel}
+      showShareAvailability={showShareAvailability}
       statusHint={statusHint}
     >
       {showEventDetails ? (

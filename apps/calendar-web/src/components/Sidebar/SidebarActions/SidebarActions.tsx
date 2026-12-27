@@ -7,6 +7,7 @@ import { useSession } from "@web/auth/compass/session/useSession";
 import { useGoogleUiState } from "@web/auth/providers/useProviderUiState";
 import { IS_BOOKING_ENABLED } from "@web/common/constants/env.constants";
 import { ShortcutLevelBadge } from "@web/components/Sidebar/SidebarActions/ShortcutLevelBadge";
+import { SidebarShareAvailabilityButton } from "@web/components/Sidebar/SidebarActions/SidebarShareAvailabilityButton";
 import { FOOTER_ICON_BUTTON_CLASS } from "@web/components/Sidebar/SidebarActions/sidebar-footer.constants";
 import { SidebarRefreshButton } from "@web/components/Sidebar/SidebarRefreshButton";
 import { TooltipWrapper } from "@web/components/Tooltip/TooltipWrapper";
@@ -25,9 +26,14 @@ import { type ShortcutOverlaySection } from "@web/shortcuts/shortcuts-overlay.ty
 
 interface SidebarActionsProps {
   sections: ShortcutOverlaySection[];
+  /** Day and Week: show the Share availability toggle. */
+  showShareAvailability?: boolean;
 }
 
-export const SidebarActions = ({ sections }: SidebarActionsProps) => {
+export const SidebarActions = ({
+  sections,
+  showShareAvailability = false,
+}: SidebarActionsProps) => {
   const { authenticated } = useSession();
   const isShortcutsOpen = useViewStore(selectIsShortcutsOpen);
   const isCmdPaletteOpen = useSettingsStore(selectIsCmdPaletteOpen);
@@ -121,6 +127,7 @@ export const SidebarActions = ({ sections }: SidebarActionsProps) => {
             </span>
           </button>
         </TooltipWrapper>
+        {showShareAvailability && <SidebarShareAvailabilityButton />}
         {authenticated && IS_BOOKING_ENABLED && (
           <TooltipWrapper
             description="Meeting page settings"

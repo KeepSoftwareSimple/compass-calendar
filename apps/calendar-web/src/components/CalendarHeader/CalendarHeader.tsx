@@ -1,19 +1,11 @@
-import { ShareNetworkIcon } from "@phosphor-icons/react/dist/csr/ShareNetwork";
 import { type FC, type ReactNode } from "react";
 import { REGISTRY_RUNTIME_KEY_SOURCES } from "@core/shortcuts/app-shortcut-bindings";
 import { useSession } from "@web/auth/compass/session/useSession";
-import {
-  availabilityActions,
-  selectIsPickingAvailability,
-  useAvailabilityStore,
-} from "@web/availability/availability.store";
-import { startPickingAvailability } from "@web/availability/copy-availability";
 import { ArrowButton } from "@web/components/Button/ArrowButton";
 import { SelectView } from "@web/components/SelectView/SelectView";
 import { SidebarToggleButton } from "@web/components/Sidebar/SidebarToggleButton";
 import { TooltipWrapper } from "@web/components/Tooltip/TooltipWrapper";
 import { welcomeGuideActions } from "@web/components/WelcomeModal/welcome.guide.store";
-import { selectGridDraft, useDraftStore } from "@web/events/stores/draft.store";
 
 interface Props {
   /** Left-aligned heading text (e.g. "June 2026" or "Wednesday, July 1"). */
@@ -60,9 +52,6 @@ export const CalendarHeader: FC<Props> = ({
   const prevId = view === "life" ? "nav-life-prev" : "nav-previous";
   const nextId = view === "life" ? "nav-life-next" : "nav-next";
   const { authenticated } = useSession();
-  const isPicking = useAvailabilityStore(selectIsPickingAvailability);
-  const gridDraft = useDraftStore(selectGridDraft);
-  const supportsAvailability = view === "day" || view === "week";
   const showGettingStarted =
     !authenticated && (view === "day" || view === "week");
   return (
@@ -107,34 +96,6 @@ export const CalendarHeader: FC<Props> = ({
       </div>
 
       {hints}
-      {supportsAvailability && (
-        <TooltipWrapper
-          description="Share availability"
-          shortcut="A"
-          shortcutId="other-share-availability"
-          disabled={gridDraft !== null}
-          onClick={() =>
-            isPicking
-              ? availabilityActions.stop()
-              : startPickingAvailability("header")
-          }
-        >
-          <button
-            aria-label="Share availability"
-            aria-pressed={isPicking}
-            className="c-focus-ring flex shrink-0 items-center gap-1 rounded px-2 py-1 text-xs hover:text-text disabled:opacity-50"
-            disabled={gridDraft !== null}
-            type="button"
-          >
-            <ShareNetworkIcon
-              aria-hidden
-              size={18}
-              weight={isPicking ? "fill" : "regular"}
-            />
-            <span className="hidden xl:inline">Share availability</span>
-          </button>
-        </TooltipWrapper>
-      )}
       {showGettingStarted && (
         <button
           type="button"

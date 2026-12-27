@@ -23,6 +23,8 @@ interface SidebarShellProps extends HTMLAttributes<HTMLElement> {
   lifeThisWeekEligible?: boolean;
   shortcutSections: ShortcutOverlaySection[];
   shortcutsViewLabel?: string;
+  /** Day and Week: show Share availability in the footer icon row. */
+  showShareAvailability?: boolean;
   /** A view's own hint for what it has focused; it outranks the next tip. */
   statusHint?: readonly ShortcutTipPart[];
 }
@@ -32,6 +34,7 @@ export function SidebarShell({
   lifeThisWeekEligible,
   shortcutSections,
   shortcutsViewLabel,
+  showShareAvailability,
   statusHint,
   ...props
 }: SidebarShellProps) {
@@ -65,7 +68,10 @@ export function SidebarShell({
         lifeThisWeekEligible={lifeThisWeekEligible}
         viewHint={statusHint}
       />
-      <SidebarActions sections={sections} />
+      <SidebarActions
+        sections={sections}
+        showShareAvailability={showShareAvailability}
+      />
       <ShortcutsOverlay sections={sections} viewLabel={shortcutsViewLabel} />
     </aside>
   );

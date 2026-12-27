@@ -6,8 +6,8 @@ sending a booking link: the times you don't pick stay yours.
 
 ## Using it
 
-- **Start:** click **Share availability** in the week or day header, press
-  `A`, or run **Share availability**
+- **Start:** click the **Share availability** icon in the sidebar's icon
+  row (week and day views), press `A`, or run **Share availability**
   from the command palette (`Mod+K`). The sidebar shows the Share
   availability panel while you pick.
 - **Pick with the mouse:** drag on the timed grid to add a time. A click adds
