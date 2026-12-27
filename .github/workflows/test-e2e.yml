@@ -84,6 +84,10 @@ jobs:
   # but reached the 8-minute step cap. Booking alone measured 292s; billing,
   # auth and OAuth measured 180s together. Move those three directories to
   # shard 5 (29s of tests) to retain headroom without increasing any timeout.
+  # 2026-12-26: shard 4 passed every test twice with zero failures but hit the
+  # 8-minute step cap (main runs 51990411444 and 52038784115). navigation
+  # measured 156s and calendars 96s of the 472s bundle; move them to shard 5
+  # and shard 1 respectively so shard 4 keeps onboarding, life, and attendees.
   # No display name: a skipped matrix collapses to one check whose name
   # would show the unexpanded ${{ matrix.shard }} expression.
   e2e-shard:
@@ -97,15 +101,15 @@ jobs:
       matrix:
         include:
           - shard: 1
-            specs: e2e/accessibility e2e/allday
+            specs: e2e/accessibility e2e/allday e2e/calendars
           - shard: 2
             specs: e2e/booking
           - shard: 3
             specs: e2e/timed
           - shard: 4
-            specs: e2e/onboarding e2e/calendars e2e/life e2e/navigation e2e/attendees
+            specs: e2e/onboarding e2e/life e2e/attendees
           - shard: 5
-            specs: e2e/dst e2e/event-form e2e/journey e2e/overlap e2e/oauth e2e/auth e2e/billing
+            specs: e2e/dst e2e/event-form e2e/journey e2e/overlap e2e/oauth e2e/auth e2e/billing e2e/navigation
 
     steps:
       - name: Check out repository
