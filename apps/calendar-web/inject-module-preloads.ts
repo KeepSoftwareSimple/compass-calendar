@@ -64,6 +64,7 @@ export function parseBuildMetafile(
 export function collectBootOutputKeys(
   metafile: string | object | undefined,
   alwaysBootSources: string[] = ALWAYS_BOOT_SOURCES,
+  entryDynamicSources?: string[],
 ): string[] {
   const meta = parseBuildMetafile(metafile);
 
@@ -74,6 +75,25 @@ export function collectBootOutputKeys(
   if (!entry) {
     throw new Error("No entrypoint output found in the build metafile");
   }
+
+  const sourceChunk = (source: string): string => {
+    const chunk = Object.keys(meta.outputs).find((key) =>
+      Object.keys(meta.outputs[key]?.inputs ?? {}).some(
+        (input) => input === source || input.endsWith(`/${source}`),
+      ),
+    );
+    if (!chunk) {
+      throw new Error(
+        `Always-boot source ${source} is in no build output; update ALWAYS_BOOT_SOURCES in inject-module-preloads.ts`,
+      );
+    }
+    return chunk;
+  };
+  // A multi-shell application can explicitly select which entry dynamic
+  // imports execute on this route (e.g. omit the guest booking prefetch).
+  const selectedEntryDynamicChunks = entryDynamicSources
+    ? new Set(entryDynamicSources.map(sourceChunk))
+    : undefined;
 
   const keys: string[] = [];
   const seen = new Set<string>();
@@ -90,7 +110,10 @@ export function collectBootOutputKeys(
       for (const imp of output.imports) {
         const bootCritical =
           imp.kind === "import-statement" ||
-          (key === entry && imp.kind === "dynamic-import");
+          (key === entry &&
+            imp.kind === "dynamic-import" &&
+            (!selectedEntryDynamicChunks ||
+              selectedEntryDynamicChunks.has(imp.path)));
         if (!bootCritical) continue;
         if (!imp.path.endsWith(".js") || seen.has(imp.path)) continue;
         if (!(imp.path in meta.outputs)) continue;
@@ -104,17 +127,7 @@ export function collectBootOutputKeys(
   walk(entry);
 
   for (const source of alwaysBootSources) {
-    const chunk = Object.keys(meta.outputs).find((key) =>
-      Object.keys(meta.outputs[key]?.inputs ?? {}).some(
-        (input) => input === source || input.endsWith(`/${source}`),
-      ),
-    );
-    if (!chunk) {
-      throw new Error(
-        `Always-boot source ${source} is in no build output; update ALWAYS_BOOT_SOURCES in inject-module-preloads.ts`,
-      );
-    }
-    walk(chunk);
+    walk(sourceChunk(source));
   }
 
   if (keys.length < 2) {
@@ -148,12 +161,18 @@ export async function injectModulePreloads(
   // from /meet/ (its Bun.build publicPath) while its index.html sits at the
   // build root.
   publicPath = "/",
+  htmlFile = "index.html",
+  entryDynamicSources?: string[],
 ): Promise<string[]> {
-  const keys = collectBootOutputKeys(metafile, alwaysBootSources);
+  const keys = collectBootOutputKeys(
+    metafile,
+    alwaysBootSources,
+    entryDynamicSources,
+  );
   // Preload tags omit the entry: the page already loads it via <script type=module>.
   const names = keys.slice(1).map((key) => key.replace(/^\.\//, ""));
 
-  const htmlPath = path.join(outdir, "index.html");
+  const htmlPath = path.join(outdir, htmlFile);
   const html = await Bun.file(htmlPath).text();
   const links = `${names
     .map((name) => `  <link rel="modulepreload" href="${publicPath}${name}" />`)

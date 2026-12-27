@@ -110,6 +110,71 @@ describe("injectModulePreloads", () => {
     expect(html).not.toContain('href="/chunk-');
   });
 
+  it("preloads the selected route in a separate HTML shell without its conditional guest prefetch", async () => {
+    await writeHtml(HTML);
+    const landingPath = path.join(outdir, "meet-landing.html");
+    await Bun.write(landingPath, HTML);
+    const metafile = {
+      outputs: {
+        "./index.js": {
+          entryPoint: "src/index.tsx",
+          imports: [
+            staticImport("./chunk-static.js"),
+            dynamicImport("./chunk-bootstrap.js"),
+            dynamicImport("./chunk-guest-prefetch.js"),
+          ],
+        },
+        "./chunk-static.js": { imports: [] },
+        "./chunk-bootstrap.js": {
+          imports: [
+            dynamicImport("./chunk-root.js"),
+            dynamicImport("./chunk-landing.js"),
+            dynamicImport("./chunk-guest.js"),
+          ],
+          inputs: { "src/app.bootstrap.tsx": {} },
+        },
+        "./chunk-guest-prefetch.js": {
+          imports: [],
+          inputs: { "src/booking/public-booking-route-prefetch.ts": {} },
+        },
+        "./chunk-root.js": {
+          imports: [],
+          inputs: { "src/components/BookingRoot.tsx": {} },
+        },
+        "./chunk-landing.js": {
+          imports: [staticImport("./chunk-landing-shared.js")],
+          inputs: { "src/landing/MeetLandingPage.tsx": {} },
+        },
+        "./chunk-landing-shared.js": { imports: [] },
+        "./chunk-guest.js": { imports: [] },
+      },
+    };
+
+    const chunks = await injectModulePreloads(
+      outdir,
+      metafile,
+      ["src/components/BookingRoot.tsx", "src/landing/MeetLandingPage.tsx"],
+      "/meet/",
+      "meet-landing.html",
+      ["src/app.bootstrap.tsx"],
+    );
+
+    expect(chunks).toEqual([
+      "chunk-static.js",
+      "chunk-bootstrap.js",
+      "chunk-root.js",
+      "chunk-landing.js",
+      "chunk-landing-shared.js",
+    ]);
+    const landingHtml = await Bun.file(landingPath).text();
+    expect(landingHtml).toContain('href="/meet/chunk-landing.js"');
+    expect(landingHtml).not.toContain("chunk-guest");
+    expect(await readHtml()).toBe(HTML);
+    expect(collectBootOutputKeys(metafile, [])).toContain(
+      "./chunk-guest-prefetch.js",
+    );
+  });
+
   it("visits shared chunks once and accepts a JSON-string metafile", async () => {
     await writeHtml(HTML);
     const metafile = JSON.stringify({

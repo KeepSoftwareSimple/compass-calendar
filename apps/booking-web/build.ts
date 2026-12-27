@@ -71,8 +71,7 @@ const BOOKING_ALWAYS_BOOT_SOURCES = [
   "src/booking/PublicBookingPage.tsx",
 ];
 
-// Only index.html (host pages and guest links) gets the preloads. The /meet
-// landing (meet-landing.html) loads a different route chunk and is already fast.
+// Host pages use a separate shell and preload the guest booking route.
 const preloaded = await injectModulePreloads(
   OUTDIR,
   result.metafile,
@@ -81,6 +80,20 @@ const preloaded = await injectModulePreloads(
 );
 console.log(
   `[booking-web] ${preloaded.length} boot chunks modulepreloaded in index.html`,
+);
+
+// The public product landing has its own HTML and route. Preload only its
+// route's critical graph here, not the public booking page.
+const landingPreloaded = await injectModulePreloads(
+  OUTDIR,
+  result.metafile,
+  ["src/components/BookingRoot.tsx", "src/landing/MeetLandingPage.tsx"],
+  "/meet/",
+  "meet-landing.html",
+  ["src/app.bootstrap.tsx"],
+);
+console.log(
+  `[booking-web] ${landingPreloaded.length} boot chunks modulepreloaded in meet-landing.html`,
 );
 
 console.log(`[booking-web] build complete → ${OUTDIR}`);
