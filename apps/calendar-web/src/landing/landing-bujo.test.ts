@@ -96,4 +96,20 @@ describe("bujo landing page", () => {
       `after a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial`,
     );
   });
+
+  // The trial pin above belongs to Compass Pro, so on its own it reads green
+  // whether the page attributes that trial to Pro or to the calendar. Compass
+  // Calendar is free, and this page sells syncing, so pin the free claim and
+  // bar the paywalled one outright: the JSON-LD answer and the visible FAQ
+  // below it both went on telling crawlers that connecting Google starts a
+  // trial and then costs money.
+  it("states the calendar is free rather than trial-then-paid", async () => {
+    const html = await Bun.file(BUJO_HTML).text();
+
+    expect(html).toContain(
+      "Compass Calendar is free, with no card and no trial",
+    );
+    expect(html).not.toMatch(/Syncing starts a[^.]*trial/u);
+    expect(html).not.toMatch(/needs an account, which starts/u);
+  });
 });
