@@ -11,6 +11,86 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-27 (second sweep)
+
+One finding, shipped as the free-calendar claim on `/for/bujo` and
+`/savvycal-alternative`. The routine fired again at 11:00 UTC. Excluding #5895
+(the 04:44 sweep's own output), the window is 5 merges: #5890, #5893, #5892,
+#5891 and #5894. Gate step 1 was clean on all three detectors before any diff
+was read: `bun knip` reports no unused files or exports (the standing `.css`
+compiled-extension hint, judged permanent on 2026-12-25), `bun lint` passes
+every rule, `bun type-check` passes.
+
+#5892 made Compass Calendar free and swept the trial-then-paid claim out of
+nine landing pages, `desktop.js` and `meet-landing.copy.ts`: `calendar.html`
+lost "Start 7-day trial", `calendly-alternative.html` and
+`tidycal-alternative.html` lost "and the full Compass Calendar", and
+`index.html` moved "The full Compass Calendar" from Pro up into the free tier.
+Two pages in the sitemap were missed. `bujo.html` still told visitors in four
+places, one of them a crawled `FAQPage` JSON-LD answer, that "Syncing Google or
+Microsoft calendars needs an account, which starts with a 7-day trial, then
+$79.99 a year or $7.99 a month", priced the Compass column of its comparison
+table at "$7.99 a month or $79.99 a year, after a 7-day trial", closed with
+"Syncing starts a 7-day trial", and summarised the table with "Compass costs
+more than Google Calendar, which is free. The plan covers the booking page, the
+Sunday reflection and Life view". `savvycal-alternative.html` kept the sibling
+pages' deleted sentence as "The paid plan includes Compass Calendar, a full
+calendar app". Nothing failed: `landing-bujo.test.ts` pins
+`after a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial`, which the stale price
+row satisfied, and `compare-pages.test.ts` only asserts that
+`${TRIAL_LENGTH_DAYS}-day` appears somewhere on the page, so both pins went
+green while the pages sold a paywall that no longer exists. Static HTML cannot
+import core, so the seam is the pin: `landing-bujo.test.ts` now asserts the free
+claim and bars the paywalled phrasings outright. The page's surviving 7-day
+trial reference is Compass Pro's, which #5892's own wording on
+`calendly-alternative.html` keeps.
+
+**Examined and left alone.**
+
+- **`isWriteLockedAccess` as a permanent `return false` (#5892).** The strongest
+  structural residual in the window, and deliberately not this sweep's PR. The
+  calendar write lock is now dead in production: `useSyncBillingWriteLock` is
+  its only non-test writer and computes `locked` from
+  `isWriteLockedAccess(access)`, which ignores its argument, so
+  `isBillingWriteLocked()` can never read true. That makes
+  `isWriteLockedAtIntent()` unreachable at roughly fifteen production call
+  sites, seven of them guard expressions in `MonthView.tsx`, plus
+  `useGridPointerDraft`, `use-grid-pointer-gestures`, `useMonthEventDrag`,
+  `useEditSequenceShortcut`, `useAppShortcut` and the whole body of
+  `prompt-shortcut-upgrade.ts`. Eight test files still drive the locked
+  behaviour by calling `setBillingWriteLock({ locked: true })` directly, so the
+  suite certifies a paywall the product cannot reach. Left alone on three
+  grounds: the stub carries an explicit comment reserving the seam for paid
+  Compass Meetings gating, which is a live product direction two hours old;
+  unpicking it means editing hot pointer and keyboard paths and deleting
+  regression tests, which is a fix larger than the latent problem; and whether
+  the calendar paywall is gone for good is a product decision, not a sweep's.
+  Flagged to the user rather than spent. Revisit if Meetings gating lands
+  somewhere else, which would settle that the seam is dead.
+
+- **#5891 OAuth callback loop.** `isProviderAuthCallbackPath` is imported from
+  its owning module by both `useLoadProfile` and `ProviderAuthCallback`; the
+  new `provider-sign-in-error.store` is a one-writer, one-reader
+  `useSyncExternalStore` seam because the login form must outlive the callback
+  route's unmount. No second owner, no literal copy.
+
+- **#5894 CalendarSelect hydration.** The loading control reads
+  `useCalendarListQuery` state rather than restating a sentinel, and the e2e
+  harness waits on the combobox it already queries. A fix with its own test, not
+  a lead.
+
+- **#5890 connect button rename.** One label moved into `provider-copy.util.ts`
+  and read by both call sites. That is the shared-owner shape, already correct.
+
+- **#5893 e2e shard rebalance.** Workflow config, same keep as #5197 on
+  2026-11-09.
+
+- **Churn-guarded files.** `meet-landing.copy.ts` and `core.constants.ts`
+  (#5875), `mystery.js` (#5817), `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495 / #5741),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  (#5487 / #5632). Dead `<!-- footer-pirate -->` still waits until 2027-01-12.
+
 ## 2026-12-27
 
 One finding, shipped as the Calendly-guide support mailto pin. Excluding
