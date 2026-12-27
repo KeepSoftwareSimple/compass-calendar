@@ -18,7 +18,7 @@ export const CALENDAR_PRODUCT_NAME: Record<ProviderKind, string> = {
 };
 
 /** Sidebar multi-provider connect button when no calendar is linked yet. */
-export const CONNECT_THE_CALENDAR_YOU_USE = "Connect the calendar you use";
+export const CONNECT_A_CALENDAR = "Connect a calendar";
 
 export const CONNECT_CALENDAR_REASSURANCE =
   "Compass only touches calendar events, and you can disconnect the account anytime from Settings.";

@@ -112,7 +112,7 @@ describe("ConnectProviderChooser", () => {
       screen.getByRole("button", { name: "Connect Google Calendar" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Connect the calendar you use" }),
+      screen.queryByRole("button", { name: "Connect a calendar" }),
     ).toBeNull();
     expect(screen.queryByRole("menu")).toBeNull();
   });
@@ -121,12 +121,10 @@ describe("ConnectProviderChooser", () => {
     const user = userEvent.setup();
     available = ["google", "microsoft"];
 
-    renderChooser(
-      <ConnectProviderChooser idleLabel="Connect the calendar you use" />,
-    );
+    renderChooser(<ConnectProviderChooser idleLabel="Connect a calendar" />);
 
     const trigger = screen.getByRole("button", {
-      name: /Connect the calendar you use/,
+      name: /Connect a calendar/,
     });
     expect(trigger).toHaveAttribute("aria-haspopup", "menu");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
