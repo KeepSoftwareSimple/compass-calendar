@@ -2,6 +2,7 @@ import {
   type AdminPutBookingPageInput,
   AdminPutBookingPageInputSchema,
 } from "@core/types/booking.contracts";
+import { type SetupStepId } from "@web/booking/setup/setup-steps";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 import {
@@ -49,6 +50,23 @@ export function setGuestMeetingSetupReadyToPublish(ready: boolean): void {
       STORAGE_KEYS.GUEST_MEETING_SETUP_READY_TO_PUBLISH,
     );
   }
+}
+
+/** Keep intermediate steps on refresh; legacy final-review drafts still resume. */
+export function readGuestMeetingSetupStep(): SetupStepId {
+  if (readGuestMeetingSetupDraft() == null) return "address";
+  if (isGuestMeetingSetupReadyToPublish()) return "live";
+  const step = persistentBrowserStore.get(
+    STORAGE_KEYS.GUEST_MEETING_SETUP_STEP,
+  );
+  return step === "hours" || step === "duration" || step === "destination"
+    ? step
+    : "address";
+}
+
+export function writeGuestMeetingSetupStep(step: SetupStepId): void {
+  persistentBrowserStore.set(STORAGE_KEYS.GUEST_MEETING_SETUP_STEP, step);
+  setGuestMeetingSetupReadyToPublish(step === "live");
 }
 
 /** Only our explicit paid-setup CTAs opt a guest draft into contextual copy. */
@@ -102,6 +120,7 @@ export function isGuestMeetingSetupCalendlyIntent(): boolean {
 export function clearGuestMeetingSetupDraft(): void {
   setGuestMeetingSetupCalendlyIntent(false);
   setGuestMeetingSetupReadyToPublish(false);
+  persistentBrowserStore.remove(STORAGE_KEYS.GUEST_MEETING_SETUP_STEP);
   setGuestMeetingSetupPaidIntent(false);
   persistentBrowserStore.remove(STORAGE_KEYS.GUEST_MEETING_SETUP_DRAFT);
 }
