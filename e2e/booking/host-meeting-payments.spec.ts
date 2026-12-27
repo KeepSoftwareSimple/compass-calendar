@@ -264,17 +264,16 @@ test("a verified free host can activate one paid-booking trial, save a price, an
 test("a blocked published page does not advertise a paid preview link", async ({
   page,
 }) => {
+  const paidMeetingType = {
+    ...meetingTypes[0]!,
+    paymentPrice: { amountMinor: 7500, currency: "usd" },
+  };
   const harness = await prepareSignedInBookingSettingsPage(page, {
     standalone: true,
     billing: "pro",
     payments: "ready",
     pageStatus: { bookable: false, reasons: [] },
-    meetingTypes: [
-      {
-        ...meetingTypes[0]!,
-        paymentPrice: { amountMinor: 7500, currency: "usd" },
-      },
-    ],
+    meetingTypes: [paidMeetingType],
   });
   const main = page.getByRole("main");
   await expect(main.getByText("Consultation checkout preview")).toBeVisible();
