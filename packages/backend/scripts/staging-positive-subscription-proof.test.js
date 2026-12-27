@@ -1,5 +1,6 @@
 import {
   assertStagingConfig,
+  isExactPaidInvoiceEvent,
   isMonthlyTestPrice,
   isOwnedCustomer,
   isOwnedSession,
@@ -87,6 +88,39 @@ describe("positive subscription staging guard", () => {
     ).toBe(false);
     expect(
       isStagingPlatformEndpoint({ ...modern, event_payload: "thin" }),
+    ).toBe(false);
+  });
+  it("matches only the exact positive test invoice event", () => {
+    const invoice = { id: "in_fixture" };
+    const owner = { id: "cus_fixture" };
+    const event = {
+      livemode: false,
+      type: "invoice.payment_succeeded",
+      data: {
+        object: {
+          id: invoice.id,
+          customer: owner.id,
+          amount_paid: 799,
+          currency: "usd",
+        },
+      },
+    };
+    expect(isExactPaidInvoiceEvent(event, invoice, owner)).toBe(true);
+    expect(
+      isExactPaidInvoiceEvent({ ...event, livemode: true }, invoice, owner),
+    ).toBe(false);
+    expect(isExactPaidInvoiceEvent(event, { id: "in_other" }, owner)).toBe(
+      false,
+    );
+    expect(isExactPaidInvoiceEvent(event, invoice, { id: "cus_other" })).toBe(
+      false,
+    );
+    expect(
+      isExactPaidInvoiceEvent(
+        { ...event, type: "invoice.payment_failed" },
+        invoice,
+        owner,
+      ),
     ).toBe(false);
   });
   it("never accepts a live or unrelated customer or Checkout secret", () => {

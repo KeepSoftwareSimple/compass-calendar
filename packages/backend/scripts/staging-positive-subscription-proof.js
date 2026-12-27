@@ -86,6 +86,17 @@ export function isOwnedSession(session, userId) {
   );
 }
 
+export function isExactPaidInvoiceEvent(event, invoice, customer) {
+  return (
+    event?.livemode === false &&
+    event.type === "invoice.payment_succeeded" &&
+    event.data?.object?.id === invoice.id &&
+    id(event.data.object.customer) === customer.id &&
+    event.data.object.amount_paid === 799 &&
+    event.data.object.currency === "usd"
+  );
+}
+
 export function testCheckoutId(clientSecret) {
   // This is the only secret field read from the browser. Never log it.
   const match = /^(cs_test_[A-Za-z0-9]+)_secret_[A-Za-z0-9]+$/.exec(
@@ -266,6 +277,7 @@ async function run() {
         id(pm.customer) === customer.id &&
         pm.type === "card",
     );
+    const eventWindowStart = Math.floor(Date.now() / 1000) - 10;
     const subscription = await stripe.subscriptions.create({
       customer: customer.id,
       items: [{ price: priceId }],
@@ -295,6 +307,32 @@ async function run() {
     // reconciliation fails; this line alone does not prove ingestion.
     console.log(
       `positive sandbox invoice: value=7.99 currency=usd user_sha256=${hash(userId)} invoice_sha256=${hash(invoice.id)}`,
+    );
+    phase = "exact positive test invoice event delivery";
+    // Subscription-created and invoice-paid are independently dispatched.
+    // Do not delete the fixture merely because its subscription became active.
+    // The matching Stripe event must settle before cleanup. No event replay.
+    const invoiceEvent = await until(async () => {
+      const events = await stripe.events.list({
+        type: "invoice.payment_succeeded",
+        created: { gte: eventWindowStart },
+        limit: 100,
+      });
+      check(!events.has_more);
+      const matching = events.data.filter((event) =>
+        isExactPaidInvoiceEvent(event, invoice, customer),
+      );
+      check(matching.length <= 1);
+      return matching[0] ?? null;
+    }, Boolean);
+    await until(
+      () => stripe.events.retrieve(invoiceEvent.id),
+      (event) =>
+        isExactPaidInvoiceEvent(event, invoice, customer) &&
+        event.pending_webhooks === 0,
+    );
+    console.log(
+      "exact positive test invoice event has no pending Stripe webhook deliveries; PostHog readback required",
     );
     phase = "actual signed staging webhook account readback";
     await until(
