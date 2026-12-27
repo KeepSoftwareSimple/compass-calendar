@@ -19,13 +19,21 @@ import {
   PROVIDER_AUTHORIZATION_ERROR_MESSAGE,
 } from "@web/auth/providers/authorization/provider-authorization.constants";
 import { consumeGoogleOAuthScopesRecoveryPending } from "@web/auth/providers/authorization/provider-authorization.storage";
+import { setProviderSignInError } from "@web/auth/providers/authorization/provider-sign-in-error.store";
 import { recordOAuthSignInCallbackLanding } from "@web/auth/providers/authorization/record-oauth-signin-callback-landing";
 import { missingPermissionsActions } from "@web/auth/providers/missing-permissions.store";
 import { DEFAULT_CALENDAR_ROUTE } from "@web/common/constants/routes";
 import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
 import { queuePendingShellToast } from "@web/common/utils/toast/pending-shell-toast";
+import { VIEW_TO_PARAM } from "@web/components/AuthModal/hooks/useAuthModal";
 
 type CompleteAuthentication = ReturnType<typeof useCompleteAuthentication>;
+
+function withLoginModalOpen(path: string): string {
+  const url = new URL(path, "https://compass.invalid");
+  url.searchParams.set("auth", VIEW_TO_PARAM.login);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
 
 type CompleteProviderAuthCallbackOptions = {
   provider: ProviderKind;
@@ -93,8 +101,16 @@ export async function completeProviderAuthCallback({
         // explanation and a one-click retry, not a toast.
         missingPermissionsActions.open(provider);
       }
-    } else {
+    } else if (result.reason === "oauth_exchange_timeout") {
+      // The exchange may still have finished, so don't put login in front of
+      // someone who could already be signed in.
       queuePendingShellToast({ variant: "error", message: result.message });
+    } else {
+      // Back on the login form with the reason, so a failed sign-in never
+      // looks like a silent return to login.
+      setProviderSignInError(result.message);
+      navigate(withLoginModalOpen(result.returnPath), { replace: true });
+      return;
     }
   } else {
     if (consumeGoogleOAuthScopesRecoveryPending()) {

@@ -8,10 +8,16 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { BILLING_PLAN } from "@core/constants/billing.constants";
 import { trackSignupStep } from "@web/auth/posthog/signup-funnel";
 import { consumeGoogleAuthNeedsConsentRetry } from "@web/auth/providers/authorization/provider-authorization.storage";
+import {
+  readProviderSignInError,
+  setProviderSignInError,
+  subscribeProviderSignInError,
+} from "@web/auth/providers/authorization/provider-sign-in-error.store";
 import { signInProviderForShortcutLetter } from "@web/auth/providers/sign-in-provider.util";
 import { useSignInProviders } from "@web/auth/providers/useSignInProviders";
 import { useAppConfigQuery } from "@web/billing/billing.query";
@@ -95,6 +101,13 @@ export const AuthModal: FC = () => {
   );
   useSignupTrialBrowserBack(isOpen && isStartTrialView);
   useAppLockReason("authModal", isOpen);
+  const providerSignInError = useSyncExternalStore(
+    subscribeProviderSignInError,
+    readProviderSignInError,
+  );
+  useEffect(() => {
+    if (!isOpen) setProviderSignInError(null);
+  }, [isOpen]);
   useAppLockReason("signupTrialStep", isStartTrialView);
   // Consumed once per fresh mount (i.e. once per return from a failed
   // attempt): Google withholds a refresh token on a repeat consent, so a
@@ -272,8 +285,9 @@ export const AuthModal: FC = () => {
     !isStartTrialView &&
     currentView !== "resetPassword" &&
     available.length > 0;
+  const formError = submitError ?? providerSignInError;
   const showSubmitError =
-    submitError !== null && (isLoginView || currentView === "signUp");
+    formError !== null && (isLoginView || currentView === "signUp");
   const trimmedName = signUpName.trim();
   const title = isStartTrialView
     ? formatSignupTrialTitle(trialLengthDays)
@@ -437,7 +451,7 @@ export const AuthModal: FC = () => {
             />
             {showSubmitError ? (
               <p className="text-center text-error text-sm" role="alert">
-                {submitError}
+                {formError}
               </p>
             ) : null}
             {providerSignInBlock}
@@ -473,7 +487,7 @@ export const AuthModal: FC = () => {
         )}
         {currentView !== "signUp" && showSubmitError ? (
           <p className="text-center text-error text-sm" role="alert">
-            {submitError}
+            {formError}
           </p>
         ) : null}
         {isLoginView ? providerSignInBlock : null}

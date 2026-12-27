@@ -6,6 +6,7 @@ import {
   readProviderAuthorizationIntent,
   writeProviderAuthorizationIntent,
 } from "@web/auth/providers/authorization/provider-authorization.storage";
+import { readProviderSignInError } from "@web/auth/providers/authorization/provider-sign-in-error.store";
 import {
   resetMissingPermissionsStoreForTests,
   selectMissingPermissionsProvider,
@@ -226,11 +227,13 @@ describe("completeProviderAuthCallback (google)", () => {
 
     expect(mockLoginOrSignup).not.toHaveBeenCalled();
     expect(completeAuthentication).not.toHaveBeenCalled();
-    expect(mocks.error).toHaveBeenCalledWith(
+    // The reason shows on the login form: a toast stays hidden behind it.
+    expect(readProviderSignInError()).toBe(
       "We couldn't connect your Google account. Please try again.",
-      expect.any(Object),
     );
-    expect(navigate).toHaveBeenCalledWith("/week", { replace: true });
+    expect(navigate).toHaveBeenCalledWith("/week?auth=login", {
+      replace: true,
+    });
   });
 
   it("ignores a stripped callback revisit when the user is already signed in", async () => {
