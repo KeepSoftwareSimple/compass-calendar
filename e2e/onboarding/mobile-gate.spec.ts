@@ -115,3 +115,23 @@ test("phone users can tap the first event and tap its slot", async ({
   await expect(page.locator("[data-game-score]")).toHaveText("150");
   await expect(page.locator("[data-game-block='standup']")).toBeVisible();
 });
+
+test("phone orientation changes keep the desktop handoff accessible on a dated week", async ({
+  page,
+}) => {
+  await page.goto("/week/2026-12-28", { waitUntil: "domcontentloaded" });
+  await expect(
+    page.getByRole("heading", { name: "Time blocking practice" }),
+  ).toBeVisible();
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(
+    page.getByRole("heading", { name: "Time blocking practice" }),
+  ).toBeVisible();
+  await expect(page.locator("#mainGrid")).toHaveCount(0);
+  await page.getByRole("button", { name: "Skip to desktop link" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Open Compass on a computer" }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/week\/2026-12-28$/);
+});

@@ -16,6 +16,7 @@ import {
 } from "@web/common/constants/routes";
 import { validateAuthSearch } from "@web/components/AuthModal/hooks/useAuthModal";
 import { ShortcutsCatalogView } from "@web/components/ShortcutsPage/ShortcutsCatalogView";
+import { deferPhoneRoutePreload } from "@web/routers/defer-phone-route-preload";
 import {
   loadAuthenticated,
   loadDayDate,
@@ -129,9 +130,8 @@ export const weekRoute = createRoute({
     return date.success ? { monthSelectedDay: date.data } : {};
   },
   loader: loadWeekEvents,
-  component: lazyRouteComponent(
-    () => import("@web/views/Week/WeekView"),
-    "WeekView",
+  component: deferPhoneRoutePreload(
+    lazyRouteComponent(() => import("@web/views/Week/WeekView"), "WeekView"),
   ),
 });
 
