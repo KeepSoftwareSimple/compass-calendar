@@ -188,4 +188,15 @@ describe("Compass Meetings steps", () => {
     expect(skips("meet-check-in", liveBooked)).toBe(false);
     expect(skips("meet-check-in", savedOff)).toBe(true);
   });
+
+  it("sends the card-less trial-ending email only to Meetings hosts", () => {
+    const billing = {
+      subscriptionStatus: "trialing" as const,
+      trialEndsAt: new Date(Date.now() + 2 * 86_400_000),
+    };
+    expect(skips("trial-ending-cardless", { billing })).toBe(true);
+    expect(skips("trial-ending-cardless", { ...savedOff, billing })).toBe(
+      false,
+    );
+  });
 });

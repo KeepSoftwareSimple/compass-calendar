@@ -70,11 +70,13 @@ export const WELCOME_SEQUENCE = [
   },
   // Card-less trials (started at sign-up, email confirmation or Start trial).
   // Starting the trial reschedules this row to two days before it ends, so a
-  // trial started late still gets it on time.
+  // trial started late still gets it on time. Calendar is free, so the trial
+  // only matters to hosts with a Meetings page; everyone else gets no email.
   {
     key: "trial-ending-cardless",
     delayDays: 5,
-    skipIf: (user) => !isCardlessTrialEndingSoon(user.billing),
+    skipIf: (user) =>
+      !hasMeetPage(user) || !isCardlessTrialEndingSoon(user.billing),
   },
 ] as const satisfies readonly EmailStep[];
 
