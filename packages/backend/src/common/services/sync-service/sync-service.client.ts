@@ -68,6 +68,12 @@ import {
   type ReflectionReadRequest,
   ReflectionReadResponseSchema,
 } from "@core/types/sync/reflection.contracts";
+import {
+  PendingRevocationsSchema,
+  RevocationAckSchema,
+  type RevocationEpisodeKey,
+  RevocationStatusSchema,
+} from "@core/types/sync/revocation-alert.contracts";
 import { createHmac, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 
@@ -666,6 +672,30 @@ export class SyncServiceClient {
       body: HostGuestRsvpSummarizeRequestSchema.parse(body),
       schema: HostGuestRsvpSummarizeResponseSchema,
       correlationId,
+    });
+  }
+
+  pendingRevocations() {
+    return this.#requestUnscoped({
+      method: "GET",
+      path: "/internal/revocations/pending",
+      schema: PendingRevocationsSchema,
+    });
+  }
+  revocationStatus(body: RevocationEpisodeKey) {
+    return this.#requestUnscoped({
+      method: "POST",
+      path: "/internal/revocations/status",
+      schema: RevocationStatusSchema,
+      body,
+    });
+  }
+  acknowledgeRevocation(body: RevocationEpisodeKey) {
+    return this.#requestUnscoped({
+      method: "POST",
+      path: "/internal/revocations/ack",
+      schema: RevocationAckSchema,
+      body,
     });
   }
 

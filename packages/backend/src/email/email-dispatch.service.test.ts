@@ -1,4 +1,5 @@
 import { ObjectId } from "mongodb";
+import { RevocationEpisodeKeySchema } from "@core/types/sync/revocation-alert.contracts";
 import { hashCancelToken } from "@backend/booking/booking-cancel-token";
 import { bookingOperationRepository } from "@backend/booking/booking-operation.repository";
 import { type BookingPageRecord } from "@backend/booking/booking-page.record";
@@ -8,6 +9,7 @@ import { bookingReservationRepository } from "@backend/booking/booking-reservati
 import { CONFIG } from "@backend/common/constants/config.constants";
 import * as bookingGuestEmail from "@backend/email/booking-guest-email";
 import * as bookingHostContext from "@backend/email/booking-host-email.context";
+import * as reconnectEmail from "@backend/email/booking-reconnect-email";
 import { EmailDispatchService } from "@backend/email/email-dispatch.service";
 import { type EmailSendRecord } from "@backend/email/email-send.record";
 import { emailSendRepository } from "@backend/email/email-send.repository";
@@ -58,6 +60,9 @@ describe("EmailDispatchService", () => {
   const originalSyntheticBases = [...CONFIG.SYNTHETIC_JOURNEY_EMAILS];
 
   beforeEach(() => {
+    spyOn(reconnectEmail, "enqueueBookingReconnectAlerts").mockResolvedValue(
+      undefined,
+    );
     spyOn(emailSendRepository, "isQueued").mockResolvedValue(true);
   });
 
@@ -639,6 +644,58 @@ describe("EmailDispatchService", () => {
       RESERVED_TEST_RECIPIENT_REASON,
     );
     expect(recordFailure).not.toHaveBeenCalled();
+  });
+
+  it("sends the reconnect alert only to the host while the exact episode is relevant", async () => {
+    CONFIG.EMAIL_PROVIDER = "log";
+    CONFIG.EMAIL_ALLOWLIST = [];
+    const userId = new ObjectId();
+    const episodeId = "6d8af34b-c25a-4e45-bd62-db9d4b2ada40";
+    const row = baseRow({
+      userId,
+      sequence: "booking-reconnect",
+      stepKey: "authorization-revoked",
+      _id: `booking-reconnect:${episodeId}`,
+      reconnectEpisode: RevocationEpisodeKeySchema.parse({
+        tenantId: userId.toHexString(),
+        principalId: userId.toHexString(),
+        connectionId: new ObjectId().toHexString(),
+        episodeId,
+      }),
+    });
+    const host = { email: "host@example.com", firstName: "Host" };
+    spyOn(reconnectEmail, "loadReconnectAlertHost").mockResolvedValue(
+      host as Awaited<ReturnType<typeof reconnectEmail.loadReconnectAlertHost>>,
+    );
+    const relevant = spyOn(
+      reconnectEmail,
+      "bookingReconnectStillRequired",
+    ).mockResolvedValue(true);
+    const send = mock(async () => ({ messageId: "msg-reconnect" }));
+    spyOn(emailClient, "buildEmailProvider").mockReturnValue({
+      send,
+      verifyWebhook: () => [],
+    });
+    spyOn(emailSendRepository, "claimDue").mockResolvedValue([row]);
+    spyOn(emailSendRepository, "markSent").mockResolvedValue(row);
+    await new EmailDispatchService().dispatchDue();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: host.email,
+        idempotencyKey: row._id,
+        subject: expect.stringContaining("Reconnect"),
+      }),
+    );
+    expect(relevant).toHaveBeenCalledWith(row.reconnectEpisode);
+    relevant.mockResolvedValue(false);
+    const canceled = spyOn(
+      emailSendRepository,
+      "markCanceled",
+    ).mockResolvedValue(row);
+    await new EmailDispatchService().dispatchDue();
+    expect(canceled).toHaveBeenCalledWith(row._id);
+    expect(send).toHaveBeenCalledTimes(1);
   });
 
   it("cancels booking-host rows when the host opted out without calling the provider", async () => {
