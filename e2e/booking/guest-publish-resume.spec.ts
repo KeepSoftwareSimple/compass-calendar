@@ -36,9 +36,13 @@ test("a guest can dismiss and resume Meetings publish without losing the draft o
     main.getByRole("heading", { name: "When can people meet with you?" }),
   ).toBeVisible();
 
-  // Before the final review the draft should still resume at its address.
+  // Before final review resume at the last step, with the address intact.
   await page.reload();
   await page.getByRole("button", { name: "Resume meeting setup" }).click();
+  await expect(
+    main.getByRole("heading", { name: "When can people meet with you?" }),
+  ).toBeVisible();
+  await main.getByRole("button", { name: "Back" }).click();
   await expect(address).toHaveValue(slug);
   await main.getByRole("button", { name: "Use this address" }).click();
   await continueButton.click();
