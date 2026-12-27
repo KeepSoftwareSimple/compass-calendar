@@ -106,14 +106,14 @@ import { CalendlyCutoverPreview } from "@web/booking/CalendlyCutoverPreview";
 import {
   clearGuestMeetingSetupDraft,
   guestDraftForAuthenticatedHost,
-  isGuestMeetingSetupReadyToPublish,
   readGuestMeetingSetupDraft,
-  setGuestMeetingSetupReadyToPublish,
   writeGuestMeetingSetupDraft,
 } from "@web/booking/guest-meeting-setup.util";
 import {
   isGuestMeetingSetupCalendlyIntent,
+  readGuestMeetingSetupStep,
   setGuestMeetingSetupCalendlyIntent,
+  writeGuestMeetingSetupStep,
 } from "@web/booking/guest-meeting-setup-draft.util";
 import { MeetPaymentSettings } from "@web/booking/MeetPaymentSettings";
 import { MeetSettingsLoading } from "@web/booking/MeetSettingsLoading";
@@ -122,6 +122,7 @@ import {
   nextSetupStep,
   prevSetupStep,
   type SetupStepId,
+  visibleSetupSteps,
 } from "@web/booking/setup/setup-steps";
 import { suggestGuestMeetingSetupSlug } from "@web/booking/suggest-meeting-setup-slug.util";
 import { useGuestAddressAvailability } from "@web/booking/useGuestAddressAvailability";
@@ -454,7 +455,12 @@ export function BookingSettingsSection({
     setMinNoticeText(String(seeded.minNoticeHours));
     setHorizonText(String(seeded.maxHorizonDays));
     baselineFormRef.current = seeded;
-    const resumeStep = isGuestMeetingSetupReadyToPublish() ? "live" : "address";
+    const persistedStep = readGuestMeetingSetupStep();
+    const resumeStep = visibleSetupSteps(writableCalendars.length).includes(
+      persistedStep,
+    )
+      ? persistedStep
+      : "address";
     setSetupStep((current) => current ?? resumeStep);
   }, [
     availabilityCalendars,
@@ -468,7 +474,7 @@ export function BookingSettingsSection({
     // default form can briefly overwrite the persisted draft on remount.
     if (!guestPreview || setupStep == null) return;
     writeGuestMeetingSetupDraft(form);
-    setGuestMeetingSetupReadyToPublish(setupStep === "live");
+    writeGuestMeetingSetupStep(setupStep);
   }, [form, guestPreview, setupStep]);
 
   // Not ready until the calendars settle and the effect above has consumed
@@ -1099,6 +1105,7 @@ export function BookingSettingsSection({
             forceInvalid={saveError?.field === "address"}
             onChange={(nextSlug) => updateForm({ slug: nextSlug })}
             savedSlug={savedSlug}
+            shareReady={statusQuery.data?.bookable !== false}
             showOpen={isLive}
             slug={form.slug ?? ""}
           />
@@ -1106,7 +1113,13 @@ export function BookingSettingsSection({
         {savedSlug != null &&
         ((isLive && savedPage?.bookingUrl) || !isFreeMeet) ? (
           <BookingShareActions
-            bookingUrl={isLive ? (savedPage?.bookingUrl ?? null) : null}
+            bookingUrl={
+              isLive &&
+              savedSlug === form.slug &&
+              statusQuery.data?.bookable !== false
+                ? (savedPage?.bookingUrl ?? null)
+                : null
+            }
             showOneTimeLink={!isFreeMeet}
           />
         ) : null}
