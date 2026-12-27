@@ -4,7 +4,10 @@ import { AuthApi } from "@web/api/auth.api";
 import { AuthCallbackOverlay } from "@web/auth/callback/AuthCallbackOverlay";
 import { reportAuthCallbackCrash } from "@web/auth/callback/report-auth-callback-crash";
 import { resolveStaleProviderOAuthReplay } from "@web/auth/callback/resolve-stale-provider-oauth-replay";
-import { stripOAuthCallbackQueryFromHistory } from "@web/auth/callback/strip-oauth-callback-url";
+import {
+  oauthCallbackSearchHasParams,
+  stripOAuthCallbackQueryFromHistory,
+} from "@web/auth/callback/strip-oauth-callback-url";
 import { useOneShotAuthCallback } from "@web/auth/callback/useOneShotAuthCallback";
 import { useRedirectStaleProviderOAuthReplay } from "@web/auth/callback/useRedirectStaleProviderOAuthReplay";
 import { useCompleteAuthentication } from "@web/auth/compass/hooks/useCompleteAuthentication";
@@ -101,9 +104,13 @@ export async function completeProviderAuthCallback({
         // explanation and a one-click retry, not a toast.
         missingPermissionsActions.open(provider);
       }
-    } else if (result.reason === "oauth_exchange_timeout") {
-      // The exchange may still have finished, so don't put login in front of
-      // someone who could already be signed in.
+    } else if (
+      result.reason === "oauth_exchange_timeout" ||
+      !oauthCallbackSearchHasParams(search)
+    ) {
+      // A timed-out exchange may still have finished, and a bare callback URL
+      // (a bookmark or history entry) was no sign-in attempt, so neither puts
+      // login in front of someone who could already be signed in.
       queuePendingShellToast({ variant: "error", message: result.message });
     } else {
       // Back on the login form with the reason, so a failed sign-in never

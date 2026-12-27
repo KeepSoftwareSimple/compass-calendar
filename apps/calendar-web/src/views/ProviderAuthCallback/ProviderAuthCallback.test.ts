@@ -236,6 +236,21 @@ describe("completeProviderAuthCallback (google)", () => {
     });
   });
 
+  it("keeps login closed for a bare callback URL with no sign-in attempt", async () => {
+    spyOn(session, "doesSessionExist").mockResolvedValue(false);
+
+    await completeProviderAuthCallback({
+      provider: "google",
+      completeAuthentication,
+      navigate,
+      search: "",
+    });
+
+    expect(mockLoginOrSignup).not.toHaveBeenCalled();
+    expect(readProviderSignInError()).toBeNull();
+    expect(navigate).toHaveBeenCalledWith("/week", { replace: true });
+  });
+
   it("ignores a stripped callback revisit when the user is already signed in", async () => {
     window.history.replaceState(null, "", "/auth/google/callback");
     spyOn(session, "doesSessionExist").mockResolvedValue(true);
