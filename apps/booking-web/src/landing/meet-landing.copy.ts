@@ -119,7 +119,7 @@ export const MEET_COMPARISON_ROWS = [
   ["Automatic email reminders", "Included for host and guest", "Not included"],
   [
     "Paid plan",
-    `${monthlyPrice}/month, includes a full calendar app`,
+    `${monthlyPrice}/month, with a free calendar app`,
     "$12 per seat per month",
   ],
 ] as const;
@@ -127,7 +127,7 @@ export const MEET_COMPARISON_ROWS = [
 export const MEET_PRICING_HEADING =
   "One link free. Everything for one small price.";
 export const MEET_PRICING_LEDE =
-  "Start free with up to three meeting types and stay free for as long as you like. When you want more, one subscription covers both Compass Meetings and Compass Calendar.";
+  "Start free with up to three meeting types and stay free for as long as you like. Compass Calendar is free too. Upgrade when you want paid sessions.";
 
 export const MEET_PRICING_PLANS = [
   {
@@ -142,6 +142,7 @@ export const MEET_PRICING_PLANS = [
       "Email reminders for you and your guests",
       "Google Meet or Teams links",
       "Buffers, notice and a daily limit",
+      "Compass Calendar, the fast calendar",
     ],
     featured: false,
   },
@@ -149,13 +150,12 @@ export const MEET_PRICING_PLANS = [
     name: "Compass Pro",
     price: monthlyPrice,
     cadence: "per month",
-    summary: `Compass Meetings plus the full Compass Calendar. Separate ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day Calendar trial.`,
+    summary: "Paid sessions and more for Compass Meetings.",
     features: [
       "Everything in Meetings Free",
       "Paid sessions, no Compass transaction fee",
       "One-time booking links",
       "Remove Compass branding from invites",
-      "Compass Calendar, the fast calendar",
     ],
     featured: true,
   },
@@ -203,7 +203,7 @@ export const MEET_FAQS = [
   },
   {
     question: "What does the paid plan add?",
-    answer: `Paid bookings through Stripe, one-time booking links and the option to remove Compass branding from invites. It also includes Compass Calendar, our fast calendar. Compass Pro is ${monthlyPrice} a month; the Calendar has a ${BILLING_PLAN.TRIAL_LENGTH_DAYS}-day trial.`,
+    answer: `Paid bookings through Stripe, one-time booking links and the option to remove Compass branding from invites. Compass Pro is ${monthlyPrice} a month. Compass Calendar, our fast calendar, is free.`,
   },
   {
     question: "Can I try paid bookings?",

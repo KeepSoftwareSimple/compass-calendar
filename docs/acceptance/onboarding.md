@@ -13,7 +13,7 @@ Teaching surfaces and their coordinator are documented in
 Use this guide to validate:
 
 - only one onboarding card or modal at a time (`RootShell` surface priority)
-- the billing gate and checkout celebration hiding lower-priority prompts
+- the checkout celebration hiding lower-priority prompts
 - the welcome flow with the mouse (every control responds to clicks)
 - opt-in shortcut practice (`?play=1`, command palette, welcome footer)
 - sidebar tip mute and five-minute rotation
@@ -58,11 +58,10 @@ Automated coverage: `e2e/onboarding/welcome-mouse.spec.ts`,
 `RootShell` owns an ordered list of teaching surfaces. Only the highest-priority
 surface that wants the screen is mounted. Lower surfaces wait their turn.
 
-Priority (highest first): billing gate, checkout celebration, welcome modal,
+Priority (highest first): checkout celebration, welcome modal,
 Shortcut Showcase, welcome guide, connect-calendar prompt, first-event prompt,
 palette `PointerHint`. While `?auth=trial` keeps the signup trial step open,
-`RootShell` suppresses the billing gate and calendar onboarding so Checkout
-owns the screen (same app-lock behavior as the gate).
+`RootShell` suppresses calendar onboarding so Checkout owns the screen.
 
 ### Steps
 
@@ -81,34 +80,7 @@ owns the screen (same app-lock behavior as the gate).
 
 ---
 
-## Scenario 2: Billing Gate Hides Prompts
-
-### UX
-
-When the signed-in account cannot write (`awaiting_checkout`, expired, or
-canceled), the billing gate owns the screen. Welcome, practice, connect
-calendar, first-event, sidebar teaching copy, and palette `PointerHint` do
-not appear above or beside the gate.
-
-### Steps
-
-1. Sign in on an account that is read-only with status `awaiting_checkout`
-   (or use the e2e mock in `billing-gate-hides-prompts.spec.ts`).
-2. Clear welcome and showcase flags so a fresh visitor would normally see them.
-3. Load `/week`.
-4. Optionally append `?play=1` and reload.
-
-### Expected Results
-
-- The **Finish starting your trial** billing dialog is visible (or the
-  subscribe variant for expired/canceled accounts).
-- No welcome dialog, shortcut practice region, connect-calendar prompt, or
-  first-event card is present.
-- `?play=1` does not open shortcut practice while the gate is up.
-
----
-
-## Scenario 3: Welcome Flow With The Mouse
+## Scenario 2: Welcome Flow With The Mouse
 
 ### UX
 
@@ -132,7 +104,7 @@ Every welcome control works with the mouse. No screen refuses clicks or shows
 
 ---
 
-## Scenario 4: Shortcut Practice Is Opt-In
+## Scenario 3: Shortcut Practice Is Opt-In
 
 ### UX
 
@@ -156,7 +128,7 @@ points are the welcome footer link, `?play=1`, and the command palette
 
 ---
 
-## Scenario 5: Sidebar Tip Mute
+## Scenario 4: Sidebar Tip Mute
 
 ### UX
 
@@ -190,35 +162,26 @@ tips**. Sidebar tips, palette pills, and pointer-intent pills share
 
 ---
 
-## Scenario 6: Trial Step After Signup
+## Scenario 5: Free Calendar After Signup
 
 ### UX
 
-On hosted billing, email or OAuth signup finishes with a read-only account in
-`awaiting_checkout`, then the auth modal shows the **Start your N-day free
-trial** step (`N` from `billing.trialLengthDays`): charge-date copy on
-`TrialStartAsk`, **S** / **Mod+Enter** to open embedded Checkout, and
-`trial_period_days` from config.
-Closing the step without paying opens **Finish starting your trial**
-(`BillingGateModal`) with **Add card**. Completing Checkout runs anonymous event migration once billing becomes writable.
+On hosted billing, email or OAuth signup finishes in `awaiting_checkout`.
+Compass Calendar is free, so the calendar is writable at once and no trial step
+or billing gate opens. Anonymous events move to the account at sign-in. A
+trial link (`/week?auth=trial`) still opens the optional trial step for paid
+Meetings features.
 
 ### Steps
 
-1. On staging (or `e2e/billing/signup-trial-step.spec.ts` mocks), sign up a
-   fresh hosted account with billing enforcement on, or open `/week?auth=trial`
-   while signed in with `awaiting_checkout`.
-2. Confirm the trial step dialog title and the sentence that the card will not
-   be charged until a date seven days out.
-3. Press Escape (or **Back**) to leave Checkout without paying.
-4. Confirm the billing gate dialog **Finish starting your trial** is visible.
-5. Optional on staging: complete Checkout with a test card, wait for the
-   celebration, and confirm writes succeed and local-only events synced.
+1. On staging (or the `e2e/billing/` mocks), sign up a fresh hosted account
+   with billing enforcement on.
+2. Create and save an event.
+3. Open `/week?auth=trial`, then press Escape.
 
 ### Expected Results
 
-- Step 2: only the trial step auth dialog is a full-screen lock; calendar
-  onboarding cards stay hidden.
-- Step 4: gate copy matches **Finish starting your trial**.
-- Step 5: status becomes `trialing` with a Stripe subscription id; anonymous
-  IndexedDB events migrate once (see `complete-checkout-session.ts`).
-- Covered by `e2e/billing/signup-trial-step.spec.ts` for steps 1 to 4.
+- Step 2: the event saves, with no trial step, banner or billing gate.
+- Step 3: the trial step opens, and closing it leaves the calendar writable.
+- Covered by `e2e/billing/explore-before-trial.spec.ts`,
+  `signup-first-event-trial.spec.ts` and `signup-trial-step.spec.ts`.

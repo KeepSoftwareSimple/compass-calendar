@@ -243,42 +243,18 @@ describe("CommandPalette", () => {
     expect(screen.queryByText("Meeting settings")).toBeNull();
   });
 
-  it("badges create actions as Premium when billing is read-only", () => {
+  it("leaves create actions open when billing is read-only, since Compass Calendar is free", () => {
     authenticated = true;
     access = {
       kind: "server",
-      status: "awaiting_checkout",
+      status: "expired",
       isReadOnly: true,
       trialEndsAt: null,
     };
     renderPalette();
 
     const row = rowLabel("Create event").closest("button") as HTMLElement;
-    expect(within(row).getByText("Premium")).toBeInTheDocument();
-  });
-
-  it("records a click unavailable attempt for a Premium create action", () => {
-    authenticated = true;
-    access = {
-      kind: "server",
-      status: "awaiting_checkout",
-      isReadOnly: true,
-      trialEndsAt: null,
-    };
-    const track = spyOn(Track, "track");
-    renderPalette();
-
-    fireEvent.click(rowLabel("Create event").closest("button") as HTMLElement);
-
-    expect(track).toHaveBeenCalledWith(
-      "shortcut_unavailable_attempt",
-      expect.objectContaining({
-        invocation_method: "click",
-        reason_code: "billing_locked",
-        shortcut_type: "create-event",
-      }),
-    );
-    track.mockRestore();
+    expect(within(row).queryByText("Premium")).toBeNull();
   });
 
   it("renders all sections with items and focuses the input on mount", () => {

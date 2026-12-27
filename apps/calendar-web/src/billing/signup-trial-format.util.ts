@@ -15,9 +15,3 @@ export function formatSignupTrialTitle(trialLengthDays: number): string {
 export function formatTrialStepWriteLead(trialLengthDays: number): string {
   return `Start your ${trialLengthDays}-day trial and save changes to your calendar.`;
 }
-
-export function formatExploreTrialBannerMessage(
-  trialLengthDays: number,
-): string {
-  return `Start your ${trialLengthDays}-day trial to plan your week.`;
-}

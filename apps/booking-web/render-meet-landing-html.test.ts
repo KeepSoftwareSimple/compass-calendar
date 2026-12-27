@@ -60,7 +60,7 @@ describe("renderMeetLandingHtml", () => {
     expect(html).toContain("One trial per verified, eligible account");
     expect(html).toContain("Subscribe for $7.99/month");
     expect(html).toContain("New paid bookings pause when the trial ends");
-    expect(html).toContain("Calendar has a 7-day trial");
+    expect(html).toContain("Compass Calendar, our fast calendar, is free.");
     expect(html).toContain(
       "in US dollars by card before the booking is confirmed",
     );

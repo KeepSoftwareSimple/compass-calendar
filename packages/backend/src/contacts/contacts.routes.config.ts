@@ -6,8 +6,7 @@ import contactsController from "./controllers/contacts.controller";
 /**
  * Contacts Routes Configuration (WP-06). One authenticated read: the browser
  * proxy for sync's contact-suggestion lookup. Middleware parity with event
- * reads — `verifySession()` only; reads are not billing-gated (billing guards
- * writes, see event.controller's assertBillingAllowsWrites).
+ * reads: `verifySession()` only, never billing-gated.
  */
 export class ContactsRoutes extends CommonRoutesConfig {
   constructor(app: express.Application) {

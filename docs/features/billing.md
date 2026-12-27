@@ -1,5 +1,10 @@
 # Billing And Trial
 
+Compass Calendar is free for every account. Billing gates only the paid
+Compass Meetings features (paid bookings, one-time links and removing the
+Compass footer from invites). Event writes never check billing, and no
+billing gate or trial banner covers the calendar.
+
 Hosted Compass uses Stripe **embedded** Checkout (subscription mode, 7-day
 trial) rendered inside the app, and a Compass-built Settings > Billing view
 for the card on file, cancel or resume, and receipts. The subscription
@@ -10,16 +15,15 @@ the publishable key is served by `/api/config` as `billing.publishableKey`
 and is never baked into the web bundle.
 
 Self-host installs omit the `stripe:` config block. `/api/config` then reports
-`billing.isConfigured: false`, the web never shows a paid gate, and event
-writes stay open.
+`billing.isConfigured: false` and every paid Meetings feature stays open.
 
 ## Pausing enforcement
 
 `billing.enforcement` is a separate, independent switch — the operator's global
 kill switch for turning the whole trial/billing product on or off, regardless
 of whether Stripe is configured. It defaults to `false` (paused): every user,
-signed in or not, sees `{kind: "open"}` from `useAppAccess`, no trial badge, no
-gate modal, and `assertBillingAllowsWrites` no-ops
+signed in or not, sees `{kind: "open"}` from `useAppAccess`, no trial badge,
+and `assertBillingAllowsWrites` no-ops
 even with valid Stripe keys present. This lets Stripe keys and Checkout/webhook
 work stay live in an environment while the product feels free to every user.
 
@@ -33,11 +37,11 @@ network never flashes a gate at a user before the real value loads.
 
 **Enable-day caveat:** existing signed-in accounts are not grandfathered (see
 below) — flipping `enforcement: true` while Stripe is configured immediately
-puts any hosted user without a Stripe subscription id into `awaiting_checkout` and shows them `BillingGateModal`. Neither
+puts any hosted user without a Stripe subscription id into `awaiting_checkout`, without paid Meetings features. Neither
 `backfill-billing` nor `BACKFILL_CUTOFF` changes that — see below. Sparing a
 whole cohort would take a real code change, so treat the flip as the moment
-every hosted account without a Stripe subscription goes
-read-only. Individual accounts can be exempted, though — see the next
+every hosted account without a Stripe subscription loses paid Meetings
+features. Individual accounts can be exempted, though — see the next
 section.
 
 ## Bypassing enforcement for specific accounts
@@ -62,10 +66,9 @@ comma-separated list; the deploy workflow writes it into the remote yaml. Like
 Two places consult the list, both after the enforcement and Stripe-configured
 checks, so it can only ever narrow access:
 
-- `assertBillingAllowsWrites` returns early, so event writes succeed.
+- `assertBillingAllowsWrites` returns early, so paid Meetings features work.
 - `GET /api/billing/status` reports `active` / `isReadOnly: false`, so
-  `useAppAccess` resolves to a writable server session and `RootShell` renders
-  the app instead of `BillingGateModal`.
+  `useAppAccess` resolves to a paid server session.
 
 Matching is case- and whitespace-insensitive. Nothing is written to the user
 document — the account's stored `billing` is untouched, so removing an address
@@ -82,30 +85,25 @@ production.
 ## What users see
 
 - **Anonymous (never signed up):** fully open, forever. Visitors get the seeded
-  sample events and the whole calendar with no trial clock and no billing gate.
-  There is no browser-local trial.
-- **After signup (explore first):** a hosted account starts read-only
-  (`awaiting_checkout`). There is no automatic trial clock or payment
-  collection. A visitor can draft settings before signing in and resume Meet
-  setup after authentication.
-- **Start free trial:** on a calendar write, from the trial banner, or when
-  publishing a meeting page, Compass offers explicit activation without
-  Stripe Checkout. `POST /api/billing/trial/start` requires an authenticated
-  account that verified its email (direct confirmation or verified OAuth).
-  One atomic Mongo update sets `trialStartedAt` and `trialEndsAt` for seven
-  days; multiple tabs cannot restart or extend the trial. Anonymous calendar
-  events migrate when the account becomes writable.
+  sample events and the whole calendar with no trial clock. There is no
+  browser-local trial.
+- **Signed in, any billing status:** the whole calendar is writable. Anonymous
+  calendar events move to the account at sign-in. No billing gate, trial
+  banner or trial step opens on a calendar write.
+- **After signup:** a hosted account starts in `awaiting_checkout`, without
+  paid Meetings features. There is no automatic trial clock or payment
+  collection.
+- **Start free trial:** from a trial link (`?auth=trial`) or when publishing a
+  paid meeting type, Compass offers explicit activation without Stripe
+  Checkout. `POST /api/billing/trial/start` requires an authenticated account
+  that verified its email (direct confirmation or verified OAuth). One atomic
+  Mongo update sets `trialStartedAt` and `trialEndsAt` for seven days;
+  multiple tabs cannot restart or extend the trial.
 - **Cardless trial:** there is no Stripe customer or card required to activate,
-  no automatic subscription, and no automatic charge. The existing write
-  gate allows changes until expiry and then requires an explicit paid
-  subscription. New guest bookings and reschedules pause; existing guest
-  cancellation links still work.
-- **Close without starting:** return to exploring in `awaiting_checkout`;
-  a later write or Publish can offer the trial again.
-- **Expired / canceled (post-trial read-only):** `BillingGateModal` still
-  blocks the app with **Subscribe to keep using Compass**. Checkout in the
-  gate uses the same embedded panel. Google reconnect and delayed-sync toasts
-  wait while the gate owns the screen so they do not cover the ask.
+  no automatic subscription, and no automatic charge. Paid Meetings features
+  stay on until expiry and then need an explicit paid subscription.
+- **Expired / canceled:** the calendar stays fully usable; paid Meetings
+  features stop until they subscribe again.
 - **Trialing (Stripe subscription):** writable, with a days-left badge in the
   sidebar month picker header (`TrialBadge.tsx`, via `DatePicker`'s
   `headerEndContent` slot). The badge carries no `tabindex`: `getPageJumpFocusElement`
@@ -118,8 +116,8 @@ production.
   while the calendar is writable.
 - **Active / past_due:** writable. `past_due` also shows a banner whose CTA
   opens Settings on Billing with Update card already mounted.
-- **Expired / canceled:** read-only until they subscribe again. A later
-  Checkout does not grant another trial.
+- A later Checkout after an expired or canceled plan does not grant another
+  trial.
 
 An explicit discount Checkout can still use the original Stripe trial for an account that has never consumed a trial. A used cardless trial cannot produce a second Stripe trial.
 Sessions use `ui_mode: "embedded_page"` and `redirect_on_completion: "never"`, so
@@ -181,8 +179,8 @@ expire automatically. They contain only the Stripe event id and receipt time.
 
 Existing accounts are not grandfathered. Hosted users without a Stripe
 subscription id (including missing billing, `none`, and legacy `trialing` rows
-with no `trialEndsAt`) derive as `awaiting_checkout` and see **Finish starting
-your trial**. Legacy `awaiting_checkout` accounts stay read-only.
+with no `trialEndsAt`) derive as `awaiting_checkout`, without paid Meetings
+features. Their calendar stays writable.
 `bun run cli backfill-billing` stamps `awaiting_checkout` on rows that still
 lack `billing.subscriptionStatus`. The default `BACKFILL_CUTOFF` is far in
 the future so every such row is included; set it to a past instant to skip
@@ -295,10 +293,7 @@ The onboarding demo video embeds from YouTube, so also add
 - Post-checkout migration: `apps/calendar-web/src/billing/complete-checkout-session.ts`
 - Signup trial UI: `apps/calendar-web/src/components/AuthModal/forms/StartTrialStep.tsx`
 - Auth modal routing (`?auth=trial`): `apps/calendar-web/src/components/AuthModal/hooks/useAuthModal.ts`
-- Explore banner and trial gate requests:
-  `apps/calendar-web/src/billing/BillingAwaitingCheckoutBanner.tsx`,
-  `apps/calendar-web/src/billing/trial-step-request.ts`
-- Billing gate (expired / canceled): `apps/calendar-web/src/billing/BillingGateModal.tsx`
+- Trial step requests: `apps/calendar-web/src/billing/trial-step-request.ts`
 - Embedded Checkout port (the only `loadStripe` call): `apps/calendar-web/src/billing/embedded-checkout/embedded-checkout.port.tsx`
 - Lazy seam: `apps/calendar-web/src/billing/embedded-checkout/embedded-checkout.seam.ts`
 - Gate checkout store: `apps/calendar-web/src/billing/checkout-panel.store.ts`

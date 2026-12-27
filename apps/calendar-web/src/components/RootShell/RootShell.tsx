@@ -14,8 +14,6 @@ import { SessionContext } from "@web/auth/compass/session/session.context";
 import { ConnectAppleForm } from "@web/auth/providers/ConnectAppleForm";
 import { GoogleOAuthSignupScopesRecovery } from "@web/auth/providers/GoogleOAuthSignupScopesRecovery";
 import { MissingPermissionsModal } from "@web/auth/providers/MissingPermissionsModal";
-import { BillingAwaitingCheckoutBanner } from "@web/billing/BillingAwaitingCheckoutBanner";
-import { BillingGateModal } from "@web/billing/BillingGateModal";
 import { BillingPastDueBanner } from "@web/billing/BillingPastDueBanner";
 import { CheckoutCelebrationModal } from "@web/billing/CheckoutCelebrationModal";
 import { CheckoutOverlay } from "@web/billing/CheckoutOverlay";
@@ -38,10 +36,7 @@ import { isMobileOS } from "@web/common/utils/device/device.util";
 import { isSearchFlagOn } from "@web/common/utils/parse/search-flag.util";
 import { AuthModal } from "@web/components/AuthModal/AuthModal";
 import { AuthModalProvider } from "@web/components/AuthModal/AuthModalProvider";
-import {
-  useAuthModalState,
-  VIEW_TO_PARAM,
-} from "@web/components/AuthModal/hooks/useAuthModal";
+import { useAuthModalState } from "@web/components/AuthModal/hooks/useAuthModal";
 import { BottomNoticeStack } from "@web/components/BottomNoticeStack/BottomNoticeStack";
 import { isBottomNoticeStackSuppressed } from "@web/components/BottomNoticeStack/bottom-notice-stack-suppressed";
 import { ConnectCalendarPromptGate } from "@web/components/ConnectCalendarPrompt/ConnectCalendarPromptGate";
@@ -144,7 +139,6 @@ export function RootShell() {
     (state) => state.isSettingsOpen && state.settingsPage === "booking",
   );
   const rootSearch = useSearch({ from: "__root__" });
-  const { auth: authParam } = rootSearch;
   const checkoutRequested = isSearchFlagOn(rootSearch.checkout);
   const sessionResolved = useSyncExternalStore(
     subscribeSessionResolved,
@@ -155,8 +149,6 @@ export function RootShell() {
     rootSearch,
   );
   const { isOpen: isAuthModalOpen } = useAuthModalState();
-  const signupTrialStepActive =
-    authenticated && authParam?.toLowerCase() === VIEW_TO_PARAM.startTrial;
   // The keyboard onboarding overlays paint over MobileGate (they're fixed
   // full-screen), so a phone user would finish the whole walkthrough only to
   // land on "open this on a computer". Gate them up front instead.
@@ -206,27 +198,8 @@ export function RootShell() {
     meetingSettingsOpen ||
     guestMeetingSetupActive ||
     (IS_BOOKING_ENABLED && isMobile && authenticated);
-  const readOnlyStatus =
-    access.kind === "server" && access.isReadOnly ? access.status : null;
-  const isAwaitingCheckoutExplore =
-    readOnlyStatus === "awaiting_checkout" && !signupTrialStepActive;
-  // Full-screen gate for post-trial read-only states only. New accounts in
-  // `awaiting_checkout` browse the calendar until they write or opt in.
-  const gateStatus =
-    isCelebrating ||
-    checkoutRequested ||
-    signupTrialStepActive ||
-    isAwaitingCheckoutExplore ||
-    meetOwnsSurface
-      ? null
-      : readOnlyStatus;
-  const showAwaitingCheckoutBanner =
-    isAwaitingCheckoutExplore &&
-    !isCelebrating &&
-    !checkoutRequested &&
-    !meetOwnsSurface;
+  // Compass Calendar is free: no billing gate or trial banner ever covers it.
   const showCalendarOnboarding =
-    gateStatus === null &&
     !isCelebrating &&
     !checkoutRequested &&
     !deferCalendarOnboarding &&
@@ -239,9 +212,8 @@ export function RootShell() {
     !meetOwnsSurface;
 
   const onboardingFlags = useMemo((): OnboardingSurfaceFlags => {
-    const billingGateClear = gateStatus === null;
     return {
-      billingGate: gateStatus !== null,
+      billingGate: false,
       checkoutCelebration: isCelebrating,
       welcomeModal: selectWelcomeModalSurfaceEligible(
         showCalendarOnboarding,
@@ -255,21 +227,17 @@ export function RootShell() {
         isShowcaseActive,
       ),
       welcomeGuide: selectWelcomeGuideSurfaceEligible(
-        billingGateClear && !checkoutRequested,
+        !checkoutRequested,
         isWelcomeGuideOpen,
       ),
       // On a phone and on /meetings the Meeting page asks for a calendar
       // itself.
       connectCalendarPrompt:
-        billingGateClear &&
-        connectCalendarPromptEligible &&
-        !isMobile &&
-        !isMeetApp,
+        connectCalendarPromptEligible && !isMobile && !isMeetApp,
       firstEventPrompt: showCalendarOnboarding && firstEventPromptEligible,
       pointerHint: !isLifeView && !checkoutRequested && pointerHintEligible,
     };
   }, [
-    gateStatus,
     checkoutRequested,
     isCelebrating,
     showCalendarOnboarding,
@@ -305,7 +273,6 @@ export function RootShell() {
   return (
     <AuthModalProvider>
       {showPastDue && <BillingPastDueBanner />}
-      {showAwaitingCheckoutBanner && <BillingAwaitingCheckoutBanner />}
       <Outlet />
       {(!checkoutRequested || sessionResolved) && <AuthModal />}
       {checkoutRequested &&
@@ -319,11 +286,8 @@ export function RootShell() {
       <ConnectAppleForm />
       <GoogleOAuthSignupScopesRecovery />
       <MissingPermissionsModal />
-      {gateStatus === null && !checkoutRequested && <CheckoutOverlay />}
+      {!checkoutRequested && <CheckoutOverlay />}
       {showCalendarOnboarding && <ShowcasePlayLink />}
-      {activeOnboardingSurface === "billingGate" && gateStatus !== null && (
-        <BillingGateModal status={gateStatus} />
-      )}
       {activeOnboardingSurface === "checkoutCelebration" && (
         <CheckoutCelebrationModal />
       )}
