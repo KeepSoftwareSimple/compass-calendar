@@ -100,6 +100,42 @@ test("standalone primary meeting link actions stay visible at phone and desktop 
   }
 });
 
+test("copies a booking message for a published free page without editing or sending anything", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const bookingUrl = "https://compasscalendar.com/meet/hostuser";
+  const captured = await prepareSignedInBookingSettingsPage(page, {
+    bookingUrl,
+    billing: "free",
+    standalone: true,
+  });
+  const main = page.getByRole("main");
+  const message = main.getByRole("button", { name: "Copy booking message" });
+
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(message).toBeVisible();
+    await message.click();
+    await expect
+      .poll(async () => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(
+        `Here's my booking link if you'd like to pick a time that works for you: ${bookingUrl}`,
+      );
+    const box = (await message.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+
+  await dispatchFill(
+    main.getByRole("textbox", { name: "Meeting link" }),
+    "draft-slug",
+  );
+  await expect(message).toHaveCount(0);
+  expect(captured.putBodies).toHaveLength(0);
+  expect(captured.paymentActions).toHaveLength(0);
+});
+
 test("settings booking page shows a copyable public link after save", async ({
   page,
 }) => {
@@ -592,6 +628,9 @@ test("shows why guests cannot book when a blocking calendar is stale", async ({
   await expect(
     settingsDialog.getByText("Guests can't book right now"),
   ).toBeVisible();
+  await expect(
+    settingsDialog.getByRole("button", { name: "Copy booking message" }),
+  ).toHaveCount(0);
   await expect(
     settingsDialog.getByText(
       "Work hasn't synced recently. Guests can book once it catches up.",

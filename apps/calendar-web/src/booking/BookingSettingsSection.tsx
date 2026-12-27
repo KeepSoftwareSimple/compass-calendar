@@ -1120,6 +1120,9 @@ export function BookingSettingsSection({
                 ? (savedPage?.bookingUrl ?? null)
                 : null
             }
+            messageReady={
+              statusQuery.data?.bookable === true && !statusQuery.isError
+            }
             showOneTimeLink={!isFreeMeet}
           />
         ) : null}
