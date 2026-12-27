@@ -17,10 +17,18 @@ import {
 import { type SyncConnectionSummary } from "@core/types/user.types";
 import { createStoreWrapper } from "@web/__tests__/render-with-store";
 import { createMockConnection as makeConnection } from "@web/__tests__/utils/factories/calendar.factory";
+import {
+  resetAuthSessionStoreForTests,
+  setAuthSessionAuthenticated,
+} from "@web/auth/compass/session/auth-session.store";
 import * as Track from "@web/auth/posthog/track";
 import { userMetadataActions } from "@web/auth/state/user-metadata.store";
 import { calendarQueryKeys } from "@web/calendars/calendar.query";
 import { setDefaultCalendarId } from "@web/calendars/default-calendar.store";
+import {
+  getLocalCalendarSentinelId,
+  synthesizeLocalCalendar,
+} from "@web/calendars/local-calendar.sentinel";
 import { createObjectIdString } from "@web/common/utils/id/object-id.util";
 import { CalendarSelect } from "@web/views/Forms/EventForm/CalendarSelect/CalendarSelect";
 import { beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
@@ -84,6 +92,7 @@ async function openDropdown() {
 describe("CalendarSelect", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
+    resetAuthSessionStoreForTests();
   });
 
   it("lists only writable, active calendars and marks the primary one", async () => {
@@ -142,6 +151,17 @@ describe("CalendarSelect", () => {
 
     expect(onChange).toHaveBeenCalledWith(team.id);
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("shows a loading combobox while signed in and calendars are still the anonymous sentinel", () => {
+    setAuthSessionAuthenticated(true);
+    const sentinel = [synthesizeLocalCalendar(getLocalCalendarSentinelId())];
+    renderCalendarSelect(sentinel);
+
+    const button = screen.getByRole("button", { name: "Calendar" });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toBeDisabled();
+    expect(screen.getByText("Loading calendars…")).toBeInTheDocument();
   });
 
   it("shows a no-writable-calendar message and no combobox when every calendar is read-only", () => {
