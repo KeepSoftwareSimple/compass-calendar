@@ -1,8 +1,10 @@
 import { HotkeyManager, HotkeysProvider } from "@tanstack/react-hotkeys";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { act, type PropsWithChildren } from "react";
 import { pressKey } from "@web/__tests__/utils/keyboard.test.util";
 import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
+import { createCompassQueryClient } from "@web/api/query-client";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 import * as statusToastUtil from "@web/common/utils/toast/status-toast.util";
@@ -58,7 +60,11 @@ const { SECONDARY_TIMEZONE_HIDDEN_TOAST_ID } =
   require("@web/timezone/dismiss-secondary-timezone") as typeof import("@web/timezone/dismiss-secondary-timezone");
 
 const wrapper = ({ children }: PropsWithChildren) => (
-  <HotkeysProvider>{children}</HotkeysProvider>
+  <HotkeysProvider>
+    <QueryClientProvider client={createCompassQueryClient()}>
+      {children}
+    </QueryClientProvider>
+  </HotkeysProvider>
 );
 
 beforeEach(() => {

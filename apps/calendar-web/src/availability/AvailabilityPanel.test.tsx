@@ -2,11 +2,13 @@ import "@testing-library/jest-dom";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithStore } from "@web/__tests__/render-with-store";
+import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
 import { AvailabilityPanel } from "@web/availability/AvailabilityPanel";
 import {
   availabilityActions,
   useAvailabilityStore,
 } from "@web/availability/availability.store";
+import * as offeredTimesLinkModule from "@web/availability/useOfferedTimesLink";
 import { setPinnedTimeZone } from "@web/timezone/effective-timezone.store";
 import { beforeEach, describe, expect, it, mock } from "bun:test";
 
@@ -19,10 +21,28 @@ const TUESDAY_2_TO_4_CST = {
   end: "2027-01-05T22:00:00.000Z",
 };
 
+let offeredTimesLink = {
+  canLink: false,
+  checking: false,
+  pageUrl: null as string | null,
+  publicPageUrl: null as string | null,
+};
+mockModuleForFile(
+  "@web/availability/useOfferedTimesLink",
+  offeredTimesLinkModule,
+  { useOfferedTimesLink: () => offeredTimesLink },
+);
+
 describe("AvailabilityPanel", () => {
   const mockWriteText = mock((_text: string) => Promise.resolve());
 
   beforeEach(() => {
+    offeredTimesLink = {
+      canLink: false,
+      checking: false,
+      pageUrl: null,
+      publicPageUrl: null,
+    };
     mockWriteText.mockClear();
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -40,6 +60,31 @@ describe("AvailabilityPanel", () => {
       screen.getByRole("button", { name: "Set up Meetings" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Copy message/ })).toBeDisabled();
+  });
+
+  it("lets a free host share a reusable link separately from selected times", async () => {
+    const url = "https://www.compasscalendar.com/meet/ada";
+    offeredTimesLink = {
+      canLink: false,
+      checking: false,
+      pageUrl: url,
+      publicPageUrl: url,
+    };
+    availabilityActions.add(MONDAY_10_TO_1130_CST);
+    renderWithStore(<AvailabilityPanel />);
+
+    expect(screen.getByRole("link", { name: url })).toHaveAttribute(
+      "href",
+      url,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Set up Meetings" }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: /Copy message/ })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Copy booking link" }));
+    await waitFor(() => expect(mockWriteText).toHaveBeenCalledWith(url));
+    expect(useAvailabilityStore.getState().windows).toHaveLength(1);
+    expect(useAvailabilityStore.getState().isPicking).toBe(true);
   });
 
   it("previews and copies the message, then leaves picking", async () => {
