@@ -1,7 +1,8 @@
 name: Staging mobile booking proof
 on:
   # Exercise the real staging identity when this workflow changes, without
-  # requiring someone to sign in and dispatch it. Push events never book.
+  # requiring someone to sign in and dispatch it. Push events never book;
+  # report whether both isolated receive inboxes are ready.
   push:
     branches: [main]
     paths:
@@ -81,22 +82,52 @@ jobs:
           fi
           echo "Read-only staging calendar probe passed; no event data logged."
       - name: Check isolated staging inbox settings
-        if: github.event_name == 'workflow_dispatch' && inputs.book == true
+        id: inbox
         env:
+          BOOK: ${{ github.event_name == 'workflow_dispatch' && inputs.book == true }}
           INBOX: ${{ secrets.UPTIME_MOBILE_GUEST_EMAIL }}
+          HOST_INBOX: ${{ secrets.UPTIME_MOBILE_HOST_EMAIL }}
           INBOX_KEY: ${{ secrets.UPTIME_MOBILE_RESEND_API_KEY }}
         run: |
           set -eu
           missing=0
           case "$INBOX" in
             *@mail.compasscalendar.com) ;;
-            *) echo "::error::Configure staging-cloud secret UPTIME_MOBILE_GUEST_EMAIL with a dedicated Compass inbound recipient."; missing=1 ;;
+            *) echo "::warning::Configure staging-cloud secret UPTIME_MOBILE_GUEST_EMAIL with a dedicated Compass inbound recipient."; missing=1 ;;
           esac
-          if [ -z "$INBOX_KEY" ]; then
-            echo "::error::Missing staging-cloud secret UPTIME_MOBILE_RESEND_API_KEY."
+          case "$HOST_INBOX" in
+            *@mail.compasscalendar.com) ;;
+            *) echo "::warning::Configure staging-cloud secret UPTIME_MOBILE_HOST_EMAIL with a distinct dedicated Compass inbound recipient."; missing=1 ;;
+          esac
+          if [ "$INBOX" = "$HOST_INBOX" ]; then
+            echo "::warning::Host and guest test inboxes must be distinct."
             missing=1
           fi
-          [ "$missing" -eq 0 ]
+          if [ -z "$INBOX_KEY" ]; then
+            echo "::warning::Missing staging-cloud secret UPTIME_MOBILE_RESEND_API_KEY."
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Both fixture inboxes are not configured; no booking or reminder proof."
+            if [ "$BOOK" = true ]; then exit 1; fi
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify both staging inboxes without booking
+        if: steps.inbox.outputs.ready == 'true'
+        env:
+          FRONTEND_URL: https://staging.compasscalendar.com
+          UPTIME_MOBILE: "true"
+          UPTIME_VERIFY_ONLY: "true"
+          UPTIME_HOST_ACCESS_TOKEN: ${{ steps.calendar.outputs.access_token }}
+          UPTIME_CALENDAR_ID: ${{ secrets.UPTIME_CALENDAR_ID }}
+          UPTIME_MEET_SLUG: ${{ vars.UPTIME_MEET_SLUG }}
+          UPTIME_GUEST_PROVIDER: resend
+          UPTIME_GUEST_EMAIL: ${{ secrets.UPTIME_MOBILE_GUEST_EMAIL }}
+          UPTIME_MOBILE_HOST_EMAIL: ${{ secrets.UPTIME_MOBILE_HOST_EMAIL }}
+          UPTIME_RESEND_API_KEY: ${{ secrets.UPTIME_MOBILE_RESEND_API_KEY }}
+        run: bun .github/scripts/booking-uptime.ts
       - name: Run the mobile booking journey
         if: github.event_name == 'workflow_dispatch' && inputs.book == true
         env:
