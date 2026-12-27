@@ -265,20 +265,39 @@ async function waitForCalendarExperienceReady(page: Page) {
   await page.waitForFunction(
     () => (window as CompassE2EWindow).__COMPASS_E2E_HOOKS__ !== undefined,
   );
+
+  // useSSEConnection.ts invalidates calendars and metadata when `authenticated`
+  // flips. Pin the post-auth refetch so CalendarSelect never opens on the
+  // anonymous sentinel or mid-invalidation empty state.
+  const remoteCalendarsReady = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      response.url().includes("/api/calendars") &&
+      response.ok(),
+    { timeout: 15_000 },
+  );
+
   await page.evaluate(() => {
     (window as CompassE2EWindow).__COMPASS_E2E_HOOKS__?.setAuthenticated(true);
   });
 
-  // useSSEConnection.ts invalidates the calendars query when `authenticated`
-  // flips; wait for that refetch to land before handing control to the test.
+  await remoteCalendarsReady;
+
+  // Fixture calendars use real names; the anonymous sentinel labels its row
+  // "Compass" and must not be treated as schedule-ready.
   await expect(
-    page
-      .locator("#sidebar")
-      .getByRole("button", { name: /calendar$/ })
-      .first(),
+    page.locator("#sidebar").getByText(CALENDAR_A_NAME).first(),
   ).toBeVisible({
-    timeout: 10000,
+    timeout: 15_000,
   });
+}
+
+async function waitForEventFormCalendarSelectReady(page: Page) {
+  const form = page.getByRole("form");
+  const trigger = form.getByRole("combobox", { name: /^Calendar:/ });
+  await expect(trigger).toBeVisible({ timeout: 10_000 });
+  await expect(trigger).toBeEnabled();
+  await expect(trigger).not.toHaveAttribute("aria-busy", "true");
 }
 
 function gridEventCard(page: Page, title: string, hidden: boolean) {
@@ -692,6 +711,14 @@ test("day view separates visible calendars into distinct columns", async ({
 }) => {
   await setupCalendarExperiencePage(page);
 
+  const grid = page.locator("#mainGrid");
+  await expect(
+    grid.getByRole("button", { name: EVENT_A_TITLE }).last(),
+  ).toBeVisible();
+  await expect(
+    grid.getByRole("button", { name: EVENT_B_TITLE }).last(),
+  ).toBeVisible();
+
   await page.keyboard.press("d");
   await page.waitForURL((url) => url.pathname.startsWith("/day"), {
     waitUntil: "domcontentloaded",
@@ -816,6 +843,11 @@ async function setupMultiAccountWritableCalendars(
       ],
     },
   });
+  await expect(
+    page.locator("#sidebar").getByText(CALENDAR_MS_NAME).first(),
+  ).toBeVisible({
+    timeout: 10_000,
+  });
 }
 
 test("calendar select dropdown fits a minimum-width sidebar and hides account emails", async ({
@@ -823,13 +855,14 @@ test("calendar select dropdown fits a minimum-width sidebar and hides account em
 }) => {
   await setupMultiAccountWritableCalendars(page, SIDEBAR_MIN_WIDTH_PX);
   await openTimedEventFormWithKeyboard(page);
+  await waitForEventFormCalendarSelectReady(page);
 
   const form = page.getByRole("form");
   const trigger = form.getByRole("combobox", { name: /^Calendar:/ });
   await trigger.click();
   const listbox = page.getByRole("listbox", { name: "Calendar" });
   await expect(listbox).toBeVisible();
-  await expect(listbox.getByRole("option")).toHaveCount(2);
+  await expect.poll(() => listbox.getByRole("option").count()).toBe(2);
 
   const layout = await readCalendarSelectDropdownLayout(page);
   expect(layout).not.toBeNull();
@@ -842,19 +875,26 @@ test("calendar select shows account emails when the sidebar is wide enough", asy
 }) => {
   await setupMultiAccountWritableCalendars(page, 380);
   await openTimedEventFormWithKeyboard(page);
+  await waitForEventFormCalendarSelectReady(page);
 
   const form = page.getByRole("form");
   const trigger = form.getByRole("combobox", { name: /^Calendar:/ });
   await trigger.click();
   const listbox = page.getByRole("listbox", { name: "Calendar" });
   await expect(listbox).toBeVisible();
+  await expect.poll(() => listbox.getByRole("option").count()).toBe(2);
 
   const layout = await readCalendarSelectDropdownLayout(page);
   expect(layout).not.toBeNull();
   expect(layout?.listboxFits).toBe(true);
-  expect(layout?.visibleAccountEmails).toEqual(
-    expect.arrayContaining([GOOGLE_ACCOUNT_EMAIL, MICROSOFT_ACCOUNT_EMAIL]),
-  );
+  await expect
+    .poll(async () => {
+      const next = await readCalendarSelectDropdownLayout(page);
+      return next?.visibleAccountEmails ?? [];
+    })
+    .toEqual(
+      expect.arrayContaining([GOOGLE_ACCOUNT_EMAIL, MICROSOFT_ACCOUNT_EMAIL]),
+    );
 });
 
 test("a new event form offers only writable calendars", async ({ page }) => {
@@ -1283,6 +1323,7 @@ test("artifact: calendar select dropdown at minimum sidebar width", {
 }, async ({ page }) => {
   await setupMultiAccountWritableCalendars(page, SIDEBAR_MIN_WIDTH_PX);
   await openTimedEventFormWithKeyboard(page);
+  await waitForEventFormCalendarSelectReady(page);
   const form = page.getByRole("form");
   await form.getByRole("combobox", { name: /^Calendar:/ }).click();
   await expect(page.getByRole("listbox", { name: "Calendar" })).toBeVisible();
@@ -1297,6 +1338,7 @@ test("artifact: calendar select dropdown at wide sidebar width", {
 }, async ({ page }) => {
   await setupMultiAccountWritableCalendars(page, 380);
   await openTimedEventFormWithKeyboard(page);
+  await waitForEventFormCalendarSelectReady(page);
   const form = page.getByRole("form");
   await form.getByRole("combobox", { name: /^Calendar:/ }).click();
   await expect(page.getByRole("listbox", { name: "Calendar" })).toBeVisible();

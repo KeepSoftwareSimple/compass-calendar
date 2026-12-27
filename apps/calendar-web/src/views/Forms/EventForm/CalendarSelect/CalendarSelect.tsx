@@ -10,12 +10,15 @@ import classNames from "classnames";
 import { type KeyboardEvent, useId, useRef, useState } from "react";
 import { type Calendar } from "@core/types/calendar.contracts";
 import { type CalendarId } from "@core/types/domain-primitives";
+import { readAuthenticated } from "@web/auth/compass/session/auth-session.store";
+import { useSession } from "@web/auth/compass/session/useSession";
 import { useCalendarsQuery } from "@web/calendars/calendar.query";
 import {
   compareCalendars,
   getWritableCalendars,
   spansMultipleAccounts,
 } from "@web/calendars/calendar.util";
+import { isSentinelCalendarList } from "@web/calendars/local-calendar.sentinel";
 import {
   useConnectedAccountEmails,
   useDefaultTargetCalendar,
@@ -71,11 +74,17 @@ export const CalendarSelect = ({
   errorId,
   id,
 }: CalendarSelectProps) => {
-  const { data } = useCalendarsQuery();
+  const { authenticated } = useSession();
+  const signedIn = authenticated || readAuthenticated();
+  const { data, isSuccess } = useCalendarsQuery();
   const accountEmailOrder = useConnectedAccountEmails();
-  const writableCalendars = getWritableCalendars(data ?? [], {
-    hasConnectedAccount: accountEmailOrder.length > 0,
-  }).sort(compareCalendars(accountEmailOrder));
+  const remoteListPending =
+    signedIn && (!isSuccess || isSentinelCalendarList(data));
+  const writableCalendars = remoteListPending
+    ? []
+    : getWritableCalendars(data ?? [], {
+        hasConnectedAccount: accountEmailOrder.length > 0,
+      }).sort(compareCalendars(accountEmailOrder));
   // Only disambiguate by account when there is something to disambiguate.
   const showAccount = spansMultipleAccounts(writableCalendars);
   const [isOpen, setIsOpen] = useState(false);
@@ -146,6 +155,25 @@ export const CalendarSelect = ({
     recordHandledShortcutInvocation("edit-pick-by-number");
     return true;
   };
+
+  if (remoteListPending) {
+    return (
+      <button
+        aria-busy="true"
+        aria-disabled="true"
+        aria-label="Calendar"
+        className="c-focus-ring flex w-full items-center gap-2 rounded-xs px-1.5 py-1 text-left text-text-muted text-xs"
+        disabled
+        type="button"
+      >
+        <span
+          aria-hidden
+          className="size-2.5 shrink-0 rounded-full bg-text/20"
+        />
+        <span className="min-w-0 flex-1 truncate">Loading calendars…</span>
+      </button>
+    );
+  }
 
   if (writableCalendars.length === 0) {
     return (
