@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from "@core/constants/core.constants";
 import { forPageHtml, redirectLegacyLanding } from "../../landing-static-path";
 import { describe, expect, it } from "bun:test";
 
@@ -41,5 +42,7 @@ describe("Calendly migration guide", () => {
     expect(guide).toContain(
       "Payment prices and checkout settings aren't imported",
     );
+    expect(guide).toContain("Need help switching?");
+    expect(guide).toContain(`href="mailto:${SUPPORT_EMAIL}"`);
   });
 });

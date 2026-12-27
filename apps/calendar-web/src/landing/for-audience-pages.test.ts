@@ -1,4 +1,5 @@
 import { BILLING_PLAN } from "@core/constants/billing.constants";
+import { SUPPORT_EMAIL } from "@core/constants/core.constants";
 import { formatBillingMoney } from "@web/billing/billing-display";
 import { FOR_GUIDE_PAGES, forPageHtml } from "../../landing-static-path";
 import { describe, expect, it } from "bun:test";
@@ -76,4 +77,15 @@ describe("audience pages under /for", () => {
       }
     }
   });
+
+  it.each(Object.entries(FOR_GUIDE_PAGES))(
+    "%s mails SUPPORT_EMAIL when it offers a mailto",
+    async (_pathname, file) => {
+      const html = await source(file);
+      const mailtos = html.match(/href="mailto:[^"]+"/g) ?? [];
+      for (const href of mailtos) {
+        expect(href).toBe(`href="mailto:${SUPPORT_EMAIL}"`);
+      }
+    },
+  );
 });
