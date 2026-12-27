@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { BILLING_PLAN } from "@core/constants/billing.constants";
 import {
+  type AdminGetBookingPageResponse,
   type AdminPutBookingPageInput,
   type BookingMeetingType,
 } from "@core/types/booking.contracts";
@@ -20,9 +21,13 @@ export function MeetPaymentSettings({
   enabled,
   onChange,
   onInvalidChange,
+  savedPage,
+  isBookable,
 }: {
   form: Pick<AdminPutBookingPageInput, "durationMinutes" | "meetingTypes">;
   enabled: boolean;
+  savedPage: AdminGetBookingPageResponse | null;
+  isBookable: boolean;
   onChange: (patch: Partial<AdminPutBookingPageInput>) => void;
   onInvalidChange: (id: string, invalid: boolean) => void;
 }) {
@@ -58,13 +63,17 @@ export function MeetPaymentSettings({
   });
   const types = formMeetingTypes(form);
   const paidTypes = types.filter((type) => type.paymentPrice !== undefined);
+  const savedTypes = savedPage ? formMeetingTypes(savedPage) : [];
   const unavailable =
     status.isError || status.data === "unavailable" || !status.data;
   if (
     !enabled ||
     status.isPending ||
     trial.isPending ||
-    (unavailable && paidTypes.length === 0 && trial.data?.state !== "active")
+    (unavailable &&
+      !status.isError &&
+      paidTypes.length === 0 &&
+      trial.data?.state !== "active")
   )
     return null;
 
@@ -156,6 +165,15 @@ export function MeetPaymentSettings({
             : "Paid bookings are unavailable right now."}{" "}
           Your existing prices are retained until you change them.
         </p>
+        {status.isError ? (
+          <OverlayPanelActionButton
+            type="button"
+            disabled={status.isFetching}
+            onClick={() => void status.refetch()}
+          >
+            Retry Stripe check
+          </OverlayPanelActionButton>
+        ) : null}
         {trialNotice}
         {recoveryActions}
       </section>
@@ -207,7 +225,8 @@ export function MeetPaymentSettings({
           <p className="text-sm text-text-muted">
             One trial per eligible account. No Compass subscription or card
             required; standard Stripe processing fees apply. Your 30 days start
-            once Stripe is ready and you click Start trial.
+            once Stripe is ready and you click Start trial. Afterward, set a
+            meeting price, save changes and share the paid meeting link.
           </p>
           {ready ? (
             <OverlayPanelActionButton
@@ -239,6 +258,12 @@ export function MeetPaymentSettings({
             Canceling a meeting does not automatically refund the guest. Issue
             refunds from your Stripe Dashboard.
           </p>
+          {paidTypes.length === 0 ? (
+            <p className="text-sm text-text-muted">
+              Enter a price below, then save changes to publish your first paid
+              meeting.
+            </p>
+          ) : null}
           {types.map((type) => (
             <div key={type.id} className="flex flex-col gap-2">
               <MeetPaymentPriceField
@@ -259,13 +284,75 @@ export function MeetPaymentSettings({
               ) : null}
             </div>
           ))}
+          {paidTypes.map((type) => {
+            const saved = savedTypes.find((item) => item.id === type.id);
+            const matchesSaved =
+              saved?.paymentPrice?.amountMinor ===
+                type.paymentPrice?.amountMinor &&
+              saved?.label === type.label &&
+              saved?.durationMinutes === type.durationMinutes &&
+              saved?.cancellationPolicy === type.cancellationPolicy &&
+              saved?.hidden === type.hidden;
+            const previewUrl =
+              matchesSaved && savedPage?.enabled && isBookable
+                ? new URL(savedPage.bookingUrl)
+                : null;
+            previewUrl?.searchParams.set("type", type.id);
+            return (
+              <div
+                key={type.id}
+                className="flex flex-col gap-2 rounded-md border border-border p-3"
+              >
+                <p className="font-medium text-sm text-text">
+                  {type.label || "Meeting"} checkout preview
+                </p>
+                <ol className="list-decimal space-y-1 pl-5 text-sm text-text-muted">
+                  <li>Guest selects an available time.</li>
+                  <li>
+                    Guest enters their details and pays $
+                    {(type.paymentPrice!.amountMinor / 100).toFixed(2)} USD on
+                    Stripe.
+                  </li>
+                  <li>The meeting is confirmed after payment succeeds.</li>
+                </ol>
+                {!matchesSaved ? (
+                  <p className="text-sm text-text-muted">
+                    Save changes before sharing this price.
+                  </p>
+                ) : previewUrl ? (
+                  <>
+                    <a
+                      className="c-button c-button-secondary self-start"
+                      href={previewUrl.toString()}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      Preview {type.label || "meeting"} booking page
+                    </a>
+                    <p className="text-sm text-text-muted">
+                      Opens your published page in a new tab. To preview safely,
+                      stop before choosing to pay. No payment is made by opening
+                      the page. Share this meeting's link with your first client
+                      when ready.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm text-text-muted">
+                    Check your meeting page status before sharing this price.
+                  </p>
+                )}
+              </div>
+            );
+          })}
         </>
       ) : (
         <>
           <p className="text-sm text-text-muted">
             {status.data === "setup_required"
               ? "Stripe is connected but cannot accept card payments yet. Finish setup to start charging."
-              : "Connect a US Stripe account to take card payments before guests book. Stripe processing fees apply; Compass takes no cut."}
+              : "Connect a US Stripe account to take card payments before guests book. Stripe processing fees apply; Compass takes no cut."}{" "}
+            You can leave and come back here to finish setup. Your free meeting
+            link does not require Stripe.
           </p>
           <OverlayPanelActionButton
             type="button"
