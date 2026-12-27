@@ -164,6 +164,22 @@ export async function copyStaticAssets(
     );
   }
 
+  // Store the small captured guest screens as text sources, then emit normal
+  // cacheable WebP files rather than inlining base64 into the marketing page.
+  for (const asset of [
+    "consultant-pick.webp",
+    "consultant-details.webp",
+    "consultant-confirm.webp",
+  ]) {
+    const encoded = await Bun.file(
+      path.join(landingDir, `${asset}.base64`),
+    ).text();
+    await Bun.write(
+      path.join(outdir, LANDING_ASSET_DIR, asset),
+      Buffer.from(encoded.trim(), "base64"),
+    );
+  }
+
   await copyForPages(outdir, landingDir, analyticsDefine, statusOrigin);
 }
 

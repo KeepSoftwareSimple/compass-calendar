@@ -1107,72 +1107,56 @@
   color: var(--muted);
 }
 
+/* Screenshots of actual guest screens, not interactive controls. Their native
+ * aspect ratios reserve space without loading a booking app on this page. */
+.guides-main .consultant-walkthrough-intro {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 .consultant-walkthrough-steps {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   gap: 1rem;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.consultant-walkthrough-steps > li:first-child {
-  grid-row: span 2;
+.consultant-walkthrough-steps > li {
   min-width: 0;
 }
 
-.consultant-walkthrough .guide-booking {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-:where(.consultant-walkthrough) .guide-types li {
-  flex-wrap: wrap;
-}
-
 .consultant-step-label {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 500;
-  color: var(--muted);
-}
-
-.consultant-checkout,
-.consultant-confirm {
-  padding: 0.8rem;
-}
-
-.consultant-checkout .consultant-checkout-brand {
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
-.consultant-checkout > strong {
-  display: block;
   color: var(--text);
-  font-size: 1.4rem;
 }
 
-.consultant-checkout-card {
-  margin-top: 0.6rem;
-  padding: 0.5rem;
+.consultant-walkthrough-steps img {
+  display: block;
+  width: 100%;
+  height: auto;
   border: 1px solid var(--border);
+  border-radius: 0.5rem;
 }
 
-.consultant-confirm strong {
-  color: var(--accent);
-}
-
-.consultant-confirm .consultant-confirm-detail {
-  font-size: 0.85rem;
+.guides-main .consultant-step-note {
+  margin: 0.6rem 0 0;
   color: var(--muted);
-  margin-bottom: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
 }
 
-@media (max-width: 36rem) {
+@media (max-width: 42rem) {
   .consultant-walkthrough-steps {
     grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
   }
-  .consultant-walkthrough-steps > li:first-child {
-    grid-row: auto;
+  .consultant-walkthrough-steps > li {
+    width: min(100%, 24rem);
+    margin-inline: auto;
   }
 }
 
