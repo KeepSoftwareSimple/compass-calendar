@@ -1,7 +1,7 @@
 import { type FC } from "react";
 import { hasUserEverAuthenticated } from "@web/auth/compass/state/auth.state.util";
 import { ConnectProviderChooser } from "@web/auth/providers/ConnectProviderChooser";
-import { CONNECT_THE_CALENDAR_YOU_USE } from "@web/auth/providers/provider-copy.util";
+import { CONNECT_A_CALENDAR } from "@web/auth/providers/provider-copy.util";
 import { useAvailableSignInProviders } from "@web/auth/providers/useAvailableSignInProviders";
 import { useAppConfigQuery } from "@web/billing/billing.query";
 import { welcomeTrialCardTermsLine } from "@web/components/WelcomeModal/welcome-account-choice.util";
@@ -23,7 +23,7 @@ export const GuestConnectCalendarCta: FC = () => {
   return (
     <div className="mb-3 flex flex-col">
       <ConnectProviderChooser
-        idleLabel={CONNECT_THE_CALENDAR_YOU_USE}
+        idleLabel={CONNECT_A_CALENDAR}
         signupFlow={isNewVisitor}
         signupSource="guest_sidebar"
         variant="sidebar-primary"

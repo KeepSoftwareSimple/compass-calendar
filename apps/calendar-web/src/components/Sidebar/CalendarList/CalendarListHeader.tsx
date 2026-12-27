@@ -4,7 +4,7 @@ import { useUser } from "@web/auth/compass/user/hooks/useUser";
 import { ConnectProviderChooser } from "@web/auth/providers/ConnectProviderChooser";
 import {
   CALENDAR_HOST_EXPLAINER,
-  CONNECT_THE_CALENDAR_YOU_USE,
+  CONNECT_A_CALENDAR,
 } from "@web/auth/providers/provider-copy.util";
 import { useAvailableConnectProviders } from "@web/auth/providers/useAvailableConnectProviders";
 import {
@@ -81,7 +81,7 @@ const CalendarListHeaderContent: FC<{ email: string }> = ({ email }) => {
           <ConnectProviderChooser
             idleLabel={
               availableProviders.length > 1
-                ? CONNECT_THE_CALENDAR_YOU_USE
+                ? CONNECT_A_CALENDAR
                 : (commandAction?.label ?? "Connect calendar")
             }
             variant="sidebar-primary"
