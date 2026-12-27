@@ -102,7 +102,7 @@ class BillingService {
       }
       throw new BillingHttpError(
         Status.FORBIDDEN,
-        "Could not start your trial. Try again, or subscribe to keep making changes.",
+        "Could not start your Pro trial. Try again, or subscribe to use paid Meetings features.",
       );
     }
     return status;

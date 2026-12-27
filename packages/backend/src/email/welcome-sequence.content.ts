@@ -113,11 +113,11 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
     },
   },
   "meet-share": {
-    subject: "Your booking link is live. Here's where to put it",
+    subject: "Your booking page is on. Here’s where to put it",
     paragraphs: [
-      "Your Compass Meetings page is on, so anyone with the link can book time with you.",
-      "It does the most work where clients already look: your email signature, your website, your social bios, and any message where you'd usually trade times back and forth.",
-      "To show it right on your website, open your meeting page and use Add to your website. If you're coming from Calendly, swap the old link wherever it lives.",
+      "Your Compass Meetings page is turned on. Before sharing it, open your meeting page and check that guests can see the times you expect.",
+      "Your booking link does the most work where clients already look: your email signature, website or social profiles.",
+      "When you are ready, copy the link into a message to one client, or use Add to your website. If you're coming from Calendly, swap the old link wherever it lives.",
       "Want a meeting type only some clients can book, like a paid session or a VIP slot? Add it, check Hide from page, and send its Copy link to just those clients.",
     ],
     cta: {
@@ -140,7 +140,7 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
     subject: "No bookings yet? Try this",
     paragraphs: [
       "Your booking page is on, but nobody has booked yet. That's normal in the first few days.",
-      "Two things help: book a test meeting with yourself to see what your clients see, then send the link to one client you'd normally email about times.",
+      "Open your meeting page as a guest to check your times. You can do this without submitting a booking or payment. If it looks right, send the link to one client you would normally email about times.",
     ],
     cta: {
       label: "Open your meeting page",
@@ -161,7 +161,7 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   "trial-ending": {
     subject: "Your trial is ending soon",
     paragraphs: [
-      "Your card on file will be charged when the trial ends so your workspace stays active.",
+      "Your Compass Pro trial ends in about two days. The card on file will be charged when it ends to continue your Pro subscription. Compass Calendar stays free.",
       "Review your plan anytime in Settings > Billing.",
     ],
     cta: {
@@ -172,8 +172,8 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   "trial-ending-cardless": {
     subject: "Your Compass trial ends in two days",
     paragraphs: [
-      `Your Compass trial ends in about two days. After that, your calendar stays where it is, but you can't make changes in it until you subscribe for ${monthlyPrice} a ${BILLING_PLAN.DISPLAY_PRICE.interval} or $79.99 a year.`,
-      "If you use Compass Meetings, your booking page keeps taking bookings on the free plan either way.",
+      `Your Compass Pro trial ends in about two days. Compass Calendar is free, and you can keep using and editing it. To keep paid Meetings features, subscribe for ${monthlyPrice} a ${BILLING_PLAN.DISPLAY_PRICE.interval} or $79.99 a year.`,
+      "Your free meeting types remain available if your booking page is otherwise ready. New paid bookings may pause when your paid access ends. You will not be charged automatically.",
       "You can subscribe anytime from the settings menu or the link below.",
     ],
     cta: {

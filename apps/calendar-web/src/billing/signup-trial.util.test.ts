@@ -4,6 +4,7 @@ import { shouldOfferSignupTrialStep } from "@web/billing/billing.query";
 import {
   formatSignupTrialTitle,
   formatTrialChargeDate,
+  formatTrialStepWriteLead,
 } from "@web/billing/signup-trial-format.util";
 import { formatTrialStartPriceLine } from "@web/billing/trial-start-display.util";
 import { describe, expect, it } from "bun:test";
@@ -53,6 +54,14 @@ describe("shouldOfferSignupTrialStep", () => {
 describe("formatSignupTrialTitle", () => {
   it("uses trial length from config", () => {
     expect(formatSignupTrialTitle(7)).toBe("Start your 7-day trial");
+  });
+});
+
+describe("formatTrialStepWriteLead", () => {
+  it("offers paid Meetings features without gating Calendar writes", () => {
+    expect(formatTrialStepWriteLead(7)).toBe(
+      "Try paid Meetings features for 7 days. Compass Calendar stays free.",
+    );
   });
 });
 
