@@ -11,6 +11,83 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-27
+
+One finding, shipped as the Calendly-guide support mailto pin. Excluding
+#5875 (the 12-26 11:00 sweep's own output) and #5864 (the 12-26 01:00 pin),
+the window is 16 merges: #5873, #5874, #5871, #5876, #5877, #5878, #5879,
+#5880, #5882, #5883, #5881, #5885, #5886, #5887, #5888 and #5889. #5873 and
+#5874 landed after the 11:00 sweep listed its window as ending at #5872, so
+they are included here. Gate step 1 was clean on all three detectors before
+any diff was read: `bun knip` reports no unused files or exports (the
+standing `.css` compiled-extension hint, judged permanent on 2026-12-25),
+`bun lint` passes every rule, `bun type-check` passes.
+
+#5877 added `mailto:tyler@switchback.tech` to `/for/calendly-users`. The
+12-26 11:00 sweep had just moved that address into `SUPPORT_EMAIL` in core,
+and #5882 then changed the owner to `hello@compasscalendar.com`. Sidebar
+sync-error text, the guest report link, the Meetings guarantee, the
+data-export note, and Meet landing all followed. The Calendly guide did
+not: `calendly-users.test.ts` never mentioned the mailto, so the address
+change went green with "Need help switching?" still opening Tyler's old
+inbox. Static HTML cannot import core, so the seam is the pin: the href
+has to match `SUPPORT_EMAIL`, on this page and on every `/for` page that
+offers a mailto.
+
+**Examined and left alone.**
+
+- **`EMAIL_REPLY_TO` (`tyler@compasscalendar.com`) beside `SUPPORT_EMAIL`
+  (`hello@compasscalendar.com`).** #5882 split them on purpose: replies to
+  outgoing mail land with Tyler, public help goes to the Compass-domain
+  support address. Folding them would mix a mailbox users write to with
+  the Reply-To on mail Compass sends. The email-client test pins the
+  reply address.
+
+- **The 30-day paid-booking trial duration (#5881 / #5887).** The grant
+  path stamps `30 * DAY_MS`; Meet landing, Settings, AuthModal, the
+  homepage, and `/for/consultants` restate "30 days" as copy. A leftover
+  of the billed-term class, and the copies still agree today. One PR
+  budget, and `meet-landing.copy.ts` is churn-guarded (#5875). Next sweep
+  if they diverge, or if the grant is named.
+
+- **The 7-day trial-ending notice** (`endsAt - 7 * DAY_MS`). Reminder lead
+  time, not `BILLING_PLAN.TRIAL_LENGTH_DAYS` and not the paid-booking
+  grant. Shared shape, different intent.
+
+- **Staging courtesy / annual-price proof scripts (#5880, #5883, #5885,
+  #5886, #5888).** Still two different acceptance runs, still being
+  iterated. The "canonical staging annual Pro price" is a Stripe catalog
+  probe for one job, not a yearly amount on `BILLING_PLAN`. Annual
+  `$79.99` still has no product owner.
+
+- **#5879 Up Next banner restore.** Puts back `up-next-banner-box.store.ts`
+  and the horizontal-center hook that #5870 deleted. Product revert, not
+  a sweep lead. The 12-26 entry called #5870 finished cleanup; that
+  judgment closed when #5879 changed the behavior.
+
+- **#5871 Safari date favicon.** Same keep as 2026-12-25: `dateFavicon`
+  vs homepage calendar pixels share drawing, not intent. Safari needs
+  the extra document-head path; folding it into `desktop.js` would not
+  fix that.
+
+- **#5873 guest demo link, #5874 / #5878 read-only availability fixture
+  and sampler.** Release-health plumbing. The sampler's 30-second window
+  is that probe's own budget, not a copy of
+  `PUBLIC_BOOKING_READ_TIMEOUT_MS`.
+
+- **#5876 / #5887 / #5889 marketing copy.** Guarantee windows, founder
+  note, consultant journey. "12 months", "one continuous minute", "up to
+  three" meeting types stay marketing prose, same keep as 12-13 onward.
+  `/for` monthly `$7.99/month` remains pinned.
+
+- **Churn-guarded files.** `meet-landing.copy.ts` and
+  `core.constants.ts` (#5875), `mystery.js` (#5817),
+  `copy-static-assets.ts` and `service-status.markup.ts` (#5513),
+  `booking.contracts.ts` (#5495 / #5741),
+  `landing-calendar-open.util.ts` (#5532),
+  `landing-pricing-copy.test.ts` (#5487 / #5632). Dead
+  `<!-- footer-pirate -->` still waits until 2027-01-12.
+
 ## 2026-12-26 (second sweep)
 
 One finding, shipped as the support-address owner. The routine fired again at
