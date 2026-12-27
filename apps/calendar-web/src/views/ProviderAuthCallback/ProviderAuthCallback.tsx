@@ -106,11 +106,13 @@ export async function completeProviderAuthCallback({
       }
     } else if (
       result.reason === "oauth_exchange_timeout" ||
+      result.reason === "oauth_missing_intent" ||
       !oauthCallbackSearchHasParams(search)
     ) {
-      // A timed-out exchange may still have finished, and a bare callback URL
-      // (a bookmark or history entry) was no sign-in attempt, so neither puts
-      // login in front of someone who could already be signed in.
+      // A timed-out exchange may still have finished, and a callback with no
+      // saved intent or no params is usually a replay, bookmark or history
+      // entry, so none of these puts login in front of someone who could
+      // already be signed in.
       queuePendingShellToast({ variant: "error", message: result.message });
     } else {
       // Back on the login form with the reason, so a failed sign-in never

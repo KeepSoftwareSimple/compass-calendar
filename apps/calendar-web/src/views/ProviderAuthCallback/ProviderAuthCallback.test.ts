@@ -227,7 +227,26 @@ describe("completeProviderAuthCallback (google)", () => {
 
     expect(mockLoginOrSignup).not.toHaveBeenCalled();
     expect(completeAuthentication).not.toHaveBeenCalled();
-    // The reason shows on the login form: a toast stays hidden behind it.
+    expect(mocks.error).toHaveBeenCalledWith(
+      "We couldn't connect your Google account. Please try again.",
+      expect.any(Object),
+    );
+    expect(readProviderSignInError()).toBeNull();
+    expect(navigate).toHaveBeenCalledWith("/week", { replace: true });
+  });
+
+  it("returns to the login form with the reason when the exchange fails", async () => {
+    writeIntent("failed-exchange-state", "/week");
+    mockLoginOrSignup.mockRejectedValueOnce(new Error("exchange failed"));
+
+    await completeProviderAuthCallback({
+      provider: "google",
+      completeAuthentication,
+      navigate,
+      search: callbackSearch("failed-exchange-state"),
+    });
+
+    // A toast would stay hidden behind the login modal.
     expect(readProviderSignInError()).toBe(
       "We couldn't connect your Google account. Please try again.",
     );
