@@ -386,11 +386,11 @@ test("Calendar product links preserve campaign tags and guest entry", async ({
   const guestHref = `/week?from=calendar_product&${tags}`;
   await expect(guest.first()).toHaveAttribute("href", guestHref);
   await expect(guest.last()).toHaveAttribute("href", guestHref);
-  const trials = page.getByRole("link", { name: /^Start (a )?7-day trial$/ });
-  await expect(trials).toHaveCount(2);
-  const trialHref = `/?auth=signup&from=calendar_product&${tags}`;
-  await expect(trials.first()).toHaveAttribute("href", trialHref);
-  await expect(trials.last()).toHaveAttribute("href", trialHref);
+  const signups = page.getByRole("link", { name: "Sign up free", exact: true });
+  await expect(signups).toHaveCount(2);
+  const signupHref = `/?auth=signup&from=calendar_product&${tags}`;
+  await expect(signups.first()).toHaveAttribute("href", signupHref);
+  await expect(signups.last()).toHaveAttribute("href", signupHref);
   await expect(
     page.getByRole("link", {
       name: /How to see work and personal calendars together/,
