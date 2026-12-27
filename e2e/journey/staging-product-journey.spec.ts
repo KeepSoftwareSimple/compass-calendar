@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { BookingAddressAvailabilityInputSchema } from "@core/types/booking.contracts";
 
 test.use({
@@ -7,6 +7,30 @@ test.use({
 });
 
 const PRODUCTION_HOSTS = ["compasscalendar.com", "www.compasscalendar.com"];
+
+const MEET_FREE_SUMMARY_COPY =
+  "Set up your link before signing up. No card or trial.";
+/** Still served on production until the next production deploy. */
+const MEET_FREE_SUMMARY_LEGACY_COPY = "Unlimited bookings. No card or trial.";
+
+function targetsProductionVisitorJourney(baseURL: string | undefined): boolean {
+  if (!baseURL) return false;
+  return PRODUCTION_HOSTS.includes(new URL(baseURL).hostname);
+}
+
+async function expectMeetFreeSummaryVisible(
+  page: Page,
+  baseURL: string | undefined,
+) {
+  const currentCopy = page.getByText(MEET_FREE_SUMMARY_COPY);
+  if (targetsProductionVisitorJourney(baseURL)) {
+    await expect(
+      currentCopy.or(page.getByText(MEET_FREE_SUMMARY_LEGACY_COPY)),
+    ).toBeVisible();
+    return;
+  }
+  await expect(currentCopy).toBeVisible();
+}
 
 function allowsProductionVisitorRequest(
   url: URL,
@@ -205,11 +229,10 @@ test("homepage → Calendar product → usable guest week", async ({ page }) => 
 
 test("Meet bottom CTA reaches account signup without asking for a card", async ({
   page,
+  baseURL,
 }) => {
   await page.goto("/meet");
-  await expect(
-    page.getByText("Set up your link before signing up. No card or trial."),
-  ).toBeVisible();
+  await expectMeetFreeSummaryVisible(page, baseURL);
   await page
     .getByRole("link", { name: "Get a free booking link" })
     .last()
@@ -277,8 +300,9 @@ test("Meet mobile draft survives refresh and resume", async ({ page }) => {
   await page.reload();
   await page.getByRole("button", { name: "Resume meeting setup" }).click();
   await expect(
-    setup.getByRole("heading", { name: "Pick your address" }),
+    setup.getByRole("heading", { name: "When can people meet with you?" }),
   ).toBeVisible();
+  await setup.getByRole("button", { name: "Back" }).click();
   await expect(setup.getByLabel("Page address")).toHaveValue(address);
 });
 
