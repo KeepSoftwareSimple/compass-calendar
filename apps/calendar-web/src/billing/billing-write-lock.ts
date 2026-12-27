@@ -10,8 +10,13 @@ const unlocked: BillingWriteLockState = { locked: false, status: null };
 
 let state: BillingWriteLockState = unlocked;
 
-export function isWriteLockedAccess(access: AppAccess): boolean {
-  return access.kind === "server" && access.isReadOnly;
+/**
+ * Compass Calendar is free, so billing never locks calendar writes. A
+ * read-only billing status (no paid access) only gates paid Compass Meetings
+ * features.
+ */
+export function isWriteLockedAccess(_access: AppAccess): boolean {
+  return false;
 }
 
 export function setBillingWriteLock(next: BillingWriteLockState): void {

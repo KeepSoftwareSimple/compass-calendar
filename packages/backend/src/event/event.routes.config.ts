@@ -38,7 +38,7 @@ export class EventRoutes extends CommonRoutesConfig {
       .delete(eventController.delete);
 
     // RSVP to an invitation (WP-08). Same session gate as the other event
-    // writes; billing/maintenance parity lives in the controller, and there
+    // writes; maintenance parity lives in the controller, and there
     // is deliberately no writable-calendar gate — answering an invitation is
     // allowed on viewer-access calendars.
     this.app

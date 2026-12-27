@@ -182,9 +182,10 @@ test("trial step back avoids oauth replay and duplicate billing_gate_shown", asy
   await expect(
     page.getByRole("dialog", { name: "Finish starting your trial" }),
   ).toHaveCount(0);
+  // Compass Calendar is free, so no trial banner returns.
   await expect(
     page.getByText("Start your 7-day trial to plan your week."),
-  ).toBeVisible({ timeout: 15000 });
+  ).toHaveCount(0);
 
   await page.goto("/week?auth=trial", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(
@@ -213,9 +214,10 @@ test("trial step back avoids oauth replay and duplicate billing_gate_shown", asy
   await expect(
     page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toHaveCount(0);
+  // Compass Calendar is free, so no trial banner returns.
   await expect(
     page.getByText("Start your 7-day trial to plan your week."),
-  ).toBeVisible({ timeout: 15000 });
+  ).toHaveCount(0);
 
   await page.goto(CALLBACK_PATH);
   await expect(page).toHaveURL(/\/week/);

@@ -27,13 +27,13 @@ describe("isAwaitingCheckoutForTrialStep", () => {
     expect(isAwaitingCheckoutForTrialStep()).toBe(true);
   });
 
-  it("reads awaiting_checkout from the billing status cache", () => {
+  it("ignores a read-only billing status, since calendar writes are free", () => {
     queryClient.setQueryData(billingQueryKeys.status, {
       subscriptionStatus: "awaiting_checkout",
       trialEndsAt: null,
       isReadOnly: true,
     });
-    expect(isAwaitingCheckoutForTrialStep()).toBe(true);
+    expect(isAwaitingCheckoutForTrialStep()).toBe(false);
   });
 
   it("opens after a server billing refusal before status hydrates the lock", () => {

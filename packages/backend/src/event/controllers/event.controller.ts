@@ -33,7 +33,6 @@ import {
 import { type ReflectionWindow } from "@core/types/sync/reflection.contracts";
 import dayjs from "@core/util/date/dayjs";
 import { composeOccurrenceIdFromSchedule } from "@core/util/occurrence-id";
-import { assertBillingAllowsWrites } from "@backend/billing/billing.guard";
 import publicBookingService from "@backend/booking/services/public-booking.service";
 import calendarService from "@backend/calendar/services/calendar.service";
 import { parseCommaSeparatedQueryParam } from "@backend/common/helpers/query-param";
@@ -568,7 +567,6 @@ class EventController {
     try {
       assertCloudMutationsAllowed();
       const userId = req.session?.getUserId() as string;
-      await assertBillingAllowsWrites(userId);
       const input = CreateEventInputSchema.parse(req.body);
       const event = await createFromSync(userId, input);
 
@@ -582,7 +580,6 @@ class EventController {
     try {
       assertCloudMutationsAllowed();
       const userId = req.session?.getUserId() as string;
-      await assertBillingAllowsWrites(userId);
       const eventId = req.params["id"] as string;
       const input = ReplaceEventInputSchema.parse(req.body);
       const event = await replaceFromSync(userId, eventId, input);
@@ -593,7 +590,7 @@ class EventController {
     }
   };
 
-  // POST /api/event/:id/rsvp — auth/billing/maintenance parity with the
+  // POST /api/event/:id/rsvp — auth/maintenance parity with the
   // other event writes above, minus any calendar-writability gate (finish
   // line 5: RSVP is allowed on viewer-access calendars). The sync command
   // result carries no event content and the sync client has no event-by-id
@@ -604,7 +601,6 @@ class EventController {
     try {
       assertCloudMutationsAllowed();
       const userId = req.session?.getUserId() as string;
-      await assertBillingAllowsWrites(userId);
       const eventId = req.params["id"] as string;
       // Strict parse: an invalid responseStatus (incl. "needsAction" — a user
       // answers, they don't un-answer) or scope is a 400 INVALID_INPUT with
@@ -622,7 +618,6 @@ class EventController {
     try {
       assertCloudMutationsAllowed();
       const userId = req.session?.getUserId() as string;
-      await assertBillingAllowsWrites(userId);
       const eventId = req.params["id"] as string;
       const scopeParam = req.query["scope"];
       // DELETE has no body, so the save-time invitation choice (whether

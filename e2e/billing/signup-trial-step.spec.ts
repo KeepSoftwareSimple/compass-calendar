@@ -12,7 +12,7 @@ const jsonResponse = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 
-test("awaiting checkout can explore the calendar and opt into the trial step", async ({
+test("awaiting checkout can open the trial step from a trial link without a banner", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -121,7 +121,7 @@ test("awaiting checkout can explore the calendar and opt into the trial step", a
   await page.route("https://js.stripe.com/**", (route) => route.abort());
   await page.route("https://*.stripe.com/**", (route) => route.abort());
 
-  await page.goto("/week", { waitUntil: "domcontentloaded" });
+  await page.goto("/week?auth=trial", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(
     () =>
       (
@@ -138,17 +138,14 @@ test("awaiting checkout can explore the calendar and opt into the trial step", a
     ).__COMPASS_E2E_HOOKS__?.setAuthenticated(true);
   });
 
+  // Compass Calendar is free: no trial banner or gate. The trial step only
+  // opens from an explicit trial link.
   await expect(
     page.getByText("Start your 7-day trial to plan your week."),
-  ).toBeVisible({ timeout: 15000 });
-  await expect(
-    page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toHaveCount(0);
   await expect(
     page.getByRole("dialog", { name: "Finish starting your trial" }),
   ).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Start trial" }).click();
 
   await expect(
     page.getByRole("dialog", { name: "Start your 7-day trial" }),

@@ -4,14 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { act, type ReactElement } from "react";
 import { render, screen, waitFor } from "@web/__tests__/__mocks__/mock.render";
 import { createTestRouter } from "@web/__tests__/utils/providers/createTestRouter";
-import { createCompassQueryClient } from "@web/api/query-client";
 import { SessionContext } from "@web/auth/compass/session/session.context";
 import {
   resetProviderAvailabilityForTests,
   setProviderAvailabilityForTests,
 } from "@web/auth/providers/useIsProviderAvailable";
-import { resetAwaitingCheckoutBannerDismissForTests } from "@web/billing/awaiting-checkout-banner.util";
-import { billingQueryKeys } from "@web/billing/billing.query";
 import { resetBillingGateAttentionForTests } from "@web/billing/billing-gate-attention";
 import {
   checkoutCelebrationActions,
@@ -104,7 +101,6 @@ describe("RootShell billing gates", () => {
       settingsPage: "accounts",
     });
     resetBillingGateAttentionForTests();
-    resetAwaitingCheckoutBannerDismissForTests();
   });
 
   it("never gates an anonymous visitor", async () => {
@@ -116,67 +112,16 @@ describe("RootShell billing gates", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
-  it("shows the explore banner instead of the billing gate while awaiting checkout", async () => {
+  it("shows no trial banner or gate while awaiting checkout, since Compass Calendar is free", async () => {
     access = awaitingCheckout;
-    await renderShell();
-
-    expect(
-      screen.getByText("Start your 7-day trial to plan your week."),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("dialog", { name: "Finish starting your trial" }),
-    ).not.toBeInTheDocument();
-  });
-
-  it("hides the explore banner for the session after dismiss", async () => {
-    access = awaitingCheckout;
-    const user = userEvent.setup();
     await renderShell("/week");
-
-    await user.click(screen.getByRole("button", { name: "Dismiss" }));
 
     expect(
       screen.queryByText("Start your 7-day trial to plan your week."),
     ).not.toBeInTheDocument();
-  });
-
-  it("shows the explore banner again after the session dismiss flag clears", async () => {
-    access = awaitingCheckout;
-    const user = userEvent.setup();
-    await renderShell("/week");
-    await user.click(screen.getByRole("button", { name: "Dismiss" }));
-    resetAwaitingCheckoutBannerDismissForTests();
-    await renderShell("/week");
-
     expect(
-      screen.getByText("Start your 7-day trial to plan your week."),
-    ).toBeInTheDocument();
-  });
-
-  it("opens the trial step from the explore banner", async () => {
-    const queryClient = createCompassQueryClient();
-    queryClient.setQueryData(billingQueryKeys.config, {
-      providers: {
-        google: { signIn: false, connect: false },
-        microsoft: { signIn: false, connect: false },
-        apple: { signIn: false, connect: false },
-      },
-      billing: {
-        isConfigured: true,
-        enforcement: true,
-        trialLengthDays: 7,
-        publishableKey: "pk_test_root",
-      },
-    });
-    access = awaitingCheckout;
-    const router = await renderShell("/week", { queryClient });
-    const user = userEvent.setup();
-
-    await user.click(screen.getByRole("button", { name: /Start trial/i }));
-
-    await waitFor(() => {
-      expect(router.state.location.searchStr).toContain("auth=trial");
-    });
+      screen.queryByRole("dialog", { name: "Finish starting your trial" }),
+    ).not.toBeInTheDocument();
   });
 
   it("dismisses the checkout celebration with Start planning", async () => {
@@ -249,7 +194,7 @@ describe("RootShell billing gates", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the expired gate after the trial ends", async () => {
+  it("keeps the calendar open after the trial ends", async () => {
     access = {
       kind: "server",
       status: "expired",
@@ -259,10 +204,7 @@ describe("RootShell billing gates", () => {
     await renderShell("/week");
 
     expect(
-      screen.getByRole("dialog", { name: "Subscribe to keep using Compass" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/Add a card to keep creating events/),
+      screen.queryByRole("dialog", { name: "Subscribe to keep using Compass" }),
     ).not.toBeInTheDocument();
   });
 });

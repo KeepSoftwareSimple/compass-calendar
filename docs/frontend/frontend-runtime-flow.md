@@ -65,8 +65,7 @@ Files:
 - `apps/calendar-web/src/components/ConnectCalendarPrompt/ConnectCalendarPromptGate.tsx`
 
 `RootShell` builds onboarding flags and mounts at most one onboarding card or
-modal at a time via `selectActiveSurface` (billing gate and checkout
-celebration win first; then welcome, shortcut practice, welcome guide replay,
+modal at a time via `selectActiveSurface` (checkout celebration wins first; then welcome, shortcut practice, welcome guide replay,
 connect-calendar prompt, first-event prompt, and palette `PointerHint`). Global
 navigation and calendar-shell shortcuts stay mounted separately. Calendar
 onboarding overlays are skipped on `/life` and on mobile OSes (they would paint
@@ -104,16 +103,11 @@ Welcome → signup → first-event contract:
 - **Practice the shortcuts** in the welcome footer (or `?play=1`, or the
   command palette replay) is the opt-in entry to shortcut practice
 - signing up (either route) does not start or defer the showcase
-- hosted signup with billing enforced continues to the **Start your N-day free
-  trial** auth step (`StartTrialStep`, `?auth=trial`, `N = billing.trialLengthDays`):
-  `TrialStartAsk` shows charge-date copy (`No charge until …`), **S** and
-  **Mod+Enter** open embedded Checkout (plain Enter does not), and Checkout uses
-  `trial_period_days` from config. While that step is open,
-  `RootShell` suppresses the billing gate and calendar onboarding surfaces.
-  Closing without paying returns to read-only `awaiting_checkout` and
-  **Finish starting your trial**. After Checkout completes, Compass polls
-  billing status, shows the checkout celebration, and runs anonymous IndexedDB
-  event migration once (`complete-checkout-session.ts`), not at signup time
+- hosted signup lands on a writable calendar: Compass Calendar is free, so no
+  trial step or billing gate opens, and anonymous IndexedDB events migrate at
+  sign-in. A trial link (`?auth=trial`) still opens the optional
+  **Start your N-day free trial** step (`StartTrialStep`) for paid Meetings
+  features
 - the Shortcut Showcase is a practice-only game whose state
   never reaches real calendar storage. A run clears a fixed queue of
   scheduling tasks (create, typed quick-times, nudge, edge resize, delete,

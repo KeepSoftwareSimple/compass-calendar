@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
-import {
-  dismissExploreTrialBannerIfOpen,
-  waitForWritableCalendarsReady,
-} from "../utils/event-test-utils";
+import { waitForWritableCalendarsReady } from "../utils/event-test-utils";
 import { E2E_APP_CONFIG_VERSION } from "../utils/test-constants";
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -13,9 +10,10 @@ const jsonResponse = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 
-test("first event save after hosted signup opens the trial step", async ({
+test("first event save after hosted signup saves without the trial step", async ({
   page,
 }) => {
+  let eventPosts = 0;
   await page.route("**/api/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
@@ -105,15 +103,8 @@ test("first event save after hosted signup opens the trial step", async ({
     }
 
     if (path.endsWith("/api/event") && method === "POST") {
-      return route.fulfill({
-        status: 403,
-        contentType: "application/json",
-        body: JSON.stringify({
-          code: "BILLING_REQUIRED",
-          message: "A paid subscription is required to make changes",
-          retryable: false,
-        }),
-      });
+      eventPosts += 1;
+      return route.fulfill(jsonResponse({}));
     }
 
     if (path.endsWith("/api/user/metadata")) {
@@ -172,18 +163,6 @@ test("first event save after hosted signup opens the trial step", async ({
     page.getByRole("dialog", { name: "Bring your events" }),
   ).toHaveCount(0);
   await waitForWritableCalendarsReady(page);
-  await dismissExploreTrialBannerIfOpen(page);
-  await page.waitForFunction(() => {
-    const lock = (
-      window as Window & {
-        __COMPASS_E2E_BILLING_WRITE_LOCK__?: {
-          locked: boolean;
-          status: string | null;
-        };
-      }
-    ).__COMPASS_E2E_BILLING_WRITE_LOCK__;
-    return lock?.locked === true && lock.status === "awaiting_checkout";
-  });
 
   await page
     .getByRole("complementary", { name: "Create your first event" })
@@ -199,9 +178,10 @@ test("first event save after hosted signup opens the trial step", async ({
   ).toHaveCount(0);
   await editor.getByRole("button", { name: "Save", exact: true }).click();
 
-  const trialDialog = page.getByRole("dialog", {
-    name: "Start your 7-day trial",
-  });
-  await expect(trialDialog).toBeVisible({ timeout: 15000 });
-  expect(page.url()).toContain("auth=trial");
+  // Compass Calendar is free: the save goes through with no trial step.
+  await expect.poll(() => eventPosts, { timeout: 15000 }).toBe(1);
+  await expect(
+    page.getByRole("dialog", { name: "Start your 7-day trial" }),
+  ).toHaveCount(0);
+  expect(page.url()).not.toContain("auth=trial");
 });

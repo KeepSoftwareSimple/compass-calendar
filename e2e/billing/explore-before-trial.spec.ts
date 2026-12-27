@@ -21,7 +21,6 @@ const jsonResponse = (body: unknown) => ({
 const awaitingCheckoutRoutes = async (
   page: import("@playwright/test").Page,
   options: {
-    blockEventPost?: boolean;
     onEventPost?: () => void;
   } = {},
 ) => {
@@ -115,13 +114,6 @@ const awaitingCheckoutRoutes = async (
 
     if (path.endsWith("/api/event") && method === "POST") {
       options.onEventPost?.();
-      if (options.blockEventPost) {
-        return route.fulfill({
-          status: 402,
-          contentType: "application/json",
-          body: JSON.stringify({ code: "BILLING_REQUIRED" }),
-        });
-      }
     }
 
     if (path.endsWith("/api/user/metadata")) {
@@ -180,51 +172,6 @@ const signInAwaitingCheckout = async (
   await waitForWritableCalendarsReady(page);
 };
 
-test("explore banner dismiss hides until the next session", async ({
-  page,
-}) => {
-  await awaitingCheckoutRoutes(page);
-  await signInAwaitingCheckout(page);
-
-  const bannerText = "Start your 7-day trial to plan your week.";
-  await expect(page.getByText(bannerText)).toBeVisible({ timeout: 15000 });
-  await page.screenshot({
-    path: test.info().outputPath("before-explore-calendar-banner.png"),
-    fullPage: true,
-  });
-  await page.getByRole("button", { name: "Dismiss" }).click();
-  await expect(page.getByText(bannerText)).toHaveCount(0);
-
-  await page.screenshot({
-    path: test.info().outputPath("after-explore-banner-dismissed.png"),
-    fullPage: true,
-  });
-
-  await page.evaluate(() => {
-    sessionStorage.removeItem(
-      "compass.billing.awaiting-checkout-banner-dismissed-session",
-    );
-  });
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForFunction(
-    () =>
-      (
-        window as Window & {
-          __COMPASS_E2E_HOOKS__?: { setAuthenticated: (v: boolean) => void };
-        }
-      ).__COMPASS_E2E_HOOKS__ !== undefined,
-  );
-  await page.evaluate(() => {
-    (
-      window as Window & {
-        __COMPASS_E2E_HOOKS__?: { setAuthenticated: (v: boolean) => void };
-      }
-    ).__COMPASS_E2E_HOOKS__?.setAuthenticated(true);
-  });
-
-  await expect(page.getByText(bannerText)).toBeVisible({ timeout: 15000 });
-});
-
 test("opening settings does not open the trial step", async ({ page }) => {
   await awaitingCheckoutRoutes(page);
   await signInAwaitingCheckout(page);
@@ -246,20 +193,6 @@ test("event create opens the draft without the trial step", async ({
   await awaitingCheckoutRoutes(page);
   await signInAwaitingCheckout(page);
 
-  await expect(
-    page.getByText("Start your 7-day trial to plan your week."),
-  ).toBeVisible({ timeout: 15000 });
-  await page.waitForFunction(() => {
-    const lock = (
-      window as Window & {
-        __COMPASS_E2E_BILLING_WRITE_LOCK__?: {
-          locked: boolean;
-          status: string | null;
-        };
-      }
-    ).__COMPASS_E2E_BILLING_WRITE_LOCK__;
-    return lock?.locked === true && lock.status === "awaiting_checkout";
-  });
   await openTimedEventFormWithKeyboard(page);
   const titleInput = page.getByRole("form").getByPlaceholder("Title");
   await expect(
@@ -275,31 +208,20 @@ test("event create opens the draft without the trial step", async ({
   await expect(titleInput).toHaveCount(0);
 });
 
-test("save opens the trial step and closing keeps the draft without a ghost event", async ({
+test("save creates the event without the trial step, since Compass Calendar is free", async ({
   page,
 }) => {
-  await awaitingCheckoutRoutes(page);
+  let eventPosts = 0;
+  await awaitingCheckoutRoutes(page, {
+    onEventPost: () => {
+      eventPosts += 1;
+    },
+  });
   await signInAwaitingCheckout(page);
 
-  await expect(
-    page.getByText("Start your 7-day trial to plan your week."),
-  ).toBeVisible({ timeout: 15000 });
   await openTimedEventFormWithKeyboard(page);
-  const draftTitle = "Explore gate on save";
   const titleInput = page.getByRole("form").getByPlaceholder("Title");
-  await titleInput.fill(draftTitle);
-  await page.waitForFunction(() => {
-    const lock = (
-      window as Window & {
-        __COMPASS_E2E_BILLING_WRITE_LOCK__?: {
-          locked: boolean;
-          status: string | null;
-        };
-      }
-    ).__COMPASS_E2E_BILLING_WRITE_LOCK__;
-    return lock?.locked === true && lock.status === "awaiting_checkout";
-  });
-
+  await titleInput.fill("Free calendar save");
   const saveButton = page.getByRole("form").getByRole("button", {
     name: "Save",
   });
@@ -307,40 +229,11 @@ test("save opens the trial step and closing keeps the draft without a ghost even
     (el as HTMLElement).click();
   });
 
-  const trialDialog = page.getByRole("dialog", {
-    name: "Start your 7-day trial",
-  });
-  await expect(trialDialog).toBeVisible({ timeout: 15000 });
-  expect(page.url()).toContain("auth=trial");
-  await trialDialog.screenshot({
-    path: test.info().outputPath("explore-trial-step-on-save.png"),
-  });
-
-  await page.keyboard.press("Escape");
-  await expect(trialDialog).toHaveCount(0);
-  await expect(titleInput).toHaveValue(draftTitle);
-  expect(page.url()).not.toContain("auth=trial");
-
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForFunction(
-    () =>
-      (
-        window as Window & {
-          __COMPASS_E2E_HOOKS__?: { setAuthenticated: (v: boolean) => void };
-        }
-      ).__COMPASS_E2E_HOOKS__ !== undefined,
-  );
-  await page.evaluate(() => {
-    (
-      window as Window & {
-        __COMPASS_E2E_HOOKS__?: { setAuthenticated: (v: boolean) => void };
-      }
-    ).__COMPASS_E2E_HOOKS__?.setAuthenticated(true);
-  });
-  expect(page.url()).not.toContain("auth=trial");
+  await expect.poll(() => eventPosts, { timeout: 15000 }).toBe(1);
   await expect(
-    page.locator("#timedEvents").getByRole("button", { name: draftTitle }),
+    page.getByRole("dialog", { name: "Start your 7-day trial" }),
   ).toHaveCount(0);
+  expect(page.url()).not.toContain("auth=trial");
 });
 
 test("switching views does not open the trial step", async ({ page }) => {

@@ -33,44 +33,20 @@ describe("useSyncBillingWriteLock", () => {
     accessState.celebrating = false;
   });
 
-  it("does not clear the lock between dependency updates", () => {
-    accessState.access = {
-      kind: "server",
-      status: "awaiting_checkout",
-      isReadOnly: true,
-      trialEndsAt: null,
-    };
+  it("never locks calendar writes for a read-only billing status", () => {
+    for (const status of ["awaiting_checkout", "expired"] as const) {
+      accessState.access = {
+        kind: "server",
+        status,
+        isReadOnly: true,
+        trialEndsAt: null,
+      };
 
-    const { rerender } = renderHook(() => useSyncBillingWriteLock());
+      const { unmount } = renderHook(() => useSyncBillingWriteLock());
 
-    expect(isBillingWriteLocked()).toBe(true);
-    expect(getBillingWriteLockStatus()).toBe("awaiting_checkout");
-
-    accessState.access = {
-      kind: "server",
-      status: "awaiting_checkout",
-      isReadOnly: true,
-      trialEndsAt: "2099-01-01T00:00:00.000Z",
-    };
-    rerender();
-
-    expect(isBillingWriteLocked()).toBe(true);
-    expect(getBillingWriteLockStatus()).toBe("awaiting_checkout");
-  });
-
-  it("clears the lock on unmount", () => {
-    accessState.access = {
-      kind: "server",
-      status: "expired",
-      isReadOnly: true,
-      trialEndsAt: null,
-    };
-
-    const { unmount } = renderHook(() => useSyncBillingWriteLock());
-    expect(isBillingWriteLocked()).toBe(true);
-
-    unmount();
-    expect(isBillingWriteLocked()).toBe(false);
-    expect(getBillingWriteLockStatus()).toBeNull();
+      expect(isBillingWriteLocked()).toBe(false);
+      expect(getBillingWriteLockStatus()).toBe(status);
+      unmount();
+    }
   });
 });

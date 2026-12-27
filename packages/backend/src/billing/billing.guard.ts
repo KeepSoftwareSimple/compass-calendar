@@ -10,11 +10,12 @@ import { eventMutationError } from "@backend/event/event.error";
 import { isSyntheticAccount } from "@backend/user/synthetic-account.service";
 
 /**
- * Throw BILLING_REQUIRED (403) when the user cannot mutate events.
+ * Throw BILLING_REQUIRED (403) when the user has no paid Compass access.
+ * Gates paid Compass Meetings features only: Compass Calendar is free, so
+ * event writes never call this.
  * No-ops when enforcement is paused (operator kill switch, e.g. pre-launch),
  * when Stripe is unconfigured (self-host), or when this account is on the
- * operator bypass allowlist. Lives in controllers, not the shared
- * `/api/event` route chain, so GET stays open.
+ * operator bypass allowlist.
  */
 export async function assertBillingAllowsWrites(userId: string): Promise<void> {
   if (!isBillingEnforced(CONFIG)) return;
