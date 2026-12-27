@@ -217,3 +217,42 @@ deduplicated by `invoice_id` within each environment. A successful duplicate
 Stripe event ID is ignored; a retry after another side effect fails can still
 repeat analytics, so event counts are not invoices. Do not enable a Purchase
 acquisition destination until first-payment-only selection/deduplication is verified.
+
+## December 27 prelaunch reporting
+
+The unpublished Google Ads consultants draft has the campaign URL suffix
+`utm_source=google&utm_medium=cpc&utm_campaign=consultants_paid`.
+The first-campaign setup view still inherits an account-level call asset and
+does not expose account-level removal, device exclusions or conversion
+actions. Keep the draft off until these controls can be verified. Do not
+interpret a campaign-tagged pageview as a matched ad click.
+
+Two separate production-only PostHog insights use the entry campaign and
+explicit event/person synthetic-test exclusions:
+
+- [First published booking link](https://us.posthog.com/project/165441/insights/vZ8kpSFD):
+  ordered unique-person funnel (14-day window).
+- [First positive Compass subscription invoice](https://us.posthog.com/project/165441/insights/cI99szXT):
+  ordered unique-person funnel (60-day window to allow the card-free
+  paid-booking trial), first observed positive invoice with an invoice ID.
+  Renewals, guest payments and zero-dollar trials are not new acquisitions.
+
+Both ran with only prelaunch tagged traffic and no signups, publishes or
+subscription purchases. No Google Ads or Meta destination is connected.
+A zero in this report before any confirmed positive billing capture is not
+evidence that billing telemetry works.
+
+The one-time hosted `staging-positive-subscription-proof.yml` uses a disposable
+reserved-domain staging account and the normal app checkout route to establish
+its Stripe customer mapping, then expires that unpaid test Checkout. It uses
+Stripe's test PaymentMethod and the existing canonical staging monthly
+price to create a positive test-only platform subscription invoice (not a
+guest payment), waits for the signed webhook to reconcile that account, and
+cleans up the exact Stripe customer and Compass account. It does not change
+webhook configuration, catalog, tax settings, or production. The output
+contains hashes of the exact synthetic user and sandbox invoice; confirm
+a single matching `payment_succeeded` event independently in PostHog
+with the staging environment, synthetic flags, $7.99 major-unit amount,
+invoice ID, and USD currency. Do not export that event or treat this as a
+matched campaign visitor or live payment. Keep ad destinations off until
+attribution and real provider matching are established.

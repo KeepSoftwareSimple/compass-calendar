@@ -1,0 +1,39 @@
+name: Staging positive Compass subscription proof
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/staging-positive-subscription-proof.yml'
+      - 'packages/backend/scripts/staging-positive-subscription-proof.js'
+permissions:
+  contents: read
+concurrency:
+  group: staging-positive-subscription-proof
+  cancel-in-progress: false
+jobs:
+  proof:
+    if: github.repository == 'KeepSoftwareSimple/compass-calendar' && github.ref == 'refs/heads/main' && github.event_name == 'push' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    environment: staging-cloud
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - name: Validate staging safety guards
+        working-directory: packages/backend
+        run: bun test scripts/staging-positive-subscription-proof.test.js scripts/staging-guarantee-billing-proof.test.js
+      - name: One test-mode fixture; real signed platform webhook; exact cleanup
+        working-directory: packages/backend
+        env:
+          STRIPE_TEST_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          STRIPE_TEST_PRICE: ${{ secrets.STRIPE_PRICE_ID }}
+          STRIPE_TEST_PUBLISHABLE_KEY: ${{ secrets.STRIPE_PUBLISHABLE_KEY }}
+          STAGING_EMAIL_ALLOWLIST: ${{ vars.EMAIL_ALLOWLIST }}
+          STAGING_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+        run: bun run scripts/staging-positive-subscription-proof.js
