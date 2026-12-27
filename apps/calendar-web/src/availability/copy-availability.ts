@@ -118,7 +118,7 @@ const runCopy = async ({
 };
 
 export const startPickingAvailability = (
-  source: "shortcut" | "palette" | "header",
+  source: "shortcut" | "palette" | "sidebar",
 ) => {
   if (useAvailabilityStore.getState().isPicking) return;
   availabilityActions.start();

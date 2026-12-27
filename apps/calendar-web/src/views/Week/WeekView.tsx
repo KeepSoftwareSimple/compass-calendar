@@ -203,6 +203,7 @@ export const WeekView = () => {
           <Draft measurements={measurements} weekProps={weekProps} />
           <ResizableSidebarPanel isOpen={isSidebarOpen || isEventDetailsOpen}>
             <Sidebar
+              showShareAvailability
               calendarDate={calendarDate}
               eventDetails={<SidebarEventDetails />}
               onSelectDate={goToDateFromSidebar}

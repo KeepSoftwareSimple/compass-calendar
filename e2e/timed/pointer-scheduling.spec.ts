@@ -385,7 +385,6 @@ test("Week: picking times passes over events and every drag adds a slot", async 
   await expect(card).toBeVisible();
 
   const share = page.getByRole("button", { name: "Share availability" });
-  await page.getByRole("button", { name: "Close sidebar" }).first().click();
   await share.click();
   const panel = page.getByRole("region", { name: "Share availability" });
   await expect(panel).toBeVisible();
