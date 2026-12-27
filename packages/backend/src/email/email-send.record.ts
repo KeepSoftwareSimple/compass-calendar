@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import { zObjectId } from "@core/types/object-id.schema";
+import { RevocationEpisodeKeySchema } from "@core/types/sync/revocation-alert.contracts";
 
 export const EmailSendStatusSchema = z.enum([
   "queued",
@@ -12,6 +13,7 @@ export const EmailSendStatusSchema = z.enum([
 export const EmailSendSequenceSchema = z.enum([
   "welcome",
   "booking-host",
+  "booking-reconnect",
   "booking-guest",
   "reflection",
   "billing",
@@ -44,6 +46,7 @@ export const EmailSendRecordSchema = z.strictObject({
   sequence: EmailSendSequenceSchema,
   stepKey: z.string().trim().min(1).max(64),
   reservationId: zObjectId.optional(),
+  reconnectEpisode: RevocationEpisodeKeySchema.optional(),
   status: EmailSendStatusSchema,
   sendAt: z.date(),
   attemptCount: z.number().int().nonnegative(),

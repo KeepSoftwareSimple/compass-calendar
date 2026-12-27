@@ -51,6 +51,14 @@ const ProviderConnectionRecordObjectSchema = z.strictObject({
   // treats a non-null value as the top-priority "disconnected" state, so a
   // later re-deriving worker cannot silently resurrect a disconnected account.
   disconnectedAt: z.date().nullable(),
+  revocationEpisode: z
+    .object({
+      id: z.string().uuid(),
+      pending: z.boolean(),
+      startedAt: z.date(),
+    })
+    .nullable()
+    .optional(),
   lastSyncedAt: z.date().nullable(),
   lastHealthyAt: z.date().nullable(),
   createdAt: z.date(),

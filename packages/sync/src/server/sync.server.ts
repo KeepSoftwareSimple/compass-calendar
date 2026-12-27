@@ -14,6 +14,7 @@ import { mountHostGuestRsvpRoutes } from "@sync/server/host-guest-rsvp.routes";
 import { registerNotificationRoutes } from "@sync/server/notification.routes";
 import { registerPrincipalRoutes } from "@sync/server/principal.routes";
 import { registerReflectionRoutes } from "@sync/server/reflection.routes";
+import { registerRevocationAlertRoutes } from "@sync/server/revocation-alert.routes";
 import { type StructuredServiceIdentity } from "@sync/service-identity";
 
 // Builds the Sync service's HTTP application. Health probes are always public
@@ -38,6 +39,7 @@ export function buildSyncApp(deps: {
 
   registerHealthRoutes(app, deps);
   if (deps.connectionApi) {
+    registerRevocationAlertRoutes(app, deps.connectionApi);
     registerReflectionRoutes(app, deps.connectionApi);
     registerConnectionRoutes(app, deps.connectionApi);
     // The command ingress shares the connection API's storage and auth. A

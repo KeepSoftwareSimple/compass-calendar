@@ -16,6 +16,7 @@ import {
   type ProviderConnectionUpsert,
   ProviderConnectionUpsertSchema,
 } from "@sync/storage/contracts/provider-connection.contracts";
+import { randomUUID } from "node:crypto";
 
 // Fields every derived-state write persists together.
 type DerivedStateFields = {
@@ -68,6 +69,7 @@ export class ProviderConnectionRepository {
           // This keeps disconnectedAt and state consistent: an upsert never
           // leaves a live state alongside a stale non-null disconnectedAt.
           disconnectedAt: null,
+          revocationEpisode: null,
           updatedAt: now,
         },
         $setOnInsert: {
@@ -163,6 +165,7 @@ export class ProviderConnectionRepository {
       {
         $set: {
           disconnectedAt: now,
+          revocationEpisode: null,
           state: "disconnected",
           stateReason: null,
           updatedAt: now,
@@ -229,19 +232,71 @@ export class ProviderConnectionRepository {
   ): Promise<ProviderConnectionRecord | null> {
     const result = await this.collection.findOneAndUpdate(
       filter,
-      {
-        $set: {
-          state: fields.state,
-          stateReason: fields.stateReason,
-          lastSyncedAt: fields.lastSyncedAt,
-          lastHealthyAt: fields.lastHealthyAt,
-          updatedAt: now,
+      [
+        {
+          $set: {
+            state: fields.state,
+            stateReason: fields.stateReason,
+            lastSyncedAt: fields.lastSyncedAt,
+            lastHealthyAt: fields.lastHealthyAt,
+            updatedAt: now,
+            // Atomic transition evidence, not update time. Existing revoked
+            // rows without a marker are deliberately never backfilled.
+            revocationEpisode:
+              fields.state === "actionRequired" &&
+              fields.stateReason === "authorizationRevoked"
+                ? {
+                    $cond: [
+                      {
+                        $and: [
+                          { $eq: ["$state", "actionRequired"] },
+                          { $eq: ["$stateReason", "authorizationRevoked"] },
+                        ],
+                      },
+                      { $ifNull: ["$revocationEpisode", null] },
+                      { id: randomUUID(), pending: true, startedAt: now },
+                    ],
+                  }
+                : null,
+          },
         },
-      },
+      ],
       { returnDocument: "after" },
     );
     if (!result) return null;
     return this.parseRecord(result);
+  }
+
+  // Only newly observed revocations are pending. Ack is conditional on
+  // the active episode, so a delayed consumer cannot clear a new episode.
+  async listPendingRevocations(): Promise<ProviderConnectionRecord[]> {
+    const rows = await this.collection
+      .find({
+        state: "actionRequired",
+        stateReason: "authorizationRevoked",
+        "revocationEpisode.pending": true,
+      })
+      .sort({ _id: 1 })
+      .limit(100)
+      .toArray();
+    return Promise.all(rows.map((row) => this.parseRecord(row)));
+  }
+
+  async acknowledgeRevocation(
+    tenantId: TenantId,
+    principalId: PrincipalId,
+    id: ConnectionId,
+    episodeId: string,
+  ): Promise<void> {
+    await this.collection.updateOne(
+      {
+        tenantId,
+        principalId,
+        _id: id,
+        "revocationEpisode.id": episodeId,
+      },
+      { $set: { "revocationEpisode.pending": false } },
+    );
   }
 
   // Stamp diagnosticKey on pre-S45 rows, then validate. Read paths share this

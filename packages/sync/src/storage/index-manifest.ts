@@ -39,6 +39,13 @@ export const SYNC_INDEX_MANIFEST: IndexManifest = {
     { name: "principal_state", key: { principalId: 1, state: 1 } },
     { name: "health_age", key: { lastHealthyAt: 1 } },
     {
+      name: "pending_revocations",
+      key: { "revocationEpisode.pending": 1, _id: 1 },
+      options: {
+        partialFilterExpression: { "revocationEpisode.pending": true },
+      },
+    },
+    {
       // Retention sweep: soft-disconnected connections past the cache window.
       // Partial so live connections (disconnectedAt: null) stay out of the index.
       name: "disconnected_at",

@@ -50,6 +50,57 @@ describe("ProviderConnectionRepository", () => {
     expect(created.diagnosticKey).toBe(deriveDiagnosticKey(created._id));
   });
 
+  it("persists exactly one new revocation episode, rearms on recovery and does not backfill", async () => {
+    const created = await repo.upsertByProviderAccount(baseUpsert());
+    const legacy = await repo.upsertByProviderAccount(
+      baseUpsert({
+        state: "actionRequired",
+        stateReason: "authorizationRevoked",
+      }),
+    );
+    const update = (record: typeof created, revoked: boolean) =>
+      repo.updateDerivedState(record.tenantId, record.principalId, record._id, {
+        state: revoked ? "actionRequired" : "healthy",
+        stateReason: revoked ? "authorizationRevoked" : null,
+        lastSyncedAt: null,
+        lastHealthyAt: null,
+      });
+    await update(legacy, true);
+    expect(await repo.listPendingRevocations()).toHaveLength(0);
+    const [first, second] = await Promise.all([
+      update(created, true),
+      update(created, true),
+    ]);
+    expect(first.revocationEpisode?.id).toBeTruthy();
+    expect(first.revocationEpisode?.id).toEqual(second.revocationEpisode?.id);
+    expect(await repo.listPendingRevocations()).toHaveLength(1);
+    const id = first.revocationEpisode!.id;
+    await repo.acknowledgeRevocation(
+      created.tenantId,
+      created.principalId,
+      created._id,
+      id,
+    );
+    await update(created, true);
+    expect(await repo.listPendingRevocations()).toHaveLength(0);
+    await update(created, false);
+    const next = await update(created, true);
+    expect(next.revocationEpisode?.id).not.toBe(id);
+    await repo.acknowledgeRevocation(
+      created.tenantId,
+      created.principalId,
+      created._id,
+      id,
+    );
+    expect(await repo.listPendingRevocations()).toHaveLength(1);
+    await repo.markDisconnected(
+      created.tenantId,
+      created.principalId,
+      created._id,
+    );
+    expect(await repo.listPendingRevocations()).toHaveLength(0);
+  });
+
   it("finds a connection by diagnostic key", async () => {
     const created = await repo.upsertByProviderAccount(baseUpsert());
     const found = await repo.findByDiagnosticKey(created.diagnosticKey);

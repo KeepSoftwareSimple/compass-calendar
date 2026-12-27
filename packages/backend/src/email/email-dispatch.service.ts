@@ -32,6 +32,12 @@ import {
 import { renderBookingHostEmail } from "@backend/email/booking-host-email.content";
 import { loadBookingHostEmailDispatchContext } from "@backend/email/booking-host-email.context";
 import { type BookingHostEmailKind } from "@backend/email/booking-host-email.id";
+import {
+  bookingReconnectStillRequired,
+  enqueueBookingReconnectAlerts,
+  loadReconnectAlertHost,
+  reconnectEmailContent,
+} from "@backend/email/booking-reconnect-email";
 import { emailAnalytics } from "@backend/email/email.analytics";
 import {
   EMAIL_SEND_BATCH_SIZE,
@@ -46,6 +52,7 @@ import {
 } from "@backend/email/email.heartbeat";
 import {
   appendWelcomeEmailUtm,
+  renderPlainEmail,
   renderWelcomeEmail,
 } from "@backend/email/email-layout";
 import { type EmailSendRecord } from "@backend/email/email-send.record";
@@ -206,6 +213,11 @@ export class EmailDispatchService {
     } catch {
       logger.error("Reflection enrollment cycle failed");
     }
+    try {
+      await enqueueBookingReconnectAlerts(now);
+    } catch {
+      logger.warn("Booking reconnect enrollment cycle failed");
+    }
     const claimed = await emailSendRepository.claimDue(
       now,
       EMAIL_SEND_BATCH_SIZE,
@@ -217,6 +229,9 @@ export class EmailDispatchService {
       switch (row.sequence) {
         case "booking-host":
           await this.#dispatchBookingHostRow(row);
+          break;
+        case "booking-reconnect":
+          await this.#dispatchBookingReconnect(row);
           break;
         case "booking-guest":
           await this.#dispatchBookingGuestRow(row);
@@ -640,6 +655,56 @@ export class EmailDispatchService {
         return !!fresh && reflectionEligible(fresh);
       },
       send: { idempotencyKey: row._id, to: user.email, ...rendered, headers },
+    });
+  }
+
+  async #dispatchBookingReconnect(row: EmailSendRecord): Promise<void> {
+    const context: DispatchRowContext = {
+      row,
+      userIdHex: row.userId.toHexString(),
+      label: "Booking reconnect alert",
+      analyticsBase: { sequence: "booking-reconnect" },
+    };
+    const key = row.reconnectEpisode;
+    if (!key || key.principalId !== context.userIdHex) {
+      await emailSendRepository.markCanceled(row._id);
+      return;
+    }
+    const user = await loadReconnectAlertHost(row.userId);
+    if (!user || user.emailPreferences?.suppressedAt) {
+      await emailSendRepository.markCanceled(row._id);
+      return;
+    }
+    if (
+      isSyntheticAccount(user.email, user.isSynthetic) ||
+      !isAllowlistedRecipient(user.email)
+    ) {
+      await this.#skipRow(context, "Recipient excluded from reconnect alerts");
+      return;
+    }
+    const rendered = renderPlainEmail({
+      ...reconnectEmailContent(),
+      firstName: user.firstName,
+      signOff: "Compass",
+    });
+    await this.#deliverRow(context, {
+      stillSendable: async () => {
+        const fresh = await loadReconnectAlertHost(row.userId);
+        return (
+          !!fresh &&
+          fresh.email === user.email &&
+          !fresh.emailPreferences?.suppressedAt &&
+          !isSyntheticAccount(fresh.email, fresh.isSynthetic) &&
+          isAllowlistedRecipient(fresh.email) &&
+          (await bookingReconnectStillRequired(key))
+        );
+      },
+      send: {
+        idempotencyKey: row._id,
+        to: user.email,
+        ...rendered,
+        headers: {},
+      },
     });
   }
 
