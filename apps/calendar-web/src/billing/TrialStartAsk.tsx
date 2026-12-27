@@ -125,7 +125,8 @@ export const TrialStartAsk: FC<TrialStartAskProps> = ({
       ) : null}
       <p className="w-full text-center text-sm text-text-muted">
         No card required. Your trial ends automatically after {trialLengthDays}{" "}
-        days. Then subscribe to keep making changes.
+        days. Compass Calendar stays free. Subscribe to keep paid Meetings
+        features.
       </p>
       {trial.isError ? (
         isEmailConfirmationRequiredError(trial.error) ? (

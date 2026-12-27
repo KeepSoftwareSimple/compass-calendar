@@ -13,5 +13,5 @@ export function formatSignupTrialTitle(trialLengthDays: number): string {
 }
 
 export function formatTrialStepWriteLead(trialLengthDays: number): string {
-  return `Start your ${trialLengthDays}-day trial and save changes to your calendar.`;
+  return `Try paid Meetings features for ${trialLengthDays} days. Compass Calendar stays free.`;
 }

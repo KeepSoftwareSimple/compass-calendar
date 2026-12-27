@@ -1090,12 +1090,13 @@ export function BookingSettingsSection({
         access.isCardlessTrial &&
         access.trialEndsAt ? (
           <p className="text-sm text-text-muted">
-            Your trial ends{" "}
+            Your Pro trial ends{" "}
             {new Date(access.trialEndsAt).toLocaleDateString(undefined, {
               month: "short",
               day: "numeric",
             })}
-            . Your primary booking link stays live after the trial.
+            . Free meeting types remain available if your page is ready. New
+            paid bookings may pause when your paid access ends.
           </p>
         ) : null}
         {savedSlug != null ? (

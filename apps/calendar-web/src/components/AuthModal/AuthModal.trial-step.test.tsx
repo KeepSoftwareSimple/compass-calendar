@@ -241,6 +241,11 @@ describe("AuthModal signup trial step", () => {
     });
 
     expect(
+      screen.getByText(
+        /Compass Calendar stays free\. Subscribe to keep paid Meetings features\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
       screen.queryByRole("link", { name: /Pricing/i }),
     ).not.toBeInTheDocument();
     expect(

@@ -1494,6 +1494,38 @@ describe("BookingSettingsSection", () => {
     expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
   });
 
+  it("explains that paid meeting types may pause at the end of a Pro trial", async () => {
+    mockedAppAccess = {
+      kind: "server",
+      status: "trialing",
+      trialEndsAt: "2027-01-03T12:00:00.000Z",
+      isReadOnly: false,
+      isCardlessTrial: true,
+    };
+    userMetadataActions.set(healthyGoogleMetadata);
+    server.use(
+      http.get(bookingPageUrl, () =>
+        HttpResponse.json({ ...savedOffPage(), enabled: true }),
+      ),
+    );
+    const { wrapper, queryClient } = createStoreWrapper();
+    queryClient.setQueryData(calendarQueryKeys.all, [writableCalendar]);
+    render(
+      <HotkeysProvider>
+        <BookingSettingsSection />
+      </HotkeysProvider>,
+      { wrapper },
+    );
+
+    const notice = await screen.findByText(/Your Pro trial ends/);
+    expect(notice).toHaveTextContent(
+      "Free meeting types remain available if your page is ready.",
+    );
+    expect(notice).toHaveTextContent(
+      "New paid bookings may pause when your paid access ends.",
+    );
+  });
+
   it("lets a free host keep all three meeting types", async () => {
     mockedAppAccess = {
       kind: "server",

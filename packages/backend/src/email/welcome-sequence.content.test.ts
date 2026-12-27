@@ -67,6 +67,32 @@ describe("welcome sequence content links", () => {
     );
   });
 
+  it("distinguishes free Calendar from paid Meetings access in both trial reminders", () => {
+    const cardless =
+      WELCOME_SEQUENCE_CONTENT["trial-ending-cardless"].paragraphs.join(" ");
+    expect(cardless).toContain(
+      "Compass Calendar is free, and you can keep using and editing it.",
+    );
+    expect(cardless).toContain(
+      "Your free meeting types remain available if your booking page is otherwise ready.",
+    );
+    expect(cardless).toContain("New paid bookings may pause");
+    expect(cardless).toContain("You will not be charged automatically.");
+
+    const card = WELCOME_SEQUENCE_CONTENT["trial-ending"].paragraphs.join(" ");
+    expect(card).toContain("continue your Pro subscription");
+    expect(card).toContain("Compass Calendar stays free.");
+  });
+
+  it("encourages checking guest availability before sharing without submitting payment", () => {
+    const share = WELCOME_SEQUENCE_CONTENT["meet-share"].paragraphs.join(" ");
+    expect(share).toContain("check that guests can see the times you expect");
+    const noBookings =
+      WELCOME_SEQUENCE_CONTENT["meet-no-bookings"].paragraphs.join(" ");
+    expect(noBookings).toContain("without submitting a booking or payment");
+    expect(noBookings).toContain("send the link to one client");
+  });
+
   it("never links to a /settings path", () => {
     for (const entry of Object.values(WELCOME_SEQUENCE_CONTENT)) {
       expect(entry.cta.href).not.toContain("/settings");
