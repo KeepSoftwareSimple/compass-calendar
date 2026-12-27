@@ -37,6 +37,7 @@ afterAll(() => {
 
 const {
   bookingSetupSaveFailureReason,
+  trackBookingSetupAddressInteraction,
   trackBookingSetupSaveFailed,
   trackBookingSetupSaveSucceeded,
   trackBookingSetupStepCompleted,
@@ -59,6 +60,31 @@ describe("booking setup funnel", () => {
     expect(capture).toHaveBeenNthCalledWith(2, "booking_setup_step_completed", {
       step: "address",
     });
+  });
+
+  it("captures only the address step action and whether this is a guest draft", () => {
+    trackBookingSetupAddressInteraction("continue", false);
+    trackBookingSetupAddressInteraction("continue", true);
+    trackBookingSetupAddressInteraction("check_unavailable", true);
+    trackBookingSetupAddressInteraction("continue_anyway", true);
+    expect(capture.mock.calls).toEqual([
+      [
+        "booking_setup_address_interaction",
+        { action: "continue", guest_preview: false },
+      ],
+      [
+        "booking_setup_address_interaction",
+        { action: "continue", guest_preview: true },
+      ],
+      [
+        "booking_setup_address_interaction",
+        { action: "check_unavailable", guest_preview: true },
+      ],
+      [
+        "booking_setup_address_interaction",
+        { action: "continue_anyway", guest_preview: true },
+      ],
+    ]);
   });
 
   it("shapes setup save outcomes with a reason enum", () => {

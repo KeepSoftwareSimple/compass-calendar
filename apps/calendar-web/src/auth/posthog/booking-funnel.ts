@@ -27,6 +27,20 @@ export type BookingSetupSaveFailureReason =
 
 export type BookingSetupSaveStep = Extract<SetupStepId, "address" | "live">;
 
+/** The first wizard step was the largest observed drop-off. Track only
+ * explicit Continue actions and the unavailable-check warning, never the
+ * address or its contents. Existing save/completion events cover validation,
+ * taken and available outcomes. */
+export function trackBookingSetupAddressInteraction(
+  action: "continue" | "continue_anyway" | "check_unavailable",
+  guestPreview: boolean,
+): void {
+  track("booking_setup_address_interaction", {
+    action,
+    guest_preview: guestPreview,
+  });
+}
+
 export function trackBookingSetupStepViewed(
   step: SetupStepId,
   properties: { configured_host: boolean },
