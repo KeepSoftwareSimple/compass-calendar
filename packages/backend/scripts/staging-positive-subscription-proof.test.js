@@ -1,10 +1,12 @@
 import {
   assertStagingConfig,
+  isCheckoutLineItemPrice,
   isExactPaidInvoiceEvent,
   isMonthlyTestPrice,
   isOwnedCustomer,
   isOwnedSession,
   isStagingPlatformEndpoint,
+  StagingProofCheckError,
   testCheckoutId,
 } from "./staging-positive-subscription-proof.js";
 import { describe, expect, it } from "bun:test";
@@ -150,7 +152,29 @@ describe("positive subscription staging guard", () => {
     expect(testCheckoutId("cs_test_example_secret_example")).toBe(
       "cs_test_example",
     );
-    expect(() => testCheckoutId("cs_live_example_secret_example")).toThrow();
-    expect(() => testCheckoutId("other")).toThrow();
+    expect(() => testCheckoutId("cs_live_example_secret_example")).toThrow(
+      StagingProofCheckError,
+    );
+    expect(() => testCheckoutId("other")).toThrow(StagingProofCheckError);
+    expect(() => testCheckoutId(undefined)).toThrow(StagingProofCheckError);
+  });
+  it("parses real-shaped embedded Checkout secrets without rejecting suffix characters", () => {
+    const sessionId =
+      "cs_test_a1kvgZUVmZjJgvu49dSFV3HmLzH282TFslODk23jTFrn1buLPnMLstt097";
+    const clientSecret = `${sessionId}_secret_fidwbEhqYWAnPydgaGdgYWFgYScpJ2lkfGpwcVF8dWAnPyd2bGtiaWBabHFgaCcpJ3dgYWx3YGZxSmtGamh1aWBxbGprJz8nZGlyZHx2J3gl`;
+    expect(testCheckoutId(clientSecret)).toBe(sessionId);
+    expect(testCheckoutId("cs_test_example_secret_under_score_suffix")).toBe(
+      "cs_test_example",
+    );
+  });
+  it("matches checkout line items when Stripe returns an unexpanded price id", () => {
+    const priceId = "price_monthly_fixture";
+    expect(isCheckoutLineItemPrice({ price: priceId }, priceId)).toBe(true);
+    expect(isCheckoutLineItemPrice({ price: { id: priceId } }, priceId)).toBe(
+      true,
+    );
+    expect(isCheckoutLineItemPrice({ price: "price_other" }, priceId)).toBe(
+      false,
+    );
   });
 });

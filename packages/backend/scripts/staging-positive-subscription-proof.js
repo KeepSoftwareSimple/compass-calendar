@@ -97,13 +97,44 @@ export function isExactPaidInvoiceEvent(event, invoice, customer) {
   );
 }
 
+export class StagingProofCheckError extends Error {
+  constructor(checkId) {
+    super(checkId);
+    this.checkId = checkId;
+    this.name = "StagingProofCheckError";
+  }
+}
+
+export function stagingAssert(checkId, condition) {
+  if (!condition) throw new StagingProofCheckError(checkId);
+}
+
+/** @param {unknown} clientSecret */
 export function testCheckoutId(clientSecret) {
   // This is the only secret field read from the browser. Never log it.
-  const match = /^(cs_test_[A-Za-z0-9]+)_secret_[A-Za-z0-9]+$/.exec(
-    clientSecret ?? "",
-  );
-  check(Boolean(match));
-  return match[1];
+  if (typeof clientSecret !== "string" || clientSecret.length === 0) {
+    throw new StagingProofCheckError("checkout_client_secret_missing");
+  }
+  const marker = "_secret_";
+  const at = clientSecret.indexOf(marker);
+  if (at <= 0) {
+    throw new StagingProofCheckError("checkout_client_secret_shape");
+  }
+  const sessionId = clientSecret.slice(0, at);
+  if (sessionId.startsWith("cs_live_")) {
+    throw new StagingProofCheckError("checkout_client_secret_livemode");
+  }
+  if (!/^cs_test_[A-Za-z0-9]+$/.test(sessionId)) {
+    throw new StagingProofCheckError("checkout_client_secret_shape");
+  }
+  if (clientSecret.length <= at + marker.length) {
+    throw new StagingProofCheckError("checkout_client_secret_shape");
+  }
+  return sessionId;
+}
+
+export function isCheckoutLineItemPrice(lineItem, priceId) {
+  return id(lineItem?.price) === priceId;
 }
 
 async function run() {
@@ -247,27 +278,38 @@ async function run() {
     const checkout = await api("/api/billing/checkout/session", "POST", {
       plan: "monthly",
     });
-    check(checkout.status === 200);
+    stagingAssert("checkout_http_ok", checkout.status === 200);
     session = await stripe.checkout.sessions.retrieve(
       testCheckoutId(checkout.data?.clientSecret),
     );
-    check(isOwnedSession(session, userId) && session.status === "open");
+    stagingAssert(
+      "checkout_session_owned_open",
+      isOwnedSession(session, userId) && session.status === "open",
+    );
     const items = await stripe.checkout.sessions.listLineItems(session.id, {
       limit: 2,
     });
-    check(
-      !items.has_more &&
-        items.data.length === 1 &&
-        items.data[0].price?.id === priceId,
+    stagingAssert("checkout_line_item_count", !items.has_more);
+    stagingAssert(
+      "checkout_line_item_single",
+      items.data.length === 1 &&
+        isCheckoutLineItemPrice(items.data[0], priceId),
     );
     customer = await stripe.customers.retrieve(id(session.customer));
-    check(
-      isOwnedCustomer(customer, email, userId) &&
-        !customer.invoice_settings.default_payment_method &&
+    stagingAssert(
+      "checkout_customer_owned",
+      isOwnedCustomer(customer, email, userId),
+    );
+    stagingAssert(
+      "checkout_customer_no_payment_method",
+      !customer.invoice_settings.default_payment_method &&
         !customer.default_source,
     );
     const expired = await stripe.checkout.sessions.expire(session.id);
-    check(expired.livemode === false && expired.status === "expired");
+    stagingAssert(
+      "checkout_session_expired",
+      expired.livemode === false && expired.status === "expired",
+    );
     session = expired;
 
     phase = "one positive sandbox subscription invoice (no real funds)";
@@ -363,8 +405,17 @@ async function run() {
   } catch (error) {
     // Never output provider errors, request config, client secrets or card info.
     failed = true;
+    const checkId =
+      error instanceof StagingProofCheckError ? error.checkId : undefined;
+    const type =
+      error instanceof Stripe.errors.StripeError
+        ? error.type
+        : error?.message === "bounded wait did not settle"
+          ? "timeout"
+          : "assertion";
+    const checkSuffix = checkId ? `; check=${checkId}` : "";
     console.error(
-      `staging acceptance stopped at ${phase}; type=${error instanceof Stripe.errors.StripeError ? error.type : "assertion or timeout"}`,
+      `staging acceptance stopped at ${phase}; type=${type}${checkSuffix}`,
     );
   } finally {
     let cleanupFailed = false;
