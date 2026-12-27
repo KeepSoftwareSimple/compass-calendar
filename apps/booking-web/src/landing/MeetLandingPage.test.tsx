@@ -75,7 +75,9 @@ describe("MeetLandingPage", () => {
       screen.queryByRole("link", { name: "Make your own free booking page" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText("Unlimited bookings. No card or trial."),
+      screen.getByText(
+        "Set up your link before signing up. No card or trial.",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Try paid bookings free for 30 days" }),
