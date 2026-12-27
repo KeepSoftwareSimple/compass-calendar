@@ -99,7 +99,8 @@ const monthlyPrice = new Intl.NumberFormat("en-US", {
   currency: BILLING_PLAN.DISPLAY_PRICE.currency.toUpperCase(),
 }).format(BILLING_PLAN.DISPLAY_PRICE.amount / 100);
 
-export const MEET_FREE_SUMMARY = "Unlimited bookings. No card or trial.";
+export const MEET_FREE_SUMMARY =
+  "Set up your link before signing up. No card or trial.";
 
 export const MEET_PAYMENT_TRIAL_HEADLINE = "Try paid bookings free for 30 days";
 export const MEET_PAYMENT_TRIAL_LEDE =

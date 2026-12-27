@@ -208,7 +208,7 @@ test("Meet bottom CTA reaches account signup without asking for a card", async (
 }) => {
   await page.goto("/meet");
   await expect(
-    page.getByText("Unlimited bookings. No card or trial."),
+    page.getByText("Set up your link before signing up. No card or trial."),
   ).toBeVisible();
   await page
     .getByRole("link", { name: "Get a free booking link" })

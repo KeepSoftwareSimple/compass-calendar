@@ -26,7 +26,7 @@ test.describe("meeting landing page", () => {
       page.getByRole("link", { name: "Make your own free booking page" }),
     ).toHaveCount(0);
     await expect(
-      page.getByText("Unlimited bookings. No card or trial."),
+      page.getByText("Set up your link before signing up. No card or trial."),
     ).toBeVisible();
     await expect(page.getByRole("table")).toBeVisible();
     await expect(
