@@ -1825,6 +1825,139 @@ describe("BookingSettingsSection", () => {
     }
   });
 
+  it("measures only deliberate first-step attempts, validation, taken and success", async () => {
+    const user = userEvent.setup({ delay: null });
+    isSessionMocked = false;
+    let checks = 0;
+    try {
+      clearGuestMeetingSetupDraft();
+      settingsActions.beginGuestMeetingSetup();
+      server.use(
+        http.post(`${ENV_WEB.API_BASEURL}/booking/address-availability`, () =>
+          HttpResponse.json({ available: ++checks > 1 }),
+        ),
+      );
+      const { wrapper } = createStoreWrapper();
+      render(
+        <HotkeysProvider>
+          <BookingSettingsSection />
+        </HotkeysProvider>,
+        { wrapper },
+      );
+      const address = await screen.findByLabelText("Page address");
+      await user.clear(address);
+      await user.type(address, "ab");
+      expect(
+        mockTrack.mock.calls.filter(
+          ([event]) => event === "booking_setup_address_interaction",
+        ),
+      ).toEqual([]);
+      await user.click(screen.getByRole("button", { name: "Continue" }));
+      expect(mockTrack).toHaveBeenCalledWith("booking_setup_save_failed", {
+        step: "address",
+        reason: "validation",
+      });
+      expect(checks).toBe(0);
+
+      await user.clear(address);
+      await user.type(address, "taken-fixture");
+      await user.click(
+        screen.getByRole("button", { name: "Use this address" }),
+      );
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        BOOKING_SAVE_ERROR_COPY.SLUG_TAKEN,
+      );
+      expect(mockTrack).toHaveBeenCalledWith("booking_setup_save_failed", {
+        step: "address",
+        reason: "slug_taken",
+      });
+
+      await user.clear(address);
+      await user.type(address, "available-fixture");
+      await user.click(
+        screen.getByRole("button", { name: "Use this address" }),
+      );
+      expect(await screen.findByText("Step 2 of 4")).toBeInTheDocument();
+      expect(mockTrack).toHaveBeenCalledWith("booking_setup_step_completed", {
+        step: "address",
+      });
+      expect(checks).toBe(2);
+      expect(
+        mockTrack.mock.calls.filter(
+          ([event]) => event === "booking_setup_address_interaction",
+        ),
+      ).toEqual(
+        Array.from({ length: 3 }, () => [
+          "booking_setup_address_interaction",
+          { action: "continue", guest_preview: true },
+        ]),
+      );
+    } finally {
+      isSessionMocked = true;
+      settingsActions.closeSettings();
+      clearGuestMeetingSetupDraft();
+    }
+  });
+
+  it("distinguishes an unavailable address check from choosing to continue anyway", async () => {
+    const user = userEvent.setup({ delay: null });
+    isSessionMocked = false;
+    let checks = 0;
+    try {
+      clearGuestMeetingSetupDraft();
+      settingsActions.beginGuestMeetingSetup();
+      server.use(
+        http.post(`${ENV_WEB.API_BASEURL}/booking/address-availability`, () => {
+          checks += 1;
+          return HttpResponse.json({}, { status: 503 });
+        }),
+      );
+      const { wrapper } = createStoreWrapper();
+      render(
+        <HotkeysProvider>
+          <BookingSettingsSection />
+        </HotkeysProvider>,
+        { wrapper },
+      );
+      await user.click(
+        await screen.findByRole("button", { name: "Use this address" }),
+      );
+      expect(
+        await screen.findByText(/We couldn't check this address right now/),
+      ).toBeInTheDocument();
+      const interactions = () =>
+        mockTrack.mock.calls.filter(
+          ([event]) => event === "booking_setup_address_interaction",
+        );
+      expect(interactions()).toEqual([
+        [
+          "booking_setup_address_interaction",
+          { action: "continue", guest_preview: true },
+        ],
+        [
+          "booking_setup_address_interaction",
+          { action: "check_unavailable", guest_preview: true },
+        ],
+      ]);
+      expect(screen.getByText("Step 1 of 4")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Continue anyway" }));
+      expect(await screen.findByText("Step 2 of 4")).toBeInTheDocument();
+      expect(checks).toBe(1);
+      expect(interactions().at(-1)).toEqual([
+        "booking_setup_address_interaction",
+        { action: "continue_anyway", guest_preview: true },
+      ]);
+      expect(interactions()).toHaveLength(3);
+      expect(mockTrack).toHaveBeenCalledWith("booking_setup_step_completed", {
+        step: "address",
+      });
+    } finally {
+      isSessionMocked = true;
+      settingsActions.closeSettings();
+      clearGuestMeetingSetupDraft();
+    }
+  });
+
   it("keeps guests from publishing a duration that doesn't fit their hours", async () => {
     const user = userEvent.setup({ delay: null });
     isSessionMocked = false;

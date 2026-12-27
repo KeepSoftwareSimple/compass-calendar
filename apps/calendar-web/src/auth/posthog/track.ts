@@ -130,6 +130,7 @@ export type ProductEvent =
   | "booking_reservation_rescheduled"
   | "booking_new_meetings_toast_shown"
   | "booking_new_meetings_toast_clicked"
+  | "booking_setup_address_interaction"
   | "booking_setup_step_viewed"
   | "booking_setup_step_completed"
   | "booking_setup_save_succeeded"

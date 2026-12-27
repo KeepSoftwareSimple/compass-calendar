@@ -33,6 +33,7 @@ import { refreshUserMetadata } from "@web/auth/compass/user/util/user-metadata.u
 import { EmailConfirmationRequiredNotice } from "@web/auth/EmailConfirmationRequiredNotice";
 import {
   bookingSetupSaveFailureReason,
+  trackBookingSetupAddressInteraction,
   trackBookingSetupSaveFailed,
   trackBookingSetupSaveSucceeded,
   trackBookingSetupStepCompleted,
@@ -914,6 +915,12 @@ export function BookingSettingsSection({
     setSaveError(null);
 
     if (setupStep === "address") {
+      trackBookingSetupAddressInteraction(
+        guestPreview && guestAddress.status === "unknown"
+          ? "continue_anyway"
+          : "continue",
+        guestPreview,
+      );
       const parseMessage = bookingSlugParseMessage(form.slug);
       if (parseMessage) {
         trackBookingSetupSaveFailed("validation", { step: "address" });
@@ -933,6 +940,9 @@ export function BookingSettingsSection({
         }
         void guestAddress.check(form.slug ?? "").then((result) => {
           if (result === "available") advanceGuestAddress();
+          if (result === "unknown") {
+            trackBookingSetupAddressInteraction("check_unavailable", true);
+          }
           if (result === "taken") {
             trackBookingSetupSaveFailed("slug_taken", { step: "address" });
             setSaveError({
