@@ -85,7 +85,7 @@ test("standalone primary meeting link actions stay visible at phone and desktop 
       "https://compasscalendar.com/meet/hostuser",
     );
     await expect(
-      main.getByText(/try booking with yourself before sharing your link/),
+      main.getByText(/check available times as a guest/),
     ).toBeVisible();
 
     const inputBox = (await input.boundingBox())!;

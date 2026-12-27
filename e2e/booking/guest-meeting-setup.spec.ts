@@ -242,3 +242,30 @@ test.describe("on a phone", () => {
     });
   }
 });
+
+// Refreshing after picking a link should not send a visitor back to step one.
+test("a guest resumes intermediate setup after reload without publishing", async ({
+  page,
+}) => {
+  const harness = await prepareGuestMeetingSetup(page, { standalone: true });
+  const main = page.getByRole("main");
+  await main.getByLabel("Page address").fill("resume-setup-qa");
+  await main.getByRole("button", { name: "Use this address" }).click();
+  await expect(
+    main.getByRole("heading", { name: "When can people meet with you?" }),
+  ).toBeVisible();
+  await main.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(
+    main.getByRole("heading", { name: "How long is a meeting?" }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Resume meeting setup" }).click();
+  await expect(
+    main.getByRole("heading", { name: "How long is a meeting?" }),
+  ).toBeVisible();
+  await main.getByRole("button", { name: "Back" }).click();
+  await main.getByRole("button", { name: "Back" }).click();
+  await expect(main.getByLabel("Page address")).toHaveValue("resume-setup-qa");
+  expect(harness.putBodies).toEqual([]);
+  expect(harness.billingActions).toEqual([]);
+});

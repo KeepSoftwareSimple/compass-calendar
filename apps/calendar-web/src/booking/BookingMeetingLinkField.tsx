@@ -3,6 +3,7 @@ import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { Copy } from "@phosphor-icons/react/dist/csr/Copy";
 import { type RefCallback } from "react";
 import { toHttpOrHttpsHref } from "@core/util/safe-http-url";
+import { track } from "@web/auth/posthog/track";
 import { BookingFieldLabel } from "@web/booking/BookingFieldLabel";
 import { BookingSlugFieldMessages } from "@web/booking/BookingSlugFieldMessages";
 import { bookingAddressPrefix } from "@web/booking/booking-address.util";
@@ -23,6 +24,7 @@ interface BookingMeetingLinkFieldProps {
   onChange: (slug: string) => void;
   savedSlug: string | null;
   showOpen?: boolean;
+  shareReady?: boolean;
   slug: string;
 }
 
@@ -34,6 +36,7 @@ export function BookingMeetingLinkField({
   onChange,
   savedSlug,
   showOpen = true,
+  shareReady = true,
   slug,
 }: BookingMeetingLinkFieldProps) {
   const prefix = bookingAddressPrefix(bookingUrl);
@@ -42,6 +45,7 @@ export function BookingMeetingLinkField({
     showOpen && savedSlug && slug === savedSlug && bookingUrl
       ? toHttpOrHttpsHref(bookingUrl)
       : undefined;
+  const canShare = publishedMeetingHref != null && shareReady;
   const actionClassName = expandedShareActions
     ? "c-button gap-2"
     : "c-button-compact h-8 gap-1 rounded-xs px-2 text-xs whitespace-nowrap";
@@ -53,9 +57,12 @@ export function BookingMeetingLinkField({
     slug,
   });
 
-  const { copied, copy } = useCopiedFlag(meetingUrl, (didCopy) => {
-    reportBookingLinkCopied(didCopy, "button");
-  });
+  const { copied, copy } = useCopiedFlag(
+    publishedMeetingHref ?? "",
+    (didCopy) => {
+      reportBookingLinkCopied(didCopy, "button");
+    },
+  );
 
   const handleInputChange = (raw: string) => {
     let next = raw.startsWith(prefix) ? raw.slice(prefix.length) : raw;
@@ -100,7 +107,8 @@ export function BookingMeetingLinkField({
           }
         >
           <button
-            className={`${actionClassName} ${publishedMeetingHref ? "c-button-primary" : "c-button-secondary"}`}
+            className={`${actionClassName} ${canShare ? "c-button-primary" : "c-button-secondary"}`}
+            disabled={!canShare}
             onClick={copy}
             type="button"
           >
@@ -115,6 +123,7 @@ export function BookingMeetingLinkField({
             <a
               className={`${actionClassName} c-button-secondary`}
               href={publishedMeetingHref}
+              onClick={() => track("booking_host_preview_opened")}
               rel="noreferrer"
               target="_blank"
             >
@@ -125,10 +134,16 @@ export function BookingMeetingLinkField({
         </div>
       </div>
       <BookingSlugFieldMessages field={field} />
-      {expandedShareActions && publishedMeetingHref ? (
+      {showOpen && savedSlug !== slug ? (
         <p className="mt-2 text-sm text-text-muted">
-          Open your page as a guest and try booking with yourself before sharing
-          your link.
+          Save this address before sharing it.
+        </p>
+      ) : null}
+      {expandedShareActions && publishedMeetingHref && shareReady ? (
+        <p className="mt-2 text-sm text-text-muted">
+          Open your page to check available times as a guest. A meeting is only
+          created if you submit a booking. When ready, copy your link into an
+          email or message.
         </p>
       ) : null}
     </div>

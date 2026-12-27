@@ -37,6 +37,7 @@ export const STORAGE_KEYS = {
     "compass.onboarding.has-dismissed-meeting-page-nudge",
   // Anonymous meeting-page setup draft from the public /meet footer CTA.
   GUEST_MEETING_SETUP_DRAFT: "compass.booking.guest-meeting-setup-draft",
+  GUEST_MEETING_SETUP_STEP: "compass.booking.guest-meeting-setup-step",
   // The guest has reached the final review step of this draft.
   GUEST_MEETING_SETUP_READY_TO_PUBLISH:
     "compass.booking.guest-meeting-setup-ready-to-publish",

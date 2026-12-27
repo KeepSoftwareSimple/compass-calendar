@@ -18,7 +18,9 @@ import {
 import {
   isGuestMeetingSetupCalendlyIntent,
   isGuestMeetingSetupPaidIntent,
+  readGuestMeetingSetupStep,
   rememberGuestMeetingSetupIntent,
+  writeGuestMeetingSetupStep,
 } from "@web/booking/guest-meeting-setup-draft.util";
 import { suggestGuestMeetingSetupSlug } from "@web/booking/suggest-meeting-setup-slug.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
@@ -60,6 +62,23 @@ describe("guest meeting setup draft", () => {
     setGuestMeetingSetupReadyToPublish(false);
     expect(isGuestMeetingSetupReadyToPublish()).toBe(false);
     expect(readGuestMeetingSetupDraft()).not.toBeNull();
+  });
+
+  it("resumes the last guest step only with a valid draft, and clears it on publish", () => {
+    writeGuestMeetingSetupStep("duration");
+    expect(readGuestMeetingSetupStep()).toBe("address");
+    writeGuestMeetingSetupDraft(draft());
+    expect(readGuestMeetingSetupStep()).toBe("duration");
+    expect(isGuestMeetingSetupReadyToPublish()).toBe(false);
+    writeGuestMeetingSetupStep("live");
+    expect(readGuestMeetingSetupStep()).toBe("live");
+    expect(isGuestMeetingSetupReadyToPublish()).toBe(true);
+    writeGuestMeetingSetupStep("hours");
+    expect(readGuestMeetingSetupStep()).toBe("hours");
+    expect(isGuestMeetingSetupReadyToPublish()).toBe(false);
+    clearGuestMeetingSetupDraft();
+    writeGuestMeetingSetupDraft(draft());
+    expect(readGuestMeetingSetupStep()).toBe("address");
   });
 
   it("associates only exact paid CTA sources with a valid guest draft", () => {

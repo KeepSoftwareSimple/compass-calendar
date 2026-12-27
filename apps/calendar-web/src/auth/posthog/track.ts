@@ -121,6 +121,7 @@ export type ProductEvent =
   | "booking_settings_opened"
   | "booking_page_enabled"
   | "booking_link_copied"
+  | "booking_host_preview_opened"
   | "availability_picking_started"
   | "availability_copied"
   | "booking_page_viewed"
