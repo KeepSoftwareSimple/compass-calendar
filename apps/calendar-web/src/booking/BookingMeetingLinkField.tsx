@@ -57,9 +57,12 @@ export function BookingMeetingLinkField({
     slug,
   });
 
-  const { copied, copy } = useCopiedFlag(publishedMeetingHref ?? "", (didCopy) => {
-    reportBookingLinkCopied(didCopy, "button");
-  });
+  const { copied, copy } = useCopiedFlag(
+    publishedMeetingHref ?? "",
+    (didCopy) => {
+      reportBookingLinkCopied(didCopy, "button");
+    },
+  );
 
   const handleInputChange = (raw: string) => {
     let next = raw.startsWith(prefix) ? raw.slice(prefix.length) : raw;
