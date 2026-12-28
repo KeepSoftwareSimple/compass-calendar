@@ -74,7 +74,9 @@ export function rememberGuestMeetingSetupIntent(search: string): void {
   const source = new URLSearchParams(search).get("from");
   setGuestMeetingSetupCalendlyIntent(source === "calendly_switch");
   setGuestMeetingSetupPaidIntent(
-    source === "consultants_paid_setup" || source === "pricing_paid_setup",
+    source === "consultants_paid_setup" ||
+      source === "pricing_paid_setup" ||
+      source === "homepage_paid_setup",
   );
 }
 

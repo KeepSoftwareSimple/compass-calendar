@@ -418,7 +418,8 @@ function dragWindow(win, event) {
 const log = $("#log");
 const SITE = "https://www.compasscalendar.com";
 const PRICING = `Free         $0         Compass Calendar, plus a Meetings booking page.
-Compass Pro  $7.99/mo   Paid sessions and one-time links. 7-day trial.
+Compass Pro  $7.99/mo   Paid sessions and one-time links.
+             Eligible hosts get a 30-day paid-booking trial after Stripe setup.
 Self-host    $0         MIT source on GitHub.
 
 Scroll down or type plan for what's included.`;

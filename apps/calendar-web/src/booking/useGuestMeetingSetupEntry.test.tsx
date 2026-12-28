@@ -45,7 +45,11 @@ describe("useGuestMeetingSetupEntry", () => {
     clearGuestMeetingSetupDraft();
   });
 
-  it.each(["consultants_paid_setup", "pricing_paid_setup"])(
+  it.each([
+    "consultants_paid_setup",
+    "pricing_paid_setup",
+    "homepage_paid_setup",
+  ])(
     "remembers explicit source %s before consuming entry flag",
     async (source) => {
       writeGuestMeetingSetupDraft(

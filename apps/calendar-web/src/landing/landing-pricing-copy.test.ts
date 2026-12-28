@@ -13,7 +13,7 @@ import { describe, expect, it } from "bun:test";
  * the homepage cannot advertise terms the product does not grant.
  *
  * Reword freely. Only the paid monthly price, the billing interval, and the
- * trial length are pinned. The free tier, competitor rows, and the annual
+ * paid-booking offer are pinned. The free tier, competitor rows, and the annual
  * "$79.99" line are not: that yearly figure has no owner in `BILLING_PLAN`.
  *
  * Covers the desktop `pricing` command (#5412, restored after #5471) and the
@@ -101,10 +101,12 @@ describe("landing pricing copy", () => {
     expect(intervalNamed(compassPlanLine(await readPricingCopy()))).toBe(true);
   });
 
-  it("quotes the trial length from the billing plan", async () => {
-    const quoted = (await readPricingCopy()).match(/(?<days>\d+)[-\s]day/iu);
-
-    expect(quoted?.groups?.days).toBe(String(BILLING_PLAN.TRIAL_LENGTH_DAYS));
+  it("describes the eligible paid-booking trial rather than a Calendar trial", async () => {
+    const copy = await readPricingCopy();
+    expect(copy).toContain(
+      "Eligible hosts get a 30-day paid-booking trial after Stripe setup.",
+    );
+    expect(copy).not.toContain("7-day trial");
   });
 });
 
@@ -140,14 +142,18 @@ describe("homepage plan pricing copy", () => {
     expect(intervalNamed(`/${card}`)).toBe(true);
   });
 
-  it("quotes the Calendar trial length from the billing plan separately from the paid-booking trial", async () => {
+  it("connects the paid-booking offer to the explicit paid setup wizard", async () => {
     const copy = await readHomepagePlanCopy();
-    const quoted = requireGroup(
-      copy,
-      />Start (?<value>\d+)-day trial<\/a>/u,
-      "Calendar trial CTA",
+    expect(copy).toContain(
+      'href="/meetings?meetingSetup=1&amp;from=homepage_paid_setup">Try paid bookings free</a>',
     );
-    expect(quoted).toBe(String(BILLING_PLAN.TRIAL_LENGTH_DAYS));
-    expect(copy).toContain("30-day paid-booking trial for eligible hosts");
+    expect(copy).toContain(
+      "Eligible hosts get 30 days free after Stripe setup.",
+    );
+    expect(copy).toContain("Stripe processing fees apply.");
+    expect(copy).not.toContain("Start 7-day trial");
+    expect(copy).toContain(
+      'href="/meetings?meetingSetup=1&amp;from=homepage_plan">Get started free</a>',
+    );
   });
 });
