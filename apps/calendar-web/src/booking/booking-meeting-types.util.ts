@@ -139,3 +139,22 @@ export const setMeetingTypeHidden = (
       i === index ? { ...type, hidden } : type,
     ),
   );
+
+/**
+ * Move a type one place up (-1) or down (+1). Order is what guests see, and
+ * the first visible type is what an untyped link opens.
+ */
+export const moveMeetingType = (
+  form: MeetingTypesForm,
+  index: number,
+  delta: -1 | 1,
+): Partial<AdminPutBookingPageInput> | null => {
+  const types = [...formMeetingTypes(form)];
+  const target = index + delta;
+  const moving = types[index];
+  const other = types[target];
+  if (!moving || !other) return null;
+  types[index] = other;
+  types[target] = moving;
+  return meetingTypesPatch(types);
+};
