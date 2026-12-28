@@ -4,6 +4,7 @@ import {
   type BookingFooterSurface,
   trackBookingFooterClicked,
 } from "@booking-web/telemetry/guest-booking-funnel";
+import { BOOKING_ATTRIBUTION_CAMPAIGN } from "@core/booking/booking-attribution";
 import { PixelPirate } from "@web/components/WelcomeModal/PixelPirate";
 
 const FOOTER_LINK_CLASS =
@@ -17,7 +18,7 @@ export function bookingFooterHref(surface: BookingFooterSurface): string {
   const params = new URLSearchParams({
     utm_source: "compass_meet",
     utm_medium: "booking_page",
-    utm_campaign: "booked_with",
+    utm_campaign: BOOKING_ATTRIBUTION_CAMPAIGN,
     utm_content: surface,
   });
   return `${ROOT_ROUTES.LANDING}?${params.toString()}`;
