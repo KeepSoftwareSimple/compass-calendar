@@ -93,7 +93,7 @@ test("a Pro host saves the exact entered price and cancellation policy", async (
     name: "Preview Consultation booking page",
   });
   await expect(main.getByText("Consultation checkout preview")).toBeVisible();
-  await expect(main.getByText(/pays \$75.00 USD on Stripe/)).toBeVisible();
+  await expect(main.getByText(/pay \$75.00 USD on Stripe/)).toBeVisible();
   await expect(
     main.getByText("Save changes before sharing this price."),
   ).toBeVisible();

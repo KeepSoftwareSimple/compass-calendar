@@ -1076,7 +1076,7 @@ export function BookingSettingsSection({
   return (
     <>
       <fieldset
-        className="flex flex-col gap-5"
+        className="flex flex-col gap-4"
         disabled={saveMutation.isPending}
       >
         <BookingStatusHeader
@@ -1113,7 +1113,7 @@ export function BookingSettingsSection({
           </p>
         ) : null}
         {savedSlug != null ? (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             <BookingMeetingLinkField
               bookingUrl={savedPage?.bookingUrl ?? null}
               expandedShareActions={expandedShareActions}
@@ -1172,10 +1172,7 @@ export function BookingSettingsSection({
           />
         ) : null}
 
-        <div
-          className={BOOKING_SECTION_CLASS_NAME}
-          {...bookingFieldAttrs("hours")}
-        >
+        <div {...bookingFieldAttrs("hours")}>
           <BookingWeeklyHoursEditor
             onChange={(weeklyAvailability) =>
               updateForm({ weeklyAvailability })
@@ -1184,7 +1181,7 @@ export function BookingSettingsSection({
           />
         </div>
 
-        <div className={BOOKING_SECTION_CLASS_NAME}>
+        <div>
           <BookingMoreOptions forceOpen={forceOpenMoreOptions}>
             <div>
               <BookingFieldLabel htmlFor="booking-destination-calendar">

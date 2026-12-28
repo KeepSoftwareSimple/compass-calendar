@@ -25,7 +25,7 @@ export function BookingMoreOptions({
       className="c-details-animated flex flex-col gap-4"
       ref={detailsRef}
     >
-      <summary className="c-focus-ring cursor-pointer list-inside font-medium text-text">
+      <summary className="c-focus-ring cursor-pointer list-inside font-medium text-sm text-text">
         {BOOKING_MORE_OPTIONS_LABEL}
       </summary>
       <div className="mt-3 flex flex-col gap-4" {...bookingFieldAttrs("more")}>

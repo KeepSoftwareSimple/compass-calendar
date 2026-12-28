@@ -13,18 +13,19 @@ export const BOOKING_TEXTAREA_CLASS_NAME =
   "c-focus-ring block min-h-16 w-full resize-y rounded-xs border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-text leading-5 aria-invalid:border-error";
 
 /** Every button on the Meeting form: one size, as tall as the inputs. */
-const BOOKING_BUTTON_CLASS_NAME =
+export const BOOKING_BUTTON_CLASS_NAME =
   "c-button h-8 shrink-0 gap-1.5 self-start whitespace-nowrap px-3";
 
 export const BOOKING_PRIMARY_BUTTON_CLASS_NAME = `${BOOKING_BUTTON_CLASS_NAME} c-button-primary`;
 
 export const BOOKING_SECONDARY_BUTTON_CLASS_NAME = `${BOOKING_BUTTON_CLASS_NAME} c-button-secondary`;
 
-/** A top-level group of the Meeting form, set off from the group above. */
-export const BOOKING_SECTION_CLASS_NAME =
-  "flex flex-col gap-3 border-border border-t pt-5";
+/** A top-level group of the Meeting form. The form spaces groups apart. */
+export const BOOKING_SECTION_CLASS_NAME = "flex flex-col gap-2";
 
-export const BOOKING_SECTION_HEADING_CLASS_NAME = "font-medium text-text";
+/** Group titles: Pay to book, Weekly hours, More options. */
+export const BOOKING_SECTION_HEADING_CLASS_NAME =
+  "font-medium text-sm text-text";
 
 /** A box inside a section, for a preview or a notice. */
 export const BOOKING_CARD_CLASS_NAME =

@@ -8,8 +8,7 @@ import { BookingFieldLabel } from "@web/booking/BookingFieldLabel";
 import { BookingSlugFieldMessages } from "@web/booking/BookingSlugFieldMessages";
 import { bookingAddressPrefix } from "@web/booking/booking-address.util";
 import {
-  BOOKING_PRIMARY_BUTTON_CLASS_NAME,
-  BOOKING_SECONDARY_BUTTON_CLASS_NAME,
+  BOOKING_BUTTON_CLASS_NAME,
   BOOKING_TEXT_INPUT_CLASS_NAME,
 } from "@web/booking/booking-form.styles";
 import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
@@ -48,6 +47,10 @@ export function BookingMeetingLinkField({
       ? toHttpOrHttpsHref(bookingUrl)
       : undefined;
   const canShare = publishedMeetingHref != null && shareReady;
+  // The standalone Meetings app leads with these two, at touch size.
+  const actionClassName = expandedShareActions
+    ? "c-button gap-2"
+    : BOOKING_BUTTON_CLASS_NAME;
   const field = useBookingSlugField({
     forceInvalid,
     idPrefix: "booking-meeting-link",
@@ -105,11 +108,7 @@ export function BookingMeetingLinkField({
           }
         >
           <button
-            className={
-              canShare
-                ? BOOKING_PRIMARY_BUTTON_CLASS_NAME
-                : BOOKING_SECONDARY_BUTTON_CLASS_NAME
-            }
+            className={`${actionClassName} ${canShare ? "c-button-primary" : "c-button-secondary"}`}
             disabled={!canShare}
             onClick={copy}
             type="button"
@@ -123,7 +122,7 @@ export function BookingMeetingLinkField({
           </button>
           {publishedMeetingHref ? (
             <a
-              className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
+              className={`${actionClassName} c-button-secondary`}
               href={publishedMeetingHref}
               onClick={() => track("booking_host_preview_opened")}
               rel="noreferrer"
