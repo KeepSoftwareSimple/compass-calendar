@@ -170,6 +170,13 @@ describe("mobile Resend invite details", () => {
     ).toBe(false);
   });
 
+  it("ignores script content even when the closing tag contains whitespace", () => {
+    const html = `<script>const marker = "${runName}";</script ><p>Unrelated</p>`;
+    expect(
+      resendInvitationBodyMatches({ ...invite, html }, guest, runName),
+    ).toBe(false);
+  });
+
   it("reads only the selected receipt and rechecks its identity", async () => {
     const fetch = spyOn(globalThis, "fetch").mockResolvedValue(
       Response.json({ ...invite, text: runName }),
