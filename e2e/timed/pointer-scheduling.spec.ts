@@ -176,6 +176,40 @@ test("Week: a moved event's preview keeps its width and color", async ({
   await page.mouse.up();
 });
 
+test("Week: a new range is drawn in the default color with no outline", async ({
+  page,
+}) => {
+  await prepare(page, "/week");
+  const grid = page.getByRole("region", { name: "Timed events grid" });
+  await grid.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const from = await timedPoint(page, 0, 180);
+  const to = await timedPoint(page, 0, 255);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  const preview = page.locator("[data-grid-pointer-preview]");
+  await expect(preview).toBeVisible();
+  const look = await preview.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { fill: style.backgroundColor, border: style.borderTopWidth };
+  });
+  const pageFill = await page.evaluate(
+    () => getComputedStyle(document.body).backgroundColor,
+  );
+  expect(look.fill).not.toBe(pageFill);
+  expect(look.fill).not.toBe("rgb(255, 255, 255)");
+  expect(look.border).toBe("0px");
+  await page.mouse.up();
+  const draft = page.locator('[data-grid-event-surface="draft"]');
+  await expect(draft).toBeVisible();
+  // The draft on release keeps the color the range was drawn in.
+  expect(
+    await draft.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe(look.fill);
+});
+
 for (const path of ["/week", "/day"]) {
   test(`${path}: a click outside a new draft discards it`, async ({ page }) => {
     await prepare(page, path);
