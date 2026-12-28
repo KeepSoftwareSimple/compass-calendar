@@ -41,8 +41,8 @@ export interface ComputeBookingSlotsInput {
   windowEnd: Date;
   /**
    * Times the host picked to share (a one-time link with offered times).
-   * When set, these replace weekly hours, time off and the daily limit;
-   * busy calendars, buffer and minimum notice still apply.
+   * When set, these replace weekly hours, time off, the daily limit, minimum
+   * notice, buffer and busy calendars; only confirmed bookings still apply.
    */
   offeredWindows?: readonly BookingBusyInterval[];
 }
@@ -285,33 +285,21 @@ export const computeBookingSlots = (
 /**
  * Slots inside the host's offered windows: starts step from each window's
  * start by the meeting length (capped at 30 minutes) and must end inside it.
- * The host picked these times by hand, so weekly hours, time off, the daily
- * limit and minimum notice don't apply: a time offered for this evening stays
- * bookable until it starts. Busy time and bookings still apply, so a meeting
- * added since can't be double booked.
+ * The host picked these times by hand, so they win over everything the page
+ * would otherwise check: weekly hours, time off, the daily limit, minimum
+ * notice, buffer and busy calendars. A placeholder event under an offered time
+ * doesn't hide it. Only confirmed bookings still apply, so a time someone has
+ * booked (through this link or the regular page) can't be booked twice.
  */
 const computeOfferedSlots = (
   input: ComputeBookingSlotsInput,
   offeredWindows: readonly BookingBusyInterval[],
 ): string[] => {
-  const {
-    durationMinutes,
-    bufferMinutes = 0,
-    busyIntervals,
-    now,
-    windowStart,
-    windowEnd,
-  } = input;
+  const { durationMinutes, bookings = [], now, windowStart, windowEnd } = input;
   const slotStepMs = Math.min(durationMinutes, MAX_SLOT_STEP_MINUTES) * 60_000;
   const durationMs = durationMinutes * 60_000;
   const earliestStartMs = now.getTime();
-  const bufferMs = bufferMinutes * 60_000;
-  const blockedIntervals = mergeBookingBusyIntervals(
-    busyIntervals.map((interval) => ({
-      start: new Date(interval.start.getTime() - bufferMs),
-      end: new Date(interval.end.getTime() + bufferMs),
-    })),
-  );
+  const blockedIntervals = mergeBookingBusyIntervals(bookings);
 
   const starts = new Set<number>();
   for (const offered of mergeBookingBusyIntervals(offeredWindows)) {

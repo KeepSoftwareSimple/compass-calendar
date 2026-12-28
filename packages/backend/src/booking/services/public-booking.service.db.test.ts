@@ -2775,6 +2775,50 @@ describe("PublicBookingService", () => {
     ).resolves.toMatchObject({ reservationId: expect.any(String) });
   });
 
+  it("keeps offered times bookable over a busy event under them", async () => {
+    const { userId, slug } = await enableBookingPage("Placeholder Host");
+    const { url } = await bookingPageService.createOneTimeLink(userId, {
+      windows: [
+        {
+          start: `${BOOKING_MONDAY}T18:00:00.000Z`,
+          end: `${BOOKING_MONDAY}T19:00:00.000Z`,
+        },
+      ],
+    });
+    const oneTimeToken = new URL(url).searchParams.get("once") ?? "";
+    // A placeholder event the host left on the calendar under the offer.
+    getAvailability.mockImplementation(async () => ({
+      ...busyResponse(true),
+      intervals: [
+        {
+          start: `${BOOKING_MONDAY}T17:30:00.000Z`,
+          end: `${BOOKING_MONDAY}T19:30:00.000Z`,
+        },
+      ],
+    }));
+
+    const slots = await service.getSlots(slug, {
+      start: `${BOOKING_MONDAY}T00:00:00.000Z`,
+      end: `${BOOKING_TUESDAY}T00:00:00.000Z`,
+      timeZone: "UTC",
+      oneTimeToken,
+    });
+    expect(slots.slots.map((slot) => slot.slotStart)).toEqual([
+      `${BOOKING_MONDAY}T18:00:00Z`,
+      `${BOOKING_MONDAY}T18:30:00Z`,
+    ] as DateTime[]);
+    await expect(
+      service.createReservation(slug, {
+        slotStart: `${BOOKING_MONDAY}T18:00:00.000Z`,
+        guestName: "Ada Lovelace",
+        guestEmail: "ada@example.com",
+        guestTimeZone: "UTC",
+        durationMinutes: 30,
+        oneTimeToken,
+      }),
+    ).resolves.toMatchObject({ reservationId: expect.any(String) });
+  });
+
   it("refuses a one-time link whose times end before they start", async () => {
     const { userId } = await enableBookingPage("Backwards Times Host");
     await expect(

@@ -5,12 +5,14 @@ import {
   selectIsCopyingAvailability,
   selectOfferedWindows,
   selectRestorableWindows,
+  selectShareTimeZone,
   useAvailabilityStore,
 } from "@web/availability/availability.store";
 import {
   buildAvailabilityMessage,
   copyAvailability,
 } from "@web/availability/copy-availability";
+import { ShareTimeZonePicker } from "@web/availability/ShareTimeZonePicker";
 import { useOfferedTimesLink } from "@web/availability/useOfferedTimesLink";
 import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
 import { copyText } from "@web/common/utils/clipboard/clipboard.util";
@@ -42,11 +44,14 @@ export function AvailabilityPanel() {
   );
   const isCopying = useAvailabilityStore(selectIsCopyingAvailability);
   const timeZone = useEffectiveTimeZone();
+  const shareTimeZone = useAvailabilityStore(selectShareTimeZone);
   useTimeTravelZone();
   const { canLink, checking, pageUrl, publicPageUrl, pageBlocked } =
     useOfferedTimesLink(true);
   const message = buildAvailabilityMessage(
     canLink && pageUrl ? previewLink(pageUrl) : null,
+    windows,
+    shareTimeZone ?? timeZone,
   );
 
   return (
@@ -61,6 +66,8 @@ export function AvailabilityPanel() {
           places a block and Enter adds it. Undo steps back a pick.
         </p>
       </div>
+
+      <ShareTimeZonePicker calendarTimeZone={timeZone} />
 
       {windows.length > 0 ? (
         <ul aria-label="Picked times" className="flex flex-col gap-1">

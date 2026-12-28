@@ -21,25 +21,42 @@ import { getTimeTravelZone } from "@web/timezone/time-travel.store";
 
 const AVAILABILITY_TOAST_ID = "availability-copied";
 
+/** The zone the shared times are shown in: the one picked, else the calendar's. */
+export const getShareTimeZone = (): string =>
+  useAvailabilityStore.getState().shareTimeZone ?? getEffectiveTimeZone();
+
 /** The message as it would paste right now. */
 export const buildAvailabilityMessage = (
   bookingUrl: string | null = null,
   windows = useAvailabilityStore.getState().windows,
+  timeZone = getShareTimeZone(),
 ) =>
   formatAvailabilityMessage({
     windows,
-    timeZone: getEffectiveTimeZone(),
+    timeZone,
     secondTimeZone: getTimeTravelZone(),
     bookingUrl,
   });
 
+/** Opens the guest's page in the same zone as the message (`?tz=`). */
+export const withGuestTimeZone = (url: string, timeZone: string): string => {
+  try {
+    const link = new URL(url);
+    link.searchParams.set("tz", timeZone);
+    return link.toString();
+  } catch {
+    return url;
+  }
+};
+
 /** A one-time link that books only the picked times, or null when it can't be made. */
 const mintOfferedTimesLink = async (
   windows: OfferedWindow[],
+  timeZone: string,
 ): Promise<string | null> => {
   try {
     const { url } = await BookingApi.createOneTimeLink({ windows });
-    return url;
+    return withGuestTimeZone(url, timeZone);
   } catch {
     return null;
   }
@@ -73,6 +90,7 @@ const runCopy = async ({
   withLink?: boolean;
 }): Promise<boolean> => {
   const { windows } = useAvailabilityStore.getState();
+  const timeZone = getShareTimeZone();
   if (windows.length === 0) {
     showStatusToast(
       AVAILABILITY_TOAST_ID,
@@ -82,9 +100,11 @@ const runCopy = async ({
   }
   // Start the clipboard write now, inside the press; the text follows once
   // the link is made.
-  const link = withLink ? mintOfferedTimesLink(windows) : Promise.resolve(null);
+  const link = withLink
+    ? mintOfferedTimesLink(windows, timeZone)
+    : Promise.resolve(null);
   const didCopy = await copyTextFrom(
-    link.then((url) => buildAvailabilityMessage(url, windows)),
+    link.then((url) => buildAvailabilityMessage(url, windows, timeZone)),
   );
   const bookingUrl = await link;
   if (!didCopy) {
@@ -97,6 +117,7 @@ const runCopy = async ({
   track("availability_copied", {
     windows: windows.length,
     with_link: bookingUrl !== null,
+    other_time_zone: timeZone !== getEffectiveTimeZone(),
   });
   showStatusToast(
     AVAILABILITY_TOAST_ID,

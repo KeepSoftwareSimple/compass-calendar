@@ -138,6 +138,38 @@ describe("AvailabilityPanel", () => {
     );
   });
 
+  it("writes the message in the timezone picked for the guest", async () => {
+    const user = userEvent.setup();
+    availabilityActions.add(MONDAY_10_TO_1130_CST);
+    renderWithStore(<AvailabilityPanel />);
+
+    await user.click(
+      screen.getByRole("button", { name: /Times in Chicago \(CST\)/ }),
+    );
+    await user.type(
+      screen.getByRole("combobox", {
+        name: "Search timezones for shared times",
+      }),
+      "New York",
+    );
+    await user.keyboard("{Enter}");
+
+    expect(
+      screen.getByRole("button", { name: /Times in New York \(EST\)/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Here are a few times/).textContent).toBe(
+      [
+        "Here are a few times that work for me (EST):",
+        "",
+        "Mon, Jan 4: 11:00 AM to 12:30 PM",
+      ].join("\n"),
+    );
+    // The picked list stays in the calendar's zone.
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Mon, Jan 4, 10 - 11:30 AM",
+    );
+  });
+
   it("starts fresh on reopen and brings the last times back", async () => {
     availabilityActions.add(MONDAY_10_TO_1130_CST);
     availabilityActions.stop();

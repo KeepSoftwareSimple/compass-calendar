@@ -1,6 +1,7 @@
 import { BookingApi } from "@web/api/booking.api";
 import {
   availabilityActions,
+  setShareTimeZone,
   useAvailabilityStore,
 } from "@web/availability/availability.store";
 import { copyAvailability } from "@web/availability/copy-availability";
@@ -49,9 +50,26 @@ describe("copyAvailability", () => {
 
     expect(createLink).toHaveBeenCalledWith({ windows: [WINDOW] });
     expect(mockWriteText.mock.calls[0]?.[0]).toEndWith(
-      "If it's easier, you can book one of these times here: https://compasscalendar.com/meet/ada?once=abc",
+      "If it's easier, you can book one of these times here: https://compasscalendar.com/meet/ada?once=abc&tz=America%2FChicago",
     );
     expect(useAvailabilityStore.getState().windows).toEqual([]);
+  });
+
+  it("writes the times and opens the link in the timezone picked for the guest", async () => {
+    createLink.mockResolvedValue({
+      url: "https://compasscalendar.com/meet/ada?once=abc",
+    });
+    setShareTimeZone("America/New_York");
+
+    expect(await copyAvailability({ withLink: true })).toBe(true);
+
+    const text = mockWriteText.mock.calls[0]?.[0] ?? "";
+    expect(text).toContain("(EST)");
+    expect(text).toContain("Mon, Jan 4: 11:00 AM to 12:30 PM");
+    expect(text).toEndWith("?once=abc&tz=America%2FNew_York");
+    // The next round starts back on the calendar's zone.
+    availabilityActions.start();
+    expect(useAvailabilityStore.getState().shareTimeZone).toBeNull();
   });
 
   it("makes one link when Copy is pressed twice", async () => {

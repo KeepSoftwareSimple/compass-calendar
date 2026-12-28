@@ -20,6 +20,11 @@ export interface State_Availability {
   restorable: OfferedWindow[];
   /** A copy is making its link; Copy is busy. */
   isCopying: boolean;
+  /**
+   * The zone the message and the link show times in, such as the guest's.
+   * Null follows the calendar's zone. Each round starts on the calendar's.
+   */
+  shareTimeZone: string | null;
 }
 
 export const initialAvailabilityState: State_Availability = {
@@ -28,6 +33,7 @@ export const initialAvailabilityState: State_Availability = {
   history: [],
   restorable: [],
   isCopying: false,
+  shareTimeZone: null,
 };
 
 export type OfferResult = "added" | "full" | "past";
@@ -64,10 +70,19 @@ const closeRound = (state: State_Availability): State_Availability => ({
   windows: [],
   history: [],
   restorable: state.windows.length > 0 ? state.windows : state.restorable,
+  shareTimeZone: null,
 });
 
 export const selectIsCopyingAvailability = (state: State_Availability) =>
   state.isCopying;
+
+export const selectShareTimeZone = (state: State_Availability) =>
+  state.shareTimeZone;
+
+export const setShareTimeZone = (shareTimeZone: string | null) =>
+  useAvailabilityStore.setState({ shareTimeZone }, false, {
+    type: "setShareTimeZone",
+  });
 
 export const setCopying = (isCopying: boolean) =>
   useAvailabilityStore.setState({ isCopying }, false, { type: "setCopying" });

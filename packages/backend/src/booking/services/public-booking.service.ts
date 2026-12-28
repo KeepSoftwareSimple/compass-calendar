@@ -1155,7 +1155,7 @@ export class PublicBookingService {
   }
 
   private async assertSlotAvailable(
-    page: BookingPageRecord,
+    page: BookingPageRecord & { offeredWindows?: readonly OfferedInterval[] },
     slotStart: Date,
     slotEnd: Date,
     options: {
@@ -1172,7 +1172,11 @@ export class PublicBookingService {
       throw bookingError("SLOT_UNAVAILABLE", GUEST_PAGE_NOT_ACCEPTING_BOOKINGS);
     }
     const now = new Date();
-    const minNoticeMs = reconciled.minNoticeHours * 60 * 60 * 1000;
+    // Offered times skip minimum notice; the slot engine below still drops
+    // ones that have started.
+    const minNoticeMs = page.offeredWindows
+      ? 0
+      : reconciled.minNoticeHours * 60 * 60 * 1000;
     if (slotStart.getTime() < now.getTime() + minNoticeMs) {
       throw slotNoLongerAvailable();
     }
