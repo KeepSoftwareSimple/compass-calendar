@@ -33,9 +33,6 @@ export const buildAvailabilityMessage = (
     bookingUrl,
   });
 
-const pluralTimes = (count: number) =>
-  count === 1 ? "1 time" : `${count} times`;
-
 /** A one-time link that books only the picked times, or null when it can't be made. */
 const mintOfferedTimesLink = async (
   windows: OfferedWindow[],
@@ -101,14 +98,13 @@ const runCopy = async ({
     windows: windows.length,
     with_link: bookingUrl !== null,
   });
-  const times = pluralTimes(windows.length);
   showStatusToast(
     AVAILABILITY_TOAST_ID,
     bookingUrl
-      ? `Copied ${times}. The link books one of them.`
+      ? "Copied availability. The link books one of your times."
       : withLink
-        ? `Copied ${times}. Set up Meetings to add a booking link.`
-        : `Copied ${times}. Paste it anywhere.`,
+        ? "Copied availability. Set up Meetings to add a booking link."
+        : "Copied availability. Paste it anywhere.",
   );
   // Close the round unless they already left it while the link was made.
   if (useAvailabilityStore.getState().windows === windows) {
