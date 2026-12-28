@@ -149,16 +149,34 @@ interface ResendReceivedInvitation extends ResendReceivedEmail {
   html?: string | null;
 }
 
+function invitationText(html: string): string {
+  let text = "";
+  let skip = false;
+  new HTMLRewriter()
+    .on("script, style", {
+      element(element) {
+        skip = true;
+        element.onEndTag(() => {
+          skip = false;
+        });
+      },
+    })
+    .onDocument({
+      text(chunk) {
+        if (!skip) text += chunk.text;
+      },
+    })
+    .transform(html);
+  return text.replace(/&nbsp;|&#160;/gi, " ");
+}
+
 export function resendInvitationBodyMatches(
   email: ResendReceivedInvitation,
   guestEmail: string,
   runName: string,
 ): boolean {
   if (!resendEmailMatchesInvitation(email, guestEmail, runName)) return false;
-  const htmlText = email.html
-    ?.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<[^>]*>/g, "")
-    .replace(/&nbsp;|&#160;/gi, " ");
+  const htmlText = email.html ? invitationText(email.html) : undefined;
   return [email.text, htmlText].some((body) =>
     body?.replace(/\s+/g, " ").includes(runName),
   );
