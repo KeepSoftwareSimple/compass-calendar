@@ -223,6 +223,19 @@ describe("GridDraft", () => {
     );
   });
 
+  it("leaves the sidebar-editing ring off an open new draft", () => {
+    const draft = createDraft();
+    draftActions.startGridDraft({ activity: "gridClick", draft });
+    draftActions.setFormOpen(true);
+
+    renderGridDraft({ draft });
+
+    const card = screen.getByRole("button", { name: /Timed event: Planning/ });
+    expect(card.style.boxShadow).not.toContain(
+      GRID_EVENT_SIDEBAR_EDITING_BOX_SHADOW,
+    );
+  });
+
   it("opens the form when Enter is pressed on a form-closed draft", async () => {
     const draft = createDraft();
     draftActions.startGridDraft({ activity: "keyboardPlace", draft });
