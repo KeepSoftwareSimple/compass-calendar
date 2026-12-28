@@ -52,7 +52,7 @@ export function MeetingPageNudge({
         <NoticeDismissButton onClick={dismiss} />
       </div>
       <button
-        className="c-button-compact c-button-primary inline-flex items-center gap-2 self-start rounded-xs px-2 py-1 text-s"
+        className="c-button-compact c-button-primary inline-flex items-center gap-2 self-start rounded-xs px-2 py-1 text-xs"
         onClick={openMeetingSettings}
         type="button"
       >
