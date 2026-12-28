@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useFocusNoticeShortcut } from "@web/shortcuts/notice-focus/useFocusNoticeShortcut";
 import {
   TIMEZONE_MISMATCH_KEEP_SHORTCUT_KEY,
   TIMEZONE_MISMATCH_SWITCH_SHORTCUT_KEY,
@@ -41,5 +42,52 @@ describe("TimezoneMismatchBanner", () => {
 
     await user.keyboard(`{${TIMEZONE_MISMATCH_SWITCH_SHORTCUT_KEY}}`);
     expect(switched).toBe(true);
+  });
+
+  it("keeps the calendar zone on a real p press, even with focus-notice bound", async () => {
+    const user = userEvent.setup();
+    renderHook(() => useFocusNoticeShortcut());
+    let kept = false;
+    let switched = false;
+    render(
+      <TimezoneMismatchBanner
+        browserZone="America/Chicago"
+        calendarZone="America/Denver"
+        onKeep={() => {
+          kept = true;
+        }}
+        onSwitch={() => {
+          switched = true;
+        }}
+      />,
+    );
+
+    await user.keyboard("p");
+    expect(kept).toBe(true);
+    expect(switched).toBe(false);
+    expect(screen.getByRole("button", { name: /Switch/ })).not.toHaveFocus();
+  });
+
+  it("switches on a real h press, even with focus-notice bound", async () => {
+    const user = userEvent.setup();
+    renderHook(() => useFocusNoticeShortcut());
+    let kept = false;
+    let switched = false;
+    render(
+      <TimezoneMismatchBanner
+        browserZone="America/Chicago"
+        calendarZone="America/Denver"
+        onKeep={() => {
+          kept = true;
+        }}
+        onSwitch={() => {
+          switched = true;
+        }}
+      />,
+    );
+
+    await user.keyboard("h");
+    expect(switched).toBe(true);
+    expect(kept).toBe(false);
   });
 });
