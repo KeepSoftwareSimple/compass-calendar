@@ -33,7 +33,13 @@ interface BookingWeeklyHoursEditorProps {
 }
 
 const HOURS_LINE_CLASS_NAME =
-  "grid min-h-8 grid-cols-[1rem_2.5rem_minmax(0,9.5rem)_auto_minmax(0,9.5rem)_2rem] items-center justify-start gap-2";
+  "grid min-h-8 grid-cols-[1rem_2rem_minmax(0,9.5rem)_auto_minmax(0,9.5rem)_2rem] items-center justify-start gap-x-1 sm:grid-cols-[1rem_2.5rem_minmax(0,9.5rem)_auto_minmax(0,9.5rem)_2rem] sm:gap-x-2";
+
+/** Phones: tighter padding so "12:30 PM" fits beside the native arrow. */
+const HOURS_SELECT_CLASS_NAME = BOOKING_SELECT_CLASS_NAME.replace(
+  "px-2",
+  "px-1.5 sm:px-2",
+);
 
 const blockSelectLabel = (
   weekday: IsoWeekday,
@@ -70,7 +76,7 @@ const renderMenus = (
       <select
         aria-describedby={describedBy}
         aria-label={blockSelectLabel(weekday, "start", index)}
-        className={BOOKING_SELECT_CLASS_NAME}
+        className={HOURS_SELECT_CLASS_NAME}
         id={hoursSelectId(weekday, "start", index)}
         onChange={(event) =>
           onChange(
@@ -91,7 +97,7 @@ const renderMenus = (
       <select
         aria-describedby={describedBy}
         aria-label={blockSelectLabel(weekday, "end", index)}
-        className={BOOKING_SELECT_CLASS_NAME}
+        className={HOURS_SELECT_CLASS_NAME}
         id={hoursSelectId(weekday, "end", index)}
         onChange={(event) =>
           onChange(

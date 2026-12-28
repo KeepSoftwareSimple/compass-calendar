@@ -136,7 +136,7 @@ export function PublicBookingConfirmationView({
                 href={meetLink}
                 target="_blank"
                 rel="noreferrer"
-                className="c-button c-button-primary flex-1 justify-center"
+                className="c-button c-button-primary justify-center sm:flex-1"
               >
                 Join meeting
               </a>
@@ -145,7 +145,7 @@ export function PublicBookingConfirmationView({
               <button
                 type="button"
                 onClick={onEditDetails}
-                className="c-button c-button-secondary flex-1 justify-center"
+                className="c-button c-button-secondary justify-center sm:flex-1"
               >
                 Edit details
               </button>

@@ -50,7 +50,7 @@ export function PublicBookingDetailsStep({
           ref={headingRef}
           id="booking-form-heading"
           tabIndex={-1}
-          className="font-medium text-base text-text focus:outline-none focus:ring-2 focus:ring-accent"
+          className="font-medium text-base text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           Your details
         </h2>
