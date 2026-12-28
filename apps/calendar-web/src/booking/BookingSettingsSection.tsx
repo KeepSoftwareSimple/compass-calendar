@@ -1370,7 +1370,8 @@ export function BookingSettingsSection({
             checked={form.guestEmails}
             onChange={(guestEmails) => updateForm({ guestEmails })}
           >
-            Send guests a thank-you email after the meeting
+            Send guests a thank-you email after the meeting, with a link to book
+            again
           </BookingCheckboxRow>
 
           {access.kind === "server" &&

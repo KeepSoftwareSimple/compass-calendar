@@ -4,7 +4,7 @@ import { logMongoNetworkError } from "@core/util/mongo-network-error.util";
 import { verifyCancelToken } from "@backend/booking/booking-cancel-token";
 import { bookingOperationRepository } from "@backend/booking/booking-operation.repository";
 import {
-  buildBookingUrl,
+  buildBookAgainUrl,
   guestActionUrls,
 } from "@backend/booking/booking-page.mapper";
 import { bookingPageRepository } from "@backend/booking/booking-page.repository";
@@ -556,7 +556,7 @@ export class EmailDispatchService {
 
     const bookingUrl =
       page.enabled && page.bookingSlug
-        ? buildBookingUrl(page.bookingSlug)
+        ? buildBookAgainUrl(page.bookingSlug, page, reservation)
         : null;
     if (kind === "follow-up" && !bookingUrl) {
       await skip("Booking page is off");
