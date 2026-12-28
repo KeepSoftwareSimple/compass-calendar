@@ -8,12 +8,20 @@ import { BookingWebsiteButtonCopy } from "@web/booking/BookingWebsiteButtonCopy"
 import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
 import { copyText } from "@web/common/utils/clipboard/clipboard.util";
 
+const SETTINGS_BUTTON_CLASS_NAME =
+  "c-button c-button-secondary c-button-compact h-8 shrink-0 gap-1 self-start rounded-xs px-1.5 text-xs whitespace-nowrap";
+
 interface BookingShareActionsProps {
   /** The live page's URL; null while the page is off. */
   bookingUrl: string | null;
   /** True when the saved public page has passed its bookability check. */
   messageReady: boolean;
   showOneTimeLink: boolean;
+  /**
+   * Settings dialog width fits three actions on one line when compact; Meet
+   * standalone can use the default button size.
+   */
+  density?: "default" | "settings";
 }
 
 /**
@@ -24,6 +32,7 @@ export function BookingShareActions({
   bookingUrl,
   messageReady,
   showOneTimeLink,
+  density = "default",
 }: Readonly<BookingShareActionsProps>) {
   const [websiteOpen, setWebsiteOpen] = useState(false);
   const panelId = useId();
@@ -40,12 +49,31 @@ export function BookingShareActions({
     });
   };
 
+  const actionClassName =
+    density === "settings"
+      ? SETTINGS_BUTTON_CLASS_NAME
+      : "c-button c-button-secondary self-start";
+  const websiteActionClassName =
+    density === "settings"
+      ? SETTINGS_BUTTON_CLASS_NAME
+      : "c-button c-button-secondary gap-2 self-start";
+
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
+    <div
+      className={
+        density === "settings" ? "flex flex-col gap-2" : "flex flex-col gap-3"
+      }
+    >
+      <div
+        className={
+          density === "settings"
+            ? "flex max-w-full flex-nowrap gap-1.5"
+            : "flex flex-wrap gap-2"
+        }
+      >
         {messageUrl ? (
           <button
-            className="c-button c-button-secondary self-start"
+            className={actionClassName}
             onClick={() => void copyMessage(messageUrl)}
             type="button"
           >
@@ -56,7 +84,7 @@ export function BookingShareActions({
           <button
             aria-controls={websiteOpen ? panelId : undefined}
             aria-expanded={websiteOpen}
-            className="c-button c-button-secondary gap-2 self-start"
+            className={websiteActionClassName}
             onClick={() => setWebsiteOpen((open) => !open)}
             type="button"
           >
@@ -71,7 +99,9 @@ export function BookingShareActions({
             />
           </button>
         ) : null}
-        {showOneTimeLink ? <BookingOneTimeLinkButton /> : null}
+        {showOneTimeLink ? (
+          <BookingOneTimeLinkButton className={actionClassName} />
+        ) : null}
       </div>
       {bookingUrl && websiteOpen ? (
         <div

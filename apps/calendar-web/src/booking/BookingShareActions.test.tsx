@@ -84,6 +84,25 @@ describe("BookingShareActions", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("uses compact buttons in settings density so three actions fit one row", () => {
+    render(
+      <BookingShareActions
+        bookingUrl={BOOKING_URL}
+        density="settings"
+        messageReady
+        showOneTimeLink
+      />,
+    );
+
+    const message = screen.getByRole("button", {
+      name: "Copy booking message",
+    });
+    expect(message.className).toContain("text-xs");
+    expect(message.className).toContain("whitespace-nowrap");
+    const row = message.parentElement;
+    expect(row?.className).toContain("flex-nowrap");
+  });
+
   it("withholds the message until bookability is confirmed and the URL is safe", () => {
     const { rerender } = render(
       <BookingShareActions

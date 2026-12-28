@@ -16,7 +16,7 @@ const CALENDAR_ZONE_ID = "calendar-zone";
 const zoneLabel = (timeZone: string) =>
   `${timeZoneCityName(timeZone)} (${formatTimeZoneAbbreviation(timeZone)})`;
 
-export function ShareTimeZonePickerCombobox({
+export function ShareTimeZonePickerInline({
   calendarTimeZone,
   onClose,
 }: {

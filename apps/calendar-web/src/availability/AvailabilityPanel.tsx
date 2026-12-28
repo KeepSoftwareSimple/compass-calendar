@@ -1,5 +1,4 @@
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
-import { type ComponentType, useEffect, useState } from "react";
 import dayjs from "@core/util/date/dayjs";
 import {
   availabilityActions,
@@ -13,9 +12,9 @@ import {
   buildAvailabilityMessage,
   copyAvailability,
 } from "@web/availability/copy-availability";
+import { ShareTimeZonePicker } from "@web/availability/ShareTimeZonePicker";
 import { useOfferedTimesLink } from "@web/availability/useOfferedTimesLink";
 import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
-import { importOrReload } from "@web/common/utils/browser/missing-chunk-reload.util";
 import { copyText } from "@web/common/utils/clipboard/clipboard.util";
 import { getTimesLabel } from "@web/common/utils/datetime/web.date.util";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
@@ -42,25 +41,6 @@ const BUTTON_CLASS =
  * for what you read and act on, text-xs for hints and captions.
  */
 export function AvailabilityPanel() {
-  const [ShareTimeZonePicker, setShareTimeZonePicker] = useState<ComponentType<{
-    calendarTimeZone: string;
-  }> | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    void importOrReload(() => import("@web/availability/ShareTimeZonePicker"))
-      .then((module) => {
-        if (!cancelled) {
-          setShareTimeZonePicker(() => module.ShareTimeZonePicker);
-        }
-      })
-      .catch(() => {
-        // importOrReload handles hard reload on missing chunks.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const windows = useAvailabilityStore(selectOfferedWindows);
   const restorableCount = useAvailabilityStore(
     (state) => selectRestorableWindows(state).length,
@@ -90,9 +70,7 @@ export function AvailabilityPanel() {
         </p>
       </div>
 
-      {ShareTimeZonePicker ? (
-        <ShareTimeZonePicker calendarTimeZone={timeZone} />
-      ) : null}
+      <ShareTimeZonePicker calendarTimeZone={timeZone} />
 
       {windows.length > 0 ? (
         <ul aria-label="Picked times" className="flex flex-col gap-1">

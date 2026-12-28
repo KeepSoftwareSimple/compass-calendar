@@ -10,6 +10,7 @@ import {
   getPublicBookingMonthWindow,
   shiftBookingMonthKey,
 } from "@booking-web/booking/public-booking.format";
+import { oneTimeTokenFor } from "@booking-web/booking/public-booking-one-time-link";
 import {
   queryOptions,
   useMutation,
@@ -451,6 +452,9 @@ export function useCreatePublicBookingReservationMutation(slug: string) {
     },
     retryDelay: transientRetryDelay,
     onSuccess: () => {
+      // A one-time link is spent by this booking, so a refetch would answer
+      // 410 and flash "Could not load times" before the confirmation opens.
+      if (oneTimeTokenFor(slug)) return;
       void queryClient.invalidateQueries({
         queryKey: publicBookingQueryKeys.slotsAll(slug),
       });

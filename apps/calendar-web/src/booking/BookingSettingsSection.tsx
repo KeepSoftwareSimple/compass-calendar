@@ -884,6 +884,7 @@ export function BookingSettingsSection({
         )
       : [];
   const forceOpenMoreOptions =
+    calendlyIntent ||
     unavailableBlockers.length > 0 ||
     minNoticeInvalid ||
     horizonInvalid ||
@@ -1073,7 +1074,7 @@ export function BookingSettingsSection({
   return (
     <>
       <fieldset
-        className="flex flex-col gap-2"
+        className="flex flex-col gap-1.5"
         disabled={saveMutation.isPending}
       >
         <BookingStatusHeader
@@ -1131,21 +1132,13 @@ export function BookingSettingsSection({
                 ? (savedPage?.bookingUrl ?? null)
                 : null
             }
+            density={expandedShareActions ? "default" : "settings"}
             messageReady={
               statusQuery.data?.bookable === true && !statusQuery.isError
             }
             showOneTimeLink={!isFreeMeet}
           />
         ) : null}
-
-        <BookingCalendlyImport
-          allowToken={authenticated && !guestPreview}
-          form={form}
-          onChange={updateForm}
-          onApplied={markCalendlyImport}
-          initiallyOpen={calendlyIntent}
-          isPublished={isLive}
-        />
 
         <BookingMeetingTypesField
           savedPage={isLive ? savedPage : null}
@@ -1177,6 +1170,15 @@ export function BookingSettingsSection({
         </div>
 
         <BookingMoreOptions forceOpen={forceOpenMoreOptions}>
+          <BookingCalendlyImport
+            allowToken={authenticated && !guestPreview}
+            form={form}
+            onChange={updateForm}
+            onApplied={markCalendlyImport}
+            initiallyOpen={calendlyIntent}
+            isPublished={isLive}
+          />
+
           <div>
             <BookingFieldLabel htmlFor="booking-destination-calendar">
               Destination calendar

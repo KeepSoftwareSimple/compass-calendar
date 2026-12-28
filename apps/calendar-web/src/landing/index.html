@@ -378,6 +378,28 @@ END:VEVENT</pre>
                 </div>
               </section>
 
+              <section class="win narrow" data-win="missing-hour" aria-label="The missing hour" hidden>
+                <div class="tb"><button type="button" class="box" data-close aria-label="Close The missing hour"></button><span class="stripes"></span><span class="tbt">book_a_call.app</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
+                <div class="body stack hour">
+                  <p class="big">Book a late-night call</p>
+                  <p class="copy">30 minutes with the night shift. One time is still open.</p>
+                  <p class="dim" id="hour-day"></p>
+                  <div class="trivia-choices">
+                    <button type="button" class="trivia-choice" disabled>1:30 AM · taken</button>
+                    <button type="button" class="trivia-choice" id="hour-slot">2:30 AM</button>
+                    <button type="button" class="trivia-choice" disabled>3:30 AM · taken</button>
+                  </div>
+                  <p class="copy" id="hour-status" role="status"></p>
+                  <div class="stack" id="hour-explain" hidden>
+                    <p class="copy" id="hour-skipped"></p>
+                    <p class="dim">Next clock change in</p>
+                    <p class="big hour-countdown" id="hour-countdown"></p>
+                    <p class="copy" id="hour-next"></p>
+                    <div class="row"><a class="cta" href="/meet?from=mystery_missing_hour">See Compass Meetings →</a></div>
+                  </div>
+                </div>
+              </section>
+
               <section class="win narrow" data-win="about" aria-label="About Compass" hidden>
                 <div class="tb"><button type="button" class="box" data-close aria-label="Close About Compass"></button><span class="stripes"></span><span class="tbt">About Compass</span><span class="stripes"></span><span class="box zoom" aria-hidden="true"></span></div>
                 <div class="body center">
