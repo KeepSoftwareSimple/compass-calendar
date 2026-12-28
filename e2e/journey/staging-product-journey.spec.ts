@@ -439,8 +439,11 @@ test("homepage plan links retain campaign tags", async ({ page }) => {
   });
   await expect(setup).toHaveAttribute("href", setupHref);
   await expect(
-    page.getByRole("link", { name: "Start 7-day trial", exact: true }),
-  ).toHaveAttribute("href", `/?auth=signup&from=homepage_plan&${tags}`);
+    page.getByRole("link", { name: "Try paid bookings free", exact: true }),
+  ).toHaveAttribute(
+    "href",
+    `/meetings?meetingSetup=1&from=homepage_paid_setup&${tags}`,
+  );
   await expect(
     page.getByRole("link", { name: "See Compass Calendar" }),
   ).toHaveAttribute("href", `/calendar?from=homepage_plan&${tags}`);

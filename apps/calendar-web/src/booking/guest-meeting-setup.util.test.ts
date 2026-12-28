@@ -92,6 +92,8 @@ describe("guest meeting setup draft", () => {
     expect(isGuestMeetingSetupPaidIntent()).toBe(false);
     rememberGuestMeetingSetupIntent("?meetingSetup=1&from=pricing_paid_setup");
     expect(isGuestMeetingSetupPaidIntent()).toBe(true);
+    rememberGuestMeetingSetupIntent("?meetingSetup=1&from=homepage_paid_setup");
+    expect(isGuestMeetingSetupPaidIntent()).toBe(true);
     rememberGuestMeetingSetupIntent(
       "?meetingSetup=1&from=consultants_paid_setup_other",
     );
