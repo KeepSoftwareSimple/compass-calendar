@@ -39,6 +39,27 @@ describe("getEventLinks", () => {
       }),
     ).toEqual([{ url: "https://zoom.us/j/9", label: null }]);
   });
+
+  it("leaves out the Compass Meetings footer link on a booked event", () => {
+    expect(
+      getEventLinks({
+        conference: {
+          url: "https://meet.google.com/abc-defg-hij",
+          label: "Google Meet",
+        },
+        description:
+          '<a href="https://www.compasscalendar.com/meet/cancel/abc?token=t">Cancel</a> | <a href="https://www.compasscalendar.com/meet/reschedule/abc?token=t">Reschedule</a><br><br>Booked with Compass Meetings. <a href="https://www.compasscalendar.com/meet?utm_source=compass_meet&amp;utm_medium=invite&amp;utm_campaign=booked_with">Make your own free booking page</a>',
+      }),
+    ).toEqual([
+      { url: "https://meet.google.com/abc-defg-hij", label: "Google Meet" },
+    ]);
+  });
+
+  it("keeps a plain link to a Compass meeting page", () => {
+    expect(
+      getEventLinks({ description: "https://compasscalendar.com/meet/tyler" }),
+    ).toEqual([{ url: "https://compasscalendar.com/meet/tyler", label: null }]);
+  });
 });
 
 describe("normalizeLinkInput", () => {
