@@ -6,6 +6,7 @@ import {
 } from "@web/availability/availability.store";
 import { LazyShareTimeZonePickerCombobox } from "@web/availability/ShareTimeZonePickerCombobox.lazy";
 import { useFloatingLayer } from "@web/shortcuts/floating-layer";
+import { preloadPlaceTimeZoneSearch } from "@web/timezone/place-timezone-search.lazy";
 import { timeZoneCityName } from "@web/timezone/timezone-iana-label.util";
 
 const zoneLabel = (timeZone: string) =>
@@ -28,9 +29,7 @@ export function ShareTimeZonePicker({
   const label = zoneLabel(timeZone);
 
   const openPicker = () => {
-    void import("@web/timezone/place-timezone-search.lazy").then((module) => {
-      module.preloadPlaceTimeZoneSearch();
-    });
+    preloadPlaceTimeZoneSearch();
     setIsOpen(true);
   };
 
