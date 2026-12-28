@@ -99,6 +99,8 @@ describe("BookingShareActions", () => {
     });
     expect(message.className).toContain("text-xs");
     expect(message.className).toContain("whitespace-nowrap");
+    const row = message.parentElement;
+    expect(row?.className).toContain("flex-nowrap");
   });
 
   it("withholds the message until bookability is confirmed and the URL is safe", () => {
