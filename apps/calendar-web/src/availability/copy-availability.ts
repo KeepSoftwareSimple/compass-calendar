@@ -10,7 +10,6 @@ import {
   setCopying,
   useAvailabilityStore,
 } from "@web/availability/availability.store";
-import { CopiedAvailabilityToast } from "@web/availability/CopiedAvailabilityToast";
 import { copyTextFrom } from "@web/common/utils/clipboard/clipboard.util";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
 import { getToast } from "@web/common/utils/toast/toast.port";
@@ -125,6 +124,9 @@ const runCopy = async ({
     other_time_zone: timeZone !== getEffectiveTimeZone(),
   });
   getToast().dismiss(AVAILABILITY_TOAST_ID);
+  const { CopiedAvailabilityToast } = await import(
+    "@web/availability/CopiedAvailabilityToast"
+  );
   showStatusToast(
     AVAILABILITY_COPIED_TOAST_ID,
     createElement(CopiedAvailabilityToast),
