@@ -1495,11 +1495,14 @@ describe("Shortcut hints", () => {
     const hint = within(
       screen.getByRole("button", { name: buttonName }),
     ).getByText(letter);
+    // An unprefixed `hidden` only: `pointer-coarse:hidden` hides the chip on
+    // touch devices, which jsdom is not.
+    const alwaysHidden = /(^|\s)hidden(\s|$)/;
     if (visible) {
       expect(hint.className).not.toMatch(/\binvisible\b/);
-      expect(hint.className).not.toMatch(/\bhidden\b/);
+      expect(hint.className).not.toMatch(alwaysHidden);
     } else if (hiddenMode === "hidden") {
-      expect(hint.className).toMatch(/\bhidden\b/);
+      expect(hint.className).toMatch(alwaysHidden);
       expect(hint.className).not.toMatch(/\binvisible\b/);
     } else {
       expect(hint.className).toMatch(/\binvisible\b/);

@@ -174,15 +174,19 @@ export function BookingMeetingTypesField({
     >
       <div
         aria-hidden="true"
-        className="grid grid-cols-[minmax(0,1fr)_8rem_4.5rem] gap-2 px-1"
+        className="grid grid-cols-1 gap-2 px-1 sm:grid-cols-[minmax(0,1fr)_8rem_4.5rem]"
       >
         <span className="text-sm text-text" id={NAME_CAPTION_ID}>
           Meeting type
         </span>
-        <span className="text-sm text-text" id={DURATION_CAPTION_ID}>
+        {/* Phones stack the name over its length; the select names itself. */}
+        <span
+          className="hidden text-sm text-text sm:inline"
+          id={DURATION_CAPTION_ID}
+        >
           Duration
         </span>
-        <span />
+        <span className="hidden sm:inline" />
       </div>
       <ul aria-label="Meeting types" className="flex flex-col gap-1">
         {types.map((type, index) => {
@@ -198,7 +202,7 @@ export function BookingMeetingTypesField({
           return (
             <li
               aria-label={type.label.trim() || `Meeting type ${position}`}
-              className="c-focus-ring grid grid-cols-[minmax(0,1fr)_8rem_4.5rem] items-center gap-2 rounded p-1"
+              className="c-focus-ring grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-2 rounded p-1 sm:grid-cols-[minmax(0,1fr)_8rem_4.5rem]"
               key={type.id}
               onKeyDown={(event) => {
                 if (event.target !== event.currentTarget) return;
@@ -223,7 +227,7 @@ export function BookingMeetingTypesField({
                 aria-label={
                   index === 0 ? undefined : `Meeting type ${position} name`
                 }
-                className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full min-w-0`}
+                className={`${BOOKING_TEXT_INPUT_CLASS_NAME} col-span-2 w-full min-w-0 sm:col-span-1`}
                 id={labelInputId(type.id)}
                 maxLength={BOOKING_MEETING_TYPE_LABEL_MAX_LENGTH}
                 onChange={(event) =>
@@ -307,7 +311,7 @@ export function BookingMeetingTypesField({
                 </button>
               ) : null}
               {types.length > 1 ? (
-                <label className="col-span-2 col-start-2 flex items-center gap-2 text-sm text-text-muted">
+                <label className="col-span-2 flex items-center gap-2 text-sm text-text-muted sm:col-start-2">
                   <input
                     aria-label={`Hide ${type.label.trim() || `meeting type ${position}`} from your page`}
                     checked={Boolean(type.hidden)}

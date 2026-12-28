@@ -22,8 +22,10 @@ export function ShortcutHint({
     <span
       title={title}
       className={classNames(
+        // A keycap on a phone is noise, as in ShortcutKeys: the shortcut
+        // stays wired, only the chip hides on touch-first devices.
         variant === "keycap"
-          ? "c-keycap"
+          ? "c-keycap pointer-coarse:hidden"
           : "inline-flex items-center text-text-muted text-xs",
         !visible && (reserveSpaceWhenHidden ? "invisible" : "hidden"),
         className,

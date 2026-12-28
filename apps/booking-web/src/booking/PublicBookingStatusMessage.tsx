@@ -5,7 +5,7 @@ import { type ReactNode } from "react";
 import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
 export const PUBLIC_BOOKING_HEADING_CLASS =
-  "font-semibold text-text text-xl focus:outline-none focus:ring-2 focus:ring-accent";
+  "font-semibold text-text text-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 interface PublicBookingStatusMessageProps {
   title: string;
@@ -49,7 +49,7 @@ export function PublicBookingStatusMessage({
         {retryQuery && (
           <button
             type="button"
-            className="c-focus-ring mt-3 rounded-xs text-sm text-text underline"
+            className="c-focus-ring mt-1 inline-flex min-h-11 items-center rounded-xs text-sm text-text underline"
             disabled={retryQuery.isFetching}
             onClick={() => void retryQuery.refetch()}
           >
