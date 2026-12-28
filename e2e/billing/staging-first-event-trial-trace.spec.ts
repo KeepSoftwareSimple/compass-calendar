@@ -98,7 +98,7 @@ test.describe("staging first-event trial trace", () => {
     await page.getByLabel("Name").fill("Trace Trial");
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Sign up" }).click();
+    await page.getByRole("button", { name: "Sign up", exact: true }).click();
 
     await expect(page.getByLabel("Password")).toHaveCount(0, {
       timeout: 120_000,

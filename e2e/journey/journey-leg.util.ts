@@ -132,7 +132,7 @@ export const signUpJourneyAccount = async (
       response.request().method() === "POST" &&
       response.url().includes("/api/signup"),
   );
-  await page.getByRole("button", { name: "Sign up" }).click();
+  await page.getByRole("button", { name: "Sign up", exact: true }).click();
   const signupResponse = await signupSettled;
   if (!signupResponse.ok()) {
     let detail = "";
