@@ -40,8 +40,11 @@ page address (the page itself can be off), Copy also makes a one-time link that 
 times you picked and adds it as the message's last line:
 `If it's easier, you can book one of these times here: <link>`. The panel
 previews it with your page address. The guest lands on the first offered day
-and can book one time, once. Minimum notice doesn't apply to offered times;
-busy calendars still do. Without full access, the panel offers a separate **Copy booking link** action
+and can book one time, once. Times you pick stay bookable even when an event
+(such as a placeholder) sits under them: busy calendars, buffer and minimum
+notice don't apply to offered times. Only a time someone has already booked
+drops out. The link opens the guest's page in the message's timezone
+(`?tz=`), and the guest can still switch it there. Without full access, the panel offers a separate **Copy booking link** action
 for a live public page. If Compass reports a booking blocker, the panel
 offers **Manage Meetings** instead of sharing that link. The reusable link uses regular availability, not the
 picked times. Without a live Meetings page, the panel offers **Set up
@@ -52,7 +55,9 @@ copied without it.
 
 ## Message format
 
-One line per day, in order, with times in the calendar's timezone:
+One line per day, in order. Times are in the calendar's timezone unless you
+pick another under **Times in** in the panel, such as the guest's. Each round
+starts back on the calendar's timezone.
 
 ```text
 Here are a few times that work for me (CST):
@@ -71,8 +76,9 @@ past midnight is split across the two days.
 - Picking state: `apps/calendar-web/src/availability/availability.store.ts`
 - Grid blocks: `apps/calendar-web/src/availability/GridOfferedWindows.tsx`
 - Sidebar panel and copy: `apps/calendar-web/src/availability/AvailabilityPanel.tsx`, `copy-availability.ts`
+- Timezone for shared times: `apps/calendar-web/src/availability/ShareTimeZonePicker.tsx`
 - Keys: `apps/calendar-web/src/availability/useAvailabilityShortcuts.ts`
 - Pointer and Enter routing: `useGridPointerDraft.ts` and `draftActions.setFormOpen` in `draft.store.ts`
 
 Telemetry: `availability_picking_started` (`source`) and
-`availability_copied` (`windows`, `with_link`).
+`availability_copied` (`windows`, `with_link`, `other_time_zone`).

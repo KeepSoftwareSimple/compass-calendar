@@ -333,21 +333,23 @@ describe("computeBookingSlots with offered windows", () => {
     expect(slots).toEqual(["2026-09-07T20:00:00Z", "2026-09-07T20:30:00Z"]);
   });
 
-  it("skips busy time, but not minimum notice: the host picked these times", () => {
+  it("keeps offered times bookable over busy events, buffer and minimum notice", () => {
     const slots = computeBookingSlots(
       baseInput({
         now: new Date("2026-09-07T19:00:00.000Z"),
         minNoticeHours: 1,
+        bufferMinutes: 15,
         offeredWindows: [
           {
             start: new Date("2026-09-07T19:30:00.000Z"),
-            end: new Date("2026-09-07T22:00:00.000Z"),
+            end: new Date("2026-09-07T21:00:00.000Z"),
           },
         ],
+        // A placeholder event under the whole offered time.
         busyIntervals: [
           {
-            start: new Date("2026-09-07T20:30:00.000Z"),
-            end: new Date("2026-09-07T21:00:00.000Z"),
+            start: new Date("2026-09-07T19:00:00.000Z"),
+            end: new Date("2026-09-07T22:00:00.000Z"),
           },
         ],
       }),
@@ -355,9 +357,29 @@ describe("computeBookingSlots with offered windows", () => {
     expect(slots).toEqual([
       "2026-09-07T19:30:00Z",
       "2026-09-07T20:00:00Z",
-      "2026-09-07T21:00:00Z",
-      "2026-09-07T21:30:00Z",
+      "2026-09-07T20:30:00Z",
     ]);
+  });
+
+  it("still skips offered times someone already booked", () => {
+    const booked = {
+      start: new Date("2026-09-07T20:00:00.000Z"),
+      end: new Date("2026-09-07T20:30:00.000Z"),
+    };
+    const slots = computeBookingSlots(
+      baseInput({
+        now: new Date("2026-09-07T19:00:00.000Z"),
+        offeredWindows: [
+          {
+            start: new Date("2026-09-07T19:30:00.000Z"),
+            end: new Date("2026-09-07T21:00:00.000Z"),
+          },
+        ],
+        bookings: [booked],
+        busyIntervals: [booked],
+      }),
+    );
+    expect(slots).toEqual(["2026-09-07T19:30:00Z", "2026-09-07T20:30:00Z"]);
   });
 
   it("drops offered times that have already started", () => {
