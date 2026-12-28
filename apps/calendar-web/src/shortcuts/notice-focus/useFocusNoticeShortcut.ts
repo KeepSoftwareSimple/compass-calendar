@@ -3,6 +3,10 @@ import {
   findNextNoticeTarget,
   getVisibleNotices,
 } from "@web/shortcuts/notice-focus/notice-focus";
+import {
+  isNoticeActionKeyActive,
+  TIMEZONE_MISMATCH_KEEP_SHORTCUT_KEY,
+} from "@web/shortcuts/notice-focus/useNoticeActionShortcut";
 import { useBareLetterShortcut } from "@web/shortcuts/useBareLetterShortcut";
 
 export { FOCUS_NOTICE_LETTER };
@@ -15,12 +19,17 @@ export { FOCUS_NOTICE_LETTER };
  *
  * Stands down with the other bare letters: app-locked, typing, an `e`…
  * sequence armed, or event jump chips owning letters (`p` can be a jump key for
- * Friday).
+ * Friday). Also stands down while a notice owns `P` as its own action (the
+ * timezone banner's Keep), so that action wins the key instead of focus
+ * jumping to the notice's first button.
  */
 export function useFocusNoticeShortcut() {
   useBareLetterShortcut(
     FOCUS_NOTICE_LETTER,
     () => {
+      if (isNoticeActionKeyActive(TIMEZONE_MISMATCH_KEEP_SHORTCUT_KEY)) {
+        return false;
+      }
       const target = findNextNoticeTarget(
         getVisibleNotices(),
         document.activeElement,
