@@ -144,10 +144,10 @@ describe("AvailabilityPanel", () => {
     renderWithStore(<AvailabilityPanel />);
 
     await user.click(
-      screen.getByRole("button", { name: /Times in Chicago \(CST\)/ }),
+      await screen.findByRole("button", { name: /Times in Chicago \(CST\)/ }),
     );
     await user.type(
-      screen.getByRole("combobox", {
+      await screen.findByRole("combobox", {
         name: "Search timezones for shared times",
       }),
       "New York",
