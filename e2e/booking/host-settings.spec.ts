@@ -419,6 +419,9 @@ test("essentials fit without scrolling at 1440x900", async ({ page }) => {
   const settingsDialog = page.getByRole("dialog", { name: "Settings" });
   const summary = settingsDialog.getByText("More options", { exact: true });
   await expect(summary).toBeVisible();
+  await expect(
+    settingsDialog.getByText("Guests can book any available times."),
+  ).toBeVisible();
 
   await scrollSettingsDialog(settingsDialog, 0);
 
