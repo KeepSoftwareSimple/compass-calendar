@@ -459,6 +459,75 @@ describe("PublicBookingPage", () => {
     expect(seenTokens).toContain("secret-once");
   });
 
+  it("goes straight to the confirmation after booking a one-time link", async () => {
+    const user = userEvent.setup({ delay: null });
+    let booked = false;
+    let slotRequestsAfterBooking = 0;
+    server.use(
+      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/tylerdane`, () =>
+        booked
+          ? HttpResponse.json(
+              { code: "ONE_TIME_LINK_USED", message: "used" },
+              { status: Status.GONE },
+            )
+          : HttpResponse.json(publicPagePayload(), { status: Status.OK }),
+      ),
+      http.get(`${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/slots`, () => {
+        if (booked) {
+          slotRequestsAfterBooking += 1;
+          return HttpResponse.json(
+            { code: "ONE_TIME_LINK_USED", message: "used" },
+            { status: Status.GONE },
+          );
+        }
+        return HttpResponse.json(
+          { bookable: true, slots: [currentSlot] },
+          { status: Status.OK },
+        );
+      }),
+      reservationGetHandler(),
+      http.post(
+        `${ENV_WEB.API_BASEURL}/booking/pages/tylerdane/reservations`,
+        () => {
+          booked = true;
+          return HttpResponse.json(
+            {
+              reservationId: "000000000000000000000099",
+              slotStart: currentSlot.slotStart,
+              slotEnd: currentSlot.slotEnd,
+              guestTimeZone: "UTC",
+              cancelUrl:
+                "https://compasscalendar.com/meet/cancel/000000000000000000000099?token=abc",
+              rescheduleUrl:
+                "https://compasscalendar.com/meet/reschedule/000000000000000000000099?token=abc",
+            },
+            { status: Status.OK },
+          );
+        },
+      ),
+    );
+
+    renderBookingRoute("/meet/tylerdane?once=secret-once");
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: slotButtonName(currentSlot.slotStart),
+      }),
+    );
+    await user.type(screen.getByLabelText("Name"), "Ada Lovelace");
+    await user.type(screen.getByLabelText("Email"), "ada@example.com");
+    await user.click(screen.getByRole("button", { name: "Confirm meeting" }));
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "You're meeting with Tyler Dane",
+      }),
+    ).toBeInTheDocument();
+    // The spent link answers 410; refetching it flashed "Could not load times".
+    expect(slotRequestsAfterBooking).toBe(0);
+    expect(screen.queryByText("Could not load times.")).not.toBeInTheDocument();
+  });
+
   it("explains a one-time link that was already used", async () => {
     server.use(
       http.get(`${ENV_WEB.API_BASEURL}/booking/pages/tylerdane`, () =>
