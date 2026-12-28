@@ -11,6 +11,98 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-28 (second sweep)
+
+One finding, shipped as the booking-attribution campaign tag. Excluding #5922
+(the 12-28 04:00 sweep's own output), the window is 15 merges: #5921, #5923,
+#5924, #5925, #5926, #5927, #5928, #5929, #5930, #5931, #5932, #5933, #5934,
+#5935 and #5939. Gate step 1 was clean on all three detectors before any diff
+was read: `bun knip` reports no unused files or exports (the standing `.css`
+compiled-extension hint, judged permanent on 2026-12-25), `bun lint` passes
+every rule, `bun type-check` passes. `bun test:core` has one pre-existing
+failure, `configureHttpServer > does not reject a request that exceeds
+maxHeadersCount`, which also fails on a clean tree and is not from this window.
+
+#5929 taught `event-links.util.ts` to hide Compass's own "Make your own free
+booking page" footer from an event's link list, matching a literal
+`utm_campaign=booked_with`. The invite that emits that link builds its URL
+from a second literal in `booking-invite-attribution.ts`, the guest-page
+footer from a third in `PublicBookingFooter.tsx`. Retagging the campaign would
+have returned the ad link to the event form of every booked event with both
+sides' tests still green, because each pins its own copy of the string.
+`BOOKING_ATTRIBUTION_CAMPAIGN` now owns it, the recognizer is built from it,
+and a backend test pins the emitted invite URL against the recognizer.
+
+This re-opens the **#5760 invite-attribution** entry of 2026-11, which judged
+the same string and said to leave it. That entry was right about what it saw:
+two *producers* writing one campaign name, where a drift is cosmetic because
+neither reads the other. #5929 added a *reader* of the producer's output,
+which is a different relationship, so the code's behavior changed in the way
+the ledger's re-open rule asks for. The earlier reasoning, "a new abstraction
+to remove a two-line repeat", no longer holds. Not a re-litigation.
+
+**Examined and left alone.**
+
+- **`sameGridSchedule` (#5926).** A new shared "same place on the calendar"
+  rule, already imported by both the week pointer gestures and the month drag
+  rather than copied into each. This is the shape a sweep asks for; nothing to
+  do.
+
+- **`isUntouchedCreateDraft` / `hasText` (#5931).** Reads as a new DOMParser
+  copy next to `descriptionToPlainText`, but it is a *move*: #5931 lifted both
+  out of `useDiscardDraftOnOutsideClick.ts` into
+  `events/stores/untouched-draft.ts` for a second consumer. Consolidation, not
+  duplication. `hasText` and `descriptionToPlainText` answer different
+  questions (is there any text, vs flatten to readable text) and would only
+  disagree on bare entities like `&nbsp;`, which no producer emits. Leave.
+
+- **Offered times bypassing minimum notice (#5933).** The rule is encoded
+  twice: `computeOfferedSlots` omits the check, and `assertSlotAvailable`
+  zeroes `minNoticeMs` when `page.offeredWindows` is set. A re-check guard
+  mirroring its engine is the normal shape for this, and collapsing the two
+  means routing the guard through the slot engine, which is behavior-adjacent
+  on a product change that landed today and is still being iterated. The
+  `BookingPageRecord & { offeredWindows?: ... }` intersection is part of the
+  same unfinished seam. Escalate if it is still grafted on next week; not a
+  sweep's call now.
+
+- **#5934 invitation text extraction.** Replaces a tag-stripping regex with
+  `HTMLRewriter` in a staging proof script. A hack removed, not one added.
+
+- **#5935 `mapsUrlForLocation` / `openLocationUrl`.** Split so the maps URL
+  has one owner and the generic action keeps its meeting-link passthrough; the
+  second calls the first. Correct split, not a parallel copy.
+
+- **#5925 / #5931 draft affordances.** `useDragPreviewFill`'s `event ?
+  brighten(base) : base` and `GridDraft`'s `draft.kind === "edit" &&
+  isEventFormOpen()` are each a one-line condition carrying a documented
+  product rule. Nothing to share.
+
+- **#5924 / #5932 / #5939 availability toast.** Copy and scale changes on the
+  same toast as #5904 / #5920. Same keep as the 04:00 sweep: the availability
+  and booking-link toasts share a shape, not an intent.
+
+- **#5921 homepage paid booking offer.** Routes the offer to setup and pins it
+  with an e2e spec. `landing-pricing-copy.test.ts` is churn-guarded
+  (#5487 / #5632).
+
+- **Churn-guarded files.** `event-links.util.ts` itself is now sweep-touched:
+  **off limits until 2027-01-27**. Also `meet-landing.copy.ts` and
+  `core.constants.ts` (#5875), `mystery.js` (#5817), `copy-static-assets.ts`
+  and `service-status.markup.ts` (#5513), `booking.contracts.ts`
+  (#5495 / #5741), `landing-calendar-open.util.ts` (#5532). Dead
+  `<!-- footer-pirate -->` still waits until 2027-01-12.
+
+**For the user: the sweep is running too often.** Two sweeps fired on 12-28,
+two on 12-27, two on 12-26, two on 12-25, two on 12-23 and two on 12-22, and
+nearly every one shipped a PR. The skill says the expected result is no PR and
+that a week with one finding is normal. Twelve sweeps in seven days each
+finding exactly one thing is the bar sliding, not Compass carrying a finding a
+day: a sweep that runs twice daily reads diffs hours old, which is the
+*least* likely place for real debt, and the pressure to return something is
+what produced this run's re-open of a 2026-11 entry. The honest fix is the
+schedule, not the bar. Consider dropping to one sweep a week.
+
 ## 2026-12-28
 
 One finding, shipped as the expired Meet visitor-journey copy compat. Excluding

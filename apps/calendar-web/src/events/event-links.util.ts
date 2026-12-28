@@ -1,3 +1,4 @@
+import { isBookingAttributionUrl } from "@core/booking/booking-attribution";
 import { type Conference } from "@core/types/event-attendance.contracts";
 import { escapeHtml } from "@core/util/escape-html.util";
 import {
@@ -22,12 +23,9 @@ const PLAIN_URL_PATTERN = /https?:\/\/[^\s<>"']+/gi;
 // the booking or advertise Compass; they are not meeting links.
 const BOOKING_MANAGE_URL_PATTERN =
   /\/meet\/(?:[^?#]*\/)?(cancel|reschedule)\b[^?#]*\?(?:[^#]*&)?token=/i;
-const BOOKING_ATTRIBUTION_URL_PATTERN =
-  /\/meet\/?\?(?:[^#]*&)?utm_campaign=booked_with(?:[&#]|$)/i;
 
 const isBookingOwnLink = (href: string) =>
-  BOOKING_MANAGE_URL_PATTERN.test(href) ||
-  BOOKING_ATTRIBUTION_URL_PATTERN.test(href);
+  BOOKING_MANAGE_URL_PATTERN.test(href) || isBookingAttributionUrl(href);
 
 function httpHref(raw: string): string | null {
   try {
