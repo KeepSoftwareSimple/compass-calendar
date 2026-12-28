@@ -46,7 +46,7 @@ Important behavior:
 
 `apps/calendar-web/src/views/Root.tsx`:
 
-- on mobile-OS devices (`isMobileOS` user-agent check; narrow desktop windows get the responsive layout instead) shows `MeetAppView` (Meeting settings full screen, also the `/meetings` route) to signed-in users and Meet setup visitors, and `MobileGate` to everyone else
+- on mobile-OS devices (`isMobileOS` user-agent check; narrow desktop windows get the responsive layout instead) shows `MeetAppView` (Meeting settings full screen, also the `/meetings` route) to Meet setup visitors, and `MobileCalendarView` (sign up, connect a calendar, read-only day view, pointer to the computer) to everyone else
 - wraps authenticated layout with `UserProvider`
 - wires SSE listeners through `SSEProvider`
 
@@ -68,9 +68,8 @@ Files:
 modal at a time via `selectActiveSurface` (checkout celebration wins first; then welcome, shortcut practice, welcome guide replay,
 connect-calendar prompt, first-event prompt, and palette `PointerHint`). Global
 navigation and calendar-shell shortcuts stay mounted separately. Calendar
-onboarding overlays are skipped on `/life` and on mobile OSes (they would paint
-over `MobileGate`, so a phone user sees the gate first instead of a walkthrough
-they cannot use).
+onboarding overlays are skipped on `/life` and on mobile OSes (they teach keyboard
+shortcuts a phone cannot use, and would cover the phone's day view).
 
 Welcome → signup → first-event contract:
 

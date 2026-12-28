@@ -60,7 +60,7 @@ Known gaps: the first React commit removes the shell before the lazy `WeekView`
 chunk mounts, leaving a background-colored gap (a candidate for
 `ALWAYS_BOOT_SOURCES` in `inject-module-preloads.ts`, to be measured first);
 first-time visitors see the full-contrast silhouette before the welcome modal's
-scrim fades in; phones (which get `MobileGate`) and non-week routes briefly show
+scrim fades in; phones (which get the day view) and non-week routes briefly show
 the week silhouette; and a pinned Compass timezone is ignored, so those users
 can see the corner label, today, or the now line shift at the swap.
 

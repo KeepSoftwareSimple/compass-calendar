@@ -155,9 +155,9 @@ visitors at `/meetings` see a Log in prompt and a **Get a free booking
 link** button that starts the guest wizard, so a reload mid-setup is not a
 dead end. The tab title there is "Compass Meetings".
 
-On a phone the calendar is not available, so `MeetAppView` also shows in
-place of the mobile gate for anyone signed in and for a visitor who
-followed a `meetingSetup=1` link. The same wizard, sign-up hand-off and
+On a phone, `MeetAppView` also shows in place of the phone day view for a
+visitor who followed a `meetingSetup=1` link, and stays up through sign-up
+and going live. Signed-in hosts reach it from the day view's Meetings link. The same wizard, sign-up hand-off and
 live settings run there; Settings does not open its modal for Meeting on a
 phone or on `/meetings`. A short footer line points to the full calendar
 on a computer.

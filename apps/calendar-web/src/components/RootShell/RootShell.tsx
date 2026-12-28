@@ -149,9 +149,8 @@ export function RootShell() {
     rootSearch,
   );
   const { isOpen: isAuthModalOpen } = useAuthModalState();
-  // The keyboard onboarding overlays paint over MobileGate (they're fixed
-  // full-screen), so a phone user would finish the whole walkthrough only to
-  // land on "open this on a computer". Gate them up front instead.
+  // The keyboard onboarding overlays teach shortcuts a phone cannot use, and
+  // they would paint over the phone's day view, so phones skip them.
   const isMobile = useMemo(() => isMobileOS(), []);
   const isWelcomeGuideOpen = useWelcomeGuideStore(selectWelcomeGuideOpen);
   const isWelcomeFirstVisitOpen = useWelcomeGuideStore(
@@ -313,8 +312,8 @@ export function RootShell() {
           />
         )}
       <BottomNoticeStack suppressed={suppressBottomNoticeStack}>
-        {/* Phone visitors only see MobileGate; a bottom notice card steals
-            tray touches and breaks time blocking practice drag/tap. */}
+        {/* Phones get the simple day view, with its own sign-up and connect
+            cards, so the desktop notice cards stay off it. */}
         {activeOnboardingSurface === "firstEventPrompt" && <FirstEventPrompt />}
         {/* One ask at a time: the meeting setup flow ends in its own sign-up,
             and the Life view shows its own intro to visitors who may not yet

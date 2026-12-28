@@ -21,8 +21,8 @@ interface SettingsSearchEntryOptions {
  * Opens Settings on the page named by `/?settings=<page>` (welcome email
  * CTAs). Signed-in users land on the page and the param is consumed. An
  * anonymous visitor is asked to log in first; the param stays in the URL so
- * Settings opens as soon as the session lands. Phones see MobileGate, where
- * Settings is not mounted, so the param is left alone there.
+ * Settings opens as soon as the session lands. Phones see the simple day view,
+ * where Settings is not mounted, so the param is left alone there.
  *
  * Opening Settings pushes a history entry (useSettingsBrowserBack) before
  * the param is stripped, so the back button returns to the URL that still
