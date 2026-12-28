@@ -1132,7 +1132,7 @@ export function BookingSettingsSection({
                 ? (savedPage?.bookingUrl ?? null)
                 : null
             }
-            density="settings"
+            density={expandedShareActions ? "default" : "settings"}
             messageReady={
               statusQuery.data?.bookable === true && !statusQuery.isError
             }
