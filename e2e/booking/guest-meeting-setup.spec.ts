@@ -190,7 +190,7 @@ test.describe("on a phone", () => {
         trial: scenario.status,
       });
 
-      // The meeting page fills the screen: no Settings modal, no mobile gate.
+      // The meeting page fills the screen: no Settings modal, no phone day view.
       const meetPage = page.getByRole("main");
       await expect(
         meetPage.getByRole("heading", { name: "Your meeting page" }),

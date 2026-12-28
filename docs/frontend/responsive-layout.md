@@ -63,11 +63,11 @@ resize-driven `visibleDayCount` change) without any event's own data or
 measurements changing, and events silently keep rendering at their *previous*
 window position instead of the new one.
 
-## Mobile Gate
+## Phones
 
-Below-desktop-width behavior above is distinct from mobile-OS gating —
-`isMobileOS()` keeps phones off the calendar entirely; they get the
-mobile gate or the Meet page (see
+Below-desktop-width behavior above is distinct from mobile-OS handling:
+`isMobileOS()` gives phones a simple read-only day view instead of the
+calendar grid, or the Meet page while they set one up (see
 [Frontend Runtime Flow](./frontend-runtime-flow.md#root-view-responsibilities)).
 `useIsMobile` (768px) is unrelated to this window-width system; it is used
 only by LifeView layout.
