@@ -1073,7 +1073,7 @@ export function BookingSettingsSection({
   return (
     <>
       <fieldset
-        className="flex flex-col gap-2"
+        className="flex flex-col gap-1.5"
         disabled={saveMutation.isPending}
       >
         <BookingStatusHeader
@@ -1131,6 +1131,7 @@ export function BookingSettingsSection({
                 ? (savedPage?.bookingUrl ?? null)
                 : null
             }
+            density="settings"
             messageReady={
               statusQuery.data?.bookable === true && !statusQuery.isError
             }
