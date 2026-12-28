@@ -1,4 +1,5 @@
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
+import { lazy, Suspense } from "react";
 import dayjs from "@core/util/date/dayjs";
 import {
   availabilityActions,
@@ -12,15 +13,21 @@ import {
   buildAvailabilityMessage,
   copyAvailability,
 } from "@web/availability/copy-availability";
-import { ShareTimeZonePicker } from "@web/availability/ShareTimeZonePicker";
 import { useOfferedTimesLink } from "@web/availability/useOfferedTimesLink";
 import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
+import { importOrReload } from "@web/common/utils/browser/missing-chunk-reload.util";
 import { copyText } from "@web/common/utils/clipboard/clipboard.util";
 import { getTimesLabel } from "@web/common/utils/datetime/web.date.util";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import { settingsActions } from "@web/settings/settings.store";
 import { useEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { useTimeTravelZone } from "@web/timezone/time-travel.store";
+
+const ShareTimeZonePicker = lazy(() =>
+  importOrReload(() => import("@web/availability/ShareTimeZonePicker")).then(
+    (module) => ({ default: module.ShareTimeZonePicker }),
+  ),
+);
 
 /**
  * Stands in for the link in the preview: the host's page address with the
@@ -70,7 +77,9 @@ export function AvailabilityPanel() {
         </p>
       </div>
 
-      <ShareTimeZonePicker calendarTimeZone={timeZone} />
+      <Suspense fallback={null}>
+        <ShareTimeZonePicker calendarTimeZone={timeZone} />
+      </Suspense>
 
       {windows.length > 0 ? (
         <ul aria-label="Picked times" className="flex flex-col gap-1">
