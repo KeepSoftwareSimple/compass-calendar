@@ -1,5 +1,5 @@
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
-import { lazy, Suspense } from "react";
+import { type ComponentType, useEffect, useState } from "react";
 import dayjs from "@core/util/date/dayjs";
 import {
   availabilityActions,
@@ -23,12 +23,6 @@ import { settingsActions } from "@web/settings/settings.store";
 import { useEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { useTimeTravelZone } from "@web/timezone/time-travel.store";
 
-const ShareTimeZonePicker = lazy(() =>
-  importOrReload(() => import("@web/availability/ShareTimeZonePicker")).then(
-    (module) => ({ default: module.ShareTimeZonePicker }),
-  ),
-);
-
 /**
  * Stands in for the link in the preview: the host's page address with the
  * one-time part left out. Copy makes the real link.
@@ -48,6 +42,25 @@ const BUTTON_CLASS =
  * for what you read and act on, text-xs for hints and captions.
  */
 export function AvailabilityPanel() {
+  const [ShareTimeZonePicker, setShareTimeZonePicker] = useState<ComponentType<{
+    calendarTimeZone: string;
+  }> | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void importOrReload(() => import("@web/availability/ShareTimeZonePicker"))
+      .then((module) => {
+        if (!cancelled) {
+          setShareTimeZonePicker(() => module.ShareTimeZonePicker);
+        }
+      })
+      .catch(() => {
+        // importOrReload handles hard reload on missing chunks.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const windows = useAvailabilityStore(selectOfferedWindows);
   const restorableCount = useAvailabilityStore(
     (state) => selectRestorableWindows(state).length,
@@ -77,9 +90,9 @@ export function AvailabilityPanel() {
         </p>
       </div>
 
-      <Suspense fallback={null}>
+      {ShareTimeZonePicker ? (
         <ShareTimeZonePicker calendarTimeZone={timeZone} />
-      </Suspense>
+      ) : null}
 
       {windows.length > 0 ? (
         <ul aria-label="Picked times" className="flex flex-col gap-1">
