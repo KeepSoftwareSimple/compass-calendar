@@ -1,11 +1,11 @@
 import { useEffect } from "react";
 import { ID_SIDEBAR } from "@web/common/constants/web.constants";
-import { type GridEventDraft } from "@web/events/event-draft.types";
 import {
   draftActions,
   selectDraftId,
   useDraftStore,
 } from "@web/events/stores/draft.store";
+import { isUntouchedCreateDraft } from "@web/events/stores/untouched-draft";
 import { readCalendarEventIdFromElement } from "@web/grid/interaction/view-event-registry";
 import { isFloatingLayerOpen } from "@web/shortcuts/floating-layer";
 
@@ -26,31 +26,6 @@ const INSIDE_DRAFT_SELECTOR = [
 /** Controls whose own click should still run after the draft is discarded. */
 const CONTROL_SELECTOR =
   "a, button, input, select, textarea, [role=button], [role=link], [role=tab], [contenteditable=true]";
-
-/** True when a description (possibly editor HTML like `<p></p>`) reads as text. */
-const hasText = (html: string) =>
-  Boolean(
-    html.trim() &&
-      new DOMParser()
-        .parseFromString(html, "text/html")
-        .body.textContent?.trim(),
-  );
-
-/**
- * A new draft the user hasn't written anything into yet. Typed details stay:
- * a stray click must not throw away a title, and leaving the view with them
- * still asks first.
- */
-const isUntouchedCreateDraft = (draft: GridEventDraft | null) => {
-  if (draft?.kind !== "create") return false;
-  const { title, description, location, attendees } = draft.values;
-  return (
-    !title.trim() &&
-    !location.trim() &&
-    !hasText(description) &&
-    !attendees?.length
-  );
-};
 
 const isInsideDraft = (target: Element, draftId: string | undefined) =>
   Boolean(target.closest(INSIDE_DRAFT_SELECTOR)) ||

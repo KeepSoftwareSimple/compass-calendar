@@ -978,7 +978,9 @@ export function MonthView() {
   const monthDrag = useMonthEventDrag({
     gridRef,
     eventsById,
-    enabled: !rangeSession && !isFormOpen && !dayJump && !draft,
+    // An open draft is checked when a press starts: one with nothing to
+    // lose gives way to the drag, the same as Week and Day.
+    enabled: !rangeSession && !dayJump,
     onCreateRange: (start, end) => {
       if (
         !canCreate() ||

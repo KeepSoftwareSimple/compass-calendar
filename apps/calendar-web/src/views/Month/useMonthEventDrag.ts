@@ -19,6 +19,8 @@ import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
 import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
 import { noteModMoveThisOnlyUsed } from "@web/events/recurrence/mod-move-this-only-hint";
 import { recurrenceScopeOpportunityActions } from "@web/events/recurrence/recurrence-scope-opportunity.store";
+import { draftActions, useDraftStore } from "@web/events/stores/draft.store";
+import { isUntouchedGridDraft } from "@web/events/stores/untouched-draft";
 import {
   GRID_POINTER_CURSOR,
   GRID_POINTER_GRIP,
@@ -52,8 +54,18 @@ const LANDING_TIMEOUT_MS = 1500;
 // back to the day it was picked up from.
 type Landing = { event: GridEvent; timer: number };
 
+// An open draft with edits keeps the grid still so they aren't lost; one with
+// nothing to lose closes once a drag starts (same as Week and Day).
+const holdsDraftEdits = () => {
+  const { gridDraft } = useDraftStore.getState();
+  return Boolean(gridDraft && !isUntouchedGridDraft(gridDraft));
+};
+
 const blocked = () =>
-  isWriteLockedAtIntent() || isAppLocked() || isFloatingLayerOpen();
+  isWriteLockedAtIntent() ||
+  isAppLocked() ||
+  isFloatingLayerOpen() ||
+  holdsDraftEdits();
 
 export type MonthDragPreview = {
   event: GridEvent;
@@ -324,7 +336,15 @@ export function useMonthEventDrag({
 
       if (!session.didMove) {
         if (distance < MONTH_EVENT_DRAG_THRESHOLD_PX) return;
+        // The form commits a typed field on blur, which lands after the
+        // press: check again for edits before the drag closes the draft.
+        if (holdsDraftEdits()) {
+          cancelDrag();
+          detachWindowTracking();
+          return;
+        }
         session.didMove = true;
+        if (useDraftStore.getState().gridDraft) draftActions.discard();
         if (session.event)
           document.documentElement.setAttribute(
             GRID_POINTER_CURSOR,
