@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import {
   formatAvailabilityMessage,
   type OfferedWindow,
@@ -9,8 +10,10 @@ import {
   setCopying,
   useAvailabilityStore,
 } from "@web/availability/availability.store";
+import { CopiedAvailabilityToast } from "@web/availability/CopiedAvailabilityToast";
 import { copyTextFrom } from "@web/common/utils/clipboard/clipboard.util";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
+import { getToast } from "@web/common/utils/toast/toast.port";
 import {
   selectIsSidebarOpen,
   useViewStore,
@@ -19,7 +22,9 @@ import {
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
 import { getTimeTravelZone } from "@web/timezone/time-travel.store";
 
-const AVAILABILITY_TOAST_ID = "availability-copied";
+const AVAILABILITY_TOAST_ID = "availability-status";
+/** Its own id, so "is it still showing" means a copy just happened. */
+export const AVAILABILITY_COPIED_TOAST_ID = "availability-copied";
 
 /** The zone the shared times are shown in: the one picked, else the calendar's. */
 export const getShareTimeZone = (): string =>
@@ -119,13 +124,10 @@ const runCopy = async ({
     with_link: bookingUrl !== null,
     other_time_zone: timeZone !== getEffectiveTimeZone(),
   });
+  getToast().dismiss(AVAILABILITY_TOAST_ID);
   showStatusToast(
-    AVAILABILITY_TOAST_ID,
-    bookingUrl
-      ? "Copied availability. The link books one of your times."
-      : withLink
-        ? "Copied availability. Set up Meetings to add a booking link."
-        : "Copied availability. Paste it anywhere.",
+    AVAILABILITY_COPIED_TOAST_ID,
+    createElement(CopiedAvailabilityToast),
   );
   // Close the round unless they already left it while the link was made.
   if (useAvailabilityStore.getState().windows === windows) {
@@ -138,11 +140,17 @@ export const startPickingAvailability = (
   source: "shortcut" | "palette" | "sidebar",
 ) => {
   if (useAvailabilityStore.getState().isPicking) return;
+  // While the copied toast shows, its shortcut reopens the times just copied.
+  const reopen = getToast().isActive(AVAILABILITY_COPIED_TOAST_ID);
   availabilityActions.start();
+  if (reopen) {
+    availabilityActions.restore();
+    getToast().dismiss(AVAILABILITY_COPIED_TOAST_ID);
+  }
   if (!selectIsSidebarOpen(useViewStore.getState())) {
     viewActions.setSidebarOpen(true);
   }
-  track("availability_picking_started", { source });
+  track("availability_picking_started", { source, reopened: reopen });
 };
 
 /** Mod+Z while picking: step back a pick, or bring back the last round's. */
