@@ -127,29 +127,35 @@ export function PublicBookingConfirmationView({
             ]
           }
         </p>
-        {meetLink ? (
-          <a
-            href={meetLink}
-            target="_blank"
-            rel="noreferrer"
-            className="c-button c-button-primary self-start"
-          >
-            Join meeting
-          </a>
-        ) : null}
-        {onEditDetails ? (
-          <button
-            type="button"
-            onClick={onEditDetails}
-            className="c-button c-button-secondary"
-          >
-            Edit details
-          </button>
+        {meetLink || onEditDetails ? (
+          // One row of equal-width buttons on wider screens, stacked full
+          // width on phones, so primary and secondary always line up.
+          <div className="flex flex-col gap-2 sm:flex-row">
+            {meetLink ? (
+              <a
+                href={meetLink}
+                target="_blank"
+                rel="noreferrer"
+                className="c-button c-button-primary flex-1 justify-center"
+              >
+                Join meeting
+              </a>
+            ) : null}
+            {onEditDetails ? (
+              <button
+                type="button"
+                onClick={onEditDetails}
+                className="c-button c-button-secondary flex-1 justify-center"
+              >
+                Edit details
+              </button>
+            ) : null}
+          </div>
         ) : null}
         {cancelUrl || rescheduleUrl ? (
           // biome-ignore lint/a11y/useSemanticElements: fieldset's min-inline-size breaks the flex column; role="group" is the accessible equivalent
           <div
-            className="flex flex-col items-start gap-3"
+            className="flex flex-wrap justify-center gap-x-6"
             role="group"
             aria-label="Meeting actions"
           >
