@@ -422,6 +422,12 @@ test("essentials fit without scrolling at 1440x900", async ({ page }) => {
   await expect(
     settingsDialog.getByText("Guests can book any available times."),
   ).toBeVisible();
+  await expect(
+    settingsDialog.getByRole("button", { name: "Copy booking message" }),
+  ).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
 
   await scrollSettingsDialog(settingsDialog, 0);
 
@@ -429,9 +435,12 @@ test("essentials fit without scrolling at 1440x900", async ({ page }) => {
   const summaryBox = await summary.boundingBox();
   expect(dialogBox).not.toBeNull();
   expect(summaryBox).not.toBeNull();
-  expect(summaryBox!.y + summaryBox!.height).toBeLessThanOrEqual(
-    dialogBox!.y + dialogBox!.height,
-  );
+  const summaryBottom = summaryBox!.y + summaryBox!.height;
+  const dialogBottom = dialogBox!.y + dialogBox!.height;
+  expect(
+    summaryBottom,
+    `summaryBottom=${summaryBottom} dialogBottom=${dialogBottom}`,
+  ).toBeLessThanOrEqual(dialogBottom);
 });
 
 test("settings dialog body scrolls on an inner wrapper", async ({ page }) => {

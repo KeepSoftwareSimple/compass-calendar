@@ -9,7 +9,7 @@ import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
 import { copyText } from "@web/common/utils/clipboard/clipboard.util";
 
 const SETTINGS_BUTTON_CLASS_NAME =
-  "c-button c-button-secondary c-button-compact h-8 shrink-0 gap-1 self-start rounded-xs px-2 text-xs whitespace-nowrap";
+  "c-button c-button-secondary c-button-compact h-8 shrink-0 gap-1 self-start rounded-xs px-1.5 text-xs whitespace-nowrap";
 
 interface BookingShareActionsProps {
   /** The live page's URL; null while the page is off. */
@@ -59,11 +59,15 @@ export function BookingShareActions({
       : "c-button c-button-secondary gap-2 self-start";
 
   return (
-    <div className="flex flex-col gap-3">
+    <div
+      className={
+        density === "settings" ? "flex flex-col gap-2" : "flex flex-col gap-3"
+      }
+    >
       <div
         className={
           density === "settings"
-            ? "flex max-w-full flex-wrap gap-1.5"
+            ? "flex max-w-full flex-nowrap gap-1.5"
             : "flex flex-wrap gap-2"
         }
       >

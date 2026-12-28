@@ -574,7 +574,7 @@ confirmation, cancel and reschedule pages, and the website embed. The
 
 ## Import from Calendly
 
-**Import from Calendly** in Settings > Meeting (signed-in hosts) asks for a
+**Import from Calendly** in Settings > Meeting > More options (signed-in hosts) asks for a
 Calendly personal access token (Calendly: Integrations, then API and
 webhooks). `POST /api/booking/page/import/calendly` uses it for three reads
 (`/users/me`, the user's active event types, their availability schedules)

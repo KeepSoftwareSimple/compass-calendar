@@ -884,6 +884,7 @@ export function BookingSettingsSection({
         )
       : [];
   const forceOpenMoreOptions =
+    calendlyIntent ||
     unavailableBlockers.length > 0 ||
     minNoticeInvalid ||
     horizonInvalid ||
@@ -1139,15 +1140,6 @@ export function BookingSettingsSection({
           />
         ) : null}
 
-        <BookingCalendlyImport
-          allowToken={authenticated && !guestPreview}
-          form={form}
-          onChange={updateForm}
-          onApplied={markCalendlyImport}
-          initiallyOpen={calendlyIntent}
-          isPublished={isLive}
-        />
-
         <BookingMeetingTypesField
           savedPage={isLive ? savedPage : null}
           form={form}
@@ -1178,6 +1170,15 @@ export function BookingSettingsSection({
         </div>
 
         <BookingMoreOptions forceOpen={forceOpenMoreOptions}>
+          <BookingCalendlyImport
+            allowToken={authenticated && !guestPreview}
+            form={form}
+            onChange={updateForm}
+            onApplied={markCalendlyImport}
+            initiallyOpen={calendlyIntent}
+            isPublished={isLive}
+          />
+
           <div>
             <BookingFieldLabel htmlFor="booking-destination-calendar">
               Destination calendar
