@@ -16,6 +16,32 @@ import { CONFIG } from "@backend/common/constants/config.constants";
 export const buildBookingUrl = (slug: string): string =>
   new URL(`/meet/${slug}`, CONFIG.FRONTEND_URL).href;
 
+/**
+ * The page link for a guest booking again: the same meeting type (while the
+ * page still offers it) with the guest's name and email filled in.
+ */
+export const buildBookAgainUrl = (
+  slug: string,
+  page: Pick<BookingPageRecord, "durationMinutes" | "meetingTypes">,
+  reservation: {
+    guestName: string;
+    guestEmail: string;
+    meetingTypeId?: string;
+  },
+): string => {
+  const url = new URL(buildBookingUrl(slug));
+  const typeId = reservation.meetingTypeId;
+  if (
+    typeId &&
+    resolveBookingMeetingTypes(page).some((type) => type.id === typeId)
+  ) {
+    url.searchParams.set("type", typeId);
+  }
+  url.searchParams.set("name", reservation.guestName);
+  url.searchParams.set("email", reservation.guestEmail);
+  return url.href;
+};
+
 export const buildGuestActionUrl = (
   action: "cancel" | "reschedule",
   reservationId: string,

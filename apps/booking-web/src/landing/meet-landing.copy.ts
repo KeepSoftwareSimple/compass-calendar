@@ -54,7 +54,7 @@ export const MEET_LANDING_FEATURES = [
   {
     icon: "envelope",
     title: "Reminders, both ways",
-    body: "Email reminders for you and your guest, with links to reschedule or cancel. Included free.",
+    body: "Email reminders for you and your guest, with links to reschedule or cancel, and an optional thank-you that lets clients book again in one click. Included free.",
   },
   {
     icon: "calendar",

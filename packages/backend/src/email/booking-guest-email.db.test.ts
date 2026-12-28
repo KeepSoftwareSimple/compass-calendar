@@ -191,7 +191,10 @@ describe("booking guest emails", () => {
     const followUp = send.mock.calls[2]![0];
     expect(followUp.subject).toBe("Thanks for meeting with Sam Host");
     expect(followUp.text).toContain("Book another time (");
-    expect(followUp.text).toContain("/meet/host-page)");
+    // Booking again opens the page with the guest's details filled in.
+    expect(followUp.text).toContain(
+      "/meet/host-page?name=Alex+Rivera&email=alex%40example.com)",
+    );
   });
 
   it("cancels the emails once the guest cancels", async () => {

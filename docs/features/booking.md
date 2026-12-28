@@ -479,7 +479,7 @@ New calendar invitations end with “Booked with Compass Meetings. Make your own
 
 Paid hosts can remove the line from invitations and guest pages in Meeting Settings without changing their reminders or management links. The public page and reservation responses carry `showAttribution: false` for them, and guests then see no footer. The owner viewing their own page still gets **Back to your calendar**.
 
-**Send guests a thank-you email after the meeting** is still optional. This queues a follow-up an hour after the meeting with a link to book again. It is skipped when the booking page is off.
+**Send guests a thank-you email after the meeting** is still optional. This queues a follow-up an hour after the meeting with a link to book again. The link keeps the meeting type (while the page still offers it) and fills in the guest's name and email (`?type=`, `?name=`, `?email=`). It is skipped when the booking page is off.
 
 ## One-time links
 
