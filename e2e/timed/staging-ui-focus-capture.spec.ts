@@ -26,7 +26,7 @@ const signUpSyntheticAccount = async (page: Page) => {
   await page.getByLabel("Name").fill("UI Focus Capture");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("CompassStagingUiFocus1!");
-  await page.getByRole("button", { name: "Sign up" }).click();
+  await page.getByRole("button", { name: "Sign up", exact: true }).click();
   await expect(page.getByLabel("Password")).toHaveCount(0, {
     timeout: 120_000,
   });

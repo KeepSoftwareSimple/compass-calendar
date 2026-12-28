@@ -45,7 +45,7 @@ async function signUpFreshAccount(page: import("@playwright/test").Page) {
   await page.getByLabel("Name").fill("Fast Typing Probe");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
+  await page.getByRole("button", { name: "Sign up", exact: true }).click();
   await expect(page.getByLabel("Password")).toHaveCount(0, {
     timeout: 120_000,
   });
