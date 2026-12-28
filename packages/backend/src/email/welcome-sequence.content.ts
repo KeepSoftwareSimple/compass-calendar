@@ -154,6 +154,7 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
       "You've had your booking page for about a week, and I'd love to hear how it's going.",
       "What's working, what's missing, and did anything get in your way? Just hit reply. I read every email.",
       "One tip for repeat clients: turn on guest thank-you emails in your meeting settings. Each one has a Book another time button that opens your page with the client's name, email and meeting type already filled in.",
+      "Offer more than one meeting type? Use Move up and Move down in your meeting settings to put the one most clients want first. It's also the one your plain link opens.",
     ],
     cta: {
       label: "Open your meeting page",

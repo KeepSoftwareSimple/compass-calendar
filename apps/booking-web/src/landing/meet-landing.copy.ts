@@ -113,7 +113,7 @@ export const MEET_COMPARE_LEDE =
 
 export const MEET_COMPARISON_ROWS = [
   ["Price", "$0", "$0"],
-  ["Active meeting types", "Up to 3", "1 event type"],
+  ["Active meeting types", "Up to 3, in the order you choose", "1 event type"],
   ["Bookings", "Unlimited", "Unlimited"],
   ["Availability and conflict checks", "Yes", "Yes"],
   ["Guests can reschedule or cancel", "Yes", "Yes"],

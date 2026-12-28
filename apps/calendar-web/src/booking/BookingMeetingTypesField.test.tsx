@@ -223,6 +223,24 @@ describe("BookingMeetingTypesField", () => {
     ).toBeDisabled();
   });
 
+  it("moves a type with its buttons and with Alt+Arrow on the row", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial={twoTypes} />);
+    const savedIds = () =>
+      JSON.parse(
+        screen.getByRole("status", { name: "Saved meeting types" })
+          .textContent ?? "null",
+      ).map((type: { id: string }) => type.id);
+
+    await user.click(screen.getByRole("button", { name: "Move Deep dive up" }));
+    expect(savedIds()).toEqual(["type-deep", "default"]);
+    expect(screen.getByRole("listitem", { name: "Deep dive" })).toHaveFocus();
+
+    await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(savedIds()).toEqual(["default", "type-deep"]);
+    expect(screen.getByRole("listitem", { name: "Deep dive" })).toHaveFocus();
+  });
+
   it("the remove button removes its row", async () => {
     const user = userEvent.setup({ delay: null });
     render(<Harness initial={twoTypes} />);

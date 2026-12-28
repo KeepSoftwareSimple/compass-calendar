@@ -17,6 +17,7 @@ import {
   canHideMeetingType,
   canRemoveMeetingType,
   formMeetingTypes,
+  moveMeetingType,
   removeMeetingType,
   setMeetingTypeDuration,
   setMeetingTypeHidden,
@@ -83,7 +84,7 @@ const meetingTypeKeyboardHintText = (
     return "Enter or Escape returns focus to the type row. Delete and Backspace edit the name only.";
   }
   if (focus === "row") {
-    return "Enter edits the name. Delete removes this meeting type.";
+    return "Enter edits the name. Delete removes this meeting type. Alt plus Up or Down arrow moves it.";
   }
   return "Focus the type row (Tab), then Enter edits the name and Delete removes the type.";
 };
@@ -147,6 +148,14 @@ export function BookingMeetingTypesField({
     setPendingFocus({ kind: "label", id: next.id });
   };
 
+  const move = (index: number, delta: -1 | 1) => {
+    const patch = moveMeetingType(form, index, delta);
+    const type = types[index];
+    if (!patch || !type) return;
+    onChange(patch);
+    setPendingFocus({ kind: "row", id: type.id });
+  };
+
   const remove = (index: number) => {
     if (!canRemove) return;
     const patch = removeMeetingType(form, index);
@@ -206,6 +215,18 @@ export function BookingMeetingTypesField({
               key={type.id}
               onKeyDown={(event) => {
                 if (event.target !== event.currentTarget) return;
+                if (
+                  event.altKey &&
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey &&
+                  (event.key === "ArrowUp" || event.key === "ArrowDown")
+                ) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  move(index, event.key === "ArrowUp" ? -1 : 1);
+                  return;
+                }
                 if (isEnterKey(event)) {
                   event.preventDefault();
                   event.stopPropagation();
@@ -293,22 +314,50 @@ export function BookingMeetingTypesField({
                   Remove
                 </span>
               </button>
-              {typeUrl ? (
-                <button
-                  aria-label={`Copy link for ${type.label.trim() || `meeting type ${position}`}`}
-                  className="c-focus-ring col-start-1 justify-self-start rounded text-sm text-text-muted underline hover:text-text"
-                  onClick={() => {
-                    void copyText(typeUrl.href).then((didCopy) =>
-                      reportBookingLinkCopied(didCopy, "button", {
-                        onCopy: "Meeting link copied",
-                        onFail: "Could not copy the meeting link.",
-                      }),
-                    );
-                  }}
-                  type="button"
-                >
-                  Copy link
-                </button>
+              {typeUrl || types.length > 1 ? (
+                <div className="col-start-1 flex flex-wrap items-center gap-3">
+                  {typeUrl ? (
+                    <button
+                      aria-label={`Copy link for ${type.label.trim() || `meeting type ${position}`}`}
+                      className="c-focus-ring rounded text-sm text-text-muted underline hover:text-text"
+                      onClick={() => {
+                        void copyText(typeUrl.href).then((didCopy) =>
+                          reportBookingLinkCopied(didCopy, "button", {
+                            onCopy: "Meeting link copied",
+                            onFail: "Could not copy the meeting link.",
+                          }),
+                        );
+                      }}
+                      type="button"
+                    >
+                      Copy link
+                    </button>
+                  ) : null}
+                  {types.length > 1 ? (
+                    <>
+                      <button
+                        aria-keyshortcuts="Alt+ArrowUp"
+                        aria-label={`Move ${type.label.trim() || `meeting type ${position}`} up`}
+                        className="c-focus-ring rounded text-sm text-text-muted underline hover:text-text disabled:invisible"
+                        disabled={index === 0}
+                        onClick={() => move(index, -1)}
+                        type="button"
+                      >
+                        Move up
+                      </button>
+                      <button
+                        aria-keyshortcuts="Alt+ArrowDown"
+                        aria-label={`Move ${type.label.trim() || `meeting type ${position}`} down`}
+                        className="c-focus-ring rounded text-sm text-text-muted underline hover:text-text disabled:invisible"
+                        disabled={index === types.length - 1}
+                        onClick={() => move(index, 1)}
+                        type="button"
+                      >
+                        Move down
+                      </button>
+                    </>
+                  ) : null}
+                </div>
               ) : null}
               {types.length > 1 ? (
                 <label className="col-span-2 flex items-center gap-2 text-sm text-text-muted sm:col-start-2">

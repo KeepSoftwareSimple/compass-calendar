@@ -623,6 +623,9 @@ a type and focuses its name; the "Add type" button stays in place but hides
 at three. On a focused row, Enter edits its name; Enter or Escape in the name
 returns to the row. Delete removes the row only when the row itself has
 focus, never while typing in its name, and the last type cannot be removed.
+With two or more types, **Move up** and **Move down** (or Alt+Up and
+Alt+Down on a focused row) change the order. Guests see types in this order,
+and an untyped link opens the first visible one.
 Keycaps under the list follow focus (row vs name). Saving
 still goes through the save bar (Mod+Enter). An empty name blocks the save
 with "Name each meeting type." The setup wizard only sets type #1.
