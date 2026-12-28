@@ -11,6 +11,90 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-28
+
+One finding, shipped as the expired Meet visitor-journey copy compat. Excluding
+#5895 and #5896 (the 12-27 01:00 and 11:00 sweeps' own output), the window is
+21 merges: #5899, #5901, #5900, #5898, #5897, #5904, #5903, #5905, #5906,
+#5908, #5909, #5910, #5911, #5912, #5913, #5914, #5915, #5917, #5916, #5919
+and #5920. Gate step 1 was clean on all three detectors before any diff was
+read: `bun knip` reports no unused files or exports (the standing `.css`
+compiled-extension hint, judged permanent on 2026-12-25), `bun lint` passes
+every rule, `bun type-check` passes.
+
+#5903 changed `MEET_FREE_SUMMARY` to "Set up your link before signing up. No
+card or trial." #5906 then taught the production visitor journey to accept the
+previous string, "Unlimited bookings. No card or trial.", with a comment that
+the old copy is "Still served on production until the next production deploy."
+Production `/meet` now serves the new sentence. The `.or(legacy)` branch would
+have gone green on a production rollback to the old summary. The assertion is
+the one-line pin again.
+
+**Examined and left alone.**
+
+- **The 30-day paid-booking trial duration (#5881 / #5887 / #5897).** The grant
+  path still stamps `30 * DAY_MS`; Meet landing, Settings, AuthModal, the
+  homepage, `/for/consultants` and the go-live step still restate "30 days".
+  Copies still agree. The grant is still unnamed. `meet-landing.copy.ts` is
+  churn-guarded (#5875). Same keep as 12-27: next sweep if they diverge, or if
+  the grant is named.
+
+- **`isWriteLockedAccess` as a permanent `return false` (#5892).** Same keep as
+  the 12-27 11:00 sweep. The stub still reserves the seam for paid Meetings
+  gating. Unpicking it is still a product decision and a fix larger than the
+  latent problem.
+
+- **CheckoutCelebrationModal "Full access to all Compass features."** Sibling
+  of #5909's Meetings-only trial copy, and a different sentence with a
+  different job (celebration vs ask). Folding it into
+  `formatTrialStepWriteLead` would couple those surfaces. The 7-day length is
+  already interpolated from `BILLING_PLAN.TRIAL_LENGTH_DAYS`.
+
+- **#5900 booking reconnect email.** Builds `/meetings` from
+  `CONFIG.FRONTEND_URL` the same way welcome and billing confirmation do.
+  Shared shape, not a second owner of the path. Folding the URL trim into one
+  helper is a two-line repeat across packages.
+
+- **#5904 / #5920 share availability.** The header button moved into the
+  sidebar icon row. `startPickingAvailability("sidebar")` is the remaining
+  source. Availability copy and the booking-link message share a clipboard
+  toast shape, not intent.
+
+- **#5905 / #5909 free-calendar copy.** Signup, welcome, TrialStartAsk and
+  booking settings now distinguish free Calendar from paid Meetings. Local
+  `FREE_CALENDAR_SIGNUP_TERMS` is the owner of the welcome-screen line.
+
+- **#5908 ready-to-send booking message.** One template, one call site, already
+  routed through `reportBookingLinkCopied`.
+
+- **#5910 / #5916 preload.** Booking-web landing omits the guest prefetch;
+  calendar-web defers phone week-view preload. Different apps, different
+  graphs. `inject-module-preloads.ts` is load-bearing boot order.
+
+- **#5912 consultant walkthrough screenshots.** Sample $150 session prices, not
+  Compass plan terms. `/for` monthly `$7.99/month` remains pinned.
+  `copy-static-assets.ts` is churn-guarded (#5513).
+
+- **Staging subscription / courtesy proof scripts (#5913, #5914, #5917,
+  #5911).** Still two different acceptance runs, still being iterated. Same
+  keep as 12-27.
+
+- **#5898 guest setup draft flags.** Four storage getters with different
+  intent (step, ready-to-publish, paid, Calendly). Shared shape is correct.
+
+- **#5899 / #5901 CI and journey CTA alignment.** Workflow and selector
+  updates, same keep as earlier e2e-shard entries.
+
+- **Annual `$79.99`.** Still no yearly amount on `BILLING_PLAN`. Same keep as
+  12-18 onward.
+
+- **Churn-guarded files.** `meet-landing.copy.ts` and `core.constants.ts`
+  (#5875), `mystery.js` (#5817), `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` (#5495 / #5741),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  (#5487 / #5632). Dead `<!-- footer-pirate -->` still waits until
+  2027-01-12.
+
 ## 2026-12-27 (second sweep)
 
 One finding, shipped as the free-calendar claim on `/for/bujo` and
