@@ -12,7 +12,7 @@ import {
   buildAvailabilityMessage,
   copyAvailability,
 } from "@web/availability/copy-availability";
-import { ShareTimeZonePickerSlot } from "@web/availability/ShareTimeZonePickerSlot";
+import { ShareTimeZonePicker } from "@web/availability/ShareTimeZonePicker";
 import { useOfferedTimesLink } from "@web/availability/useOfferedTimesLink";
 import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
 import { copyText } from "@web/common/utils/clipboard/clipboard.util";
@@ -70,7 +70,7 @@ export function AvailabilityPanel() {
         </p>
       </div>
 
-      <ShareTimeZonePickerSlot calendarTimeZone={timeZone} />
+      <ShareTimeZonePicker calendarTimeZone={timeZone} />
 
       {windows.length > 0 ? (
         <ul aria-label="Picked times" className="flex flex-col gap-1">
