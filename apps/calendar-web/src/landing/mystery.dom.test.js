@@ -2,11 +2,16 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DEFAULT_LIFESPAN, WEEKS_PER_ROW } from "@core/life/life-math";
 import {
+  countdown,
   HUMANS,
   LIFE_WEEKS_PER_ROW,
   LIFE_YEARS,
   MYSTERIES,
+  mysteryFromUrl,
+  mysteryLink,
+  nextClockChange,
   nextMystery,
+  nextSpringForward,
   QUESTIONS,
   SLOP_TASKS,
   TRIVIA,
@@ -44,6 +49,80 @@ test("the mystery box opens slop.app first, then every other mystery before repe
     expect(next).not.toBe(last);
     last = next;
   }
+});
+
+test("each mystery has its own link and a button that copies it", async () => {
+  expect(mysteryFromUrl("?mystery=missing-hour")).toBe("missing-hour");
+  expect(mysteryFromUrl("?mystery=nope")).toBeNull();
+  expect(mysteryFromUrl("")).toBeNull();
+  expect(mysteryLink("life", "https://example.com")).toBe(
+    "https://example.com/?mystery=life",
+  );
+  // user-event puts its own clipboard in place for each setup.
+  const user = userEvent.setup();
+  const writeText = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  try {
+    const life = screen.getByRole("region", { name: "Life in weeks" });
+    await user.click(
+      within(life).getByRole("button", { name: "Copy link to this mystery" }),
+    );
+    expect(writeText).toHaveBeenCalledWith(mysteryLink("life"));
+    expect(within(life).getByText(/Copied/)).toBeTruthy();
+  } finally {
+    writeText.mockRestore();
+  }
+});
+
+test("the missing hour won't book 2:30 AM and counts down to the next clock change", async () => {
+  const user = userEvent.setup();
+  const hour = screen.getByRole("region", { name: "The missing hour" });
+  await user.click(within(hour).getByRole("button", { name: "2:30 AM" }));
+  await waitFor(() =>
+    expect(within(hour).getByRole("status").textContent).toContain(
+      "doesn't exist",
+    ),
+  );
+  expect(within(hour).getByText(/whole hour from 2:00 to 3:00/)).toBeTruthy();
+  expect(within(hour).getByText(/^\d+d \d\dh \d\dm \d\ds$/)).toBeTruthy();
+});
+
+test("the missing hour finds the next clock change, here or in the US", () => {
+  const tz = process.env.TZ;
+  try {
+    process.env.TZ = "Etc/UTC";
+    expect(nextClockChange(new Date("2026-12-28T12:00:00Z"))).toEqual({
+      at: new Date("2027-03-14T07:00:00Z"),
+      forward: true,
+      local: false,
+    });
+    expect(nextClockChange(new Date("2027-06-01T12:00:00Z"))).toEqual({
+      at: new Date("2027-11-07T06:00:00Z"),
+      forward: false,
+      local: false,
+    });
+    process.env.TZ = "America/Chicago";
+    expect(nextClockChange(new Date("2026-12-28T12:00:00Z"))).toEqual({
+      at: new Date("2027-03-14T08:00:00Z"),
+      forward: true,
+      local: true,
+    });
+    expect(nextClockChange(new Date("2027-06-01T12:00:00Z"))).toEqual({
+      at: new Date("2027-11-07T07:00:00Z"),
+      forward: false,
+      local: true,
+    });
+    process.env.TZ = "Europe/London";
+    expect(nextClockChange(new Date("2026-12-28T12:00:00Z")).at).toEqual(
+      new Date("2027-03-28T01:00:00Z"),
+    );
+    expect(nextSpringForward(new Date(2026, 11, 28)).getDate()).toBe(14);
+    expect(nextSpringForward(new Date(2027, 3, 1)).getFullYear()).toBe(2028);
+  } finally {
+    process.env.TZ = tz;
+  }
+  expect(countdown(((2 * 24 + 3) * 3600 + 4 * 60 + 5) * 1000)).toBe(
+    "2d 03h 04m 05s",
+  );
 });
 
 test("life in weeks counts the weeks since a birthday", async () => {

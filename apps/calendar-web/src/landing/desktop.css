@@ -1678,3 +1678,38 @@ button.todo:hover span + span {
   overflow-y: auto;
   list-style: none;
 }
+
+/* Mystery links */
+.share-row {
+  padding: 0 24px 16px;
+}
+.share-row .link-btn {
+  font-size: 16px;
+}
+
+/* The missing hour */
+.hour .trivia-choice:disabled:not(.wrong) {
+  opacity: 0.5;
+}
+.hour .trivia-choice.glitch {
+  animation: hour-glitch 0.12s steps(2) infinite;
+}
+.hour-countdown {
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes hour-glitch {
+  0% {
+    translate: -2px 0;
+    filter: hue-rotate(90deg);
+  }
+  100% {
+    translate: 2px 1px;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hour .trivia-choice.glitch {
+    animation: none;
+  }
+}

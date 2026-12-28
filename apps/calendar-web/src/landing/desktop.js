@@ -1,5 +1,10 @@
 // The homepage desktop. The terminal only knows its own commands; nothing here runs on a server.
-import { MYSTERIES, nextMystery, wireMystery } from "/start/mystery.js";
+import {
+  MYSTERIES,
+  mysteryFromUrl,
+  nextMystery,
+  wireMystery,
+} from "/start/mystery.js";
 import { readPublicStats } from "/start/public-stats.js";
 import {
   formatStatusReport,
@@ -514,6 +519,8 @@ const OPENS = {
   "life in weeks": "life",
   trivia: "trivia",
   quiz: "quiz",
+  "missing hour": "missing-hour",
+  "missing-hour": "missing-hour",
 };
 const LS_A = ".   ..   .secrets   Calendar.app   Meetings.app   readme.txt";
 const REPLIES = {
@@ -889,7 +896,8 @@ function start() {
   if (!giftOn()) $('[data-open="gift"]').remove();
   if (phone.matches) log.replaceChildren();
   wire();
-  openWindow("terminal");
+  // A shared link like /?mystery=life opens that mystery.
+  openWindow(mysteryFromUrl() ?? "terminal");
   setInterval(tickTicker, 1000);
   document.addEventListener("visibilitychange", tickClock);
   readPublicStats(API_BASE).then((stats) => {
