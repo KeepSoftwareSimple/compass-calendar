@@ -17,13 +17,15 @@ import {
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { refocusEventElement } from "@web/common/utils/event/event.util";
 import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
+import { useHiddenEventIds } from "@web/events/hidden/hidden-events.query";
 import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
 import { findEventInCache } from "@web/events/queries/event.query.cache";
 import { eventToGridEvent } from "@web/events/queries/event.view-model";
 import { noteModMoveThisOnlyUsed } from "@web/events/recurrence/mod-move-this-only-hint";
 import { recurrenceScopeOpportunityActions } from "@web/events/recurrence/recurrence-scope-opportunity.store";
 import { useEventRepositorySource } from "@web/events/repositories/event.repository.source.store";
-import { useDraftStore } from "@web/events/stores/draft.store";
+import { draftActions, useDraftStore } from "@web/events/stores/draft.store";
+import { isUntouchedGridDraft } from "@web/events/stores/untouched-draft";
 import {
   type ColumnBox,
   GRID_POINTER_CURSOR,
@@ -41,6 +43,7 @@ import {
 } from "@web/grid/interaction/pointer-schedule";
 import {
   calendarEventIdElementSelector,
+  calendarEventIdValueSelector,
   GRID_EVENT_READ_ONLY_ATTRIBUTE,
   readCalendarEventIdFromElement,
 } from "@web/grid/interaction/view-event-registry";
@@ -48,6 +51,7 @@ import { isAppLocked } from "@web/shortcuts/app-lock";
 import { isModKeyHeld } from "@web/shortcuts/keyboard-modifiers.util";
 import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
 import { getEffectiveTimeZone } from "@web/timezone/effective-timezone.store";
+import { getActiveTimedDraftDeckLayout } from "@web/views/Week/components/Draft/grid/activeTimedDraftDeckLayout";
 import { gridPointerTargetFromEvent } from "@web/views/Week/pointer-intent/grid-pointer-target";
 
 const DRAG_THRESHOLD = 6;
@@ -129,7 +133,14 @@ function blocked() {
   // Picking times makes no event, so an open draft doesn't stop it, the same
   // as a click (useGridPointerDraft).
   if (isPickingAvailability()) return false;
-  return isWriteLockedAtIntent() || Boolean(useDraftStore.getState().gridDraft);
+  const { gridDraft } = useDraftStore.getState();
+  // An open draft with nothing to lose (an event opened just to look, a new
+  // draft with nothing typed) gives way to the drag: it closes once the drag
+  // starts. One with edits keeps the grid still so they aren't lost.
+  return (
+    isWriteLockedAtIntent() ||
+    Boolean(gridDraft && !isUntouchedGridDraft(gridDraft))
+  );
 }
 
 export function useGridPointerGestures(options: GridPointerGestureOptions) {
@@ -138,8 +149,21 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
   const updateEvent = useUpdateEvent();
   const queryClient = useQueryClient();
   const repositorySource = useEventRepositorySource();
-  const latest = useRef({ ...options, lookup, updateEvent, repositorySource });
-  latest.current = { ...options, lookup, updateEvent, repositorySource };
+  const hiddenEventIds = useHiddenEventIds();
+  const latest = useRef({
+    ...options,
+    lookup,
+    updateEvent,
+    repositorySource,
+    hiddenEventIds,
+  });
+  latest.current = {
+    ...options,
+    lookup,
+    updateEvent,
+    repositorySource,
+    hiddenEventIds,
+  };
   const [preview, setPreview] = useState<GridPointerPreview | null>(null);
   const [isHolding, setIsHolding] = useState(false);
   const cancelActive = useRef<(() => void) | null>(null);
@@ -229,6 +253,27 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
       };
     };
 
+    // A moved or resized card takes the width the overlap layout would give
+    // it where it's hovering: full width over a free stretch of a day,
+    // narrower beside the events it would overlap there.
+    const timedBox = (value: NonNullable<ReturnType<typeof candidate>>) => {
+      const moved = value.movedEvent;
+      if (!moved?._id || moved.isAllDay || value.to.row !== "timed")
+        return active?.sourceBox;
+      const { eventsById, hiddenEventIds, resolveCalendar } = latest.current;
+      const events = [moved];
+      for (const event of eventsById.values()) {
+        if (event._id === moved._id || event.isAllDay) continue;
+        // Day view lays each calendar's column out on its own.
+        if (resolveCalendar && event.calendarId !== moved.calendarId) continue;
+        events.push(event);
+      }
+      return value.geometry.deckBox(
+        value.to.key,
+        getActiveTimedDraftDeckLayout(moved, events, hiddenEventIds),
+      );
+    };
+
     const paint = (point: Point, value = candidate(point)) => {
       lastValue = value;
       const rect = value?.geometry.position(
@@ -236,7 +281,7 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
         value.to,
         getEffectiveTimeZone(),
         active?.from.row === "all-day" ? active.sourceTop : undefined,
-        active?.sourceBox,
+        value ? timedBox(value) : undefined,
       );
       const next =
         value && rect
@@ -445,6 +490,13 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
           DRAG_THRESHOLD
         )
           return;
+        // The form commits a typed field on blur, which lands after the
+        // press: check again for edits before the drag closes the draft.
+        if (blocked()) {
+          suppressClick = false;
+          finish();
+          return;
+        }
         active.moved = true;
         root.setAttribute("data-grid-pointer-active", "");
         const cursor = gesturePointerCursor(active);
@@ -452,6 +504,23 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
           document.documentElement.setAttribute(GRID_POINTER_CURSOR, cursor);
         active.sourceElement?.setAttribute("data-grid-pointer-source", "");
         window.getSelection()?.removeAllRanges();
+        if (!isPickingAvailability() && useDraftStore.getState().gridDraft) {
+          draftActions.discard();
+          // Closing an opened event swaps its draft card for the saved one;
+          // fade that one instead, before the next paint.
+          const gesture = active;
+          const id = gesture.source?._id;
+          if (id)
+            requestAnimationFrame(() => {
+              if (active !== gesture) return;
+              const el = root.querySelector<HTMLElement>(
+                calendarEventIdValueSelector(id),
+              );
+              if (!el || el === gesture.sourceElement) return;
+              gesture.sourceElement = el;
+              el.setAttribute("data-grid-pointer-source", "");
+            });
+        }
       }
       e.preventDefault();
       paint(point);

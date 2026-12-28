@@ -125,6 +125,39 @@ test.describe("Month drag move", () => {
     );
   });
 
+  test("drags an event that was opened with a click", async ({ page }) => {
+    const title = monthReferenceTitles.packed[0];
+    await setupMonthDragPage(page, `/month/${monthReferenceDates.packed}`);
+    const origin = page.getByRole("gridcell", {
+      name: /May 4, 2026, 3 events/,
+    });
+    const target = page.getByRole("gridcell", {
+      name: /May 6, 2026,/,
+    });
+    const chip = origin.getByRole("button", { name: new RegExp(title, "i") });
+    const from = await chip.boundingBox();
+    const to = await target.boundingBox();
+    if (!from || !to) throw new Error("Missing month geometry");
+    const x = from.x + from.width / 2;
+    const y = from.y + from.height / 2;
+    await page.mouse.click(x, y);
+    await expect(
+      page.getByRole("form").getByRole("textbox", { name: "Title" }),
+    ).toHaveValue(title);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + 30, { steps: 10 });
+    await page.mouse.up();
+    await expect(page.getByRole("form")).toHaveCount(0);
+    await expect
+      .poll(async () =>
+        (await getSavedEventsByTitle(page, title)).some((row) =>
+          row.startDate.startsWith("2026-05-06"),
+        ),
+      )
+      .toBe(true);
+  });
+
   test("shows the recurring series ask after a drag drop", async ({ page }) => {
     await setupMonthDragPage(
       page,

@@ -18,6 +18,10 @@ import {
   GRID_END_MINUTE,
   type GridPointerSlot,
 } from "@web/grid/interaction/pointer-schedule";
+import {
+  applyTimedEventDisplayPosition,
+  type TimedDeckLayout,
+} from "@web/grid/layout/timed-deck.layout";
 
 export const GRID_POINTER_GRIP = "data-grid-pointer-grip";
 // Read by index.css: the whole page shows a live drag's cursor, so it doesn't
@@ -152,6 +156,25 @@ export function gridPointerGeometry(root: HTMLElement) {
     const inset = Math.max(0, rect.left - col.rect.left);
     return { inset, width: Math.min(rect.width, col.rect.width - inset) };
   };
+  // Where a card with this overlap layout sits in a column, matching how the
+  // grid draws saved cards (applyTimedEventDisplayPosition).
+  const deckBox = (
+    columnKey: string,
+    deckLayout: TimedDeckLayout | null,
+  ): ColumnBox | undefined => {
+    const col = timedColumns.find(({ key }) => key === columnKey);
+    if (!col) return undefined;
+    const { left, width } = applyTimedEventDisplayPosition(
+      {
+        height: 0,
+        left: TIMED_EVENT_COLUMN_INSET,
+        top: 0,
+        width: Math.max(0, col.rect.width - TIMED_EVENT_COLUMN_INSET * 2),
+      },
+      deckLayout,
+    );
+    return { inset: left, width };
+  };
   // Nothing sits below the timed grid, so a pointer past its bottom keeps
   // aiming at the last visible minute. A gesture pinned to one column
   // (create, resize) also keeps its column and the grid's top edge.
@@ -181,6 +204,7 @@ export function gridPointerGeometry(root: HTMLElement) {
 
   return {
     boxIn,
+    deckBox,
     pageDirection,
     pinToTimed,
     position,

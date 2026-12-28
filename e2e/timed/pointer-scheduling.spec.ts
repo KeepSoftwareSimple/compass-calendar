@@ -288,6 +288,110 @@ test("Week: a new range is drawn in the default color with no outline", async ({
   ).toBe(look.fill);
 });
 
+test("Week: a dragged event takes the width of the day it's over", async ({
+  page,
+}) => {
+  await prepare(page, "/week");
+  const grid = page.getByRole("region", { name: "Timed events grid" });
+  await grid.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  // Two events on the same day that don't overlap yet.
+  for (const [title, start] of [
+    ["Overlap width A", 180],
+    ["Overlap width B", 300],
+  ] as const) {
+    await drag(
+      page,
+      await timedPoint(page, 0, start),
+      await timedPoint(page, 0, start + 75),
+    );
+    await fillTitleAndSaveEventForm(page, title);
+  }
+  const card = page.getByRole("button", {
+    name: "Timed event: Overlap width B",
+  });
+  const lone = await card.boundingBox();
+  if (!lone) throw new Error("Missing event");
+  const x = lone.x + lone.width / 2;
+  const y = lone.y + lone.height / 2;
+  const overA =
+    y -
+    ((await timedPoint(page, 0, 300)).y - (await timedPoint(page, 0, 180)).y);
+  const freeDay = (await timedPoint(page, 1, 300)).x;
+  const preview = page.locator("[data-grid-pointer-preview]");
+  const previewWidth = async () => (await preview.boundingBox())?.width ?? 0;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  // Over A it narrows to share the slot.
+  await page.mouse.move(x, overA, { steps: 10 });
+  await expect.poll(previewWidth).toBeLessThan(lone.width - 10);
+  // Over a day with nothing else on it, it's full width again.
+  await page.mouse.move(freeDay, overA, { steps: 10 });
+  await expect
+    .poll(async () => Math.abs((await previewWidth()) - lone.width))
+    .toBeLessThan(2);
+  const shown = await preview.boundingBox();
+  await page.mouse.up();
+  await expect(preview).toHaveCount(0);
+  const dropped = await card.boundingBox();
+  expect(Math.abs((dropped?.x ?? 0) - (shown?.x ?? 0))).toBeLessThan(2);
+  expect(Math.abs((dropped?.width ?? 0) - (shown?.width ?? 0))).toBeLessThan(2);
+});
+
+test("Week: an event opened with a click can still be dragged", async ({
+  page,
+}) => {
+  await prepare(page, "/week");
+  const grid = page.getByRole("region", { name: "Timed events grid" });
+  await grid.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const title = "Opened then dragged";
+  await drag(
+    page,
+    await timedPoint(page, 0, 180),
+    await timedPoint(page, 0, 255),
+  );
+  await fillTitleAndSaveEventForm(page, title);
+  const card = page.getByRole("button", { name: `Timed event: ${title}` });
+  const titleBox = page.getByRole("form").getByRole("textbox", {
+    name: "Title",
+  });
+  const start = await card.boundingBox();
+  if (!start) throw new Error("Missing saved event");
+  const x = start.x + start.width / 2;
+  const y = start.y + start.height / 2;
+  const hour =
+    (await timedPoint(page, 0, 240)).y - (await timedPoint(page, 0, 180)).y;
+
+  await page.mouse.click(x, y);
+  await expect(titleBox).toHaveValue(title);
+  // Nothing edited yet: the drag closes the form and moves the event.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + hour, { steps: 8 });
+  await expect(page.locator("[data-grid-pointer-preview]")).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByRole("form")).toHaveCount(0);
+  await expect
+    .poll(async () => (await card.boundingBox())?.y ?? 0)
+    .toBeGreaterThan(start.y + hour / 2);
+
+  // With an edit typed, the form stays and the event stays put.
+  const moved = await card.boundingBox();
+  if (!moved) throw new Error("Missing moved event");
+  await page.mouse.click(x, moved.y + moved.height / 2);
+  await expect(titleBox).toHaveValue(title);
+  await titleBox.fill(`${title} edited`);
+  await page.mouse.move(x, moved.y + moved.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, moved.y + moved.height / 2 + hour, { steps: 8 });
+  await expect(page.locator("[data-grid-pointer-preview]")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(titleBox).toHaveValue(`${title} edited`);
+});
+
 for (const path of ["/week", "/day"]) {
   test(`${path}: a click outside a new draft discards it`, async ({ page }) => {
     await prepare(page, path);
