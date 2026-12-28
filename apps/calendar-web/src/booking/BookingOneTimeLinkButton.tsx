@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BookingApi } from "@web/api/booking.api";
+import { BOOKING_SECONDARY_BUTTON_CLASS_NAME } from "@web/booking/booking-form.styles";
 import { copyText } from "@web/common/utils/clipboard/clipboard.util";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
 
@@ -35,7 +36,7 @@ export function BookingOneTimeLinkButton() {
 
   return (
     <button
-      className="c-button c-button-secondary self-start"
+      className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
       disabled={isPending}
       onClick={() => void handleClick()}
       type="button"

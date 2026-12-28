@@ -5,6 +5,7 @@ import { toHttpOrHttpsHref } from "@core/util/safe-http-url";
 import { BookingInlineEmbedCopy } from "@web/booking/BookingInlineEmbedCopy";
 import { BookingOneTimeLinkButton } from "@web/booking/BookingOneTimeLinkButton";
 import { BookingWebsiteButtonCopy } from "@web/booking/BookingWebsiteButtonCopy";
+import { BOOKING_SECONDARY_BUTTON_CLASS_NAME } from "@web/booking/booking-form.styles";
 import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
 import { copyText } from "@web/common/utils/clipboard/clipboard.util";
 
@@ -45,7 +46,7 @@ export function BookingShareActions({
       <div className="flex flex-wrap gap-2">
         {messageUrl ? (
           <button
-            className="c-button c-button-secondary self-start"
+            className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
             onClick={() => void copyMessage(messageUrl)}
             type="button"
           >
@@ -56,7 +57,7 @@ export function BookingShareActions({
           <button
             aria-controls={websiteOpen ? panelId : undefined}
             aria-expanded={websiteOpen}
-            className="c-button c-button-secondary gap-2 self-start"
+            className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
             onClick={() => setWebsiteOpen((open) => !open)}
             type="button"
           >

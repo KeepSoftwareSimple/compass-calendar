@@ -88,7 +88,10 @@ import {
   validateBookingForm,
 } from "@web/booking/booking.util";
 import { bookingAddressPrefix } from "@web/booking/booking-address.util";
-import { BOOKING_TEXT_INPUT_CLASS_NAME } from "@web/booking/booking-form.styles";
+import {
+  BOOKING_SECTION_CLASS_NAME,
+  BOOKING_TEXT_INPUT_CLASS_NAME,
+} from "@web/booking/booking-form.styles";
 import { copyMeetingLinkThenToast } from "@web/booking/booking-link-copy";
 import { setMeetingTypeDuration } from "@web/booking/booking-meeting-types.util";
 import {
@@ -1073,7 +1076,7 @@ export function BookingSettingsSection({
   return (
     <>
       <fieldset
-        className="flex flex-col gap-2"
+        className="flex flex-col gap-5"
         disabled={saveMutation.isPending}
       >
         <BookingStatusHeader
@@ -1110,49 +1113,51 @@ export function BookingSettingsSection({
           </p>
         ) : null}
         {savedSlug != null ? (
-          <BookingMeetingLinkField
-            bookingUrl={savedPage?.bookingUrl ?? null}
-            expandedShareActions={expandedShareActions}
-            forceInvalid={saveError?.field === "address"}
-            onChange={(nextSlug) => updateForm({ slug: nextSlug })}
-            savedSlug={savedSlug}
-            shareReady={statusQuery.data?.bookable !== false}
-            showOpen={isLive}
-            slug={form.slug ?? ""}
-          />
-        ) : null}
-        {savedSlug != null &&
-        ((isLive && savedPage?.bookingUrl) || !isFreeMeet) ? (
-          <BookingShareActions
-            bookingUrl={
-              isLive &&
-              savedSlug === form.slug &&
-              statusQuery.data?.bookable !== false
-                ? (savedPage?.bookingUrl ?? null)
-                : null
-            }
-            messageReady={
-              statusQuery.data?.bookable === true && !statusQuery.isError
-            }
-            showOneTimeLink={!isFreeMeet}
-          />
+          <div className="flex flex-col gap-3">
+            <BookingMeetingLinkField
+              bookingUrl={savedPage?.bookingUrl ?? null}
+              expandedShareActions={expandedShareActions}
+              forceInvalid={saveError?.field === "address"}
+              onChange={(nextSlug) => updateForm({ slug: nextSlug })}
+              savedSlug={savedSlug}
+              shareReady={statusQuery.data?.bookable !== false}
+              showOpen={isLive}
+              slug={form.slug ?? ""}
+            />
+            {(isLive && savedPage?.bookingUrl) || !isFreeMeet ? (
+              <BookingShareActions
+                bookingUrl={
+                  isLive &&
+                  savedSlug === form.slug &&
+                  statusQuery.data?.bookable !== false
+                    ? (savedPage?.bookingUrl ?? null)
+                    : null
+                }
+                messageReady={
+                  statusQuery.data?.bookable === true && !statusQuery.isError
+                }
+                showOneTimeLink={!isFreeMeet}
+              />
+            ) : null}
+          </div>
         ) : null}
 
-        <BookingCalendlyImport
-          allowToken={authenticated && !guestPreview}
-          form={form}
-          onChange={updateForm}
-          onApplied={markCalendlyImport}
-          initiallyOpen={calendlyIntent}
-          isPublished={isLive}
-        />
-
-        <BookingMeetingTypesField
-          savedPage={isLive ? savedPage : null}
-          form={form}
-          invalid={saveError?.field === "duration"}
-          onChange={updateForm}
-        />
+        <div className={BOOKING_SECTION_CLASS_NAME}>
+          <BookingMeetingTypesField
+            savedPage={isLive ? savedPage : null}
+            form={form}
+            invalid={saveError?.field === "duration"}
+            onChange={updateForm}
+          />
+          <BookingCalendlyImport
+            allowToken={authenticated && !guestPreview}
+            form={form}
+            onChange={updateForm}
+            onApplied={markCalendlyImport}
+            initiallyOpen={calendlyIntent}
+            isPublished={isLive}
+          />
+        </div>
 
         {authenticated && !guestPreview ? (
           <MeetPaymentSettings
@@ -1167,7 +1172,10 @@ export function BookingSettingsSection({
           />
         ) : null}
 
-        <div className="flex flex-col gap-1" {...bookingFieldAttrs("hours")}>
+        <div
+          className={BOOKING_SECTION_CLASS_NAME}
+          {...bookingFieldAttrs("hours")}
+        >
           <BookingWeeklyHoursEditor
             onChange={(weeklyAvailability) =>
               updateForm({ weeklyAvailability })
@@ -1176,228 +1184,231 @@ export function BookingSettingsSection({
           />
         </div>
 
-        <BookingMoreOptions forceOpen={forceOpenMoreOptions}>
-          <div>
-            <BookingFieldLabel htmlFor="booking-destination-calendar">
-              Destination calendar
-            </BookingFieldLabel>
-            <BookingDestinationCalendarField
-              connections={connections}
-              field="destination"
-              id="booking-destination-calendar"
-              onChange={handleDestinationChange}
-              value={form.destinationCalendarId}
-              writableCalendars={writableCalendars}
-            />
-          </div>
+        <div className={BOOKING_SECTION_CLASS_NAME}>
+          <BookingMoreOptions forceOpen={forceOpenMoreOptions}>
+            <div>
+              <BookingFieldLabel htmlFor="booking-destination-calendar">
+                Destination calendar
+              </BookingFieldLabel>
+              <BookingDestinationCalendarField
+                connections={connections}
+                field="destination"
+                id="booking-destination-calendar"
+                onChange={handleDestinationChange}
+                value={form.destinationCalendarId}
+                writableCalendars={writableCalendars}
+              />
+            </div>
 
-          <div className="min-w-0" {...bookingFieldAttrs("timezone")}>
-            <BookingTimezoneField
-              onChange={(timeZone) => updateForm({ timeZone })}
+            <div className="min-w-0" {...bookingFieldAttrs("timezone")}>
+              <BookingTimezoneField
+                onChange={(timeZone) => updateForm({ timeZone })}
+                timeZone={form.timeZone}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <BookingNumberField
+                  field="notice"
+                  id="booking-min-notice"
+                  invalid={minNoticeInvalid}
+                  invalidMessage={`Enter 0 to ${BOOKING_MAX_MIN_NOTICE_HOURS} hours.`}
+                  label="Minimum notice (hours)"
+                  max={BOOKING_MAX_MIN_NOTICE_HOURS}
+                  min={0}
+                  onChange={(raw) => {
+                    setMinNoticeText(raw);
+                    const parsed = parseBookingCount(raw, MIN_NOTICE_BOUNDS);
+                    if (parsed !== null) {
+                      updateForm({ minNoticeHours: parsed });
+                    }
+                  }}
+                  value={minNoticeText}
+                />
+              </div>
+              <div className="min-w-0">
+                <BookingNumberField
+                  field="horizon"
+                  id="booking-max-horizon"
+                  invalid={horizonInvalid}
+                  invalidMessage={`Enter 1 to ${BOOKING_MAX_HORIZON_DAYS} days.`}
+                  label="Maximum horizon (days)"
+                  max={BOOKING_MAX_HORIZON_DAYS}
+                  min={1}
+                  onChange={(raw) => {
+                    setHorizonText(raw);
+                    const parsed = parseBookingCount(raw, HORIZON_BOUNDS);
+                    if (parsed !== null) {
+                      updateForm({ maxHorizonDays: parsed });
+                    }
+                  }}
+                  value={horizonText}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <BookingSelectField
+                  field="buffer"
+                  id="booking-buffer"
+                  label="Buffer between meetings"
+                  onChange={(value) =>
+                    updateForm({
+                      meetingBufferMinutes: BookingBufferMinutesSchema.parse(
+                        Number(value),
+                      ),
+                    })
+                  }
+                  options={BUFFER_OPTIONS}
+                  value={String(form.meetingBufferMinutes)}
+                />
+              </div>
+              <div className="min-w-0">
+                <BookingSelectField
+                  field="daily-limit"
+                  id="booking-daily-limit"
+                  label="Max meetings per day"
+                  onChange={(value) =>
+                    updateForm({
+                      dailyBookingLimit: value === "" ? null : Number(value),
+                    })
+                  }
+                  options={DAILY_LIMIT_OPTIONS}
+                  value={
+                    form.dailyBookingLimit === null
+                      ? ""
+                      : String(form.dailyBookingLimit)
+                  }
+                />
+              </div>
+            </div>
+
+            <BookingTimeOffField
+              onChange={(timeOff) => updateForm({ timeOff })}
               timeZone={form.timeZone}
+              value={form.timeOff}
             />
-          </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="min-w-0">
-              <BookingNumberField
-                field="notice"
-                id="booking-min-notice"
-                invalid={minNoticeInvalid}
-                invalidMessage={`Enter 0 to ${BOOKING_MAX_MIN_NOTICE_HOURS} hours.`}
-                label="Minimum notice (hours)"
-                max={BOOKING_MAX_MIN_NOTICE_HOURS}
-                min={0}
-                onChange={(raw) => {
-                  setMinNoticeText(raw);
-                  const parsed = parseBookingCount(raw, MIN_NOTICE_BOUNDS);
-                  if (parsed !== null) {
-                    updateForm({ minNoticeHours: parsed });
-                  }
-                }}
-                value={minNoticeText}
-              />
-            </div>
-            <div className="min-w-0">
-              <BookingNumberField
-                field="horizon"
-                id="booking-max-horizon"
-                invalid={horizonInvalid}
-                invalidMessage={`Enter 1 to ${BOOKING_MAX_HORIZON_DAYS} days.`}
-                label="Maximum horizon (days)"
-                max={BOOKING_MAX_HORIZON_DAYS}
-                min={1}
-                onChange={(raw) => {
-                  setHorizonText(raw);
-                  const parsed = parseBookingCount(raw, HORIZON_BOUNDS);
-                  if (parsed !== null) {
-                    updateForm({ maxHorizonDays: parsed });
-                  }
-                }}
-                value={horizonText}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="min-w-0">
-              <BookingSelectField
-                field="buffer"
-                id="booking-buffer"
-                label="Buffer between meetings"
-                onChange={(value) =>
-                  updateForm({
-                    meetingBufferMinutes: BookingBufferMinutesSchema.parse(
-                      Number(value),
-                    ),
-                  })
+            <div>
+              <BookingFieldLabel htmlFor="booking-meeting-location">
+                Location
+              </BookingFieldLabel>
+              <input
+                {...bookingFieldAttrs("location")}
+                aria-describedby="booking-meeting-location-hint"
+                className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full`}
+                id="booking-meeting-location"
+                maxLength={BOOKING_MEETING_LOCATION_MAX_LENGTH}
+                onChange={(event) =>
+                  updateForm({ meetingLocation: event.target.value || null })
                 }
-                options={BUFFER_OPTIONS}
-                value={String(form.meetingBufferMinutes)}
+                placeholder="Optional, for example: 12 Main St or +1 555 0100"
+                type="text"
+                value={form.meetingLocation ?? ""}
+              />
+              <p
+                className="mt-1 text-sm text-text-muted"
+                id="booking-meeting-location-hint"
+              >
+                For in-person or phone meetings. Guests see it instead of a
+                video link.
+              </p>
+            </div>
+
+            {authenticated ? <BookingZoomField /> : null}
+
+            <div>
+              <BookingFieldLabel htmlFor="booking-guest-question">
+                Question for guests
+              </BookingFieldLabel>
+              <input
+                {...bookingFieldAttrs("question")}
+                className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full`}
+                id="booking-guest-question"
+                maxLength={BOOKING_GUEST_QUESTION_MAX_LENGTH}
+                onChange={(event) =>
+                  updateForm({ guestQuestion: event.target.value || null })
+                }
+                placeholder="Optional, for example: What should we cover?"
+                type="text"
+                value={form.guestQuestion ?? ""}
               />
             </div>
-            <div className="min-w-0">
-              <BookingSelectField
-                field="daily-limit"
-                id="booking-daily-limit"
-                label="Max meetings per day"
-                onChange={(value) =>
-                  updateForm({
-                    dailyBookingLimit: value === "" ? null : Number(value),
-                  })
-                }
-                options={DAILY_LIMIT_OPTIONS}
-                value={
-                  form.dailyBookingLimit === null
-                    ? ""
-                    : String(form.dailyBookingLimit)
-                }
-              />
-            </div>
-          </div>
 
-          <BookingTimeOffField
-            onChange={(timeOff) => updateForm({ timeOff })}
-            timeZone={form.timeZone}
-            value={form.timeOff}
-          />
-
-          <div>
-            <BookingFieldLabel htmlFor="booking-meeting-location">
-              Location
-            </BookingFieldLabel>
-            <input
-              {...bookingFieldAttrs("location")}
-              aria-describedby="booking-meeting-location-hint"
-              className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full`}
-              id="booking-meeting-location"
-              maxLength={BOOKING_MEETING_LOCATION_MAX_LENGTH}
-              onChange={(event) =>
-                updateForm({ meetingLocation: event.target.value || null })
-              }
-              placeholder="Optional, for example: 12 Main St or +1 555 0100"
-              type="text"
-              value={form.meetingLocation ?? ""}
+            <BookingGuestQuestionsField
+              form={form}
+              invalid={saveError?.field === "guest-questions"}
+              onChange={updateForm}
             />
-            <p
-              className="mt-1 text-sm text-text-muted"
-              id="booking-meeting-location-hint"
-            >
-              For in-person or phone meetings. Guests see it instead of a video
-              link.
+
+            <div>
+              <BookingFieldLabel htmlFor="booking-after-booking-url">
+                After booking, send guests to
+              </BookingFieldLabel>
+              <input
+                {...bookingFieldAttrs("after-booking")}
+                aria-describedby="booking-after-booking-url-hint"
+                aria-invalid={saveError?.field === "after-booking" || undefined}
+                className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full`}
+                id="booking-after-booking-url"
+                maxLength={BOOKING_AFTER_BOOKING_URL_MAX_LENGTH}
+                onChange={(event) =>
+                  updateForm({ afterBookingUrl: event.target.value || null })
+                }
+                placeholder="Optional, for example: https://forms.example.com/intake"
+                type="url"
+                value={form.afterBookingUrl ?? ""}
+              />
+              <p
+                className="mt-1 text-sm text-text-muted"
+                id="booking-after-booking-url-hint"
+              >
+                An intake form or payment link. Guests see a Continue button
+                after they book.
+              </p>
+            </div>
+
+            <p className="text-sm text-text-muted">
+              Compass emails a reminder to you and your guest before each
+              meeting.
             </p>
-          </div>
-
-          {authenticated ? <BookingZoomField /> : null}
-
-          <div>
-            <BookingFieldLabel htmlFor="booking-guest-question">
-              Question for guests
-            </BookingFieldLabel>
-            <input
-              {...bookingFieldAttrs("question")}
-              className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full`}
-              id="booking-guest-question"
-              maxLength={BOOKING_GUEST_QUESTION_MAX_LENGTH}
-              onChange={(event) =>
-                updateForm({ guestQuestion: event.target.value || null })
-              }
-              placeholder="Optional, for example: What should we cover?"
-              type="text"
-              value={form.guestQuestion ?? ""}
-            />
-          </div>
-
-          <BookingGuestQuestionsField
-            form={form}
-            invalid={saveError?.field === "guest-questions"}
-            onChange={updateForm}
-          />
-
-          <div>
-            <BookingFieldLabel htmlFor="booking-after-booking-url">
-              After booking, send guests to
-            </BookingFieldLabel>
-            <input
-              {...bookingFieldAttrs("after-booking")}
-              aria-describedby="booking-after-booking-url-hint"
-              aria-invalid={saveError?.field === "after-booking" || undefined}
-              className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full`}
-              id="booking-after-booking-url"
-              maxLength={BOOKING_AFTER_BOOKING_URL_MAX_LENGTH}
-              onChange={(event) =>
-                updateForm({ afterBookingUrl: event.target.value || null })
-              }
-              placeholder="Optional, for example: https://forms.example.com/intake"
-              type="url"
-              value={form.afterBookingUrl ?? ""}
-            />
-            <p
-              className="mt-1 text-sm text-text-muted"
-              id="booking-after-booking-url-hint"
-            >
-              An intake form or payment link. Guests see a Continue button after
-              they book.
-            </p>
-          </div>
-
-          <p className="text-sm text-text-muted">
-            Compass emails a reminder to you and your guest before each meeting.
-          </p>
-          <BookingCheckboxRow
-            checked={form.guestEmails}
-            onChange={(guestEmails) => updateForm({ guestEmails })}
-          >
-            Send guests a thank-you email after the meeting
-          </BookingCheckboxRow>
-
-          {access.kind === "server" &&
-          (access.status === "active" || access.status === "past_due") &&
-          !access.isReadOnly ? (
             <BookingCheckboxRow
-              checked={form.hideInviteAttribution ?? false}
-              onChange={(hideInviteAttribution) =>
-                updateForm({ hideInviteAttribution })
-              }
+              checked={form.guestEmails}
+              onChange={(guestEmails) => updateForm({ guestEmails })}
             >
-              Remove the Compass Meetings line from your booking page and
-              invitations
+              Send guests a thank-you email after the meeting
             </BookingCheckboxRow>
-          ) : null}
 
-          <BookingBlockingCalendarsField
-            availabilityCalendars={availabilityCalendars}
-            blockingCalendarIds={form.blockingCalendarIds}
-            connections={connections}
-            unavailableCalendars={unavailableBlockers.map((id) => ({
-              id,
-              name:
-                calendars.find((c) => c.id === id)?.name ??
-                `Calendar ending in ${id.slice(-6)}`,
-            }))}
-            onToggle={toggleBlockingCalendar}
-          />
-        </BookingMoreOptions>
+            {access.kind === "server" &&
+            (access.status === "active" || access.status === "past_due") &&
+            !access.isReadOnly ? (
+              <BookingCheckboxRow
+                checked={form.hideInviteAttribution ?? false}
+                onChange={(hideInviteAttribution) =>
+                  updateForm({ hideInviteAttribution })
+                }
+              >
+                Remove the Compass Meetings line from your booking page and
+                invitations
+              </BookingCheckboxRow>
+            ) : null}
+
+            <BookingBlockingCalendarsField
+              availabilityCalendars={availabilityCalendars}
+              blockingCalendarIds={form.blockingCalendarIds}
+              connections={connections}
+              unavailableCalendars={unavailableBlockers.map((id) => ({
+                id,
+                name:
+                  calendars.find((c) => c.id === id)?.name ??
+                  `Calendar ending in ${id.slice(-6)}`,
+              }))}
+              onToggle={toggleBlockingCalendar}
+            />
+          </BookingMoreOptions>
+        </div>
 
         <BookingSaveBar
           error={

@@ -6,6 +6,7 @@ import {
 } from "@core/types/zoom.contracts";
 import { ZoomApi } from "@web/api/zoom.api";
 import { BookingFieldLabel } from "@web/booking/BookingFieldLabel";
+import { BOOKING_SECONDARY_BUTTON_CLASS_NAME } from "@web/booking/booking-form.styles";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
 
 const ZOOM_TOAST_ID = "booking-zoom";
@@ -95,7 +96,7 @@ export function BookingZoomField() {
             meetings get their own Zoom link.
           </p>
           <button
-            className="c-button c-button-secondary"
+            className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
             disabled={isPending}
             onClick={() => void disconnect()}
             type="button"
@@ -106,7 +107,7 @@ export function BookingZoomField() {
       ) : (
         <div className="flex flex-col items-start gap-2">
           <button
-            className="c-button c-button-secondary"
+            className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
             disabled={isPending}
             onClick={() => void connect()}
             type="button"

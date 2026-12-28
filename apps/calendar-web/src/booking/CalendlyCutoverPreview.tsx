@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  BOOKING_SECONDARY_BUTTON_CLASS_NAME,
   BOOKING_SELECT_CLASS_NAME,
   BOOKING_TEXT_INPUT_CLASS_NAME,
 } from "@web/booking/booking-form.styles";
@@ -95,7 +96,7 @@ export function CalendlyCutoverPreview({
             </select>
           </label>
           <button
-            className="c-button c-button-secondary self-start"
+            className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
             type="button"
             onClick={prepare}
           >
@@ -124,7 +125,7 @@ export function CalendlyCutoverPreview({
                 />
               </label>
               <button
-                className="c-button c-button-secondary"
+                className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
                 type="button"
                 onClick={async () => {
                   const copied = await copyText(url);
@@ -156,7 +157,7 @@ export function CalendlyCutoverPreview({
                 Open new link to preview
               </a>
               <button
-                className="c-button c-button-secondary"
+                className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
                 type="button"
                 onClick={() =>
                   setDraft(updateCutoverDraft(draft, "confirm-guest-view"))
@@ -172,7 +173,7 @@ export function CalendlyCutoverPreview({
                 selected placement with the original Calendly link above.
               </p>
               <button
-                className="c-button c-button-secondary"
+                className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
                 type="button"
                 onClick={() => {
                   setDraft(updateCutoverDraft(draft, "record-rollback"));
@@ -189,7 +190,7 @@ export function CalendlyCutoverPreview({
                 meetings alone.
               </p>
               <button
-                className="c-button c-button-secondary"
+                className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
                 type="button"
                 onClick={() => {
                   setDraft(updateCutoverDraft(draft, "record-switch"));

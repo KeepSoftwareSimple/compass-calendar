@@ -7,13 +7,15 @@ import { track } from "@web/auth/posthog/track";
 import { BookingFieldLabel } from "@web/booking/BookingFieldLabel";
 import { BookingSlugFieldMessages } from "@web/booking/BookingSlugFieldMessages";
 import { bookingAddressPrefix } from "@web/booking/booking-address.util";
-import { BOOKING_TEXT_INPUT_CLASS_NAME } from "@web/booking/booking-form.styles";
+import {
+  BOOKING_PRIMARY_BUTTON_CLASS_NAME,
+  BOOKING_SECONDARY_BUTTON_CLASS_NAME,
+  BOOKING_TEXT_INPUT_CLASS_NAME,
+} from "@web/booking/booking-form.styles";
 import { reportBookingLinkCopied } from "@web/booking/booking-link-copy";
 import { bookingFieldAttrs } from "@web/booking/booking-sequence.fields";
 import { useCopiedFlag } from "@web/booking/use-copied-flag";
 import { useBookingSlugField } from "@web/booking/useBookingSlugField";
-
-const ICON_SIZE = 18;
 
 interface BookingMeetingLinkFieldProps {
   bookingUrl: string | null;
@@ -46,10 +48,6 @@ export function BookingMeetingLinkField({
       ? toHttpOrHttpsHref(bookingUrl)
       : undefined;
   const canShare = publishedMeetingHref != null && shareReady;
-  const actionClassName = expandedShareActions
-    ? "c-button gap-2"
-    : "c-button-compact h-8 gap-1 rounded-xs px-2 text-xs whitespace-nowrap";
-  const actionIconSize = expandedShareActions ? ICON_SIZE : 14;
   const field = useBookingSlugField({
     forceInvalid,
     idPrefix: "booking-meeting-link",
@@ -82,7 +80,7 @@ export function BookingMeetingLinkField({
         className={
           expandedShareActions
             ? "flex flex-col gap-2"
-            : "flex items-center gap-1"
+            : "flex items-center gap-2"
         }
       >
         <input
@@ -103,31 +101,35 @@ export function BookingMeetingLinkField({
           className={
             expandedShareActions
               ? "flex flex-wrap gap-2"
-              : "flex shrink-0 gap-1"
+              : "flex shrink-0 gap-2"
           }
         >
           <button
-            className={`${actionClassName} ${canShare ? "c-button-primary" : "c-button-secondary"}`}
+            className={
+              canShare
+                ? BOOKING_PRIMARY_BUTTON_CLASS_NAME
+                : BOOKING_SECONDARY_BUTTON_CLASS_NAME
+            }
             disabled={!canShare}
             onClick={copy}
             type="button"
           >
             {copied ? (
-              <Check aria-hidden="true" size={actionIconSize} />
+              <Check aria-hidden="true" size={14} />
             ) : (
-              <Copy aria-hidden="true" size={actionIconSize} />
+              <Copy aria-hidden="true" size={14} />
             )}
             Copy meeting link
           </button>
           {publishedMeetingHref ? (
             <a
-              className={`${actionClassName} c-button-secondary`}
+              className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
               href={publishedMeetingHref}
               onClick={() => track("booking_host_preview_opened")}
               rel="noreferrer"
               target="_blank"
             >
-              <ArrowSquareOut aria-hidden="true" size={actionIconSize} />
+              <ArrowSquareOut aria-hidden="true" size={14} />
               Open meeting page
             </a>
           ) : null}

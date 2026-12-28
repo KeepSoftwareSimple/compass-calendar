@@ -1,6 +1,9 @@
 import { Minus } from "@phosphor-icons/react/dist/csr/Minus";
 import { type BookingTimeOff } from "@core/types/booking.contracts";
-import { BOOKING_TEXT_INPUT_CLASS_NAME } from "@web/booking/booking-form.styles";
+import {
+  BOOKING_SECONDARY_BUTTON_CLASS_NAME,
+  BOOKING_TEXT_INPUT_CLASS_NAME,
+} from "@web/booking/booking-form.styles";
 import {
   addTimeOff,
   canAddTimeOff,
@@ -79,7 +82,7 @@ export function BookingTimeOffField({
         </div>
       ))}
       <button
-        className="c-button c-button-secondary self-start"
+        className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
         disabled={!canAddTimeOff(value, today)}
         onClick={() => onChange(addTimeOff(value, today))}
         type="button"

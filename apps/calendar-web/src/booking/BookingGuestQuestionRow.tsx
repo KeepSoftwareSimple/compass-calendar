@@ -9,6 +9,7 @@ import { BookingCheckboxRow } from "@web/booking/BookingCheckboxRow";
 import {
   BOOKING_SELECT_CLASS_NAME,
   BOOKING_TEXT_INPUT_CLASS_NAME,
+  BOOKING_TEXTAREA_CLASS_NAME,
 } from "@web/booking/booking-form.styles";
 import {
   GUEST_QUESTION_KIND_LABELS,
@@ -84,7 +85,7 @@ export function BookingGuestQuestionRow({
             aria-invalid={
               (invalid && (question.options ?? []).length < 2) || undefined
             }
-            className={`${BOOKING_TEXT_INPUT_CLASS_NAME} w-full`}
+            className={BOOKING_TEXTAREA_CLASS_NAME}
             id={choicesId}
             onChange={(event) => {
               setChoicesText(event.target.value);

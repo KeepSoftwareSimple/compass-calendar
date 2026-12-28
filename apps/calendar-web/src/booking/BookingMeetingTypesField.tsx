@@ -1,3 +1,4 @@
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import {
   type AdminGetBookingPageResponse,
@@ -174,7 +175,7 @@ export function BookingMeetingTypesField({
     >
       <div
         aria-hidden="true"
-        className="grid grid-cols-[minmax(0,1fr)_8rem_4.5rem] gap-2 px-1"
+        className="grid grid-cols-[minmax(0,1fr)_8rem_2rem] gap-2 px-1"
       >
         <span className="text-sm text-text" id={NAME_CAPTION_ID}>
           Meeting type
@@ -198,7 +199,7 @@ export function BookingMeetingTypesField({
           return (
             <li
               aria-label={type.label.trim() || `Meeting type ${position}`}
-              className="c-focus-ring grid grid-cols-[minmax(0,1fr)_8rem_4.5rem] items-center gap-2 rounded p-1"
+              className="c-focus-ring grid grid-cols-[minmax(0,1fr)_8rem_2rem] items-center gap-x-2 gap-y-1 rounded p-1"
               key={type.id}
               onKeyDown={(event) => {
                 if (event.target !== event.currentTarget) return;
@@ -277,51 +278,58 @@ export function BookingMeetingTypesField({
               <button
                 aria-keyshortcuts="Delete"
                 aria-label={`Remove ${type.label.trim() || `meeting type ${position}`}`}
-                className={`c-focus-ring inline-flex h-8 items-center justify-center rounded text-text-muted hover:text-text ${canRemove ? "" : "invisible"}`}
+                className={`c-focus-ring inline-flex size-8 items-center justify-center rounded-xs text-text-muted hover:bg-surface-panel hover:text-text ${canRemove ? "" : "invisible"}`}
                 disabled={!canRemove}
                 onClick={() => remove(index)}
                 tabIndex={canRemove ? 0 : -1}
                 title="Remove"
                 type="button"
               >
-                <ShortcutKeys keys="Delete" />
-                <span className="pointer-coarse:inline hidden text-sm">
-                  Remove
-                </span>
+                <XIcon aria-hidden="true" size={16} />
               </button>
-              {typeUrl ? (
-                <button
-                  aria-label={`Copy link for ${type.label.trim() || `meeting type ${position}`}`}
-                  className="c-focus-ring col-start-1 justify-self-start rounded text-sm text-text-muted underline hover:text-text"
-                  onClick={() => {
-                    void copyText(typeUrl.href).then((didCopy) =>
-                      reportBookingLinkCopied(didCopy, "button", {
-                        onCopy: "Meeting link copied",
-                        onFail: "Could not copy the meeting link.",
-                      }),
-                    );
-                  }}
-                  type="button"
-                >
-                  Copy link
-                </button>
-              ) : null}
-              {types.length > 1 ? (
-                <label className="col-span-2 col-start-2 flex items-center gap-2 text-sm text-text-muted">
-                  <input
-                    aria-label={`Hide ${type.label.trim() || `meeting type ${position}`} from your page`}
-                    checked={Boolean(type.hidden)}
-                    className="c-focus-ring"
-                    disabled={!type.hidden && !canHideMeetingType(form, index)}
-                    onChange={(event) =>
-                      onChange(
-                        setMeetingTypeHidden(form, index, event.target.checked),
-                      )
-                    }
-                    type="checkbox"
-                  />
-                  <span aria-hidden>Hide from page</span>
-                </label>
+              {typeUrl || types.length > 1 ? (
+                <div className="col-span-3 flex items-center gap-4 px-0.5">
+                  {typeUrl ? (
+                    <button
+                      aria-label={`Copy link for ${type.label.trim() || `meeting type ${position}`}`}
+                      className="c-focus-ring rounded text-sm text-text-muted underline hover:text-text"
+                      onClick={() => {
+                        void copyText(typeUrl.href).then((didCopy) =>
+                          reportBookingLinkCopied(didCopy, "button", {
+                            onCopy: "Meeting link copied",
+                            onFail: "Could not copy the meeting link.",
+                          }),
+                        );
+                      }}
+                      type="button"
+                    >
+                      Copy link
+                    </button>
+                  ) : null}
+                  {types.length > 1 ? (
+                    <label className="flex items-center gap-2 text-sm text-text-muted">
+                      <input
+                        aria-label={`Hide ${type.label.trim() || `meeting type ${position}`} from your page`}
+                        checked={Boolean(type.hidden)}
+                        className="c-focus-ring"
+                        disabled={
+                          !type.hidden && !canHideMeetingType(form, index)
+                        }
+                        onChange={(event) =>
+                          onChange(
+                            setMeetingTypeHidden(
+                              form,
+                              index,
+                              event.target.checked,
+                            ),
+                          )
+                        }
+                        type="checkbox"
+                      />
+                      <span aria-hidden>Hide from page</span>
+                    </label>
+                  ) : null}
+                </div>
               ) : null}
             </li>
           );
