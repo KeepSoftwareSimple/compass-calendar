@@ -66,7 +66,7 @@ export const SLOP_AI_TASKS = [
 
 // slop.app opens first. After that, each open picks a mystery not seen yet,
 // until all have been seen, and never the same one twice in a row.
-export const MYSTERIES = ["slop", "life", "trivia", "quiz"];
+export const MYSTERIES = ["slop", "life", "trivia", "quiz", "missing-hour"];
 let lastMystery = null;
 let seen = new Set();
 export function nextMystery(random = Math.random) {
@@ -80,6 +80,71 @@ export function nextMystery(random = Math.random) {
   lastMystery = options[Math.floor(random() * options.length)];
   seen.add(lastMystery);
   return lastMystery;
+}
+
+// Every mystery has its own link, so people can share the one they found.
+export function mysteryLink(name, origin = window.location.origin) {
+  return `${origin}/?mystery=${name}`;
+}
+export function mysteryFromUrl(search = window.location.search) {
+  const name = new URLSearchParams(search).get("mystery");
+  return MYSTERIES.includes(name) ? name : null;
+}
+
+// The missing hour. US clocks spring forward at 2:00 AM on the second Sunday
+// of March and fall back at 2:00 AM on the first Sunday of November.
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+function nthSunday(year, month, n) {
+  const first = new Date(Date.UTC(year, month, 1)).getUTCDay();
+  return 1 + ((7 - first) % 7) + 7 * (n - 1);
+}
+// The same instants in New York time, for zones that never change clocks.
+function usChanges(year) {
+  return [
+    {
+      at: new Date(Date.UTC(year, 2, nthSunday(year, 2, 2), 7)),
+      forward: true,
+    },
+    {
+      at: new Date(Date.UTC(year, 10, nthSunday(year, 10, 1), 6)),
+      forward: false,
+    },
+  ];
+}
+// The next US spring forward, as the calendar day it happens on.
+export function nextSpringForward(now = new Date()) {
+  const year = now.getFullYear();
+  const day = (y) => new Date(y, 2, nthSunday(y, 2, 2));
+  return now < usChanges(year)[0].at ? day(year) : day(year + 1);
+}
+// The next clock change where the visitor is. `local` is false when their zone
+// keeps one clock all year, and the answer is the next US change instead.
+export function nextClockChange(now = new Date()) {
+  const start = Math.floor(now.getTime() / MINUTE_MS) * MINUTE_MS;
+  const offset = (t) => new Date(t).getTimezoneOffset();
+  const base = offset(start);
+  for (let t = start + HOUR_MS; t < start + 400 * DAY_MS; t += HOUR_MS) {
+    if (offset(t) === base) continue;
+    let [lo, hi] = [t - HOUR_MS, t];
+    while (hi - lo > MINUTE_MS) {
+      const mid = lo + Math.floor((hi - lo) / 2 / MINUTE_MS) * MINUTE_MS;
+      if (offset(mid) === base) lo = mid;
+      else hi = mid;
+    }
+    return { at: new Date(hi), forward: offset(hi) < base, local: true };
+  }
+  const year = now.getUTCFullYear();
+  const next = [...usChanges(year), ...usChanges(year + 1)].find(
+    (change) => change.at > now,
+  );
+  return { ...next, local: false };
+}
+export function countdown(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${Math.floor(s / 86400)}d ${pad(Math.floor(s / 3600) % 24)}h ${pad(Math.floor(s / 60) % 60)}m ${pad(s % 60)}s`;
 }
 
 // Life in weeks, like Compass's Life view. The numbers match
@@ -890,7 +955,104 @@ async function wirePosts(win, apiBase, loadWidgets) {
   timer.unref?.();
 }
 
+const GLITCH_MS = 700;
+const GLITCH_CHARS = "#%&@$?!/\\|<>01";
+function wireMissingHour(win) {
+  const day = nextSpringForward();
+  const dayText = day.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+  const shortDay = day.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+  });
+  win.querySelector("#hour-day").textContent = dayText;
+  const slot = win.querySelector("#hour-slot");
+  const status = win.querySelector("#hour-status");
+  const explain = win.querySelector("#hour-explain");
+  const clock = win.querySelector("#hour-countdown");
+  const next = win.querySelector("#hour-next");
+  win.querySelector("#hour-skipped").textContent =
+    `2:30 AM never happens on ${shortDay}. At 2:00 AM, clocks in most of the US jump straight to 3:00 AM, so the whole hour from 2:00 to 3:00 is skipped. A booking page that offers it has a bug. Compass booking pages skip it for you.`;
+
+  function tick() {
+    if (!clock.isConnected) return clearInterval(timer);
+    const change = nextClockChange();
+    clock.textContent = countdown(change.at - Date.now());
+    const when = change.at.toLocaleString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      ...(change.local ? {} : { timeZone: "America/New_York" }),
+    });
+    next.textContent = change.local
+      ? change.forward
+        ? `Your clocks jump ahead an hour on ${when}.`
+        : `Your clocks fall back an hour on ${when}, so one hour happens twice.`
+      : `Your clocks stay put all year. The US ${change.forward ? "springs forward" : "falls back"} on ${when}.`;
+  }
+  let timer;
+
+  slot.addEventListener("click", () => {
+    if (slot.disabled) return;
+    slot.disabled = true;
+    slot.classList.add("glitch");
+    status.textContent = "Saving…";
+    const scramble = setInterval(() => {
+      slot.textContent = [...slot.textContent]
+        .map((c) =>
+          c === " " || Math.random() < 0.5
+            ? c
+            : GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)],
+        )
+        .join("");
+    }, 60);
+    setTimeout(() => {
+      clearInterval(scramble);
+      slot.classList.remove("glitch");
+      slot.classList.add("wrong");
+      slot.textContent = "2:30 AM";
+      status.textContent = `Couldn't save. 2:30 AM on ${shortDay} doesn't exist.`;
+      explain.hidden = false;
+      tick();
+      timer = setInterval(tick, 1000);
+      timer.unref?.();
+    }, GLITCH_MS);
+  });
+}
+
+// A "Copy link" button in every mystery, for /?mystery=<name>.
+function wireShareLinks() {
+  for (const name of MYSTERIES) {
+    const win = document.querySelector(`[data-win="${name}"]`);
+    if (!win) continue;
+    const note = el("span", { className: "small dim" });
+    note.setAttribute("aria-live", "polite");
+    const button = el("button", {
+      type: "button",
+      className: "link-btn share-link",
+      textContent: "Copy link to this mystery",
+      onclick: async () => {
+        const link = mysteryLink(name);
+        try {
+          await navigator.clipboard.writeText(link);
+          note.textContent = "Copied. Send it to someone.";
+        } catch {
+          note.textContent = link;
+        }
+      },
+    });
+    win.append(el("div", { className: "row share-row" }, [button, note]));
+  }
+}
+
 export function wireMystery(apiBase = "/api", loadWidgets = loadXWidgets) {
+  wireShareLinks();
+  wireMissingHour(document.querySelector('[data-win="missing-hour"]'));
   wireQuiz(document.querySelector("#quiz"));
   const posts = document.querySelector('[data-win="posts"]');
   if (posts) void wirePosts(posts, apiBase, loadWidgets);
