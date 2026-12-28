@@ -42,7 +42,9 @@ export const GridDraft: FC<Props> = ({
   weekProps,
 }) => {
   const draftAsGridEvent = gridEventDraftToGridEvent(draft);
-  const sidebarEditingRing = isEventFormOpen();
+  // The editing ring marks a saved event that is open in the sidebar. A new
+  // event is already the only draft on the grid, so it goes without one.
+  const sidebarEditingRing = draft.kind === "edit" && isEventFormOpen();
   const visibleDates = useWeekVisibleDates(weekProps.component.weekDays);
   const rendersInAllDayRow = isDraftRenderedInAllDayRow(draft);
   const allDayDraftEvent = rendersInAllDayRow
