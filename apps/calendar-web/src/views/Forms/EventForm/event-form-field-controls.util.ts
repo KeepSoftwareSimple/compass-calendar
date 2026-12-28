@@ -78,9 +78,11 @@ export const controlIdForFieldError = (field: string): string | null => {
   }
 };
 
-/** Where "open location" goes: the location itself when it is a web link
- * (a Zoom URL pasted as the location), else a Google Maps search. */
 export const mapsUrlForLocation = (location: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+
+// The generic Open location action also supports meeting links.
+export const openLocationUrl = (location: string) =>
   /^https?:\/\/\S+$/i.test(location.trim())
     ? location.trim()
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
+    : mapsUrlForLocation(location);

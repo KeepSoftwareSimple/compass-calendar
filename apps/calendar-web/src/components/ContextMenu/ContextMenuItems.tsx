@@ -45,7 +45,7 @@ import { pulseClickTaughtShortcut } from "@web/shortcuts/pointer-intent/pulseCli
 import { isRealMouseClick } from "@web/shortcuts/pointer-intent/real-mouse-click";
 import { type ShortcutRegistryId } from "@web/shortcuts/shortcuts.registry";
 import { recordHandledShortcutInvocation } from "@web/shortcuts/tips/shortcut-telemetry";
-import { mapsUrlForLocation } from "@web/views/Forms/EventForm/event-form-field-controls.util";
+import { openLocationUrl } from "@web/views/Forms/EventForm/event-form-field-controls.util";
 import { useDeleteEvent } from "@web/views/Forms/hooks/useDeleteEvent";
 import { useDuplicateEvent } from "@web/views/Forms/hooks/useDuplicateEvent";
 import { useSetEventColor } from "@web/views/Forms/hooks/useSetEventColor";
@@ -132,7 +132,7 @@ export function ContextMenuItemsView({
           {
             id: "open-location",
             label: "Open location",
-            onClick: () => openExternalUrl(mapsUrlForLocation(location)),
+            onClick: () => openExternalUrl(openLocationUrl(location)),
             icon: <MapTrifold aria-hidden="true" size={20} />,
             keys: APP_SHORTCUT_BINDINGS.editOpenLocation.keycaps,
             shortcutId: "edit-open-location",
