@@ -172,16 +172,9 @@ export const EventColorPicker = ({
             </ColorSwatch>
           );
         })}
-        <span
-          className="ml-auto inline-flex pointer-coarse:hidden max-w-full shrink-0 items-center gap-1 self-center whitespace-nowrap"
-          title="Mod+6 or Mod+E then C jumps to color"
-        >
-          <span className="inline-flex items-center gap-1 group-focus-within/color-control:hidden">
-            <EventFormHintKeys
-              keys={["Mod", "6"]}
-              label="Mod+6 jumps to color"
-            />
-          </span>
+        {/* Only while the picker has focus. The Mod+6 jump is taught by the
+            hold-Mod hint chips, so it isn't repeated here. */}
+        <span className="ml-auto inline-flex pointer-coarse:hidden max-w-full shrink-0 items-center gap-1 self-center whitespace-nowrap">
           <span className="hidden items-center gap-1 group-focus-within/color-control:inline-flex">
             <EventFormHintKeys
               keys={["ArrowLeft", "ArrowRight"]}

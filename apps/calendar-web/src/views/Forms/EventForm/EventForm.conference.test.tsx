@@ -152,6 +152,16 @@ describe("EventForm meeting link switch", () => {
     expect(screen.getByText("Add Google Meet")).toHaveClass("text-text-muted");
   });
 
+  it("leaves the = jump to the hold-Mod chips instead of an always-on keycap", () => {
+    const calendar = makeCalendar();
+    renderEventForm(createDraftOn(calendar.id), [calendar]);
+
+    // The label renders the text alone; a keycap would sit inside it too.
+    expect(screen.getByText("Add Google Meet")).toHaveTextContent(
+      /^Add Google Meet$/,
+    );
+  });
+
   it("labels the switch by the calendar's conference kind, never its provider", () => {
     const calendar = makeCalendar({
       provider: "microsoft",

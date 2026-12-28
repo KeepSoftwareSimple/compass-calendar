@@ -1200,7 +1200,6 @@ export const EventForm: React.FC<GridEventFormProps> = memo(
                       label={`Add ${CONFERENCE_KIND_LABEL[conferenceKind]}`}
                       labelClassName="text-text-muted"
                       rowClassName="w-full justify-between"
-                      shortcutKeys={["="]}
                     />
                   </FormCardIconRow>
                 )}

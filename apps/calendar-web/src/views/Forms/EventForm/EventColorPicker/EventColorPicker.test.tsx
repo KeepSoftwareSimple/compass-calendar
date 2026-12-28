@@ -128,17 +128,14 @@ describeColorPicker("EventColorPicker", () => {
     expect(lavenderRadio).toHaveFocus();
   });
 
-  it("shows jump keycaps before focus and navigation keycaps after focus", () => {
+  it("shows no always-on jump keycap, only navigation keycaps for focus", () => {
     render(<EventColorPicker value={null} onChange={mock()} />);
 
-    const jumpHints = document.querySelector(".ml-auto");
-    expect(jumpHints?.textContent).toMatch(/6/);
-    expect(jumpHints).toHaveClass("whitespace-nowrap");
-
-    screen.getByRole("radio", { name: "Calendar default" }).focus();
-
-    expect(jumpHints?.textContent).toMatch(/Enter/);
-    expect(jumpHints?.textContent).not.toMatch(/Space/i);
+    // Mod+6 is taught by the hold-Mod hint chips; repeating it here showed a
+    // second "6" while Mod was held and stayed on screen the rest of the time.
+    expect(screen.queryByText("Mod+6 jumps to color")).not.toBeInTheDocument();
+    expect(screen.getByText("Enter selects a swatch")).toBeInTheDocument();
+    expect(screen.queryByText(/Space/i)).not.toBeInTheDocument();
   });
 
   it("shows a pick-key chip on every swatch, hidden until the group is focused", () => {
