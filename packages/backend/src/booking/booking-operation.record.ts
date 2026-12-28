@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
 import {
+  BOOKING_GUEST_REASON_MAX_LENGTH,
   BookingGuestAnswersSchema,
   BookingMeetingTypeIdSchema,
   GUEST_EMAIL_MAX_LENGTH,
@@ -107,6 +108,13 @@ export const RescheduleBookingOperationRecordSchema =
     previousSlotStart: z.date(),
     previousSlotEnd: z.date(),
     guestTimeZone: TimeZoneSchema,
+    /** The guest's optional reason, shown in the host's "moved" alert. */
+    reason: z
+      .string()
+      .trim()
+      .min(1)
+      .max(BOOKING_GUEST_REASON_MAX_LENGTH)
+      .optional(),
   });
 export type RescheduleBookingOperationRecord = z.infer<
   typeof RescheduleBookingOperationRecordSchema

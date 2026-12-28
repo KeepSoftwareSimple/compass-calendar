@@ -64,7 +64,7 @@ export const MEET_LANDING_FEATURES = [
   {
     icon: "cursor",
     title: "Easy for your clients",
-    body: "Guests pick a time in their own time zone. They don’t need an account, and they can reschedule or cancel on their own.",
+    body: "Guests pick a time in their own time zone. They don’t need an account, and they can reschedule or cancel on their own and tell you why.",
   },
   {
     icon: "meet",

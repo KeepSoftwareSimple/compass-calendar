@@ -1695,6 +1695,7 @@ export class PublicBookingService {
               previousSlotStart: reservation.slotStart,
               previousSlotEnd: reservation.slotEnd,
               guestTimeZone: input.guestTimeZone,
+              ...(input.reason ? { reason: input.reason } : {}),
             });
     } catch (error) {
       throw await inFlightInsertConflict(reservationId, error);
@@ -2088,6 +2089,7 @@ export class PublicBookingService {
           announceGuestReschedule: {
             previousSlotStart: current.previousSlotStart,
             previousSlotEnd: current.previousSlotEnd,
+            reason: current.reason,
           },
         },
       );

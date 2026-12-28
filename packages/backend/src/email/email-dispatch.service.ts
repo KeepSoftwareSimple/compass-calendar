@@ -433,6 +433,7 @@ export class EmailDispatchService {
       notes: reservation.notes,
       answers: reservation.answers,
       cancelReason: reservation.cancelReason,
+      rescheduleReason: reservation.rescheduleReason,
       durationMinutes: booking.durationMinutes,
       pageTimeZone: booking.page.timeZone,
       guestTimeZone: reservation.guestTimeZone,

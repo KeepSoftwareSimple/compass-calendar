@@ -839,7 +839,11 @@ oneTimeToken?}`. A successful booking uses up the one-time link.
   omitting its current start from the returned list.
   Same window rules as the public page slots endpoint.
 - `POST /api/booking/reservations/:id/reschedule` — `{token, slotStart,
-guestTimeZone, durationMinutes}`. `durationMinutes` must match the
+guestTimeZone, durationMinutes, reason?}`. The optional reason (up to 500
+  characters, **Reason for rescheduling** under the new time) is kept on the
+  operation, saved on the reservation as `rescheduleReason` when the move
+  lands, and shown as a `Reason:` line in the host's moved-meeting alert. A
+  later move without a reason clears it. `durationMinutes` must match the
   reservation's booked length (the page duration is also accepted from
   older clients). In-place calendar PATCH. Same slot is an
   idempotent success. Create response includes `rescheduleUrl`.

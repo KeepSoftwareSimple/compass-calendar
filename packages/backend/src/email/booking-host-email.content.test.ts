@@ -55,6 +55,16 @@ describe("renderBookingHostEmail", () => {
     expect(booked.text).not.toContain("Reason:");
   });
 
+  it("shows the guest's reschedule reason on moved-meeting emails", () => {
+    const moved = renderBookingHostEmail({
+      ...base,
+      kind: "rescheduled",
+      previousSlotStart: new Date("2026-10-23T17:00:00.000Z"),
+      rescheduleReason: "Flight moved",
+    });
+    expect(moved.text).toContain("Reason: Flight moved");
+  });
+
   it("lists the guest's answers, escaped in the html", () => {
     const rendered = renderBookingHostEmail({
       ...base,
