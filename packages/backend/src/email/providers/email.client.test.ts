@@ -47,9 +47,7 @@ describe("email provider factory", () => {
         headers: {},
       });
       const payload = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
-      expect(payload.from).toBe(
-        "Tyler from Compass <hello@mail.compasscalendar.com>",
-      );
+      expect(payload.from).toBe("Compass <hello@mail.compasscalendar.com>");
       expect(payload.reply_to).toBe("tyler@compasscalendar.com");
     } finally {
       fetchSpy.mockRestore();

@@ -45,7 +45,7 @@ export function ReflectionEmailPreview({
           <dd className="font-semibold">Your weekly review (25)</dd>
           <dt className="text-text-muted">From</dt>
           <dd>
-            <span className="font-medium">Tyler from Compass</span>
+            <span className="font-medium">Compass</span>
             <br />
             <span className="wrap-anywhere text-text-muted">
               hello@mail.compasscalendar.com
