@@ -46,8 +46,13 @@ test("shows date, time, and color keycaps on the event form", async ({
   await expect(endTime).toBeVisible();
   await expect(endTime).toBeInViewport();
 
+  // No always-on color keycap: Mod+6 is taught by the hold-Mod chips, and
+  // the arrows/Enter keycaps appear once the picker has focus.
   const colorJump = form.locator("#event-form-color .ml-auto");
+  await expect(colorJump.locator(".c-keycap").first()).toBeHidden();
+  await form.getByRole("radio", { name: "Calendar default" }).focus();
   await expect(colorJump.locator(".c-keycap").first()).toBeVisible();
+  await startDate.focus();
 
   await page.setViewportSize({ width: 1440, height: 960 });
   const sidebar = page.locator("#sidebar");
