@@ -1,7 +1,7 @@
 import { lazyRouteComponent } from "@tanstack/react-router";
 import { type HTMLAttributes, type ReactNode, Suspense } from "react";
 import { type Dayjs } from "@core/util/date/dayjs";
-import { AvailabilityPanel } from "@web/availability/AvailabilityPanel";
+import { LazyAvailabilityPanel } from "@web/availability/AvailabilityPanel.lazy";
 import {
   selectIsPickingAvailability,
   useAvailabilityStore,
@@ -88,7 +88,9 @@ export function Sidebar({
         </section>
       ) : isPickingAvailability ? (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-4 pb-5 [scrollbar-gutter:stable]">
-          <AvailabilityPanel />
+          <Suspense fallback={null}>
+            <LazyAvailabilityPanel />
+          </Suspense>
         </div>
       ) : (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden px-4 pb-5 [scrollbar-gutter:stable]">
