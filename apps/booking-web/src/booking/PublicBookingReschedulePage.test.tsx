@@ -160,6 +160,63 @@ describe("PublicBookingReschedulePage", () => {
     });
   });
 
+  it("sends the optional reschedule reason with the new time", async () => {
+    const user = userEvent.setup({ delay: null });
+    const posts: unknown[] = [];
+
+    server.use(
+      reservationGetHandler(),
+      pageHandler(),
+      reservationSlotsHandler(),
+      http.post(
+        `${ENV_WEB.API_BASEURL}/booking/reservations/${reservationId}/reschedule`,
+        async ({ request }) => {
+          posts.push(await request.json());
+          return HttpResponse.json(
+            {
+              reservationId,
+              slotStart: alternateSlotStart,
+              slotEnd: alternateSlotEnd,
+              guestTimeZone: "UTC",
+              durationMinutes: 30,
+              hostDisplayName: "Tyler Dane",
+              status: "confirmed",
+              bookingSlug: "tylerdane",
+            },
+            { status: Status.OK },
+          );
+        },
+      ),
+    );
+
+    renderRescheduleRoute(reschedulePath);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: formatBookingSlotTime(alternateSlotStart, "UTC"),
+      }),
+    );
+    await user.type(
+      screen.getByRole("textbox", {
+        name: "Reason for rescheduling (optional)",
+      }),
+      "  Flight moved  ",
+    );
+    await user.click(screen.getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => {
+      expect(posts).toEqual([
+        {
+          token: "abc",
+          slotStart: alternateSlotStart,
+          guestTimeZone: "UTC",
+          durationMinutes: 30,
+          reason: "Flight moved",
+        },
+      ]);
+    });
+  });
+
   it("does not POST twice if Confirm is clicked while in flight", async () => {
     const user = userEvent.setup({ delay: null });
     let posts = 0;

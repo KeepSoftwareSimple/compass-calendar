@@ -17,6 +17,7 @@ export type BookingHostEmailContentInput = {
   notes: string | null;
   answers?: readonly { question: string; answer: string }[];
   cancelReason?: string;
+  rescheduleReason?: string;
   durationMinutes: number;
   pageTimeZone: string;
   guestTimeZone: string;
@@ -113,8 +114,14 @@ function buildBodyParagraphs(input: BookingHostEmailContentInput): string[] {
     lines.push(`Notes: ${input.notes.trim()}`);
   }
 
-  if (input.kind === "cancelled" && input.cancelReason?.trim()) {
-    lines.push(`Reason: ${input.cancelReason.trim()}`);
+  const reason =
+    input.kind === "cancelled"
+      ? input.cancelReason
+      : input.kind === "rescheduled"
+        ? input.rescheduleReason
+        : undefined;
+  if (reason?.trim()) {
+    lines.push(`Reason: ${reason.trim()}`);
   }
 
   return lines;

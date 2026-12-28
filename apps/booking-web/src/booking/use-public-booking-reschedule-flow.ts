@@ -25,7 +25,7 @@ import { ROOT_ROUTES } from "@booking-web/common/constants/routes";
 import { useBookingShortcut } from "@booking-web/shortcuts/useBookingShortcut";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { RescheduleBookingReservationInputSchema } from "@core/types/booking.contracts";
 import { track } from "@web/auth/posthog/track";
 
@@ -85,6 +85,8 @@ export function usePublicBookingRescheduleFlow() {
     useReschedulePublicBookingReservationMutation(reservationId);
 
   const submitInFlightRef = useRef(false);
+
+  const [reason, setReason] = useState("");
 
   const selection = usePublicBookingSlotSelection({
     search,
@@ -180,6 +182,7 @@ export function usePublicBookingRescheduleFlow() {
           slotStart: selectedSlotStart,
           guestTimeZone,
           durationMinutes,
+          ...(reason.trim() ? { reason: reason.trim() } : {}),
         }),
       );
       track("booking_reservation_rescheduled", {
@@ -226,6 +229,8 @@ export function usePublicBookingRescheduleFlow() {
   return {
     canLoad,
     token,
+    reason,
+    setReason,
     reservationQuery,
     pageQuery,
     slotsQuery,

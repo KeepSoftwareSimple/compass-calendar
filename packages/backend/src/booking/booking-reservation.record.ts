@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import {
-  BOOKING_CANCEL_REASON_MAX_LENGTH,
+  BOOKING_GUEST_REASON_MAX_LENGTH,
   BookingGuestAnswersSchema,
   BookingMeetingTypeIdSchema,
   BookingReservationStatusSchema,
@@ -48,7 +48,14 @@ export const BookingReservationRecordSchema = z.strictObject({
     .string()
     .trim()
     .min(1)
-    .max(BOOKING_CANCEL_REASON_MAX_LENGTH)
+    .max(BOOKING_GUEST_REASON_MAX_LENGTH)
+    .optional(),
+  // Optional note the guest left when moving the meeting, for the host alert.
+  rescheduleReason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(BOOKING_GUEST_REASON_MAX_LENGTH)
     .optional(),
   createdAt: z.date(),
   updatedAt: z.date(),

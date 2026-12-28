@@ -119,6 +119,7 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
       "Your booking link does the most work where clients already look: your email signature, website or social profiles.",
       "When you are ready, copy the link into a message to one client, or use Add to your website. If you're coming from Calendly, swap the old link wherever it lives.",
       "Want a meeting type only some clients can book, like a paid session or a VIP slot? Add it, check Hide from page, and send its Copy link to just those clients.",
+      "When a client moves or cancels a meeting, they can say why, and the reason shows up in the alert email you get.",
     ],
     cta: {
       label: "Open your meeting page",

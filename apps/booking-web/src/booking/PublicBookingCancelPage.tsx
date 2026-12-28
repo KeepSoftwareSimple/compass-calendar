@@ -22,7 +22,7 @@ import { ROOT_ROUTES } from "@booking-web/common/constants/routes";
 import { useBookingShortcut } from "@booking-web/shortcuts/useBookingShortcut";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BOOKING_CANCEL_REASON_MAX_LENGTH } from "@core/types/booking.contracts";
+import { BOOKING_GUEST_REASON_MAX_LENGTH } from "@core/types/booking.contracts";
 import { track } from "@web/auth/posthog/track";
 import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
@@ -226,7 +226,7 @@ export function PublicBookingCancelPage() {
           </span>
           <textarea
             rows={3}
-            maxLength={BOOKING_CANCEL_REASON_MAX_LENGTH}
+            maxLength={BOOKING_GUEST_REASON_MAX_LENGTH}
             value={reason}
             disabled={busy}
             onChange={(event) => setReason(event.target.value)}

@@ -257,6 +257,7 @@ class BookingReservationRepository {
       announceGuestReschedule?: {
         previousSlotStart: Date;
         previousSlotEnd: Date;
+        reason?: string;
       };
     },
   ): Promise<BookingReservationRecord | null> {
@@ -281,9 +282,17 @@ class BookingReservationRepository {
                   options.announceGuestReschedule.previousSlotStart,
                 previousSlotEnd:
                   options.announceGuestReschedule.previousSlotEnd,
+                ...(options.announceGuestReschedule.reason
+                  ? { rescheduleReason: options.announceGuestReschedule.reason }
+                  : {}),
               }
             : {}),
         },
+        // A move without a reason must not show the last move's reason.
+        ...(options?.announceGuestReschedule &&
+        !options.announceGuestReschedule.reason
+          ? { $unset: { rescheduleReason: "" as const } }
+          : {}),
       },
       { returnDocument: "after" },
     );

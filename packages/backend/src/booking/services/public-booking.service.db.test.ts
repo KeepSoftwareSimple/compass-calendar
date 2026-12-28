@@ -3452,6 +3452,42 @@ describe("PublicBookingService", () => {
     ).rejects.toMatchObject({ bookingCode: "INVALID_INPUT" });
   });
 
+  it("keeps the reschedule reason only for the move that gave one", async () => {
+    const { slug } = await enableBookingPage();
+    const created = await service.createReservation(slug, {
+      slotStart: `${BOOKING_MONDAY}T10:00:00.000Z`,
+      guestName: "Ada Lovelace",
+      guestEmail: "ada@example.com",
+      guestTimeZone: "Europe/London",
+      durationMinutes: 30,
+    });
+    const token = new URL(created.cancelUrl).searchParams.get("token");
+    const reservationId = new ObjectId(created.reservationId);
+
+    await service.rescheduleReservation(reservationId, {
+      token,
+      slotStart: `${BOOKING_MONDAY}T11:00:00.000Z`,
+      guestTimeZone: "Europe/London",
+      durationMinutes: 30,
+      reason: "  Flight moved  ",
+    });
+    expect(
+      (await bookingReservationRepository.findById(reservationId))
+        ?.rescheduleReason,
+    ).toBe("Flight moved");
+
+    await service.rescheduleReservation(reservationId, {
+      token,
+      slotStart: `${BOOKING_MONDAY}T12:00:00.000Z`,
+      guestTimeZone: "Europe/London",
+      durationMinutes: 30,
+    });
+    expect(
+      (await bookingReservationRepository.findById(reservationId))
+        ?.rescheduleReason,
+    ).toBeUndefined();
+  });
+
   it("reschedules a confirmed reservation to a new slot", async () => {
     const { slug } = await enableBookingPage();
     const created = await service.createReservation(slug, {

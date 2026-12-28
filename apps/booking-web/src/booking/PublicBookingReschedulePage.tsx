@@ -27,6 +27,7 @@ import {
 import { useBookingDocumentTitle } from "@booking-web/booking/use-booking-document-title";
 import { useBookingHeadingFocus } from "@booking-web/booking/use-booking-heading-focus";
 import { usePublicBookingRescheduleFlow } from "@booking-web/booking/use-public-booking-reschedule-flow";
+import { BOOKING_GUEST_REASON_MAX_LENGTH } from "@core/types/booking.contracts";
 import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
 const BOOKING_NOT_FOUND = publicBookingMeetingNotFound(
@@ -167,6 +168,19 @@ export function PublicBookingReschedulePage() {
             New time:{" "}
             {formatBookingSlotLabel(flow.selectedSlotStart, flow.guestTimeZone)}
           </p>
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="text-text-muted">
+              Reason for rescheduling (optional)
+            </span>
+            <input
+              type="text"
+              maxLength={BOOKING_GUEST_REASON_MAX_LENGTH}
+              value={flow.reason}
+              disabled={busy}
+              onChange={(event) => flow.setReason(event.target.value)}
+              className="c-field"
+            />
+          </label>
           <button
             type="button"
             disabled={busy}
