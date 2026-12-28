@@ -6,7 +6,6 @@ import {
 } from "@web/availability/availability.store";
 import { LazyShareTimeZonePickerCombobox } from "@web/availability/ShareTimeZonePickerCombobox.lazy";
 import { useFloatingLayer } from "@web/shortcuts/floating-layer";
-import { preloadPlaceTimeZoneSearch } from "@web/timezone/place-timezone-search.lazy";
 import { timeZoneCityName } from "@web/timezone/timezone-iana-label.util";
 
 const zoneLabel = (timeZone: string) =>
@@ -28,11 +27,6 @@ export function ShareTimeZonePicker({
   const timeZone = shareTimeZone ?? calendarTimeZone;
   const label = zoneLabel(timeZone);
 
-  const openPicker = () => {
-    preloadPlaceTimeZoneSearch();
-    setIsOpen(true);
-  };
-
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -41,7 +35,7 @@ export function ShareTimeZonePicker({
           aria-expanded={isOpen}
           aria-label={`Times in ${label}. Change timezone`}
           className="c-focus-ring min-w-0 truncate rounded-xs px-1 py-0.5 text-text underline hover:bg-surface-overlay"
-          onClick={() => (isOpen ? setIsOpen(false) : openPicker())}
+          onClick={() => setIsOpen((open) => !open)}
           type="button"
         >
           {label}
