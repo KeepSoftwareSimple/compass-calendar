@@ -137,6 +137,84 @@ for (const path of ["/week", "/day"]) {
   });
 }
 
+test("Week: a dropped event never flashes back to where it started", async ({
+  page,
+}) => {
+  await prepare(page, "/week");
+  const grid = page.getByRole("region", { name: "Timed events grid" });
+  await grid.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const title = "Drop flash test";
+  await drag(
+    page,
+    await timedPoint(page, 0, 180),
+    await timedPoint(page, 0, 240),
+  );
+  await fillTitleAndSaveEventForm(page, title);
+  const card = page.getByRole("button", { name: `Timed event: ${title}` });
+  const cardBox = await card.boundingBox();
+  if (!cardBox) throw new Error("Missing saved event");
+  const x = cardBox.x + cardBox.width / 2;
+  const y = cardBox.y + cardBox.height / 2;
+  const twoHours =
+    (await timedPoint(page, 0, 300)).y - (await timedPoint(page, 0, 180)).y;
+  // The card's event-id attribute, so each frame finds it even if it remounts.
+  const cardSelector = await card.evaluate((el) => {
+    for (let node: Element | null = el; node; node = node.parentElement) {
+      const attr = [...node.attributes].find(
+        ({ name }) => name.includes("interaction") && name.endsWith("-id"),
+      );
+      if (attr) return `[${attr.name}="${attr.value}"]`;
+    }
+    return null;
+  });
+  if (!cardSelector) throw new Error("Missing card event id");
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + twoHours, { steps: 10 });
+  await expect(page.locator("[data-grid-pointer-preview]")).toBeVisible();
+  // Sample every frame from the release on: a frame with no preview and the
+  // card still at its pickup spot is the flash.
+  await page.evaluate(
+    ({ selector, top }) => {
+      const frames: { preview: boolean; atPickup: boolean }[] = [];
+      (window as unknown as { dropFrames: typeof frames }).dropFrames = frames;
+      const sample = () => {
+        const cards = [...document.querySelectorAll(selector)];
+        frames.push({
+          preview: Boolean(
+            document.querySelector("[data-grid-pointer-preview]"),
+          ),
+          atPickup: cards.some(
+            (el) => Math.abs(el.getBoundingClientRect().top - top) < 2,
+          ),
+        });
+        if (frames.length < 90) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    },
+    { selector: cardSelector, top: cardBox.y },
+  );
+  await page.mouse.up();
+  await page.waitForFunction(
+    () =>
+      ((window as unknown as { dropFrames: unknown[] }).dropFrames?.length ??
+        0) >= 90,
+  );
+  const frames = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          dropFrames: { preview: boolean; atPickup: boolean }[];
+        }
+      ).dropFrames,
+  );
+  const settled = frames.at(-1);
+  expect(settled).toEqual({ preview: false, atPickup: false });
+  expect(frames.filter((f) => !f.preview && f.atPickup)).toEqual([]);
+});
+
 test("Week: a moved event's preview keeps its width and color", async ({
   page,
 }) => {

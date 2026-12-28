@@ -2,6 +2,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -14,6 +15,7 @@ import {
 } from "@web/calendars/useCalendarLookup";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { refocusEventElement } from "@web/common/utils/event/event.util";
+import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
 import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
 import { noteModMoveThisOnlyUsed } from "@web/events/recurrence/mod-move-this-only-hint";
 import { recurrenceScopeOpportunityActions } from "@web/events/recurrence/recurrence-scope-opportunity.store";
@@ -21,6 +23,7 @@ import {
   GRID_POINTER_CURSOR,
   GRID_POINTER_GRIP,
 } from "@web/grid/interaction/grid-pointer-geometry";
+import { sameGridSchedule } from "@web/grid/interaction/grid-schedule-match";
 import {
   type PointerResizeEdge,
   pointerEventSchedule,
@@ -40,6 +43,14 @@ import {
   monthDragMovedEvent,
   monthGridDateFromElement,
 } from "@web/views/Month/month-event-drag.util";
+
+// Backstop for a drop whose saved chip never shows up in this grid.
+const LANDING_TIMEOUT_MS = 1500;
+
+// A dropped event waiting for its saved chip to render on the drop day. The
+// faded source and the preview stay until then, so the chip never flashes
+// back to the day it was picked up from.
+type Landing = { event: GridEvent; timer: number };
 
 const blocked = () =>
   isWriteLockedAtIntent() || isAppLocked() || isFloatingLayerOpen();
@@ -108,20 +119,51 @@ export function useMonthEventDrag({
   // Escape can cancel it at either stage.
   const [isPointerSession, setIsPointerSession] = useState(false);
 
-  const resetDragUi = useCallback(() => {
-    document.documentElement.removeAttribute(GRID_POINTER_CURSOR);
-    setDragDateRange(undefined);
-    setDropTargetDate(null);
+  const landingRef = useRef<Landing | null>(null);
+  const endLanding = useCallback(() => {
+    const landing = landingRef.current;
+    if (!landing) return;
+    landingRef.current = null;
+    window.clearTimeout(landing.timer);
     setPreview(null);
-    setIsDragging(false);
     setDragSourceId(null);
   }, []);
+  // Same commit as the saved chip's render, before paint.
+  useLayoutEffect(() => {
+    const landing = landingRef.current;
+    if (!landing?.event._id) return;
+    const event = eventsById.get(landing.event._id);
+    if (!event || sameGridSchedule(event, landing.event)) endLanding();
+  }, [endLanding, eventsById]);
+
+  // `land` holds the faded source and the preview until the save renders.
+  const resetDragUi = useCallback(
+    (land?: GridEvent) => {
+      document.documentElement.removeAttribute(GRID_POINTER_CURSOR);
+      setDragDateRange(undefined);
+      setDropTargetDate(null);
+      setIsDragging(false);
+      endLanding();
+      if (land) {
+        landingRef.current = {
+          event: land,
+          timer: window.setTimeout(endLanding, LANDING_TIMEOUT_MS),
+        };
+        return;
+      }
+      setPreview(null);
+      setDragSourceId(null);
+    },
+    [endLanding],
+  );
 
   const cancelDrag = useCallback(() => {
     sessionRef.current = null;
     setIsPointerSession(false);
     resetDragUi();
   }, [resetDragUi]);
+  const endLandingRef = useRef(endLanding);
+  endLandingRef.current = endLanding;
 
   const releaseCapture = useCallback(
     (pointerId: number) => {
@@ -184,30 +226,34 @@ export function useMonthEventDrag({
       row: "all-day" as const,
     });
 
+    // Returns the moved event when a save started.
     const commitDrop = (
       session: ActiveDrag,
       targetDate: string,
       thisOnly: boolean,
-    ) => {
-      if (blocked()) return;
+    ): GridEvent | null => {
+      if (blocked()) return null;
       if (!session.eventId || !session.event) {
         const start =
           targetDate < session.originDate ? targetDate : session.originDate;
         const last =
           targetDate > session.originDate ? targetDate : session.originDate;
         createRangeRef.current?.(start, shiftPointerDate(last, 1));
-        return;
+        return null;
       }
       const id = session.eventId;
       const original = eventsByIdRef.current.get(id);
       if (
         !original ||
-        original.startDate !== session.event.startDate ||
-        original.endDate !== session.event.endDate ||
-        original.calendarId !== session.event.calendarId ||
         isGridEventScheduleLocked(calendarLookupRef.current, original)
       )
-        return;
+        return null;
+      // A refetch mid-drag can rewrite the same times in the event's own
+      // zone; only a real change elsewhere stops the drop, and never silently.
+      if (!sameGridSchedule(original, session.event)) {
+        showErrorToast("This event changed while you were moving it.");
+        return null;
+      }
       const days = monthDragDayDelta(session.originDate, targetDate);
       const moved = session.edge
         ? pointerEventSchedule({
@@ -218,12 +264,7 @@ export function useMonthEventDrag({
             zone: getEffectiveTimeZone(),
           })
         : monthDragMovedEvent(original, days);
-      if (
-        !moved ||
-        (moved.startDate === original.startDate &&
-          moved.endDate === original.endDate)
-      )
-        return;
+      if (!moved || sameGridSchedule(moved, original)) return null;
       let started = true;
       started = updateEventRef.current(
         { event: moved, scopeAsk: thisOnly ? "skip" : "deferred" },
@@ -235,15 +276,17 @@ export function useMonthEventDrag({
               refocusEventElement(id);
             });
           },
-          onOptimisticRollback: () =>
-            onNudgeRolledBackRef.current(original, moved),
+          onOptimisticRollback: () => {
+            endLandingRef.current();
+            onNudgeRolledBackRef.current(original, moved);
+          },
         },
       );
-      if (started) {
-        // Keyboard nudges settle on Shift release; a drag drop is one gesture.
-        recurrenceScopeOpportunityActions.settle();
-        if (thisOnly && isRecurringEvent(original)) noteModMoveThisOnlyUsed();
-      }
+      if (!started) return null;
+      // Keyboard nudges settle on Shift release; a drag drop is one gesture.
+      recurrenceScopeOpportunityActions.settle();
+      if (thisOnly && isRecurringEvent(original)) noteModMoveThisOnlyUsed();
+      return moved;
     };
 
     const finishPointer = (event: PointerEvent) => {
@@ -251,12 +294,13 @@ export function useMonthEventDrag({
       if (!session || event.pointerId !== session.pointerId) return;
 
       const targetDate = hitDate(event);
+      let landed: GridEvent | null = null;
       if (session.didMove) {
         event.preventDefault();
         suppressClickForId.current = session.eventId;
         suppressBlankClick = !session.eventId;
         if (targetDate)
-          commitDrop(
+          landed = commitDrop(
             session,
             targetDate,
             session.thisOnly || isModKeyHeld(event),
@@ -265,7 +309,7 @@ export function useMonthEventDrag({
 
       sessionRef.current = null;
       setIsPointerSession(false);
-      resetDragUi();
+      resetDragUi(landed ?? undefined);
       detachWindowTracking();
       releaseCapture(event.pointerId);
     };
@@ -420,6 +464,7 @@ export function useMonthEventDrag({
       // it; release the old capture first.
       const previous = sessionRef.current;
       if (previous) releaseCapture(previous.pointerId);
+      endLandingRef.current();
 
       sessionRef.current = {
         event: eventModel,

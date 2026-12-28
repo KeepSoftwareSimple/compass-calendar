@@ -91,7 +91,7 @@ function setup({
         }
       : { ids: [EVENT_ID], entities: { [EVENT_ID]: cachedEvent } },
   );
-  const sourceEvent = recurring
+  let sourceEvent = recurring
     ? eventToGridEvent(cachedOccurrence as unknown as Event)
     : gridEvent;
   const wrapper = ({ children }: PropsWithChildren) =>
@@ -143,7 +143,22 @@ function setup({
     hook.rerender();
   };
 
-  return { button, grid, hook, onNudgeApplied, cachedStart, setEnabled };
+  // What the grid renders for the event, e.g. after a refetch or once the
+  // optimistic move reaches the view.
+  const setRendered = (next: GridEvent) => {
+    sourceEvent = next;
+    act(() => hook.rerender());
+  };
+
+  return {
+    button,
+    grid,
+    hook,
+    onNudgeApplied,
+    cachedStart,
+    setEnabled,
+    setRendered,
+  };
 }
 
 const pointer = (
@@ -224,6 +239,45 @@ describe("useMonthEventDrag", () => {
     expect(settle).toHaveBeenCalledTimes(1);
     expect(hook.result.current.isDragging).toBe(false);
     settle.mockRestore();
+  });
+
+  it("saves a drop after a refetch rewrites the same times in another zone", async () => {
+    const { button, cachedStart, setRendered } = setup();
+
+    pointer(button, "pointerdown", 10, 42);
+    pointer(window, "pointermove", 30, 42);
+    setRendered({
+      ...gridEvent,
+      startDate: "2026-05-05T03:00:00-06:00",
+      endDate: "2026-05-05T04:00:00-06:00",
+    });
+    pointer(window, "pointerup", 30, 42);
+    await settleAsync();
+
+    expect(cachedStart()).toBe("2026-05-07");
+  });
+
+  it("keeps the dragged chip faded until the saved move renders", async () => {
+    const { button, hook, cachedStart, setRendered } = setup();
+
+    pointer(button, "pointerdown", 10, 42);
+    pointer(window, "pointermove", 30, 42);
+    pointer(window, "pointerup", 30, 42);
+    await settleAsync();
+
+    expect(cachedStart()).toBe("2026-05-07");
+    expect(hook.result.current.isDragging).toBe(false);
+    expect(hook.result.current.dragSourceId).toBe(EVENT_ID);
+    expect(hook.result.current.preview).not.toBeNull();
+
+    setRendered({
+      ...gridEvent,
+      startDate: "2026-05-07T09:00:00.000Z",
+      endDate: "2026-05-07T10:00:00.000Z",
+    });
+
+    expect(hook.result.current.dragSourceId).toBeNull();
+    expect(hook.result.current.preview).toBeNull();
   });
 
   it("asks whether a moved repeat applies to the series", async () => {
