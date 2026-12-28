@@ -1,5 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import {
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { type CalendarId } from "@core/types/domain-primitives";
 import { isRecurringEvent } from "@core/util/event/event.util";
 import { isPickingAvailability } from "@web/availability/availability.store";
@@ -10,6 +16,7 @@ import {
 } from "@web/calendars/useCalendarLookup";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import { refocusEventElement } from "@web/common/utils/event/event.util";
+import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
 import { useUpdateEvent } from "@web/events/mutations/useUpdateEvent";
 import { findEventInCache } from "@web/events/queries/event.query.cache";
 import { eventToGridEvent } from "@web/events/queries/event.view-model";
@@ -24,6 +31,7 @@ import {
   gridPointerGeometry,
   type Point,
 } from "@web/grid/interaction/grid-pointer-geometry";
+import { sameGridSchedule } from "@web/grid/interaction/grid-schedule-match";
 import {
   type GridPointerSlot,
   type PointerResizeEdge,
@@ -46,6 +54,8 @@ const DRAG_THRESHOLD = 6;
 const SCROLL_ZONE = 38;
 const PAGE_ZONE = 24;
 const PAGE_DWELL_MS = 550;
+// Backstop for a drop whose saved card never shows up in this grid.
+const LANDING_TIMEOUT_MS = 1500;
 const pointOf = (e: MouseEvent): Point => ({ x: e.clientX, y: e.clientY });
 
 export function gesturePointerCursor(gesture: {
@@ -81,6 +91,19 @@ type Gesture = {
 };
 
 type Range = NonNullable<ReturnType<typeof pointerCreateRange>>;
+
+// A dropped event waiting for its saved card to render at the drop spot.
+// Until then the preview stays put and the source stays faded, so the card
+// never flashes back to where it was picked up.
+type Landing = {
+  id: string;
+  schedule: Pick<
+    GridEvent,
+    "startDate" | "endDate" | "isAllDay" | "calendarId"
+  >;
+  sourceElement?: HTMLElement;
+  timer: number;
+};
 export type GridPointerPreview = {
   rect: NonNullable<
     ReturnType<ReturnType<typeof gridPointerGeometry>["position"]>
@@ -120,6 +143,17 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
   const [preview, setPreview] = useState<GridPointerPreview | null>(null);
   const [isHolding, setIsHolding] = useState(false);
   const cancelActive = useRef<(() => void) | null>(null);
+  const landing = useRef<Landing | null>(null);
+  const endLanding = useRef<() => void>(() => {});
+  // Runs in the same commit that renders the saved card, before paint: the
+  // preview and the card swap without a frame of either missing or doubled.
+  useLayoutEffect(() => {
+    const pending = landing.current;
+    if (!pending) return;
+    const event = options.eventsById.get(pending.id);
+    if (!event || sameGridSchedule(event, pending.schedule))
+      endLanding.current();
+  }, [options.eventsById]);
   useAppShortcut(
     "Escape",
     (event) => {
@@ -139,6 +173,7 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
     let previousPreviewKey: string | null = null;
     let edgeDwell: { direction: 1 | -1; since: number } | null = null;
     let pendingWindow: string | null = null;
+    let lastValue: ReturnType<typeof candidate> = null;
 
     const pagingPending = () => {
       if (pendingWindow !== latest.current.paging?.windowKey)
@@ -194,8 +229,8 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
       };
     };
 
-    const paint = (point: Point) => {
-      const value = candidate(point);
+    const paint = (point: Point, value = candidate(point)) => {
+      lastValue = value;
       const rect = value?.geometry.position(
         value.schedule,
         value.to,
@@ -282,19 +317,43 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
       if (didScroll || edgeDwell) frame = requestAnimationFrame(animate);
     };
 
-    const finish = () => {
+    const clearPreview = (sourceElement?: HTMLElement) => {
+      if (previousPreviewKey !== null) setPreview(null);
+      previousPreviewKey = null;
+      sourceElement?.removeAttribute("data-grid-pointer-source");
+    };
+
+    const stopLanding = () => {
+      const pending = landing.current;
+      if (!pending) return;
+      landing.current = null;
+      window.clearTimeout(pending.timer);
+      clearPreview(pending.sourceElement);
+    };
+    endLanding.current = stopLanding;
+
+    // `land` keeps the preview and the faded source on screen after release
+    // until the saved card renders (see the layout effect above).
+    const finish = (land?: Omit<Landing, "timer" | "sourceElement">) => {
       const previous = active;
       active = null;
       if (previous) setIsHolding(false);
       lastPoint = null;
+      lastValue = null;
       edgeDwell = null;
       pendingWindow = null;
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
-      if (previousPreviewKey !== null) setPreview(null);
-      previousPreviewKey = null;
-      if (previous?.sourceElement)
-        previous.sourceElement.removeAttribute("data-grid-pointer-source");
+      stopLanding();
+      if (land && previousPreviewKey !== null) {
+        landing.current = {
+          ...land,
+          sourceElement: previous?.sourceElement,
+          timer: window.setTimeout(stopLanding, LANDING_TIMEOUT_MS),
+        };
+      } else {
+        clearPreview(previous?.sourceElement);
+      }
       root.removeAttribute("data-grid-pointer-active");
       document.documentElement.removeAttribute(GRID_POINTER_CURSOR);
     };
@@ -350,6 +409,7 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
               : undefined;
         if (from.date !== trueDate) edge = undefined;
       }
+      stopLanding();
       active = {
         pointerId: e.pointerId,
         point,
@@ -405,79 +465,90 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
         gesture.moved ||
         Math.hypot(e.clientX - gesture.point.x, e.clientY - gesture.point.y) >=
           DRAG_THRESHOLD;
-      const value = moved ? candidate(pointOf(e)) : null;
-      finish();
-      if (!moved) return;
+      // Commit what the preview shows. A release a pixel past a column edge
+      // used to find no slot and silently drop the move.
+      const value = moved
+        ? (candidate(pointOf(e)) ?? (gesture.moved ? lastValue : null))
+        : null;
+      if (!moved) {
+        finish();
+        return;
+      }
       suppressClick = true;
       if (
         blocked() ||
         !value ||
         gesture.repositorySource !== latest.current.repositorySource
-      )
+      ) {
+        finish();
         return;
-      if (!gesture.source) {
-        latest.current.onCreateRange(gesture.from, value.schedule);
-      } else if (value.movedEvent) {
-        const id = gesture.source._id;
-        let latestSource = id ? latest.current.eventsById.get(id) : undefined;
-        // The origin event is no longer rendered after paging. Read its
-        // current entity from the origin query, not the pickup snapshot.
-        if (
-          id &&
-          !latestSource &&
-          gesture.originWindow !== latest.current.paging?.windowKey
-        ) {
-          const cached = findEventInCache(
-            queryClient,
-            id,
-            gesture.repositorySource,
-          );
-          if (cached) latestSource = eventToGridEvent(cached);
-        }
-        if (
-          !latestSource ||
-          latestSource.startDate !== gesture.source.startDate ||
-          latestSource.endDate !== gesture.source.endDate ||
-          latestSource.calendarId !== gesture.source.calendarId ||
-          latestSource.isAllDay !== gesture.source.isAllDay ||
-          isGridEventScheduleLocked(latest.current.lookup, latestSource)
-        )
-          return;
-        const { startDate, endDate, isAllDay, calendarId } = value.movedEvent;
-        // Mod at pickup or at release: this occurrence only, no series ask.
-        const thisOnly = gesture.thisOnly || isModKeyHeld(e);
-        if (
-          startDate === latestSource.startDate &&
-          endDate === latestSource.endDate &&
-          isAllDay === latestSource.isAllDay &&
-          calendarId === latestSource.calendarId
-        )
-          return;
-        if (
-          latest.current.updateEvent(
-            {
-              event: {
-                ...latestSource,
-                startDate,
-                endDate,
-                isAllDay,
-                calendarId,
-              },
-              scopeAsk: thisOnly ? "skip" : "deferred",
-            },
-            true,
-            {
-              onOptimisticApplied: () => {
-                if (id) refocusEventElement(id);
-              },
-            },
-          )
-        ) {
-          recurrenceScopeOpportunityActions.settle();
-          if (thisOnly && isRecurringEvent(latestSource))
-            noteModMoveThisOnlyUsed();
-        }
       }
+      if (!gesture.source) {
+        finish();
+        latest.current.onCreateRange(gesture.from, value.schedule);
+        return;
+      }
+      const id = gesture.source._id;
+      if (!value.movedEvent || !id) {
+        finish();
+        return;
+      }
+      let latestSource = latest.current.eventsById.get(id);
+      // The origin event is no longer rendered after paging. Read its
+      // current entity from the origin query, not the pickup snapshot.
+      if (
+        !latestSource &&
+        gesture.originWindow !== latest.current.paging?.windowKey
+      ) {
+        const cached = findEventInCache(
+          queryClient,
+          id,
+          gesture.repositorySource,
+        );
+        if (cached) latestSource = eventToGridEvent(cached);
+      }
+      if (
+        !latestSource ||
+        isGridEventScheduleLocked(latest.current.lookup, latestSource)
+      ) {
+        finish();
+        return;
+      }
+      // A refetch mid-drag can rewrite the same times in the event's own
+      // zone; only a real change elsewhere stops the drop, and never silently.
+      if (!sameGridSchedule(latestSource, gesture.source)) {
+        finish();
+        showErrorToast("This event changed while you were moving it.");
+        return;
+      }
+      const { startDate, endDate, isAllDay, calendarId } = value.movedEvent;
+      const target = { startDate, endDate, isAllDay, calendarId };
+      // Mod at pickup or at release: this occurrence only, no series ask.
+      const thisOnly = gesture.thisOnly || isModKeyHeld(e);
+      if (sameGridSchedule(target, latestSource)) {
+        finish();
+        return;
+      }
+      // Paint the exact drop spot so the held preview matches the save.
+      paint(pointOf(e), value);
+      finish({ id, schedule: target });
+      const started = latest.current.updateEvent(
+        {
+          event: { ...latestSource, ...target },
+          scopeAsk: thisOnly ? "skip" : "deferred",
+        },
+        true,
+        {
+          onOptimisticApplied: () => refocusEventElement(id),
+          onOptimisticRollback: stopLanding,
+        },
+      );
+      if (!started) {
+        stopLanding();
+        return;
+      }
+      recurrenceScopeOpportunityActions.settle();
+      if (thisOnly && isRecurringEvent(latestSource)) noteModMoveThisOnlyUsed();
     };
 
     const onScroll = () => {
