@@ -3,7 +3,11 @@ import { type AdminPutBookingPageInput } from "@core/types/booking.contracts";
 import { BookingApi } from "@web/api/booking.api";
 import { getApiErrorMessage, getErrorStatus } from "@web/api/util/api.util";
 import { track } from "@web/auth/posthog/track";
-import { BOOKING_TEXT_INPUT_CLASS_NAME } from "@web/booking/booking-form.styles";
+import {
+  BOOKING_PRIMARY_BUTTON_CLASS_NAME,
+  BOOKING_SECONDARY_BUTTON_CLASS_NAME,
+  BOOKING_TEXT_INPUT_CLASS_NAME,
+} from "@web/booking/booking-form.styles";
 import { calendlyImportPatch } from "@web/booking/calendly-import.util";
 import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
@@ -127,7 +131,7 @@ export function BookingCalendlyImport({
           ) : null}
           <div className="flex flex-wrap gap-2">
             <button
-              className="c-button c-button-primary"
+              className={BOOKING_PRIMARY_BUTTON_CLASS_NAME}
               type="button"
               disabled={Object.keys(preview.patch).length === 0}
               onClick={() => {
@@ -142,7 +146,7 @@ export function BookingCalendlyImport({
               Use imported draft
             </button>
             <button
-              className="c-button c-button-secondary"
+              className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
               type="button"
               onClick={close}
             >
@@ -187,7 +191,7 @@ export function BookingCalendlyImport({
           ) : null}
           <div className="flex gap-2">
             <button
-              className="c-button c-button-primary"
+              className={BOOKING_PRIMARY_BUTTON_CLASS_NAME}
               disabled={isPending}
               onClick={() => void runImport()}
               type="button"
@@ -197,7 +201,7 @@ export function BookingCalendlyImport({
               </BusyLabel>
             </button>
             <button
-              className="c-button c-button-secondary"
+              className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
               disabled={isPending}
               onClick={close}
               type="button"
@@ -208,7 +212,7 @@ export function BookingCalendlyImport({
         </div>
       ) : (
         <button
-          className="c-button c-button-secondary self-start"
+          className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
           onClick={() => {
             setSummary([]);
             setIsOpen(true);

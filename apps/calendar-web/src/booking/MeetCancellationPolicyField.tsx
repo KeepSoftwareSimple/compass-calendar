@@ -3,7 +3,7 @@ import {
   BOOKING_CANCELLATION_POLICY_MAX_LENGTH,
   type BookingMeetingType,
 } from "@core/types/booking.contracts";
-import { BOOKING_TEXT_INPUT_CLASS_NAME } from "@web/booking/booking-form.styles";
+import { BOOKING_TEXTAREA_CLASS_NAME } from "@web/booking/booking-form.styles";
 
 export function MeetCancellationPolicyField({
   type,
@@ -22,12 +22,13 @@ export function MeetCancellationPolicyField({
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-sm text-text">
-        {type.label || "Meeting"} cancellation policy
+        Cancellation policy
       </label>
       <textarea
         id={id}
+        aria-label={`${type.label || "Meeting"} cancellation policy`}
         rows={2}
-        className={BOOKING_TEXT_INPUT_CLASS_NAME}
+        className={BOOKING_TEXTAREA_CLASS_NAME}
         placeholder="Full refund if you cancel 24 hours ahead."
         value={value}
         aria-invalid={tooLong || undefined}

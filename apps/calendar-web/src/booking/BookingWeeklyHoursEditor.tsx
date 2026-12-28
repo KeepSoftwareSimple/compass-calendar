@@ -141,7 +141,9 @@ export function BookingWeeklyHoursEditor({
 
   return (
     <fieldset className="flex flex-col gap-2" disabled={disabled}>
-      <legend className="mb-1 text-sm text-text">Weekly hours</legend>
+      <legend className="mb-1 font-medium text-sm text-text">
+        Weekly hours
+      </legend>
       {ISO_WEEKDAYS.map((weekday) => {
         const blocks = intervalsForDay(value, weekday);
         const available = blocks.length > 0;

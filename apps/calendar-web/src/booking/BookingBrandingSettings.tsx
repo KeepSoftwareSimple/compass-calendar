@@ -7,6 +7,7 @@ import {
 } from "@core/types/booking-branding.contracts";
 import { brandAccentPalette } from "@core/util/brand-color.util";
 import { BookingApi } from "@web/api/booking.api";
+import { BOOKING_SECONDARY_BUTTON_CLASS_NAME } from "@web/booking/booking-form.styles";
 import {
   BOOKING_LOGO_ACCEPT,
   BOOKING_LOGO_READ_ERROR,
@@ -117,7 +118,7 @@ export function BookingBrandingSettings() {
         </label>
         {shownColor ? (
           <button
-            className="c-button c-button-secondary"
+            className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
             onClick={() => {
               setDraftColor(null);
               save({ accentColor: null });
@@ -152,7 +153,7 @@ export function BookingBrandingSettings() {
           type="file"
         />
         <button
-          className="c-button c-button-secondary"
+          className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
           disabled={mutation.isPending}
           onClick={() => fileRef.current?.click()}
           type="button"
@@ -161,7 +162,7 @@ export function BookingBrandingSettings() {
         </button>
         {branding.logo ? (
           <button
-            className="c-button c-button-secondary"
+            className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
             disabled={mutation.isPending}
             onClick={() => save({ logo: null })}
             type="button"

@@ -1,3 +1,4 @@
+import { BOOKING_SECONDARY_BUTTON_CLASS_NAME } from "@web/booking/booking-form.styles";
 import { bookingWebsiteButtonHtml } from "@web/booking/booking-website-button.util";
 import { copyText } from "@web/common/utils/clipboard/clipboard.util";
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
@@ -21,7 +22,7 @@ export function BookingWebsiteButtonCopy({
 
   return (
     <button
-      className="c-button c-button-secondary self-start"
+      className={BOOKING_SECONDARY_BUTTON_CLASS_NAME}
       onClick={() => void handleClick()}
       type="button"
     >
