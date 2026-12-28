@@ -78,7 +78,7 @@ export function createTasksRemovalNotice({
         </div>
 
         <button
-          className="c-button-compact c-button-primary self-start rounded-xs px-2 py-1 text-s"
+          className="c-button-compact c-button-primary self-start rounded-xs px-2 py-1 text-xs"
           disabled={exportStatus === "exporting"}
           onClick={handleExport}
           type="button"

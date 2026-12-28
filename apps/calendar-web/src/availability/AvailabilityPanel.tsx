@@ -28,12 +28,15 @@ const previewLink = (pageUrl: string) =>
   `${pageUrl.replace(/^https?:\/\//, "")}?once=…`;
 
 const BUTTON_CLASS =
-  "c-button-compact inline-flex items-center gap-2 rounded-xs px-2 py-1 text-s";
+  "c-button-compact inline-flex items-center gap-2 rounded-xs px-2 py-1 text-sm";
 
 /**
  * Sidebar body while picking times to offer: what's picked, the message as
  * it will paste, and Copy. Re-renders on zone changes so the preview stays
  * true to what Copy writes.
+ *
+ * Takes the event form's type scale, since it fills the same pane: text-sm
+ * for what you read and act on, text-xs for hints and captions.
  */
 export function AvailabilityPanel() {
   const windows = useAvailabilityStore(selectOfferedWindows);
@@ -52,11 +55,11 @@ export function AvailabilityPanel() {
   return (
     <section
       aria-label="Share availability"
-      className="flex flex-col gap-4 text-xs"
+      className="flex flex-col gap-4 text-sm"
     >
       <div className="flex flex-col gap-1">
-        <h2 className="font-medium text-sm text-text">Share availability</h2>
-        <p className="text-text-muted leading-relaxed">
+        <h2 className="font-semibold text-sm text-text">Share availability</h2>
+        <p className="text-text-muted text-xs leading-relaxed">
           Drag on the calendar to pick times. From the keyboard, Shift+Arrows
           places a block and Enter adds it. Undo steps back a pick.
         </p>
@@ -105,7 +108,7 @@ export function AvailabilityPanel() {
 
       {message ? (
         <div className="flex flex-col gap-1">
-          <h3 className="text-text-muted">Message preview</h3>
+          <h3 className="text-text-muted text-xs">Message preview</h3>
           <pre className="whitespace-pre-wrap rounded-xs bg-surface-overlay p-2 font-sans text-text leading-relaxed">
             {message}
           </pre>
