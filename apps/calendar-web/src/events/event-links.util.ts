@@ -17,10 +17,17 @@ type EventLinkSource = {
 
 const DESCRIPTION_HREF_PATTERN = /href=["'](https?:[^"']+)["']/gi;
 const PLAIN_URL_PATTERN = /https?:\/\/[^\s<>"']+/gi;
-// Compass booking events carry their own cancel/reschedule links in the
-// description. Those manage the booking; they are not meeting links.
+// Compass booking events carry their own cancel/reschedule links and a
+// "Make your own free booking page" footer in the description. Those manage
+// the booking or advertise Compass; they are not meeting links.
 const BOOKING_MANAGE_URL_PATTERN =
   /\/meet\/(?:[^?#]*\/)?(cancel|reschedule)\b[^?#]*\?(?:[^#]*&)?token=/i;
+const BOOKING_ATTRIBUTION_URL_PATTERN =
+  /\/meet\/?\?(?:[^#]*&)?utm_campaign=booked_with(?:[&#]|$)/i;
+
+const isBookingOwnLink = (href: string) =>
+  BOOKING_MANAGE_URL_PATTERN.test(href) ||
+  BOOKING_ATTRIBUTION_URL_PATTERN.test(href);
 
 function httpHref(raw: string): string | null {
   try {
@@ -62,7 +69,7 @@ export function getEventLinks(source: EventLinkSource): EventLink[] {
   const seen = new Set<string>();
   const add = (raw: string | null | undefined, label: string | null) => {
     const href = raw ? httpHref(raw.trim()) : null;
-    if (!href || seen.has(href) || BOOKING_MANAGE_URL_PATTERN.test(href)) {
+    if (!href || seen.has(href) || isBookingOwnLink(href)) {
       return;
     }
     seen.add(href);
