@@ -11,6 +11,105 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-29
+
+No finding, no PR beyond this record. The daily 01:00 UTC sweep. Excluding
+#5940 (the 12-28 11:00 sweep's own output), the window is 13 merges: #5941,
+#5943, #5944, #5945, #5946, #5948, #5947, #5942, #5949, #5950, #5951, #5952,
+#5953 and #5954. #5948 is a dependency bump and was not read as a lead. Gate
+step 1 was clean on all three detectors before any diff was read: `bun knip`
+reports no unused files or exports (the standing `.css` compiled-extension
+hint, judged permanent on 2026-12-25), `bun lint` passes every rule, `bun
+type-check` passes.
+
+**Examined and left alone.**
+
+- **#5952 book-again URL query params.** `buildBookAgainUrl` writes `type`,
+  `name`, and `email` onto the public page URL. `validatePublicBookingSearch`
+  already owns that search schema and reads the same keys. This is a new
+  producer of an existing contract, not a new reader of a producer's tag.
+  Mapper tests pin the writer; booking-web tests pin the reader. Naming the
+  keys in core would be a new abstraction over a two-line URL contract that
+  already has other `type=` writers (`BookingMeetingTypesField`,
+  `MeetPaymentSettings`). Same keep as the 2026-11 two-producer campaign
+  judgment that #5940 re-opened only after a *recognizer* landed.
+
+- **`public-booking-search.ts` prefill caps of 256 and 320.** They match
+  `GUEST_NAME_MAX_LENGTH` and `GUEST_EMAIL_MAX_LENGTH`, and the guest form
+  already imports those owners. The search parser's job is garbage-never-
+  throws: an over-long query value drops rather than 500ing the page. That
+  is not the stored-record parse path #5741 pinned. A URL sanitizer can
+  legitimately stay tighter than the stored bound. Shared number, not a
+  shared rule, same as `hostDisplayName` `max(256)` beside guest name on
+  2026-12-22.
+
+- **#5953 reschedule reason.** Renamed `BOOKING_CANCEL_REASON_MAX_LENGTH` to
+  `BOOKING_GUEST_REASON_MAX_LENGTH` and pointed cancel, reschedule, the
+  reservation record, and the operation record at it. That is the owner
+  shape. `booking.contracts.ts` and the reservation/operation records are
+  churn-guarded (#5495 / #5741).
+
+- **#5943 `EMAIL_SENDER_DISPLAY_NAME`. ** Owner lives in `email.client.ts`.
+  Settings `ReflectionEmailPreview` restates `"Compass"` as a mock of the
+  From line. Web cannot import the backend module. Drift is cosmetic (a
+  preview, not a mailbox). `sender-name.util.test.ts` still uses "Tyler from
+  Compass" as a fixture for the helper, not as the product name.
+
+- **#5946 / #5942 `zoneLabel`.** Copied into `ShareTimeZonePicker.tsx` and
+  `ShareTimeZonePickerInline.tsx` so the closed-button label does not import
+  `BookingTimezoneField` / `TimezoneCombobox` onto the week first-paint
+  graph. `formatBookingTimezoneLabel` already owns the same template, but it
+  lives next to the combobox. Extracting a third file to remove a two-line
+  format string would undo the split or add a file for no failure. Load-
+  bearing copy.
+
+- **#5950 phone day view.** `MobileGate` and the game are gone (knip agrees).
+  `MobileDayEvents` reads `useDayEventViewModel` and `dayEventQueryRange`
+  rather than restating the desktop Day query. "Sign up free" is the same
+  CTA family as `AnonymousCalendarRow` and `LocalModeConnectPrompt`, each a
+  different sentence. The `stayInMeet` render-time setState keeps a phone
+  host on Meet after go-live clears the setup flag; that is a product seam,
+  not a leftover.
+
+- **#5941 missing-hour mystery.** `mystery.js` and `mystery.dom.test.js` are
+  off limits under the 30-day churn guard (#5817) until 2027-01-24. The
+  "30 minutes" copy is a demo slot length, not the paid-booking trial.
+  `CIVIL_DAY_US_SPRING_FORWARD_YMD` is a test vector in core, not an owner
+  of US DST rules the static script could import.
+
+- **#5944 / #5945 meeting settings essentials height.** Follow-up pair on
+  one layout assertion, still being iterated. Load-bearing modal density,
+  same keep as earlier settings-layout entries.
+
+- **#5947 one-time link slots refetch.** Skips the slots query after a 410
+  so the confirmation page does not flash "Could not load times". One
+  consumer, one stale-time constant already in `public-booking.query.ts`.
+
+- **#5951 / #5954 / #5949.** Phone tap targets, meeting-type reorder
+  (`moveMeetingType` already goes through `meetingTypesPatch`), and an e2e
+  locator split. No second owner.
+
+- **#5933 offered times vs min notice.** The 12-28 11:00 sweep said to
+  escalate if the `BookingPageRecord & { offeredWindows?: ... }` graft is
+  still there next week. Not this run.
+
+- **The 30-day paid-booking trial duration.** Grant still stamps
+  `30 * DAY_MS`; copy still agrees. `meet-landing.copy.ts` is churn-guarded
+  (#5875). Same keep as 12-27 and 12-28.
+
+- **Churn-guarded files.** `event-links.util.ts` until 2027-01-27, `mystery.js`
+  until 2027-01-24, `meet-landing.copy.ts` and `core.constants.ts` (#5875),
+  `copy-static-assets.ts` and `service-status.markup.ts` (#5513),
+  `booking.contracts.ts` / `booking-operation.record.ts` /
+  `booking-reservation.record.ts` (#5495 / #5741),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  (#5487 / #5632). Dead `<!-- footer-pirate -->` still waits until
+  2027-01-12.
+
+The 12-28 11:00 sweep already told maintainers the twice-daily cadence is
+the bar sliding. This run is the next 01:00 UTC cron after that note, and
+it found nothing. That is the skill's expected result, not a miss.
+
 ## 2026-12-28 (second sweep)
 
 One finding, shipped as the booking-attribution campaign tag. Excluding #5922
