@@ -72,15 +72,46 @@ const expectTapTarget = async (locator: import("@playwright/test").Locator) => {
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TAP_TARGET_PX);
 };
 
+/**
+ * Headings take focus from code so screen readers announce them. They must
+ * not show a box: guests open cancel and reschedule from a link, and phones
+ * drew a ring around the heading there.
+ */
+const expectNoFocusBox = async (
+  heading: import("@playwright/test").Locator,
+) => {
+  await expect(heading).toBeFocused();
+  const style = await heading.evaluate((el) => {
+    const computed = getComputedStyle(el);
+    return {
+      boxShadow: computed.boxShadow,
+      outline:
+        computed.outlineStyle === "none" ? "none" : computed.outlineWidth,
+    };
+  });
+  expect(style).toEqual({ boxShadow: "none", outline: "none" });
+};
+
 /** Saves a full-page picture for the CI artifact, so a person can look. */
 const snap = async (page: Page, testInfo: TestInfo, name: string) => {
+  // Let fade-ins finish so the picture shows the settled screen.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
   await page.screenshot({
     path: testInfo.outputPath(`${testInfo.project.name}-${name}.png`),
     fullPage: true,
   });
   // TEMP-SHOTS: remove before merge.
-  const jpeg = await page.screenshot({ type: "jpeg", quality: 40, fullPage: true, scale: "css" });
-  console.log(`SHOT ${testInfo.project.name}-${name} ${jpeg.toString("base64")}`);
+  const jpeg = await page.screenshot({
+    type: "jpeg",
+    quality: 40,
+    fullPage: true,
+    scale: "css",
+  });
+  console.log(
+    `SHOT ${testInfo.project.name}-${name} ${jpeg.toString("base64")}`,
+  );
 };
 
 test.describe("guest booking on a phone", () => {
@@ -206,11 +237,11 @@ test.describe("guest booking on a phone", () => {
     const captured = await preparePublicBookingReschedulePage(page, {
       slots: [current, next],
     });
-    await expect(
+    await expectNoFocusBox(
       page.getByRole("heading", {
         name: "Reschedule your meeting with Tyler Dane",
       }),
-    ).toBeVisible();
+    );
     await expectNoSideScroll(page);
     await snap(page, testInfo, "reschedule");
 
@@ -228,9 +259,9 @@ test.describe("guest booking on a phone", () => {
 
   test("a guest cancels from the cancel link", async ({ page }, testInfo) => {
     const captured = await preparePublicBookingCancelPage(page);
-    await expect(
+    await expectNoFocusBox(
       page.getByRole("heading", { name: "Cancel this meeting?" }),
-    ).toBeVisible();
+    );
     await expectFieldsDoNotZoom(page);
     await expectNoSideScroll(page);
     await snap(page, testInfo, "cancel");
