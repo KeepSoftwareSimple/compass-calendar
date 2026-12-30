@@ -157,7 +157,7 @@ jobs:
           if [ "$WEBKIT" = true ]; then
             bunx playwright install chromium webkit
             # apt mirrors flake now and then; retry instead of failing the leg.
-            for attempt in 1 2 3; do
+            for _ in 1 2 3; do
               bunx playwright install-deps webkit && exit 0
               sleep 15
             done

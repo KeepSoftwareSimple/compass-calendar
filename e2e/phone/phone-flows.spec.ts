@@ -56,10 +56,13 @@ const expectFieldsDoNotZoom = async (page: Page) => {
       .filter(
         (field) => Number.parseFloat(getComputedStyle(field).fontSize) < minPx,
       )
-      .map(
-        (field) =>
-          `${field.getAttribute("aria-label") ?? field.getAttribute("name") ?? field.tagName}: ${getComputedStyle(field).fontSize}`,
-      );
+      .map((field) => {
+        const name =
+          field.getAttribute("aria-label") ??
+          (field as HTMLInputElement).labels?.[0]?.textContent?.trim() ??
+          field.tagName;
+        return `${name}: ${getComputedStyle(field).fontSize}`;
+      });
   }, MIN_FIELD_FONT_PX);
   expect(small, "fields under 16px make iOS Safari zoom").toEqual([]);
 };
@@ -70,11 +73,15 @@ const expectTapTarget = async (locator: import("@playwright/test").Locator) => {
 };
 
 /** Saves a full-page picture for the CI artifact, so a person can look. */
-const snap = (page: Page, testInfo: TestInfo, name: string) =>
-  page.screenshot({
+const snap = async (page: Page, testInfo: TestInfo, name: string) => {
+  await page.screenshot({
     path: testInfo.outputPath(`${testInfo.project.name}-${name}.png`),
     fullPage: true,
   });
+  // TEMP-SHOTS: remove before merge.
+  const jpeg = await page.screenshot({ type: "jpeg", quality: 40, fullPage: true, scale: "css" });
+  console.log(`SHOT ${testInfo.project.name}-${name} ${jpeg.toString("base64")}`);
+};
 
 test.describe("guest booking on a phone", () => {
   test("a guest picks a time, books, and sees the confirmation", async ({
