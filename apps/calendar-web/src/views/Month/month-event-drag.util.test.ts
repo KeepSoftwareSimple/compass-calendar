@@ -2,6 +2,7 @@ import { type GridEvent } from "@web/common/types/web.event.types";
 import {
   monthDragDayDelta,
   monthDragMovedEvent,
+  monthEventDays,
 } from "@web/views/Month/month-event-drag.util";
 import { describe, expect, it } from "bun:test";
 
@@ -48,5 +49,34 @@ describe("monthDragMovedEvent", () => {
     const moved = monthDragMovedEvent(span, 3);
     expect(moved?.startDate).toBe("2026-05-08");
     expect(moved?.endDate).toBe("2026-05-11");
+  });
+});
+
+describe("events past midnight", () => {
+  const overnight = {
+    ...timedEvent,
+    startDate: "2026-05-07T23:00:00.000Z",
+    endDate: "2026-05-08T01:00:00.000Z",
+  } as GridEvent;
+
+  it("moves an overnight event instead of dropping the change", () => {
+    const moved = monthDragMovedEvent(overnight, 3);
+    expect(new Date(moved!.startDate).toISOString()).toBe(
+      "2026-05-10T23:00:00.000Z",
+    );
+    expect(new Date(moved!.endDate).toISOString()).toBe(
+      "2026-05-11T01:00:00.000Z",
+    );
+  });
+
+  it("covers every day an all-day event draws on", () => {
+    expect(
+      monthEventDays({
+        ...timedEvent,
+        isAllDay: true,
+        startDate: "2026-05-05",
+        endDate: "2026-05-08",
+      } as GridEvent),
+    ).toEqual({ first: "2026-05-05", last: "2026-05-07" });
   });
 });

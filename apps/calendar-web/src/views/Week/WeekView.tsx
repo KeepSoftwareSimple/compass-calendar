@@ -168,7 +168,7 @@ export const WeekView = () => {
         <main
           id={ID_MAIN}
           ref={mainRef}
-          className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background pt-5 pr-0 pb-0 pl-4 transition-[width] duration-200 ease-out motion-reduce:transition-none xl:pl-8"
+          className="flex h-screen min-w-0 flex-1 select-none flex-col overflow-hidden bg-background pt-5 pr-0 pb-0 pl-4 transition-[width] duration-200 ease-out motion-reduce:transition-none xl:pl-8"
         >
           <Header scrollUtil={scrollUtil} weekProps={weekProps} />
           <CalendarConnectionBannerGate />

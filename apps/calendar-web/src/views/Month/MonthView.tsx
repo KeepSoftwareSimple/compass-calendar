@@ -88,7 +88,6 @@ import { getShortcutMenuSections } from "@web/shortcuts/shortcuts.registry";
 import { shortcutHintProgressActions } from "@web/shortcuts/tips/shortcut-tips.progress.store";
 import { useCalendarUiFocusLeftShortcut } from "@web/shortcuts/ui-focus/useUiFocusShortcuts";
 import {
-  useAppShortcut,
   useAppShortcutUp,
   WRITE_CREATE_SHORTCUT,
 } from "@web/shortcuts/useAppShortcut";
@@ -101,8 +100,8 @@ import { TimezoneMismatchBannerGate } from "@web/timezone/TimezoneMismatchBanner
 import { DiscardUnsavedChangesDialog } from "@web/views/Forms/EventForm/DiscardUnsavedChangesDialog";
 import { MonthAgenda } from "@web/views/Month/MonthAgenda";
 import { MonthAllDayRangeControls } from "@web/views/Month/MonthAllDayRangeControls";
-import { MonthDragPreviewLayer } from "@web/views/Month/MonthDragPreview";
 import { MonthGrid } from "@web/views/Month/MonthGrid";
+import { MonthPointerGestureLayer } from "@web/views/Month/MonthPointerGestureLayer";
 import {
   chooseMonthRangeEdge,
   type MonthAllDayRange,
@@ -118,7 +117,6 @@ import {
   MONTH_MOVE_A_DAY_HINT_PARTS,
 } from "@web/views/Month/month-status-hints";
 import { monthQueryRange, monthWindow } from "@web/views/Month/month-window";
-import { useMonthEventDrag } from "@web/views/Month/useMonthEventDrag";
 import { useMonthEventShortcuts } from "@web/views/Month/useMonthEventShortcuts";
 import { useMonthEvents } from "@web/views/Month/useMonthEvents";
 import { useMonthKeys } from "@web/views/Month/useMonthKeys";
@@ -217,6 +215,7 @@ export function MonthView() {
     date: string;
     text: string;
   } | null>(null);
+  const [dropAnnouncement, setDropAnnouncement] = useState("");
   const confirmingRange = useRef<RangeSession | null>(null);
   const [checkingRange, setCheckingRange] = useState(false);
   const setRangeSession = useCallback((session: RangeSession | null) => {
@@ -482,6 +481,7 @@ export function MonthView() {
     containerRef: mainRef,
     onNext: nextPeriod,
     onPrevious: previousPeriod,
+    vertical: true,
   });
   useSidebarShortcuts();
   useFocusSidebarShortcut();
@@ -494,15 +494,22 @@ export function MonthView() {
     setAgendaDate(date);
     select(date);
   };
-  const consumeMonthDragClickRef = useRef<(eventId: string) => boolean>(
-    () => false,
-  );
   const openOccurrence = (date: string, item: MonthOccurrence) => {
-    if (consumeMonthDragClickRef.current(item.id)) return;
-    if (currentRange.current || useDraftStore.getState().gridDraft) return;
+    if (currentRange.current) return;
+    const { gridDraft } = useDraftStore.getState();
+    // An open event with no edits gives way to the next one, as in Week. One
+    // with edits, or a new event, stays so nothing typed is lost.
+    if (
+      gridDraft &&
+      (gridDraft.kind === "create" ||
+        getGridDraftId(gridDraft) === item.id ||
+        DirtyParser.isGridDraftDirty(gridDraft))
+    )
+      return;
     const event = findEventInCache(queryClient, item.id, source);
     const edit = event ? editGridEventDraft(event) : null;
     if (!edit) return;
+    if (gridDraft) draftActions.discard();
     openDate(date, item.id);
     if (date !== dateString) {
       pendingEdit.current = { date, draft: edit };
@@ -630,6 +637,19 @@ export function MonthView() {
       text: "Move couldn’t be saved. Event restored.",
     });
     openDate(rollbackDate, original._id);
+  };
+  // A mouse drop leaves the view as it is: opening the day's agenda after
+  // each one resized the grid under the pointer. An agenda that is already
+  // open follows the event, as it does for the keyboard.
+  const onMonthDrop = (event: GridEvent) => {
+    if (isAgendaOpen) {
+      onMonthMoveApplied(event);
+      return;
+    }
+    if (!monthMounted.current || !event.startDate) return;
+    setDropAnnouncement(
+      `Moved to ${dayjs.utc(getEventDate(event)).format("dddd, MMMM D")}.`,
+    );
   };
   useMonthEventShortcuts({
     gridRef,
@@ -975,50 +995,26 @@ export function MonthView() {
     }
     return byId;
   }, [occurrences]);
-  const monthDrag = useMonthEventDrag({
-    gridRef,
-    eventsById,
-    // An open draft is checked when a press starts: one with nothing to
-    // lose gives way to the drag, the same as Week and Day.
-    enabled: !rangeSession && !dayJump,
-    onCreateRange: (start, end) => {
-      if (
-        !canCreate() ||
-        currentRange.current ||
-        isAppLocked() ||
-        isFloatingLayerOpen() ||
-        isWriteLockedAtIntent() ||
-        useDraftStore.getState().gridDraft
-      )
-        return;
-      openDate(start);
-      draftActions.startGridDraft({
-        activity: "gridClick",
-        draft: createGridEventDraft(
-          allDayGridSchedule(start, end),
-          EventIdSchema.parse(createObjectIdString()),
-          defaultCalendar?.id,
-        ),
-      });
-    },
-    onNudgeApplied: onMonthMoveApplied,
-    onNudgeRolledBack: onMonthMoveRolledBack,
-  });
-  useEffect(() => {
-    consumeMonthDragClickRef.current = monthDrag.consumeClick;
-  }, [monthDrag.consumeClick]);
-
-  useAppShortcut(
-    "Escape",
-    (event) => {
-      monthDrag.cancelActiveDrag();
-      event.preventDefault();
-      event.stopPropagation();
-    },
-    {
-      enabled: monthDrag.isPointerSession,
-    },
-  );
+  const createRange = (start: string, end: string) => {
+    if (
+      !canCreate() ||
+      currentRange.current ||
+      isAppLocked() ||
+      isFloatingLayerOpen() ||
+      isWriteLockedAtIntent() ||
+      useDraftStore.getState().gridDraft
+    )
+      return;
+    openDate(start);
+    draftActions.startGridDraft({
+      activity: "gridClick",
+      draft: createGridEventDraft(
+        allDayGridSchedule(start, end),
+        EventIdSchema.parse(createObjectIdString()),
+        defaultCalendar?.id,
+      ),
+    });
+  };
 
   const handleRangeKey = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (
@@ -1105,7 +1101,7 @@ export function MonthView() {
         <main
           id={ID_MAIN}
           ref={mainRef}
-          className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden bg-background pt-5 pl-2 sm:pl-4 xl:pl-8"
+          className="flex h-screen min-w-0 flex-1 select-none flex-col overflow-hidden bg-background pt-5 pl-2 sm:pl-4 xl:pl-8"
         >
           <CalendarHeader
             view="month"
@@ -1142,7 +1138,9 @@ export function MonthView() {
           <div className="relative flex min-h-0 flex-1 flex-col" ref={gridRef}>
             <p className="sr-only" role="status">
               {announcement ||
-                (isPending || isPlaceholderData ? "Loading month events." : "")}
+                (isPending || isPlaceholderData
+                  ? "Loading month events."
+                  : dropAnnouncement)}
             </p>
             {isError && (
               <div className="absolute top-0 right-4 z-10 rounded border border-border bg-surface p-2 text-sm text-text">
@@ -1166,13 +1164,25 @@ export function MonthView() {
                 {rangeNotice}
               </p>
             )}
-            <MonthDragPreviewLayer preview={monthDrag.preview} />
+            <MonthPointerGestureLayer
+              gridRef={gridRef}
+              eventsById={eventsById}
+              // An open draft is checked when a press starts: one with nothing
+              // to lose gives way to the drag, the same as Week and Day.
+              enabled={!rangeSession && !dayJump}
+              onCreateRange={createRange}
+              onNudgeApplied={onMonthDrop}
+              onNudgeRolledBack={onMonthMoveRolledBack}
+              onPage={(direction) =>
+                direction === 1 ? nextPeriod() : previousPeriod()
+              }
+            />
             <MonthGrid
               window={window}
               occurrences={gridOccurrences}
               calendarLookup={calendarLookup}
               selectedDate={dateString}
-              allDayRange={rangeBounds ?? monthDrag.dragDateRange}
+              allDayRange={rangeBounds ?? undefined}
               rangeEdge={
                 rangeSession && monthRangeEdge(rangeSession.range)
                   ? {
@@ -1185,8 +1195,6 @@ export function MonthView() {
                   : undefined
               }
               today={today}
-              dropTargetDate={monthDrag.dropTargetDate}
-              dragSourceId={monthDrag.dragSourceId}
               onSelectDate={(date) => {
                 resetJump();
                 const session = currentRange.current;

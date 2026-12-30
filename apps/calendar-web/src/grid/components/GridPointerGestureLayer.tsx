@@ -27,9 +27,16 @@ export function GridPointerGestureLayer(options: GridPointerGestureOptions) {
       )}
       style={{ ...rect, ...fill }}
     >
-      <span className="block truncate font-medium">{title}</span>
-      {time && rect.height >= 30 && (
-        <span className="block truncate">{time}</span>
+      {time && rect.height < 30 ? (
+        // Too short for two lines: the time leads, since it is what changes.
+        <span className="block truncate font-medium">
+          {time} {title}
+        </span>
+      ) : (
+        <>
+          <span className="block truncate font-medium">{title}</span>
+          {time && <span className="block truncate">{time}</span>}
+        </>
       )}
     </div>
   );

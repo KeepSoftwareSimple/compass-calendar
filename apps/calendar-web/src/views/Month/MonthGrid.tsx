@@ -38,8 +38,6 @@ export interface MonthGridProps {
   /** The unsaved new or edited event, drawn like Week's draft. */
   draftId?: string | null;
   onSelectedCell?: Ref<HTMLTableCellElement>;
-  dropTargetDate?: string | null;
-  dragSourceId?: string | null;
 }
 
 const EMPTY_LAYOUT = visibleMonthDay(undefined, 1);
@@ -57,17 +55,26 @@ export function MonthGrid({
   selectedDate,
   today,
   calendarLookup,
-  onSelectDate,
-  onOpenDate,
-  onOpenEvent,
   onEventContextMenu,
   dayJump,
   draftId = null,
   onSelectedCell,
-  dropTargetDate = null,
-  dragSourceId = null,
+  ...handlers
 }: MonthGridProps) {
   const container = useRef<HTMLDivElement>(null);
+  // The view passes fresh handlers on every render. Hand the cells ones that
+  // never change, so memo holds and only days that differ render again.
+  const latest = useRef(handlers);
+  latest.current = handlers;
+  const cellHandlers = useMemo(
+    () => ({
+      onOpenDate: (date: string) => latest.current.onOpenDate(date),
+      onOpenEvent: (date: string, item: MonthGridOccurrence) =>
+        latest.current.onOpenEvent(date, item),
+      onSelectDate: (date: string) => latest.current.onSelectDate(date),
+    }),
+    [],
+  );
   const [capacity, setCapacity] = useState(1);
   const { monthKey, weeks } = window;
   const layouts = useMemo(
@@ -171,15 +178,11 @@ export function MonthGrid({
                   }
                   layout={layouts[row]?.get(date) ?? EMPTY_LAYOUT}
                   onEventContextMenu={onEventContextMenu}
-                  onOpenDate={onOpenDate}
-                  onOpenEvent={onOpenEvent}
-                  onSelectDate={onSelectDate}
+                  {...cellHandlers}
                   draftId={draftId}
                   selectedRef={
                     date === selectedDate ? onSelectedCell : undefined
                   }
-                  dragSourceId={dragSourceId}
-                  isDropTarget={dropTargetDate === date}
                 />
               ))}
             </tr>

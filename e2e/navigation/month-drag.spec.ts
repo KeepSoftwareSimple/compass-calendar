@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   fillTitleAndSaveEventForm,
   getSavedEventsByTitle,
@@ -11,10 +11,7 @@ import {
   seedMonthReferenceLocalEvents,
 } from "../utils/month-week-reference.fixture";
 
-async function setupMonthDragPage(
-  page: import("@playwright/test").Page,
-  path: string,
-) {
+async function setupMonthDragPage(page: Page, path: string) {
   await prepareMonthReferencePage(page, true);
   // Demo events are seeded asynchronously on first boot. If that write lands
   // after the fixture replaces the events, demo events sit beside the fixture
@@ -35,8 +32,8 @@ async function setupMonthDragPage(
 }
 
 async function dragChipToCell(
-  chip: import("@playwright/test").Locator,
-  targetCell: import("@playwright/test").Locator,
+  chip: Locator,
+  targetCell: Locator,
   { metaKey = false }: { metaKey?: boolean } = {},
 ) {
   await chip.evaluate(
@@ -261,7 +258,7 @@ test.describe("Month drag move", () => {
       },
       await target.elementHandle(),
     );
-    await expect(target).toHaveClass(/ring-accent/);
+    await expect(target).toHaveAttribute("data-month-drop-day");
     await page.keyboard.press("Escape");
     await page.evaluate(() => {
       const pointerId = (
@@ -354,4 +351,155 @@ test("Month mouse range creates and resizes an all-day event", async ({
   await expect
     .poll(() => getSavedEventsByTitle(page, title))
     .toEqual([{ title, startDate: "2026-05-06", endDate: "2026-05-09" }]);
+});
+
+test.describe("Month mouse and trackpad", () => {
+  const cell = (page: Page, name: string) =>
+    page.getByRole("gridcell", { name: new RegExp(`${name}, 2026,`) });
+  const center = async (locator: Locator) => {
+    const box = await locator.boundingBox();
+    if (!box) throw new Error("Missing month geometry");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const startsOn = async (page: Page, title: string) =>
+    (await getSavedEventsByTitle(page, title)).map(({ startDate, endDate }) => [
+      startDate.slice(0, 16),
+      endDate.slice(0, 16),
+    ]);
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await setupMonthDragPage(page, `/month/${monthReferenceDates.packed}`);
+  });
+
+  test("a dragged event stays under the mouse and the grid keeps its size", async ({
+    page,
+  }) => {
+    const title = monthReferenceTitles.packed[0];
+    const grid = page.getByRole("grid", { name: "May 2026 calendar" });
+    // With the sidebar closed, opening the day after a drop resized the grid.
+    await page
+      .getByRole("button", { name: /sidebar/i })
+      .first()
+      .click();
+    await expect
+      .poll(async () => (await grid.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(1407);
+    const before = await grid.boundingBox();
+    const chip = cell(page, "May 4").getByRole("button", {
+      name: new RegExp(title),
+    });
+    const box = await chip.boundingBox();
+    if (!box) throw new Error("Missing chip");
+    const target = await center(cell(page, "May 20"));
+    await page.mouse.move(box.x + 10, box.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(target.x, target.y, { steps: 10 });
+    const preview = page
+      .locator('[aria-hidden="true"].fixed')
+      .filter({ hasText: title });
+    await expect
+      .poll(async () => {
+        const now = await preview.boundingBox();
+        return now && [now.x, now.y, now.width].map(Math.round);
+      })
+      .toEqual([target.x - 10, target.y - 8, box.width].map(Math.round));
+    await page.mouse.up();
+    await expect(
+      cell(page, "May 20").getByRole("button", { name: new RegExp(title) }),
+    ).toBeVisible();
+    await expect(preview).toHaveCount(0);
+    await expect(page.getByRole("status")).toContainText([
+      "Moved to Wednesday, May 20.",
+    ]);
+    expect(await grid.boundingBox()).toEqual(before);
+  });
+
+  test("moves an event that runs past midnight", async ({ page }) => {
+    const title = monthReferenceTitles.overnight;
+    const [[start, end]] = await startsOn(page, title);
+    expect([start.slice(0, 10), end.slice(0, 10)]).toEqual([
+      "2026-05-07",
+      "2026-05-08",
+    ]);
+    const from = await center(
+      cell(page, "May 7").getByRole("button", { name: new RegExp(title) }),
+    );
+    const to = await center(cell(page, "May 20"));
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    await expect(cell(page, "May 21")).toHaveAttribute("data-month-drop-day");
+    await page.mouse.up();
+    await expect
+      .poll(() => startsOn(page, title))
+      .toEqual([
+        [`2026-05-20${start.slice(10)}`, `2026-05-21${end.slice(10)}`],
+      ]);
+  });
+
+  test("holding an event at the edge turns the month", async ({ page }) => {
+    const title = monthReferenceTitles.packed[1];
+    const from = await center(
+      cell(page, "May 4").getByRole("button", { name: new RegExp(title) }),
+    );
+    const edge = await cell(page, "May 16").boundingBox();
+    if (!edge) throw new Error("Missing edge cell");
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(edge.x + edge.width - 6, edge.y + 60, { steps: 10 });
+    await expect(
+      page.getByRole("grid", { name: "June 2026 calendar" }),
+    ).toBeVisible();
+    const to = await center(cell(page, "June 17"));
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    await expect(cell(page, "June 17")).toHaveAttribute("data-month-drop-day");
+    await page.mouse.up();
+    await expect
+      .poll(async () => (await startsOn(page, title))[0]?.[0]?.slice(0, 10))
+      .toBe("2026-06-17");
+    await expect(
+      cell(page, "June 17").getByRole("button", { name: new RegExp(title) }),
+    ).toBeVisible();
+  });
+
+  test("clicking another event opens it, unless the open one has edits", async ({
+    page,
+  }) => {
+    const [first, second] = monthReferenceTitles.spread;
+    const day = cell(page, "May 6");
+    const field = page
+      .getByRole("form")
+      .getByRole("textbox", { name: "Title" });
+    await day.getByRole("button", { name: new RegExp(first) }).click();
+    await expect(field).toHaveValue(first);
+    await day.getByRole("button", { name: new RegExp(second) }).click();
+    await expect(field).toHaveValue(second);
+    await field.fill("Edited title");
+    await day.getByRole("button", { name: new RegExp(first) }).click();
+    await expect(field).toHaveValue("Edited title");
+  });
+
+  test("one vertical swipe turns one month", async ({ page }) => {
+    const swipe = (direction: 1 | -1) =>
+      cell(page, "(May|June) 20").evaluate((target, direction) => {
+        // A trackpad swipe: it speeds up, then coasts to a stop.
+        for (const speed of [10, 30, 60, 80, 60, 40, 25, 12, 6, 3])
+          target.dispatchEvent(
+            new WheelEvent("wheel", {
+              bubbles: true,
+              cancelable: true,
+              deltaY: speed * direction,
+            }),
+          );
+      }, direction);
+    await swipe(1);
+    await expect(
+      page.getByRole("grid", { name: "June 2026 calendar" }),
+    ).toBeVisible();
+    await swipe(-1);
+    await expect(
+      page.getByRole("grid", { name: "May 2026 calendar" }),
+    ).toBeVisible();
+  });
 });

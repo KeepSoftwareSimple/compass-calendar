@@ -198,6 +198,12 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
     let edgeDwell: { direction: 1 | -1; since: number } | null = null;
     let pendingWindow: string | null = null;
     let lastValue: ReturnType<typeof candidate> = null;
+    let deck: {
+      key: string;
+      events: unknown;
+      hidden: unknown;
+      layout: ReturnType<typeof getActiveTimedDraftDeckLayout>;
+    } | null = null;
 
     const pagingPending = () => {
       if (pendingWindow !== latest.current.paging?.windowKey)
@@ -261,6 +267,20 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
       if (!moved?._id || moved.isAllDay || value.to.row !== "timed")
         return active?.sourceBox;
       const { eventsById, hiddenEventIds, resolveCalendar } = latest.current;
+      // Laying out a day is the expensive part of a drag, and most mouse
+      // moves stay in the same slot: reuse the answer until the slot changes.
+      const key = [
+        value.to.key,
+        moved._id,
+        moved.startDate,
+        moved.endDate,
+      ].join();
+      if (
+        deck?.key === key &&
+        deck.events === eventsById &&
+        deck.hidden === hiddenEventIds
+      )
+        return value.geometry.deckBox(value.to.key, deck.layout);
       const events = [moved];
       for (const event of eventsById.values()) {
         if (event._id === moved._id || event.isAllDay) continue;
@@ -268,10 +288,13 @@ export function useGridPointerGestures(options: GridPointerGestureOptions) {
         if (resolveCalendar && event.calendarId !== moved.calendarId) continue;
         events.push(event);
       }
-      return value.geometry.deckBox(
-        value.to.key,
-        getActiveTimedDraftDeckLayout(moved, events, hiddenEventIds),
+      const layout = getActiveTimedDraftDeckLayout(
+        moved,
+        events,
+        hiddenEventIds,
       );
+      deck = { key, events: eventsById, hidden: hiddenEventIds, layout };
+      return value.geometry.deckBox(value.to.key, layout);
     };
 
     const paint = (point: Point, value = candidate(point)) => {

@@ -1,5 +1,4 @@
 import { YEAR_MONTH_DAY_FORMAT } from "@core/constants/date.constants";
-import { type Dayjs } from "@core/util/date/dayjs";
 import { gridOverlapIntervalEnd } from "@core/util/date/grid-overlap-interval";
 import { type GridEvent } from "@web/common/types/web.event.types";
 import {
@@ -38,9 +37,9 @@ export interface TimedEventLayoutItem {
 
 interface DeckCandidate {
   dayKey: string;
-  end: Dayjs;
+  end: number;
   item: TimedEventLayoutItem;
-  start: Dayjs;
+  start: number;
 }
 
 interface PlacedCard {
@@ -191,7 +190,7 @@ const batchSpan = (
 };
 
 const isNearStart = (earlier: DeckCandidate, later: DeckCandidate): boolean =>
-  later.start.diff(earlier.start, "minute") < DECK_NEAR_START_MINUTES;
+  later.start - earlier.start < DECK_NEAR_START_MINUTES * 60_000;
 
 const getTimedEventCardWidth = (availableWidth: number) => {
   const fluidWidth = availableWidth * TIMED_EVENT_WIDTH_RATIO;
@@ -203,22 +202,40 @@ const getTimedEventCardWidth = (availableWidth: number) => {
   return Math.min(availableWidth, boundedWidth);
 };
 
-const toDeckCandidate = (item: TimedEventLayoutItem): DeckCandidate => {
+type EventInterval = Pick<DeckCandidate, "dayKey" | "end" | "start">;
+
+// Zoned date parsing is by far the slowest part of a layout, and a drag lays
+// a day out again at every slot. Events are never mutated, so parse each once.
+const intervals = new WeakMap<
+  GridEvent,
+  { calendarZone: string; interval: EventInterval }
+>();
+
+/** An event's overlap interval in ms, and the calendar day it starts on. */
+export const timedEventInterval = (event: GridEvent): EventInterval => {
   const calendarZone = getEffectiveTimeZone();
-  const eventZone = item.event.timeZone ?? calendarZone;
-  const start = parseGridScheduleDate(item.event.startDate, eventZone);
+  const known = intervals.get(event);
+  if (known?.calendarZone === calendarZone) return known.interval;
+
+  const eventZone = event.timeZone ?? calendarZone;
+  const start = parseGridScheduleDate(event.startDate, eventZone);
   const end = gridOverlapIntervalEnd(
     start,
-    parseGridScheduleDate(item.event.endDate, eventZone),
+    parseGridScheduleDate(event.endDate, eventZone),
   );
-
-  return {
+  const interval = {
     dayKey: start.tz(calendarZone).format(YEAR_MONTH_DAY_FORMAT),
-    end,
-    item,
-    start,
+    end: end.valueOf(),
+    start: start.valueOf(),
   };
+  intervals.set(event, { calendarZone, interval });
+  return interval;
 };
+
+const toDeckCandidate = (item: TimedEventLayoutItem): DeckCandidate => ({
+  item,
+  ...timedEventInterval(item.event),
+});
 
 const bucketByStartDay = (events: DeckCandidate[]): DeckCandidate[][] => {
   const buckets = new Map<string, DeckCandidate[]>();
@@ -258,11 +275,11 @@ const groupByOverlap = (events: DeckCandidate[]): DeckCandidate[][] => {
 };
 
 const overlaps = (a: DeckCandidate, b: DeckCandidate): boolean =>
-  a.start.isBefore(b.end) && a.end.isAfter(b.start);
+  a.start < b.end && a.end > b.start;
 
 const orderBackgroundFirst = (group: DeckCandidate[]): DeckCandidate[] =>
   [...group].sort((a, b) => {
-    const startDiff = a.start.diff(b.start);
+    const startDiff = a.start - b.start;
     if (startDiff !== 0) return startDiff;
-    return b.end.diff(a.end);
+    return b.end - a.end;
   });
