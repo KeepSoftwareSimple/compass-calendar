@@ -72,6 +72,26 @@ const expectTapTarget = async (locator: import("@playwright/test").Locator) => {
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TAP_TARGET_PX);
 };
 
+/** Keyboard key labels (Esc, Enter) mean nothing on a phone. */
+const expectNoKeyLabels = async (page: Page) => {
+  const shown = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("body *"))
+      .filter((el) => el.children.length === 0)
+      .filter((el) =>
+        /^(Esc|Enter|⌘|Ctrl|⌃)$/.test(el.textContent?.trim() ?? ""),
+      )
+      .filter((el) => el.getClientRects().length > 0)
+      .map((el) => el.textContent?.trim()),
+  );
+  // TEMP-SHOTS: remove before merge.
+  console.log(
+    "DIAG coarse",
+    await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
+    await page.evaluate(() => matchMedia("(any-pointer: fine)").matches),
+  );
+  expect(shown, "keyboard key labels shown on a phone").toEqual([]);
+};
+
 /**
  * Headings take focus from code so screen readers announce them. They must
  * not show a box: guests open cancel and reschedule from a link, and phones
@@ -298,6 +318,7 @@ test.describe("hosts on a phone", () => {
     await expectTapTarget(forward);
     await forward.tap();
     await expect(meetPage.getByText(/^Step 2 of \d+$/)).toBeVisible();
+    await expectNoKeyLabels(page);
     await expectFieldsDoNotZoom(page);
     await expectNoSideScroll(page);
     await snap(page, testInfo, "setup-step-2");
