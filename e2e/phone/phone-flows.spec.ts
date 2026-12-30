@@ -83,12 +83,6 @@ const expectNoKeyLabels = async (page: Page) => {
       .filter((el) => el.getClientRects().length > 0)
       .map((el) => el.textContent?.trim()),
   );
-  // TEMP-SHOTS: remove before merge.
-  console.log(
-    "DIAG coarse",
-    await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
-    await page.evaluate(() => matchMedia("(any-pointer: fine)").matches),
-  );
   expect(shown, "keyboard key labels shown on a phone").toEqual([]);
 };
 
@@ -112,7 +106,7 @@ const expectNoFocusBox = async (
   expect(style).toEqual({ boxShadow: "none", outline: "none" });
 };
 
-/** Saves a full-page picture for the CI artifact, so a person can look. */
+/** Saves a picture for the CI artifact, so a person can look. */
 const snap = async (page: Page, testInfo: TestInfo, name: string) => {
   // Let fade-ins finish so the picture shows the settled screen.
   await page.waitForFunction(() =>
@@ -120,18 +114,9 @@ const snap = async (page: Page, testInfo: TestInfo, name: string) => {
   );
   await page.screenshot({
     path: testInfo.outputPath(`${testInfo.project.name}-${name}.png`),
-    fullPage: true,
+    // A full-page capture resizes Chromium's emulated screen and drops touch
+    // emulation for that frame, so the picture would show desktop styles.
   });
-  // TEMP-SHOTS: remove before merge.
-  const jpeg = await page.screenshot({
-    type: "jpeg",
-    quality: 40,
-    fullPage: true,
-    scale: "css",
-  });
-  console.log(
-    `SHOT ${testInfo.project.name}-${name} ${jpeg.toString("base64")}`,
-  );
 };
 
 test.describe("guest booking on a phone", () => {

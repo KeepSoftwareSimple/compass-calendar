@@ -475,6 +475,21 @@ Use them for:
 - integration between auth, UI, and persistence
 - regressions that unit tests cannot model cleanly
 
+### Phone Testing
+
+`e2e/phone` runs the key phone flows (guest booking, shared-times links,
+paid booking up to Stripe Checkout, reschedule, cancel, host setup and the
+Calendar day view) on two device profiles: `iphone-webkit` (iPhone 13 on
+WebKit, Safari's engine) and `android-chromium` (Galaxy S8, 360px wide). Each
+flow checks for sideways scrolling, tap targets under 44px, fields under 16px
+(iOS Safari zooms into those) and keyboard key labels. CI runs it as its own
+e2e leg and uploads a `phone-screenshots` artifact. Locally the iPhone
+project runs once `bunx playwright install webkit` is done.
+
+When a phone flow changes, add or update its test there. Emulation does not
+cover the iOS keyboard, the Safari address bar or real touch gestures; check
+those on a phone.
+
 ### Accessibility Testing
 
 Compass targets WCAG 2.2 Level AA. Use native HTML first and the WAI-ARIA
