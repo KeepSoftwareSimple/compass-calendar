@@ -11,6 +11,42 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2026-12-30
+
+No finding, no PR beyond this record. The daily 01:00 UTC sweep. Excluding
+#5955 (the 12-29 sweep's own output), the window is empty: no feature or fix
+commits landed on `main` after that ledger. Gate step 1 was clean on all
+three detectors before any diff was read: `bun knip` reports no unused files
+or exports (the standing `.css` compiled-extension hint, judged permanent on
+2026-12-25), `bun lint` passes every rule, `bun type-check` passes.
+
+**Examined and left alone.**
+
+- **No new diffs.** Steps 1 to 3 left nothing. The skill stops here rather
+  than re-reading the 12-29 window. An empty window is not a reason to
+  reopen judged-fine entries whose behavior has not changed.
+
+- **#5933 offered times vs min notice.** The 12-28 11:00 sweep said to
+  escalate if the `BookingPageRecord & { offeredWindows?: ... }` graft is
+  still there next week. Not this run.
+
+- **The 30-day paid-booking trial duration.** Grant still stamps
+  `30 * DAY_MS`; copy still agrees. `meet-landing.copy.ts` is churn-guarded
+  (#5875). Same keep as 12-27 through 12-29.
+
+- **Churn-guarded files.** `event-links.util.ts` until 2027-01-27, `mystery.js`
+  until 2027-01-24, `meet-landing.copy.ts` and `core.constants.ts` (#5875),
+  `copy-static-assets.ts` and `service-status.markup.ts` (#5513),
+  `booking.contracts.ts` / `booking-operation.record.ts` /
+  `booking-reservation.record.ts` (#5495 / #5741),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  (#5487 / #5632). Dead `<!-- footer-pirate -->` still waits until
+  2027-01-12.
+
+Two successive 01:00 UTC crons with no admissible finding. That is the
+skill's expected result, not a miss. The 12-28 11:00 note that twice-daily
+cadence slides the bar still holds; this run did not go looking.
+
 ## 2026-12-29
 
 No finding, no PR beyond this record. The daily 01:00 UTC sweep. Excluding
