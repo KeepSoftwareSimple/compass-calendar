@@ -110,6 +110,12 @@ jobs:
             specs: e2e/onboarding e2e/life e2e/attendees
           - shard: 5
             specs: e2e/dst e2e/event-form e2e/journey e2e/overlap e2e/oauth e2e/auth e2e/billing e2e/navigation
+          # 2026-12-30: phone flows on an iPhone (WebKit) and an Android
+          # profile. Only this leg installs WebKit, which needs host libraries
+          # from apt; the other legs stay apt-free.
+          - shard: 6
+            specs: e2e/phone
+            webkit: true
 
     steps:
       - name: Check out repository
@@ -140,12 +146,24 @@ jobs:
         id: playwright-cache
         with:
           path: ~/.cache/ms-playwright
-          key: ubuntu-24.04-playwright-${{ hashFiles('bun.lock') }}-chromium
+          key: ubuntu-24.04-playwright-${{ hashFiles('bun.lock') }}-${{ matrix.webkit && 'chromium-webkit' || 'chromium' }}
 
-      - name: Install Playwright Chromium
+      - name: Install Playwright browsers
         id: install-playwright-chromium
         timeout-minutes: 5
-        run: bunx playwright install chromium
+        env:
+          WEBKIT: ${{ matrix.webkit && 'true' || 'false' }}
+        run: |
+          if [ "$WEBKIT" = true ]; then
+            bunx playwright install chromium webkit
+            # apt mirrors flake now and then; retry instead of failing the leg.
+            for attempt in 1 2 3; do
+              bunx playwright install-deps webkit && exit 0
+              sleep 15
+            done
+            exit 1
+          fi
+          bunx playwright install chromium
 
       - name: Save Playwright Chromium cache
         if: >-
@@ -172,6 +190,16 @@ jobs:
       - name: Summarize flaky Playwright tests
         if: always()
         run: bash .github/scripts/playwright-flaky-summary.sh
+
+      # Phone screenshots of each flow, to look at without a phone.
+      - name: Upload phone screenshots
+        if: always() && matrix.webkit
+        uses: actions/upload-artifact@v7
+        with:
+          name: phone-screenshots
+          path: test-results/**/*.png
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The one required status check. Reports success when every shard passed
   # or when the `changes` gate skipped them all, and fails on a shard

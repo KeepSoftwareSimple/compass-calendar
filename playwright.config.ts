@@ -76,9 +76,30 @@ export default defineConfig({
         "**/staging-product-journey.spec.ts",
         "**/event-sidebar-staging.spec.ts",
         "**/event-description-links.spec.ts",
+        "**/phone/**",
       ],
       use: {
         ...devices["Desktop Chrome"],
+        storageState: onboardingStorageState(`http://localhost:${TEST_PORT}`),
+      },
+    },
+    // Phone flows on real device profiles: iOS Safari's engine (WebKit) and a
+    // small Android phone. Only e2e/phone runs here.
+    {
+      name: "iphone-webkit",
+      testMatch: "**/phone/**/*.spec.ts",
+      use: {
+        ...devices["iPhone 13"],
+        // The preinstalled Chromium path above does not apply to WebKit.
+        launchOptions: {},
+        storageState: onboardingStorageState(`http://localhost:${TEST_PORT}`),
+      },
+    },
+    {
+      name: "android-chromium",
+      testMatch: "**/phone/**/*.spec.ts",
+      use: {
+        ...devices["Galaxy S8"],
         storageState: onboardingStorageState(`http://localhost:${TEST_PORT}`),
       },
     },
