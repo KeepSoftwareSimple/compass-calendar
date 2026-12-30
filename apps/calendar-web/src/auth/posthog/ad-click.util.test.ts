@@ -56,6 +56,27 @@ describe("captureAdClickProperties", () => {
     expect(captureAdClickProperties("", 5_000)).toEqual({});
   });
 
+  it("separates the Meetings campaign from other ChatGPT ad clicks", () => {
+    expect(
+      captureAdClickProperties("?oppref=calendar-ad", 1_000),
+    ).not.toHaveProperty("ad_click_campaign");
+    const tagged = captureAdClickProperties(
+      "?oppref=meet-ad&utm_source=chatgpt&utm_medium=paid&utm_campaign=consultants_meetings",
+      2_000,
+    );
+    expect(tagged.ad_click_campaign).toBe("consultants_meetings");
+    expect(captureAdClickProperties("", 3_000)).toEqual(tagged);
+    expect(
+      captureAdClickProperties("?oppref=different", 4_000),
+    ).not.toHaveProperty("ad_click_campaign");
+    expect(
+      captureAdClickProperties(
+        "?oppref=other&utm_campaign=consultants_meetings",
+        5_000,
+      ),
+    ).not.toHaveProperty("ad_click_campaign");
+  });
+
   it("expires a ChatGPT click after thirty days without refreshing its age", () => {
     const click = captureAdClickProperties("?oppref=click", 1_000);
     expect(captureAdClickProperties("", 1_000 + 30 * DAY_MS)).toEqual(click);

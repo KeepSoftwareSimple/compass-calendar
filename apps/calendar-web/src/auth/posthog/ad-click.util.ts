@@ -12,7 +12,12 @@ const AD_CLICK_PARAMS = [
 ] as const;
 type AdClickParam = (typeof AD_CLICK_PARAMS)[number];
 
-type StoredAdClick = { param: AdClickParam; id: string; at: number };
+type StoredAdClick = {
+  param: AdClickParam;
+  id: string;
+  at: number;
+  campaign?: "consultants_meetings";
+};
 type AdClickProperties = Record<string, string | number>;
 
 export const AD_CLICK_PROPERTY_KEYS = [
@@ -23,6 +28,7 @@ export const AD_CLICK_PROPERTY_KEYS = [
   "ad_oppref",
   "ad_click_kind",
   "ad_click_at",
+  "ad_click_campaign",
 ] as const;
 
 /** Maximum retention, not a promise that every network accepts 90-day clicks. */
@@ -65,7 +71,16 @@ function readClickParam(search: string): Omit<StoredAdClick, "at"> | null {
   for (const param of AD_CLICK_PARAMS) {
     const raw = params.get(param);
     const id = param === "oppref" ? raw : raw?.trim();
-    if (validClickId(param, id)) return { param, id };
+    if (validClickId(param, id)) {
+      const campaign =
+        param === "oppref" &&
+        params.get("utm_source") === "chatgpt" &&
+        params.get("utm_medium") === "paid" &&
+        params.get("utm_campaign") === "consultants_meetings"
+          ? "consultants_meetings"
+          : undefined;
+      return { param, id, ...(campaign ? { campaign } : {}) };
+    }
   }
   return null;
 }
@@ -77,6 +92,9 @@ function clickProperties(stored: StoredAdClick): AdClickProperties {
       : { [`ad_${stored.param}`]: stored.id }),
     ad_click_kind: stored.param,
     ad_click_at: stored.at,
+    ...(stored.param === "oppref" && stored.campaign === "consultants_meetings"
+      ? { ad_click_campaign: stored.campaign }
+      : {}),
   };
 }
 

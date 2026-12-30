@@ -107,8 +107,10 @@ The initial conversion goal is a real completed account signup from the
 Meetings setup campaign, not a page view or a click. For the server-side
 mapping, use `signup_completed` once per acquired account, only production,
 non-test/non-synthetic, with the eligible current `ad_click_kind = oppref`,
-unchanged `ad_oppref`, and original eligible click timestamp. Verify the
-account and campaign context; do not map guest form submissions to host
+unchanged `ad_oppref`, original eligible click timestamp, and
+`ad_click_campaign = consultants_meetings` (allowlisted on the tagged ad
+landing handoff). This separates clicks from the older Calendar campaign.
+Verify the account context; do not map guest form submissions to host
 registration. Use `registration_completed` with `data.type = customer_action`,
 an opaque stable deduplication ID for that registration, the true event time
 in milliseconds, `action_source = web`, a canonical non-sensitive source URL,
