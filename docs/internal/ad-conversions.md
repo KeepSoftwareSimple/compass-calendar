@@ -1,14 +1,15 @@
-# Ad conversions (Google Ads, Meta)
+# Ad conversions (Google Ads, Meta, ChatGPT Ads)
 
 Compass sends no ad pixels. Conversions go to ad platforms server-side through
 PostHog destinations, so switching them on is configuration, not code.
 
 ## What the app already records
 
-- Landing on any Compass page with `gclid`, `gbraid`, `wbraid` or `fbclid`
-  stores the newest click for at most 90 days (`apps/calendar-web/src/auth/posthog/ad-click.util.ts`).
+- Landing on any Compass page with `gclid`, `gbraid`, `wbraid`, `fbclid`, or `oppref`
+  stores the newest click for at most 90 days (30 days for ChatGPT) (see
+  `apps/calendar-web/src/auth/posthog/ad-click.util.ts`).
 - Browser events carry only the current click: `ad_gclid`, `ad_gbraid`,
-  `ad_wbraid`, or `ad_fbc` (Meta's `fb.1.<ms>.<fbclid>` format), with
+  `ad_wbraid`, `ad_fbc` (Meta's `fb.1.<ms>.<fbclid>` format), or `ad_oppref`, with
   `ad_click_kind` (the source parameter) and `ad_click_at` (Unix milliseconds).
   Re-reading the same click during its lifetime does not refresh its original
   timestamp. Expired/replaced superproperties are not sent; deliberate logout,
@@ -19,7 +20,8 @@ PostHog destinations, so switching them on is configuration, not code.
   The person's historical click IDs may remain for other previous networks;
   never use an ID in isolation.
 - Conversion events to send:
-  - `signup_completed`: an account was created (browser event, `ad_gclid` on the event).
+  - `signup_completed`: an account was created (browser event, current ad click
+    properties on the event).
   - `booking_page_enabled` with `first_time = true`: a host turned on a Meet page (browser event).
   - `booking_host_received_booking`: the acquired host received a confirmed
     guest booking (backend event, keyed by the Compass host's identity).
@@ -85,6 +87,41 @@ Needs: a Meta Pixel (Dataset) ID and a Conversions API access token from Events 
    for backend events, validate the corresponding person property. Do not export
    guest email, booking metadata, or other personal data.
 4. Use a Test Event Code first, then remove it; do not activate before review.
+
+## Prepare ChatGPT Ads conversion measurement
+
+Compass keeps the same server-side approach; do not install another browser
+pixel or share guest information. An OpenAI-provided `oppref` is an opaque
+click identifier. The marked marketing CTAs forward it unchanged to the
+host setup flow; the existing click storage, account-switch and logout
+guards keep one current click for up to 30 days. Do not put a made-up or
+manually populated `oppref` in an ad destination.
+
+Owner setup: in Ads Manager's Conversions section, reuse the existing web
+source, add the standard **Registration Completed** conversion, and provision
+a dedicated Conversions API key for server-side export. Keep the key only
+in secret storage. Do not enable a destination or a campaign until tracking
+and consent have been reviewed.
+
+The initial conversion goal is a real completed account signup from the
+Meetings setup campaign, not a page view or a click. For the server-side
+mapping, use `signup_completed` once per acquired account, only production,
+non-test/non-synthetic, with the eligible current `ad_click_kind = oppref`,
+unchanged `ad_oppref`, and original eligible click timestamp. Verify the
+account and campaign context; do not map guest form submissions to host
+registration. Use `registration_completed` with `data.type = customer_action`,
+an opaque stable deduplication ID for that registration, the true event time
+in milliseconds, `action_source = web`, a canonical non-sensitive source URL,
+and `oppref`. Never send guest details, email, booking notes, or unrelated
+account identifiers. Treat this as a planned mapping, not a live destination.
+Use `validate_only: true` for payload validation before any actual event
+submission. Reference: https://developers.openai.com/ads/conversions-api and
+https://developers.openai.com/ads/conversion-tracking.
+
+Track first published link and first genuine different-email guest booking
+as separate first-party activation signals, and the first positive Compass
+subscription as revenue, not the host's Stripe payment. No ad spend or
+destination activation is part of this code change.
 
 ## Measure host activation before spending
 

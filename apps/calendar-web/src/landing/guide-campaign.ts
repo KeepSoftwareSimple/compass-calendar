@@ -9,6 +9,7 @@ const campaignKeys = [
   "gbraid",
   "wbraid",
   "fbclid",
+  "oppref",
 ] as const;
 
 /** Keep the static anchor intact unless an allowlisted campaign value is added. */

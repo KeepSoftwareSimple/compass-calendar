@@ -39,6 +39,29 @@ describe("captureAdClickProperties", () => {
     });
   });
 
+  it("preserves the opaque ChatGPT click across signup and CTA hops", () => {
+    captureAdClickProperties("?gclid=old", 0);
+    const click = captureAdClickProperties("?oppref=ref%2B%2F%3D", 1_000);
+    expect(click).toEqual({
+      ad_oppref: "ref+/=",
+      ad_click_kind: "oppref",
+      ad_click_at: 1_000,
+    });
+    expect(recordAdClickOwner("first-user", undefined)).toBe(false);
+    expect(captureAdClickProperties("?oppref=ref%2B%2F%3D", 3_000)).toEqual(
+      click,
+    );
+    expect(captureAdClickProperties("", 4_000)).toEqual(click);
+    expect(recordAdClickOwner("second-user", "first-user")).toBe(true);
+    expect(captureAdClickProperties("", 5_000)).toEqual({});
+  });
+
+  it("expires a ChatGPT click after thirty days without refreshing its age", () => {
+    const click = captureAdClickProperties("?oppref=click", 1_000);
+    expect(captureAdClickProperties("", 1_000 + 30 * DAY_MS)).toEqual(click);
+    expect(captureAdClickProperties("", 1_001 + 30 * DAY_MS)).toEqual({});
+  });
+
   it("deletes expired local click data", () => {
     captureAdClickProperties("?gclid=old", 0);
     expect(captureAdClickProperties("", 91 * DAY_MS)).toEqual({});
@@ -82,6 +105,9 @@ describe("hasAdClickParam", () => {
     expect(hasAdClickParam("?gclid=abc&utm_source=google")).toBe(true);
     expect(hasAdClickParam("?utm_source=google")).toBe(false);
     expect(hasAdClickParam("?gclid=")).toBe(false);
+    expect(hasAdClickParam("?oppref=ref%2B%2F%3D")).toBe(true);
+    expect(hasAdClickParam("?oppref=%20ref")).toBe(false);
+    expect(hasAdClickParam(`?oppref=${"x".repeat(2049)}`)).toBe(false);
     expect(hasAdClickParam(`?gclid=${"x".repeat(513)}`)).toBe(false);
   });
 });
@@ -97,6 +123,15 @@ describe("filterAdClickTelemetry", () => {
   it("keeps only the current click after a network replacement", () => {
     const old = captureAdClickProperties("?gclid=old", 1_000);
     const current = captureAdClickProperties("?fbclid=new", 2_000);
+    expect(
+      filterAdClickTelemetry(eventWith({ ...old, ...current }), 3_000)
+        ?.properties,
+    ).toEqual({ keep: true, ...current });
+  });
+
+  it("removes a stale ChatGPT click when a new network replaces it", () => {
+    const old = captureAdClickProperties("?oppref=old", 1_000);
+    const current = captureAdClickProperties("?gclid=new", 2_000);
     expect(
       filterAdClickTelemetry(eventWith({ ...old, ...current }), 3_000)
         ?.properties,

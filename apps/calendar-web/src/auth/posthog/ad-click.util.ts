@@ -3,7 +3,13 @@ import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 
 /** Click ids ad platforms append to landing URLs. */
-const AD_CLICK_PARAMS = ["gclid", "gbraid", "wbraid", "fbclid"] as const;
+const AD_CLICK_PARAMS = [
+  "gclid",
+  "gbraid",
+  "wbraid",
+  "fbclid",
+  "oppref",
+] as const;
 type AdClickParam = (typeof AD_CLICK_PARAMS)[number];
 
 type StoredAdClick = { param: AdClickParam; id: string; at: number };
@@ -14,12 +20,22 @@ export const AD_CLICK_PROPERTY_KEYS = [
   "ad_gbraid",
   "ad_wbraid",
   "ad_fbc",
+  "ad_oppref",
   "ad_click_kind",
   "ad_click_at",
 ] as const;
 
 /** Maximum retention, not a promise that every network accepts 90-day clicks. */
 const AD_CLICK_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+const CHATGPT_CLICK_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+function validClickId(param: AdClickParam, id: unknown): id is string {
+  if (typeof id !== "string" || id.trim().length === 0) return false;
+  // OpenAI click references are opaque. Reject whitespace instead of
+  // rewriting the original value, and retain a bounded URL-sized value.
+  if (param === "oppref") return id === id.trim() && id.length <= 2048;
+  return id.length <= 512;
+}
 
 function readStored(now: number): StoredAdClick | null {
   const raw = persistentBrowserStore.get(STORAGE_KEYS.AD_CLICK);
@@ -27,14 +43,13 @@ function readStored(now: number): StoredAdClick | null {
   try {
     const parsed = JSON.parse(raw) as Partial<StoredAdClick>;
     if (
-      typeof parsed.id === "string" &&
-      parsed.id.trim().length > 0 &&
-      parsed.id.length <= 512 &&
+      AD_CLICK_PARAMS.includes(parsed.param as AdClickParam) &&
+      validClickId(parsed.param as AdClickParam, parsed.id) &&
       typeof parsed.at === "number" &&
       Number.isFinite(parsed.at) &&
       parsed.at <= now &&
-      AD_CLICK_PARAMS.includes(parsed.param as AdClickParam) &&
-      now - parsed.at <= AD_CLICK_TTL_MS
+      now - parsed.at <=
+        (parsed.param === "oppref" ? CHATGPT_CLICK_TTL_MS : AD_CLICK_TTL_MS)
     ) {
       return parsed as StoredAdClick;
     }
@@ -48,8 +63,9 @@ function readStored(now: number): StoredAdClick | null {
 function readClickParam(search: string): Omit<StoredAdClick, "at"> | null {
   const params = new URLSearchParams(search);
   for (const param of AD_CLICK_PARAMS) {
-    const id = params.get(param)?.trim();
-    if (id && id.length <= 512) return { param, id };
+    const raw = params.get(param);
+    const id = param === "oppref" ? raw : raw?.trim();
+    if (validClickId(param, id)) return { param, id };
   }
   return null;
 }

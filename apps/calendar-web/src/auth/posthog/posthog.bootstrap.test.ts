@@ -77,6 +77,21 @@ describe("initPosthog", () => {
     expect(unregister).not.toHaveBeenCalledWith("ad_gclid");
   });
 
+  it("registers a ChatGPT click for the acquired host without a new ad pixel", () => {
+    window.history.replaceState(null, "", "/meetings?oppref=ref%2B%2F%3D");
+    initPosthog();
+
+    const click = {
+      ad_oppref: "ref+/=",
+      ad_click_kind: "oppref",
+      ad_click_at: expect.any(Number),
+    };
+    expect(register).toHaveBeenCalledWith(click);
+    expect(setPersonProperties).toHaveBeenCalledWith(click);
+    expect(unregister).toHaveBeenCalledWith("ad_gclid");
+    expect(unregister).not.toHaveBeenCalledWith("ad_oppref");
+  });
+
   it("doesn't set the person again on later visits", () => {
     window.history.replaceState(null, "", "/?gclid=abc");
     initPosthog();

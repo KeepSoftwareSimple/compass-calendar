@@ -31,3 +31,19 @@ test("leaves external, anchor-only, and untagged destinations unchanged", () => 
     guideCampaignHref(new URL("/guides/test?token=ignore", origin), "/week"),
   ).toBe("/week");
 });
+
+test("forwards an opaque ChatGPT click to the existing Meetings setup CTA only", () => {
+  const source = new URL(
+    "/for/consultants?utm_source=chatgpt&utm_medium=paid&oppref=ref%2B%2F%3D&token=secret",
+    origin,
+  );
+  const href = "/meetings?meetingSetup=1&from=consultants_paid_setup";
+  const next = new URL(guideCampaignHref(source, href), origin);
+  expect(next.searchParams.get("oppref")).toBe("ref+/=");
+  expect(next.searchParams.get("from")).toBe("consultants_paid_setup");
+  expect(next.searchParams.get("utm_source")).toBe("chatgpt");
+  expect(next.searchParams.has("token")).toBe(false);
+  expect(guideCampaignHref(source, "https://other.example/")).toBe(
+    "https://other.example/",
+  );
+});
