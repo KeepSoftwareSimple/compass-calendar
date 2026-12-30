@@ -6,9 +6,10 @@ import { describe, expect, it, mock } from "bun:test";
 const Harness: FC<{
   onNext: () => void;
   onPrevious: () => void;
-}> = ({ onNext, onPrevious }) => {
+  vertical?: boolean;
+}> = ({ onNext, onPrevious, vertical }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  useHorizontalNavigation({ containerRef, onNext, onPrevious });
+  useHorizontalNavigation({ containerRef, onNext, onPrevious, vertical });
 
   return <section ref={containerRef} aria-label="Calendar" />;
 };
@@ -108,6 +109,60 @@ describe("useHorizontalNavigation", () => {
     calendar.append(scrollArea);
 
     fireEvent.wheel(scrollArea, { deltaX: 80, deltaY: 0 });
+
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it("pages on a vertical swipe only when asked, and once per swipe", () => {
+    const onNext = mock();
+    const onPrevious = mock();
+    render(<Harness onNext={onNext} onPrevious={onPrevious} vertical />);
+
+    const calendar = screen.getByRole("region", { name: "Calendar" });
+    for (const deltaY of [30, 60, 80, 40, 12, 3]) {
+      fireEvent.wheel(calendar, { deltaX: 0, deltaY });
+    }
+    expect(onNext).toHaveBeenCalledTimes(1);
+
+    fireEvent.wheel(calendar, { deltaX: 0, deltaY: -70 });
+    expect(onPrevious).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps one swipe to one page when turning it blocks the browser", async () => {
+    // The page turn takes longer than the idle gap; the rest of the swipe is
+    // already queued, with the times it really happened.
+    const onNext = mock();
+    render(<Harness onNext={onNext} onPrevious={mock()} />);
+    const calendar = screen.getByRole("region", { name: "Calendar" });
+    const at = (timeStamp: number, deltaX: number) => {
+      const event = new WheelEvent("wheel", { bubbles: true, deltaX });
+      Object.defineProperty(event, "timeStamp", { value: timeStamp });
+      return event;
+    };
+
+    fireEvent(calendar, at(1000, 70));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    fireEvent(calendar, at(1016, 80));
+    fireEvent(calendar, at(1032, 60));
+    expect(onNext).toHaveBeenCalledTimes(1);
+
+    fireEvent(calendar, at(1300, 70));
+    expect(onNext).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves vertical scrolling to an area that scrolls", () => {
+    const onNext = mock();
+    render(<Harness onNext={onNext} onPrevious={mock()} vertical />);
+    const calendar = screen.getByRole("region", { name: "Calendar" });
+    const scrollArea = document.createElement("div");
+    scrollArea.style.overflowY = "auto";
+    Object.defineProperties(scrollArea, {
+      clientHeight: { value: 100 },
+      scrollHeight: { value: 200 },
+    });
+    calendar.append(scrollArea);
+
+    fireEvent.wheel(scrollArea, { deltaX: 0, deltaY: 80 });
 
     expect(onNext).not.toHaveBeenCalled();
   });

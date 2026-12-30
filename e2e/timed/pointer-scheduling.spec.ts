@@ -496,6 +496,10 @@ for (const { name, width, direction, cancel } of [
       { steps: 8 },
     );
     await expect.poll(() => page.url()).not.toBe(previousURL);
+    // The URL changes before the new days are drawn: wait for those too.
+    await expect
+      .poll(async () => (await timedPoint(page, 0, 180)).date)
+      .not.toBe(initial.date);
     const target = await timedPoint(page, 1, 180);
     expect(target.date).not.toBe(initial.date);
     expect(
@@ -553,8 +557,13 @@ test("Week: an all-day range keeps its duration across a page", async ({
   await page.mouse.move(before.x, y);
   await page.mouse.down();
   await page.mouse.move(last.right - 5, y, { steps: 8 });
-  await expect.poll(async () => (await point(0)).date).not.toBe(before.date);
-  const [start, exclusiveEnd] = await Promise.all([point(1), point(3)]);
+  // Columns have no box while the week is being swapped, so retry the read.
+  let start = before;
+  let exclusiveEnd = before;
+  await expect(async () => {
+    expect((await point(0)).date).not.toBe(before.date);
+    [start, exclusiveEnd] = await Promise.all([point(1), point(3)]);
+  }).toPass({ timeout: 10_000 });
   await page.mouse.move(start.x, start.y, { steps: 8 });
   await page.mouse.up();
 

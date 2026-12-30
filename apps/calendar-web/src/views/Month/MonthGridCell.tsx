@@ -51,8 +51,6 @@ type Props = {
   /** The unsaved new or edited event, drawn like Week's draft. */
   draftId?: string | null;
   selectedRef?: Ref<HTMLTableCellElement>;
-  isDropTarget?: boolean;
-  dragSourceId?: string | null;
 };
 
 const EMPTY_LOOKUP = new Map<CalendarId, Calendar>();
@@ -120,8 +118,6 @@ export const MonthGridCell = memo(function MonthGridCell({
   onSelectDate,
   draftId = null,
   selectedRef,
-  isDropTarget = false,
-  dragSourceId = null,
 }: Props) {
   // Track the shared event palette so fallback accents follow appearance changes.
   useEventPalette();
@@ -181,7 +177,8 @@ export const MonthGridCell = memo(function MonthGridCell({
         isInAllDayRange && "border-b-2 border-b-accent bg-accent/15",
         isSelected && "z-1 ring-1 ring-accent ring-inset",
         isSelected && !isInAllDayRange && "bg-accent/5",
-        isDropTarget && "bg-accent/10 ring-2 ring-accent ring-inset",
+        // Set by a live drag (useMonthEventDrag) on the days a drop covers.
+        "data-month-drop-day:bg-accent/15 forced-colors:data-month-drop-day:outline-2",
       )}
       onClick={(event) => {
         event.currentTarget.focus();
@@ -249,6 +246,10 @@ export const MonthGridCell = memo(function MonthGridCell({
           const continuesIntoNextWeek = item.continuesAfter && isRowEnd;
           const title = titleFor(item);
           const isDraft = item.id === draftId;
+          const movable = !isGridEventScheduleLocked(
+            calendarLookup,
+            item.event,
+          );
           // The week's all-day rule: dim only once the whole event has ended,
           // so a bar spanning today keeps full color on its past days too.
           // Like Week, a draft keeps full color.
@@ -261,7 +262,8 @@ export const MonthGridCell = memo(function MonthGridCell({
             <button
               className={cn(
                 "absolute flex h-5.5 min-w-6 items-center gap-1 overflow-hidden border-border px-1 text-left text-xs hover:brightness-110 focus-visible:z-2 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-1 data-month-linked-hover:brightness-110",
-                dragSourceId === item.id && "opacity-40",
+                "data-month-drag-source:opacity-40",
+                movable && "cursor-grab",
                 joinsLeft
                   ? "-left-2 rounded-l-none"
                   : "left-0 rounded-l-sm border-l",
@@ -284,14 +286,13 @@ export const MonthGridCell = memo(function MonthGridCell({
               {...activatable(item)}
             >
               <span className="sr-only">All-day: </span>
-              {item.event.isAllDay &&
-                !isGridEventScheduleLocked(calendarLookup, item.event) && (
-                  <EventPointerGrips
-                    kind="all-day"
-                    start={!item.continuesBefore}
-                    end={!item.continuesAfter}
-                  />
-                )}
+              {item.event.isAllDay && movable && (
+                <EventPointerGrips
+                  kind="all-day"
+                  start={!item.continuesBefore}
+                  end={!item.continuesAfter}
+                />
+              )}
               {continuesFromPreviousWeek && (
                 <span aria-hidden className="shrink-0">
                   ‹
@@ -322,11 +323,13 @@ export const MonthGridCell = memo(function MonthGridCell({
         const time = item.continuesBefore ? null : timeFor(item.startMinute);
         const chrome = chromeFor(calendarLookup, item);
         const isDraft = item.id === draftId;
+        const movable = !isGridEventScheduleLocked(calendarLookup, item.event);
         return (
           <button
             className={cn(
               "c-focus-ring flex h-6 w-full min-w-6 items-center gap-1 overflow-hidden px-0.5 text-left text-text text-xs hover:bg-surface data-month-linked-hover:bg-surface",
-              dragSourceId === item.id && "opacity-40",
+              "data-month-drag-source:opacity-40",
+              movable && "cursor-grab",
               isDraft && "rounded-sm",
             )}
             key={item.id}

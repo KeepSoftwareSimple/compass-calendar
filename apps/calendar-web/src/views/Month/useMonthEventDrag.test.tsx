@@ -1,3 +1,4 @@
+import "@testing-library/jest-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, renderHook } from "@testing-library/react";
 import { act, createElement, type PropsWithChildren } from "react";
@@ -12,7 +13,11 @@ import {
 } from "@web/events/recurrence/recurrence-scope-opportunity.store";
 import { MONTH_INTERACTION_EVENT_ID_ATTRIBUTE } from "@web/grid/interaction/view-event-registry";
 import { MONTH_GRID_DATE_ATTRIBUTE } from "@web/views/Month/month-event-drag.util";
-import { useMonthEventDrag } from "@web/views/Month/useMonthEventDrag";
+import {
+  MONTH_DRAG_SOURCE_ATTRIBUTE,
+  MONTH_DROP_DAY_ATTRIBUTE,
+  useMonthEventDrag,
+} from "@web/views/Month/useMonthEventDrag";
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 
 // Real providers and the real update path: no mock.module, so this file can
@@ -152,6 +157,7 @@ function setup({
 
   return {
     button,
+    targetCell,
     grid,
     hook,
     onNudgeApplied,
@@ -182,6 +188,17 @@ const pointer = (
     );
   };
   act(fire);
+};
+
+const click = (target: EventTarget) =>
+  act(() => {
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+  });
+
+const countClicks = (target: EventTarget) => {
+  const onClick = mock(() => {});
+  target.addEventListener("click", onClick);
+  return onClick;
 };
 
 const settleAsync = async () => {
@@ -267,7 +284,7 @@ describe("useMonthEventDrag", () => {
 
     expect(cachedStart()).toBe("2026-05-07");
     expect(hook.result.current.isDragging).toBe(false);
-    expect(hook.result.current.dragSourceId).toBe(EVENT_ID);
+    expect(button).toHaveAttribute(MONTH_DRAG_SOURCE_ATTRIBUTE);
     expect(hook.result.current.preview).not.toBeNull();
 
     setRendered({
@@ -276,7 +293,7 @@ describe("useMonthEventDrag", () => {
       endDate: "2026-05-07T10:00:00.000Z",
     });
 
-    expect(hook.result.current.dragSourceId).toBeNull();
+    expect(button).not.toHaveAttribute(MONTH_DRAG_SOURCE_ATTRIBUTE);
     expect(hook.result.current.preview).toBeNull();
   });
 
@@ -330,6 +347,17 @@ describe("useMonthEventDrag", () => {
     pointer(window, "pointermove", 30, 46);
 
     expect(hook.result.current.preview?.event._id).toBe(EVENT_ID);
+  });
+
+  it("does not render again while the mouse moves", () => {
+    const { button, hook } = setup();
+
+    pointer(button, "pointerdown", 10, 47);
+    pointer(window, "pointermove", 30, 47);
+    const atPickup = hook.result.current;
+    for (let x = 31; x < 60; x++) pointer(window, "pointermove", x, 47);
+
+    expect(hook.result.current).toBe(atPickup);
   });
 
   it("shows a grab cursor on the page only while a move is live", async () => {
@@ -419,20 +447,24 @@ describe("useMonthEventDrag", () => {
     listeners.restore();
   });
 
-  it("exposes consumeClick after a drag so clicks do not reopen the event", async () => {
-    const { button, hook } = setup();
+  it("swallows only the click a drag leaves behind", async () => {
+    const { button } = setup();
+    const onClick = countClicks(button);
 
     pointer(button, "pointerdown", 0, 3);
     pointer(window, "pointermove", 20, 3);
     pointer(window, "pointerup", 0, 3);
     await settleAsync();
 
-    expect(hook.result.current.consumeClick(EVENT_ID)).toBe(true);
-    expect(hook.result.current.consumeClick(EVENT_ID)).toBe(false);
+    click(button);
+    expect(onClick).toHaveBeenCalledTimes(0);
+    click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it("suppresses the click that follows an Escape cancel before the threshold", () => {
     const { button, hook } = setup();
+    const onClick = countClicks(button);
 
     pointer(button, "pointerdown", 0, 12);
     expect(hook.result.current.isPointerSession).toBe(true);
@@ -440,7 +472,8 @@ describe("useMonthEventDrag", () => {
     expect(hook.result.current.isPointerSession).toBe(false);
     pointer(window, "pointerup", 2, 12);
 
-    expect(hook.result.current.consumeClick(EVENT_ID)).toBe(true);
+    click(button);
+    expect(onClick).toHaveBeenCalledTimes(0);
   });
 
   it("does not swallow the next click when a cancelled drag never produced a click", async () => {
@@ -453,28 +486,31 @@ describe("useMonthEventDrag", () => {
     pointer(window, "pointerup", 30, 13);
     await settleAsync();
     expect(cachedStart()).toBe("2026-05-05");
+    const onClick = countClicks(button);
 
     // A later plain press and click on the same event must still open it.
     pointer(button, "pointerdown", 0, 14);
     pointer(window, "pointerup", 0, 14);
-    expect(hook.result.current.consumeClick(EVENT_ID)).toBe(false);
+    click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it("drops window listeners and clears drag state when disabled mid-drag", () => {
     const listeners = trackWindowListeners();
-    const { button, hook, setEnabled } = setup();
+    const { button, hook, setEnabled, targetCell } = setup();
 
     pointer(button, "pointerdown", 0, 15);
     pointer(window, "pointermove", 30, 15);
     expect(listeners.count()).toBe(3);
     expect(hook.result.current.isDragging).toBe(true);
+    expect(targetCell).toHaveAttribute(MONTH_DROP_DAY_ATTRIBUTE);
 
     setEnabled(false);
     expect(listeners.count()).toBe(0);
     expect(hook.result.current.isDragging).toBe(false);
     expect(hook.result.current.isPointerSession).toBe(false);
     expect(hook.result.current.preview).toBeNull();
-    expect(hook.result.current.dropTargetDate).toBeNull();
+    expect(targetCell).not.toHaveAttribute(MONTH_DROP_DAY_ATTRIBUTE);
 
     setEnabled(true);
     pointer(window, "pointermove", 60, 15);
