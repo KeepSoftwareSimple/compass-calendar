@@ -188,6 +188,11 @@ export interface SignedInPageOptions {
   provider?: "google" | "microsoft";
   /** Sync `stateReason` on the stubbed connection (e.g. consentRequired). */
   stateReason?: string | null;
+  /**
+   * False skips waiting for the desktop calendar header, for phones, which
+   * get the phone day view instead.
+   */
+  waitForDesktopShell?: boolean;
 }
 
 export const prepareSignedInGooglePage = async (
@@ -345,11 +350,13 @@ export const prepareSignedInGooglePage = async (
   });
 
   await page.goto("/week", { waitUntil: "domcontentloaded" });
-  // The header's one <h1> button doubles as the view switcher — the shared
-  // signal that the calendar shell finished booting.
-  await expect(
-    page.getByRole("heading", { level: 1 }).getByRole("button"),
-  ).toBeVisible({ timeout: 15000 });
+  if (options.waitForDesktopShell !== false) {
+    // The header's one <h1> button doubles as the view switcher — the shared
+    // signal that the calendar shell finished booting.
+    await expect(
+      page.getByRole("heading", { level: 1 }).getByRole("button"),
+    ).toBeVisible({ timeout: 15000 });
+  }
 
   // `__COMPASS_E2E_TEST__` makes SessionProvider skip the real SuperTokens
   // check, so `useSession().authenticated` starts (and stays) false — it is

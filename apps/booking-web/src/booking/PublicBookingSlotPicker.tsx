@@ -141,7 +141,7 @@ export function PublicBookingSlotPicker({
         ref={headingRef}
         id="booking-slots-heading"
         tabIndex={-1}
-        className="font-medium text-base text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="font-medium text-base text-text focus:outline-none"
       >
         Pick a time
       </h2>

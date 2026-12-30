@@ -1,4 +1,5 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices, webkit } from "@playwright/test";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 const TEST_PORT = 9150;
@@ -34,6 +35,12 @@ const onboardingStorageState = (origin: string) => ({
 // version (Claude Code web ships /opt/pw-browsers/chromium). Unset, Playwright
 // uses its own download.
 const chromiumExecutablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+
+// CI installs WebKit for the phone leg (test-e2e.yml). Local runs include the
+// iPhone project only once `bunx playwright install webkit` has run, so a
+// machine without WebKit does not fail every e2e run.
+const hasWebKit =
+  Boolean(process.env.CI) || existsSync(webkit.executablePath());
 
 const ciReporters: [string, { outputFile: string }][] = [
   ["json", { outputFile: "test-results/playwright-report.json" }],
@@ -76,9 +83,36 @@ export default defineConfig({
         "**/staging-product-journey.spec.ts",
         "**/event-sidebar-staging.spec.ts",
         "**/event-description-links.spec.ts",
+        "**/phone/**",
       ],
       use: {
         ...devices["Desktop Chrome"],
+        storageState: onboardingStorageState(`http://localhost:${TEST_PORT}`),
+      },
+    },
+    // Phone flows on real device profiles: iOS Safari's engine (WebKit) and a
+    // small Android phone. Only e2e/phone runs here.
+    ...(hasWebKit
+      ? [
+          {
+            name: "iphone-webkit",
+            testMatch: "**/phone/**/*.spec.ts",
+            use: {
+              ...devices["iPhone 13"],
+              // The preinstalled Chromium path above does not apply to WebKit.
+              launchOptions: {},
+              storageState: onboardingStorageState(
+                `http://localhost:${TEST_PORT}`,
+              ),
+            },
+          },
+        ]
+      : []),
+    {
+      name: "android-chromium",
+      testMatch: "**/phone/**/*.spec.ts",
+      use: {
+        ...devices["Galaxy S8"],
         storageState: onboardingStorageState(`http://localhost:${TEST_PORT}`),
       },
     },

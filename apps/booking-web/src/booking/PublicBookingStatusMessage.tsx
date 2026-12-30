@@ -4,8 +4,12 @@ import { useBookingHeadingFocus } from "@booking-web/booking/use-booking-heading
 import { type ReactNode } from "react";
 import { BusyLabel } from "@web/components/InlineSpinner/BusyLabel";
 
+// Headings take focus from code (on load and after each step) so screen
+// readers announce them. Nobody can act on a heading, so it shows no ring:
+// on a phone, Safari and Chrome drew a box around it on pages opened from a
+// link, such as cancel and reschedule.
 export const PUBLIC_BOOKING_HEADING_CLASS =
-  "font-semibold text-text text-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "font-semibold text-text text-xl focus:outline-none";
 
 interface PublicBookingStatusMessageProps {
   title: string;
