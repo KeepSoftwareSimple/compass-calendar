@@ -4,6 +4,7 @@ import { HIDE_EVENT_LETTER } from "@core/shortcuts/binding-keycaps.constants";
 import { KEYMAP } from "@core/shortcuts/keymap";
 import dayjs, { type Dayjs } from "@core/util/date/dayjs";
 import { type GridEvent } from "@web/common/types/web.event.types";
+import { getFocusedCalendarEvent } from "@web/common/utils/event/event.util";
 import { isEditableKeyboardTarget } from "@web/common/utils/form/form.util";
 import { isRecurrenceScopeAskReady } from "@web/events/recurrence/recurrence-scope-opportunity.store";
 import { recurrenceScopeForToastDigit } from "@web/events/recurrence/recurrence-scope-toast-digit";
@@ -707,6 +708,14 @@ export function useShiftHoldEventHints({
       }
 
       if (hasCommandModifier(event)) {
+        return;
+      }
+
+      // Space on a focused card opens its menu, as it does with jump off.
+      // Leave jump mode and let the card have the key, so the menu then owns
+      // the letters jump would otherwise swallow.
+      if (event.key === " " && !event.shiftKey && getFocusedCalendarEvent()) {
+        deactivate();
         return;
       }
 

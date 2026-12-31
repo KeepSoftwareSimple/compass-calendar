@@ -159,6 +159,37 @@ test("Shift and the day letter focuses an event without first pressing f", async
   await expect(shiftHintOverlay(page)).toHaveCount(1);
 });
 
+test("Space opens the menu of an event that jump keys focused", async ({
+  page,
+}) => {
+  await prepareTimedCalendarPage(page);
+
+  const title = createEventTitle("Jump Menu");
+  await createTimedEventOffsetBy(page, title, 0);
+  await blurActive(page);
+
+  const [saved] = await getSavedEventsByTitle(page, title);
+  const weekday = new Date(saved.startDate).getDay();
+  const keys = DAY_PREFIX_KEYS[WEEKDAY_PREFIXES[weekday]!]!;
+
+  await page.keyboard.press(`Shift+${keys[0]}`);
+  if (keys[1]) await page.keyboard.press(keys[1]);
+
+  const eventButton = page
+    .locator("#mainGrid")
+    .getByRole("button", { name: title });
+  await expect(eventButton).toBeFocused();
+  await expect(shiftHintOverlay(page)).toHaveCount(1);
+
+  // No Escape first: the menu opens on the first Space and jump mode ends,
+  // so its keys go to the menu.
+  await page.keyboard.press("Space");
+  const menu = page.getByRole("menu");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitem").first()).toBeFocused();
+  await expect(shiftHintOverlay(page)).toHaveCount(0);
+});
+
 test("Shift and a day letter then c creates on that column of another week", async ({
   page,
 }) => {
