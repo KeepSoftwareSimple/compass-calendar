@@ -82,6 +82,13 @@ export function dayJumpPrefixesForWeekdays(
 /** Wait before committing a digit that could still grow (F1 vs F10). */
 export const DIGIT_AMBIGUOUS_COMMIT_MS = 400;
 
+/**
+ * A digit within this long of the previous jump key indexes the selected
+ * day's events (`su` then 7 is Sunday's seventh event). After a longer pause
+ * the digit starts a typed time on that day instead (`su`, pause, 7 is 7:00).
+ */
+export const DAY_EVENT_INDEX_WINDOW_MS = 1500;
+
 const compareTargets = (a: DayJumpTarget, b: DayJumpTarget) => {
   if (a.dayKey !== b.dayKey) return a.dayKey.localeCompare(b.dayKey);
   if (a.startMs !== b.startMs) return a.startMs - b.startMs;

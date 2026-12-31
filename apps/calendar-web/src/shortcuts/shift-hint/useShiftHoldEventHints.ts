@@ -41,6 +41,7 @@ import {
 } from "@web/shortcuts/quick-time/quick-time.util";
 import {
   assignDayJumpKeys,
+  DAY_EVENT_INDEX_WINDOW_MS,
   DAY_JUMP_PREFIX_BY_WEEKDAY,
   type DayJumpAssignment,
   type DayJumpMatchResult,
@@ -189,7 +190,9 @@ const buildDayJumpAssignments = (
  * and typed digits have a day to land on; a column with events also focuses
  * its first one. Shift is what makes the day columns always available: bare
  * `t`, `p`, and `m` keep their own commands. Once jump mode is on, the labels
- * are typed bare (`w`, `w1`…) and win over global shortcuts. Esc exits, a
+ * are typed bare (`w`, `w1`…) and win over global shortcuts. A digit typed
+ * right after the day indexes its events; after a pause it types a time on
+ * that day instead (DAY_EVENT_INDEX_WINDOW_MS). Esc exits, a
  * Esc exits jump mode (`f` is Friday's column letter while jump is on). `s` is
  * only the Sunday/Saturday prefix. `e` is not
  * a day prefix: jump yields to an armed (or about-to-arm) edit sequence so
@@ -233,6 +236,10 @@ export function useShiftHoldEventHints({
     null,
   );
   const columnTimeBurstRef = useRef<{ digit: string; at: number }[]>([]);
+  /** A digit after a pause started a typed time; later digits extend it. */
+  const columnTimeModeRef = useRef(false);
+  /** When jump mode last claimed a key, to tell a quick index from a pause. */
+  const lastJumpKeyAtRef = useRef(0);
   /** Event last focused by jump. Not in the store (see event-jump.store wart). */
   const focusedJumpEventIdRef = useRef<string | null>(null);
   const createAtTimeRef = useRef(createAtTime);
@@ -276,6 +283,7 @@ export function useShiftHoldEventHints({
 
     const resetColumnTimeBurst = () => {
       columnTimeBurstRef.current = [];
+      columnTimeModeRef.current = false;
     };
 
     const recentColumnTimeDigits = () => {
@@ -443,6 +451,7 @@ export function useShiftHoldEventHints({
       const assignments = rebuildAssignments();
       isActiveRef.current = true;
       bufferRef.current = "";
+      lastJumpKeyAtRef.current = performance.now();
       resetColumnTimeBurst();
       focusedJumpEventIdRef.current = null;
       eventJumpActions.setActive(true);
@@ -649,6 +658,11 @@ export function useShiftHoldEventHints({
         return;
       }
 
+      const keyAt = performance.now();
+      const pausedSinceLastKey =
+        keyAt - lastJumpKeyAtRef.current > DAY_EVENT_INDEX_WINDOW_MS;
+      if (!MODIFIER_KEYS.has(event.key)) lastJumpKeyAtRef.current = keyAt;
+
       // Empty buffer: digits are times. Once a day letter is typed ("w"),
       // 1-2 digits still index that day's events. A four-digit HHMM still
       // creates on the selected column so focusing Tuesday then 1230 lands
@@ -735,14 +749,16 @@ export function useShiftHoldEventHints({
           return;
         }
 
-        // A second digit that indexes no event ("f" then 245) is a time, not
-        // another ordinal. Stop focusing events and commit after a pause, so
+        // A digit after a pause is a time on the selected day ("su", pause,
+        // 7 is 7:00), and so is a second digit that indexes no event ("f"
+        // then 245). Stop focusing events and commit after a short wait, so
         // the user never has to know about Enter.
+        if (pausedSinceLastKey) columnTimeModeRef.current = true;
         const dayPrefix = bufferRef.current.replace(/\d+$/, "");
         const isEventIndex = assignmentsRef.current.some((assignment) =>
           assignment.hint.startsWith(`${dayPrefix}${burst}`),
         );
-        if (burst.length >= 2 && !isEventIndex) {
+        if (columnTimeModeRef.current || (burst.length >= 2 && !isEventIndex)) {
           focusedJumpEventIdRef.current = null;
           event.preventDefault();
           event.stopPropagation();
