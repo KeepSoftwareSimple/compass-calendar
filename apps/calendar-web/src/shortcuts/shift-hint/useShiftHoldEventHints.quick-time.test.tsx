@@ -12,6 +12,7 @@ import {
   setFloatingLayerReason,
 } from "@web/shortcuts/floating-layer";
 import {
+  DAY_EVENT_INDEX_WINDOW_MS,
   DAY_JUMP_PREFIX_BY_WEEKDAY,
   type DayJumpWeekday,
   DIGIT_AMBIGUOUS_COMMIT_MS,
@@ -725,6 +726,90 @@ describe("typed-time deferred commit", () => {
         `${FRIDAY.format("YYYY-MM-DD")} 14:45`,
       );
       expect(openEvent).not.toHaveBeenCalled();
+    });
+
+    describe("a digit after a pause on the selected day", () => {
+      let now = 0;
+      let clock: ReturnType<typeof spyOn> | null = null;
+
+      beforeEach(() => {
+        now = 10_000;
+        clock = spyOn(performance, "now").mockImplementation(() => now);
+      });
+
+      afterEach(() => {
+        clock?.mockRestore();
+        clock = null;
+      });
+
+      const waitForCommit = () =>
+        act(
+          () =>
+            new Promise<void>((resolve) => {
+              setTimeout(resolve, DIGIT_AMBIGUOUS_COMMIT_MS * 2 + 50);
+            }),
+        );
+
+      it("picks the event when the digit follows the day quickly", async () => {
+        const { createAt, pressFriday } = mountFriday();
+
+        pressFriday();
+        now += 300;
+        dispatch(digit("4"));
+        await waitForCommit();
+
+        expect(document.activeElement).toBe(fridayElements[3]!);
+        expect(createAt).not.toHaveBeenCalled();
+      });
+
+      it("starts a draft at that hour when the digit follows a pause", async () => {
+        const { createAt, openEvent, pressFriday } = mountFriday();
+
+        pressFriday();
+        now += DAY_EVENT_INDEX_WINDOW_MS + 500;
+        dispatch(digit("4"));
+        await waitForCommit();
+
+        // A bare 4 reads as 4 PM, the same as typing 4 with no day selected.
+        const start = createAt.mock.calls[0]?.[0] as Dayjs;
+        expect(createAt).toHaveBeenCalledTimes(1);
+        expect(start.format("YYYY-MM-DD HH:mm")).toBe(
+          `${FRIDAY.format("YYYY-MM-DD")} 16:00`,
+        );
+        expect(document.activeElement).not.toBe(fridayElements[3]!);
+        expect(openEvent).not.toHaveBeenCalled();
+      });
+
+      it("keeps extending a paused time with more digits", async () => {
+        const { createAt, pressFriday } = mountFriday();
+
+        pressFriday();
+        now += DAY_EVENT_INDEX_WINDOW_MS + 500;
+        dispatch(digit("1"));
+        now += 100;
+        dispatch(digit("0"));
+        await waitForCommit();
+
+        const start = createAt.mock.calls[0]?.[0] as Dayjs;
+        expect(createAt).toHaveBeenCalledTimes(1);
+        expect(start.format("HH:mm")).toBe("10:00");
+      });
+
+      it("commits the paused time on Enter instead of opening the focused event", () => {
+        const { createAt, openEvent, pressFriday } = mountFriday();
+
+        pressFriday();
+        now += DAY_EVENT_INDEX_WINDOW_MS + 500;
+        dispatch(digit("7"));
+        dispatch(keydown("Enter"));
+
+        const start = createAt.mock.calls[0]?.[0] as Dayjs;
+        expect(createAt).toHaveBeenCalledTimes(1);
+        expect(start.format("YYYY-MM-DD HH:mm")).toBe(
+          `${FRIDAY.format("YYYY-MM-DD")} 07:00`,
+        );
+        expect(openEvent).not.toHaveBeenCalled();
+      });
     });
 
     it("opens the fourth Friday event on f then 4 after the burst window, with no draft", async () => {
