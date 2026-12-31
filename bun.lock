@@ -88,7 +88,7 @@
       },
       "devDependencies": {
         "@faker-js/faker": "^10.5.0",
-        "@mswjs/interceptors": "^0.45.14",
+        "@mswjs/interceptors": "^0.45.16",
         "@tailwindcss/postcss": "^4.3.5",
         "@tanstack/react-query-devtools": "^5",
         "@testing-library/dom": "^9.3.0",
@@ -403,7 +403,7 @@
 
     "@msw/url": ["@msw/url@0.1.3", "", {}, "sha512-IvN0kCVRFtr12gBS3Nk8PRqjWjE/80ydze2DNQ0Z74ZjnMDWibVoaYFqGv9vR2LoiUfcVgEVaBWLFyp15M5YJg=="],
 
-    "@mswjs/interceptors": ["@mswjs/interceptors@0.45.14", "", { "dependencies": { "@open-draft/until": "^3.0.1", "@types/debug": "^4.1.13", "debug": "^4.4.3", "is-node-process": "^1.2.0", "outvariant": "^1.4.3", "rettime": "^0.11.12" } }, "sha512-2y8lEnhEKzgxSoALB7ibIPpUJ68YqWmvGjYO2D6Z4dAmMAr7kG9Poh6HiW1poT+okHGSr6LgsbqO8rDDH7MsSg=="],
+    "@mswjs/interceptors": ["@mswjs/interceptors@0.45.16", "", { "dependencies": { "@open-draft/until": "^3.0.1", "@types/debug": "^4.1.13", "debug": "^4.4.3", "is-node-process": "^1.2.0", "outvariant": "^1.4.3", "rettime": "^0.11.12" } }, "sha512-OHIAaRTqvQcYe1NUvVS18qJh77oDeuXxylu+2ND65KinKxn4sPdYkKKjs/6XCj3Y03/mVnCzMJLQ2koQw0M3mQ=="],
 
     "@napi-rs/snappy-android-arm-eabi": ["@napi-rs/snappy-android-arm-eabi@7.4.4", "", { "os": "android", "cpu": "arm" }, "sha512-up9144dDJuOTvUMIlXoD2XtIHsXavz2FNZtCkEDzgdiMVKPEO4/KexfqVBQSgx2C0AxQ4OuLycEwEbx2v73/Bw=="],
 
