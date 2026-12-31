@@ -9,7 +9,6 @@ import { ToastActionButton } from "@web/common/utils/toast/ToastActionButton";
 import { ToastNotice } from "@web/common/utils/toast/ToastNotice";
 import { getToast } from "@web/common/utils/toast/toast.port";
 import { COPY_LINK_SHORTCUT_KEY } from "@web/shortcuts/notice-focus/useNoticeActionShortcut";
-import { swallowNextKeyup } from "@web/shortcuts/swallow-next-keyup";
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -29,9 +28,8 @@ export const ConferenceLinkAddedToast = ({
   const [copyState, setCopyState] = useState<CopyState>("idle");
 
   const handleCopy = () => {
-    // Bare `l` is also the Life view, which is bound on keyup; the click
-    // path has no release to swallow, and the extra listener is harmless.
-    swallowNextKeyup(COPY_LINK_SHORTCUT_KEY);
+    // Bare `l` is also the Life view, bound on keyup. The `L` shortcut runs
+    // on release and swallows it (release-to-run), so Life stays put.
     void copyText(conference.url).then((didCopy) => {
       setCopyState(didCopy ? "copied" : "failed");
     });
