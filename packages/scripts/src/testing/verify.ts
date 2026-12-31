@@ -388,7 +388,8 @@ function defaultSpawn(): SpawnFn {
         stdout: "inherit",
       });
       return {
-        exitCode: result.exitCode,
+        // A process terminated by a signal may have no numeric exit code.
+        exitCode: result.exitCode ?? 1,
         stdout: decodeSpawnOutput(result.stdout),
         stderr: decodeSpawnOutput(result.stderr),
       };
