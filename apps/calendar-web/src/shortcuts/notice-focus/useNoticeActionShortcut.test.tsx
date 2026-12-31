@@ -4,6 +4,7 @@ import { type ReactNode } from "react";
 import { pressKey } from "@web/__tests__/utils/keyboard.test.util";
 import { clearAppLockReasons, setAppLockReason } from "@web/shortcuts/app-lock";
 import { useNoticeActionShortcut } from "@web/shortcuts/notice-focus/useNoticeActionShortcut";
+import { resetReleaseToRun } from "@web/shortcuts/release-to-run";
 import { eventJumpActions } from "@web/shortcuts/shift-hint/event-jump.store";
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 
@@ -20,6 +21,7 @@ describe("useNoticeActionShortcut", () => {
   });
 
   afterEach(() => {
+    resetReleaseToRun();
     clearAppLockReasons();
     eventJumpActions.reset();
   });
@@ -30,6 +32,28 @@ describe("useNoticeActionShortcut", () => {
 
     pressKey("S");
 
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the key's release, and drops it if the notice unmounts", () => {
+    const onClick = mock();
+    const { unmount } = renderHook(
+      () => useNoticeActionShortcut("S", onClick),
+      { wrapper },
+    );
+    const down = (type: "keydown" | "keyup") =>
+      document.dispatchEvent(
+        new KeyboardEvent(type, { key: "S", bubbles: true, cancelable: true }),
+      );
+
+    down("keydown");
+    expect(onClick).not.toHaveBeenCalled();
+    down("keyup");
+    expect(onClick).toHaveBeenCalledTimes(1);
+
+    down("keydown");
+    unmount();
+    down("keyup");
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 

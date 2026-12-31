@@ -6,12 +6,14 @@ import {
 } from "@web/events/recurrence/recurrence-scope-opportunity.store";
 import { recurrenceScopeForToastDigit } from "@web/events/recurrence/recurrence-scope-toast-digit";
 import { isAppLocked } from "@web/shortcuts/app-lock";
+import { runOnRelease } from "@web/shortcuts/release-to-run";
 import { isEditSequenceArmed } from "@web/shortcuts/useEditSequenceShortcut";
 
 /**
- * Capture-phase key listeners for the recurrence scope toast: digits promote a
- * ready ask, and releasing Shift settles a deferred one (keyboard nudges hold
- * Shift, so the ask waits for the burst to end). Lives under `shortcuts/` so
+ * Capture-phase key listeners for the recurrence scope toast: pressing a digit
+ * lights its hint and releasing it promotes a ready ask (Escape or another key
+ * first cancels), and releasing Shift settles a deferred one (keyboard nudges
+ * hold Shift, so the ask waits for the burst to end). Lives under `shortcuts/` so
  * new bindings stay on useAppShortcut or the shortcut engines.
  */
 export function useRecurrenceScopeKeys() {
@@ -34,7 +36,14 @@ export function useRecurrenceScopeKeys() {
 
       event.preventDefault();
       event.stopPropagation();
-      recurrenceScopeOpportunityActions.requestPromotion(current.id, scope);
+      const id = current.id;
+      runOnRelease(event, () => {
+        const latest =
+          useRecurrenceScopeOpportunityStore.getState().opportunity;
+        // The toast may have closed or moved on while the key was held.
+        if (latest?.id !== id || latest.status !== "ready") return;
+        recurrenceScopeOpportunityActions.requestPromotion(id, scope);
+      });
     };
 
     const onKeyUp = (event: KeyboardEvent) => {
