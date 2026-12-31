@@ -21,9 +21,12 @@ for (const width of [320, 1280]) {
     await page.setViewportSize({ width, height: 760 });
     // Exercise both supported ad networks on the real CTA without exporting
     // any test conversion. A reference supplied by ChatGPT is kept opaque.
-    const adClick = width === 320 ? "oppref=ref%2B%2F%3D" : "gclid=a%26b";
+    const adClick =
+      width === 320
+        ? "utm_source=chatgpt&utm_medium=paid&utm_campaign=consultants_meetings&oppref=ref%2B%2F%3D"
+        : "utm_source=qa&gclid=a%26b";
     await page.goto(
-      `/for/consultants?utm_source=qa&${adClick}&from=bad&auth=bad&meetingSetup=0&token=ignore`,
+      `/for/consultants?${adClick}&from=bad&auth=bad&meetingSetup=0&token=ignore`,
     );
     await expect(
       page.getByRole("heading", {
@@ -42,10 +45,7 @@ for (const width of [320, 1280]) {
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "How it works" }),
-    ).toHaveAttribute(
-      "href",
-      `/meet?utm_source=qa&${adClick}#booking-link-guarantee`,
-    );
+    ).toHaveAttribute("href", `/meet?${adClick}#booking-link-guarantee`);
 
     await expect(
       page.getByText("Your booking link goes down? Get a year free."),
@@ -91,7 +91,7 @@ for (const width of [320, 1280]) {
 
     const ctas = page.getByRole("link", { name: "Create your booking link" });
     await expect(ctas).toHaveCount(2);
-    const expected = `/meetings?meetingSetup=1&from=consultants_paid_setup&utm_source=qa&${adClick}`;
+    const expected = `/meetings?meetingSetup=1&from=consultants_paid_setup&${adClick}`;
     await expect(ctas.first()).toBeVisible();
     await expect(ctas.first()).toHaveAttribute("href", expected);
     await expect(ctas.last()).toHaveAttribute("href", expected);

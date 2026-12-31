@@ -77,6 +77,26 @@ describe("captureAdClickProperties", () => {
     ).not.toHaveProperty("ad_click_campaign");
   });
 
+  it("rejects duplicated and blank ChatGPT references", () => {
+    for (const query of [
+      "?oppref=one&oppref=two",
+      "?oppref=one&oppref=one",
+      "?oppref=&oppref=one",
+      "?oppref=%20",
+    ]) {
+      expect(hasAdClickParam(query)).toBe(false);
+      expect(captureAdClickProperties(query, 1_000)).toEqual({});
+    }
+  });
+
+  it("does not assign the campaign on ambiguous campaign tags", () => {
+    const query =
+      "?oppref=ref&utm_source=chatgpt&utm_source=google&utm_medium=paid&utm_campaign=consultants_meetings";
+    expect(captureAdClickProperties(query, 1_000)).not.toHaveProperty(
+      "ad_click_campaign",
+    );
+  });
+
   it("expires a ChatGPT click after thirty days without refreshing its age", () => {
     const click = captureAdClickProperties("?oppref=click", 1_000);
     expect(captureAdClickProperties("", 1_000 + 30 * DAY_MS)).toEqual(click);

@@ -78,12 +78,17 @@ describe("initPosthog", () => {
   });
 
   it("registers a ChatGPT click for the acquired host without a new ad pixel", () => {
-    window.history.replaceState(null, "", "/meetings?oppref=ref%2B%2F%3D");
+    window.history.replaceState(
+      null,
+      "",
+      "/meetings?utm_source=chatgpt&utm_medium=paid&utm_campaign=consultants_meetings&oppref=ref%2B%2F%3D",
+    );
     initPosthog();
 
     const click = {
       ad_oppref: "ref+/=",
       ad_click_kind: "oppref",
+      ad_click_campaign: "consultants_meetings",
       ad_click_at: expect.any(Number),
     };
     expect(register).toHaveBeenCalledWith(click);

@@ -69,13 +69,17 @@ function readStored(now: number): StoredAdClick | null {
 function readClickParam(search: string): Omit<StoredAdClick, "at"> | null {
   const params = new URLSearchParams(search);
   for (const param of AD_CLICK_PARAMS) {
+    if (param === "oppref" && params.getAll(param).length !== 1) continue;
     const raw = params.get(param);
     const id = param === "oppref" ? raw : raw?.trim();
     if (validClickId(param, id)) {
       const campaign =
         param === "oppref" &&
+        params.getAll("utm_source").length === 1 &&
         params.get("utm_source") === "chatgpt" &&
+        params.getAll("utm_medium").length === 1 &&
         params.get("utm_medium") === "paid" &&
+        params.getAll("utm_campaign").length === 1 &&
         params.get("utm_campaign") === "consultants_meetings"
           ? "consultants_meetings"
           : undefined;

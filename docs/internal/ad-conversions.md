@@ -92,7 +92,9 @@ Needs: a Meta Pixel (Dataset) ID and a Conversions API access token from Events 
 
 Compass keeps the same server-side approach; do not install another browser
 pixel or share guest information. An OpenAI-provided `oppref` is an opaque
-click identifier. The marked marketing CTAs forward it unchanged to the
+click identifier. Accept exactly one nonblank reference and unambiguous
+campaign tags; never choose one from duplicated values. The marked marketing
+CTAs forward it unchanged to the
 host setup flow; the existing click storage, account-switch and logout
 guards keep one current click for up to 30 days. Do not put a made-up or
 manually populated `oppref` in an ad destination.
@@ -101,7 +103,11 @@ Owner setup: in Ads Manager's Conversions section, reuse the existing web
 source, add the standard **Registration Completed** conversion, and provision
 a dedicated Conversions API key for server-side export. Keep the key only
 in secret storage. Do not enable a destination or a campaign until tracking
-and consent have been reviewed.
+and consent have been reviewed. The existing app analytics setup does not
+provide a dedicated advertising measurement consent and withdrawal control.
+Before any production export, review the privacy notice, applicable consent
+requirements and user-facing controls, including withdrawal. The draft
+validation function remains disabled and must not record conversions.
 
 The initial conversion goal is a real completed account signup from the
 Meetings setup campaign, not a page view or a click. For the server-side
@@ -123,7 +129,9 @@ https://developers.openai.com/ads/conversion-tracking.
 Track first published link and first genuine different-email guest booking
 as separate first-party activation signals, and the first positive Compass
 subscription as revenue, not the host's Stripe payment. No ad spend or
-destination activation is part of this code change.
+destination activation is part of this code change. Before adding or fixing
+Ads Manager billing, confirm both the older Calendar campaign and the new
+Meetings campaign are explicitly paused; a billing block is not a pause.
 
 ## Measure host activation before spending
 
