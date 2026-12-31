@@ -1,7 +1,7 @@
 export const REFERRAL_HEADING = "Give a month, get a month";
 
 export const REFERRAL_PITCH =
-  "Know someone who'd like Compass? Share your link. They get their first month free, and you get a free month once they subscribe.";
+  "Send this link to a friend and you'll both get a free month.";
 
 export const REFERRAL_FRIEND_DISCOUNT_NOTE =
   "A friend invited you, so your first month is free when you subscribe.";
