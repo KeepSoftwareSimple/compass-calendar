@@ -65,7 +65,7 @@ describe("ConferenceLinkAddedToast", () => {
 
     expect(copyText).toHaveBeenCalledWith(conference.url);
     expect(await screen.findByText("Link copied")).toBeInTheDocument();
-    // swallowNextKeyup stops the keyup in the capture phase on window.
+    // release-to-run stops the keyup in the capture phase on window.
     expect(keyupListener).not.toHaveBeenCalled();
     document.removeEventListener("keyup", keyupListener);
   });

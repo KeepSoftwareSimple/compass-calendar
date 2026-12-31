@@ -17,6 +17,7 @@ import {
   recurrenceScopeOpportunityActions,
   useRecurrenceScopeOpportunityStore,
 } from "@web/events/recurrence/recurrence-scope-opportunity.store";
+import { resetReleaseToRun } from "@web/shortcuts/release-to-run";
 import { useShiftHoldEventHints } from "@web/shortcuts/shift-hint/useShiftHoldEventHints";
 import { RecurrenceScopeOpportunityHost } from "./RecurrenceScopeOpportunityHost";
 import {
@@ -66,8 +67,16 @@ const beginDeferredEditAsk = (event = occurrence()) =>
     { deferred: true },
   );
 
-const pressDigit = (value: "1" | "2") =>
+const holdDigit = (value: "1" | "2") =>
   fireEvent.keyDown(document, { key: value, code: `Digit${value}` });
+
+const releaseDigit = (value: "1" | "2") =>
+  fireEvent.keyUp(document, { key: value, code: `Digit${value}` });
+
+const pressDigit = (value: "1" | "2") => {
+  holdDigit(value);
+  releaseDigit(value);
+};
 
 const releaseShift = () =>
   fireEvent.keyUp(document, { key: "Shift", code: "ShiftLeft" });
@@ -81,7 +90,62 @@ describe("RecurrenceScopeOpportunityHost", () => {
   afterEach(() => {
     cleanup();
     resetToastPort();
+    resetReleaseToRun();
     recurrenceScopeOpportunityActions.reset();
+  });
+
+  it("waits for the digit's release before promoting", () => {
+    const id = beginReadyAsk();
+    const requestPromotion = spyOn(
+      recurrenceScopeOpportunityActions,
+      "requestPromotion",
+    );
+
+    render(<RecurrenceScopeOpportunityHost />);
+    holdDigit("1");
+    fireEvent.keyDown(document, { key: "1", code: "Digit1", repeat: true });
+    expect(requestPromotion).not.toHaveBeenCalled();
+
+    releaseDigit("1");
+    expect(requestPromotion).toHaveBeenCalledTimes(1);
+    expect(requestPromotion).toHaveBeenCalledWith(id, "thisAndFollowing");
+    requestPromotion.mockRestore();
+  });
+
+  it("cancels a held digit on Escape or another key", () => {
+    beginReadyAsk();
+    const requestPromotion = spyOn(
+      recurrenceScopeOpportunityActions,
+      "requestPromotion",
+    );
+
+    render(<RecurrenceScopeOpportunityHost />);
+    holdDigit("2");
+    fireEvent.keyDown(document, { key: "Escape", code: "Escape" });
+    releaseDigit("2");
+
+    holdDigit("1");
+    fireEvent.keyDown(document, { key: "k", code: "KeyK" });
+    releaseDigit("1");
+
+    expect(requestPromotion).not.toHaveBeenCalled();
+    requestPromotion.mockRestore();
+  });
+
+  it("drops a held digit when the toast closes before release", () => {
+    beginReadyAsk();
+    const requestPromotion = spyOn(
+      recurrenceScopeOpportunityActions,
+      "requestPromotion",
+    );
+
+    render(<RecurrenceScopeOpportunityHost />);
+    holdDigit("1");
+    recurrenceScopeOpportunityActions.reset();
+    releaseDigit("1");
+
+    expect(requestPromotion).not.toHaveBeenCalled();
+    requestPromotion.mockRestore();
   });
 
   it("promotes following with 1", async () => {

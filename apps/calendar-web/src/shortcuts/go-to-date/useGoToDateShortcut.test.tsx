@@ -25,13 +25,11 @@ import {
 } from "bun:test";
 
 const pressG = (target: EventTarget = document) => {
-  target.dispatchEvent(
-    new KeyboardEvent("keydown", {
-      key: "g",
-      bubbles: true,
-      cancelable: true,
-    }),
-  );
+  for (const type of ["keydown", "keyup"]) {
+    target.dispatchEvent(
+      new KeyboardEvent(type, { key: "g", bubbles: true, cancelable: true }),
+    );
+  }
 };
 
 const isPaletteOpen = () => selectIsCmdPaletteOpen(useSettingsStore.getState());

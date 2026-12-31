@@ -760,6 +760,20 @@
   }
 }
 
+/* Held key: the chip presses in and takes the accent, so the user sees
+   which shortcut releasing the key will run. */
+@utility c-keycap-held {
+  border-color: var(--color-accent);
+  background: color-mix(
+    in srgb,
+    var(--color-accent) 18%,
+    var(--color-surface-panel)
+  );
+  color: var(--color-text);
+  box-shadow: none;
+  transform: translateY(1px);
+}
+
 @utility c-keycap-flash {
   animation: var(--animate-keycap-flash);
   @apply motion-reduce:animate-none;

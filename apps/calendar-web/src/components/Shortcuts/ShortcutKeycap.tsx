@@ -26,6 +26,9 @@ const keyIconMap: Record<string, Icon> = {
   ArrowLeft: ArrowLeftIcon,
   ArrowRight: ArrowRightIcon,
 };
+// fn+⌫ reports as one key: Delete.
+const FORWARD_DELETE_KEYS = ["Delete"];
+
 export function ShortcutKeycap({
   keyToken,
   className,
@@ -36,8 +39,10 @@ export function ShortcutKeycap({
   if (isMacForwardDelete(keyToken)) {
     return (
       <>
-        <ShortcutHint className={className}>fn</ShortcutHint>
-        <ShortcutHint className={className}>
+        <ShortcutHint className={className} keys={FORWARD_DELETE_KEYS}>
+          fn
+        </ShortcutHint>
+        <ShortcutHint className={className} keys={FORWARD_DELETE_KEYS}>
           <span data-testid="delete-icon">⌫</span>
         </ShortcutHint>
       </>
@@ -47,7 +52,7 @@ export function ShortcutKeycap({
   const display = expandModInShortcutDisplay(keyToken);
 
   return (
-    <ShortcutHint className={className}>
+    <ShortcutHint className={className} keys={display.split("+")}>
       {display.split("+").map((key) => {
         const testId = `${key.toLowerCase()}-icon`;
         // Mac keyboards label Alt as Option, so show the ⌥ symbol there.

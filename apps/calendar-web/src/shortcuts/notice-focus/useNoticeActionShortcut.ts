@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { MEETING_PAGE_NUDGE_LETTER } from "@core/shortcuts/binding-keycaps.constants";
 import { hasAnyModifier } from "@web/shortcuts/keyboard-modifiers.util";
+import { cancelRelease, runOnRelease } from "@web/shortcuts/release-to-run";
 import { isEventJumpActive } from "@web/shortcuts/shift-hint/event-jump.store";
 import { useAppShortcut } from "@web/shortcuts/useAppShortcut";
 import { isEditSequenceArmed } from "@web/shortcuts/useEditSequenceShortcut";
@@ -68,9 +69,11 @@ const canHandleNoticeAction = (event: KeyboardEvent) =>
   !isEditSequenceArmed();
 
 /**
- * Runs a mounted notice CTA (banner or toast) from a bare key. Yields to
- * typing, app-lock, event-jump, and an armed `e`… sequence — the same
- * stand-down as toast `S` and focus-notice `p`.
+ * Runs a mounted notice CTA (banner or toast) from a bare key. Keydown lights
+ * the hint and the CTA runs on release, so the user sees what they are about
+ * to trigger (Escape or another key first cancels). Yields to typing,
+ * app-lock, event-jump, and an armed `e`… sequence, the same stand-down as
+ * toast `S` and focus-notice `p`.
  */
 export function useNoticeActionShortcut(
   key: NoticeActionKey | undefined,
@@ -78,6 +81,16 @@ export function useNoticeActionShortcut(
   options: { enabled?: boolean } = {},
 ) {
   const enabled = Boolean(key) && (options.enabled ?? true);
+  const onClickRef = useRef(onClick);
+  onClickRef.current = onClick;
+  // Stable, so an unmount can drop a press still waiting for its release.
+  const runRef = useRef(() => onClickRef.current());
+
+  useEffect(() => {
+    if (!enabled) return;
+    const run = runRef.current;
+    return () => cancelRelease(run);
+  }, [enabled]);
 
   useEffect(() => {
     if (!key || !enabled) return;
@@ -91,7 +104,7 @@ export function useNoticeActionShortcut(
     key ?? TOAST_PRIMARY_ACTION_KEY,
     (event) => {
       if (!canHandleNoticeAction(event)) return;
-      onClick();
+      runOnRelease(event, runRef.current);
     },
     {
       enabled,
