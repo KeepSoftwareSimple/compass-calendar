@@ -70,18 +70,18 @@ describe("welcome sequence content links", () => {
   it("distinguishes free Calendar from paid Meetings access in both trial reminders", () => {
     const cardless =
       WELCOME_SEQUENCE_CONTENT["trial-ending-cardless"].paragraphs.join(" ");
-    expect(cardless).toContain(
-      "Compass Calendar is free, and you can keep using and editing it.",
-    );
-    expect(cardless).toContain(
-      "Your free meeting types remain available if your booking page is otherwise ready.",
-    );
-    expect(cardless).toContain("New paid bookings may pause");
     expect(cardless).toContain("You will not be charged automatically.");
+    expect(cardless).toContain(
+      "When it ends, you lose: paid sessions and one-time booking links.",
+    );
+    expect(cardless).toContain("Free forever: Compass Calendar");
 
     const card = WELCOME_SEQUENCE_CONTENT["trial-ending"].paragraphs.join(" ");
     expect(card).toContain("continue your Pro subscription");
-    expect(card).toContain("Compass Calendar stays free.");
+    expect(card).toContain(
+      "If you cancel, you lose: paid sessions and one-time booking links.",
+    );
+    expect(card).toContain("Free forever: Compass Calendar");
   });
 
   it("encourages checking guest availability before sharing without submitting payment", () => {

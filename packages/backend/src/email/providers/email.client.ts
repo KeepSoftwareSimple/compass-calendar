@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from "@core/constants/core.constants";
 import { type Config } from "@backend/common/constants/config.constants";
 import { type EmailProvider } from "@backend/email/providers/email.port";
 import { createLogEmailProvider } from "@backend/email/providers/log.provider";
@@ -36,5 +37,5 @@ export function buildEmailProvider(env: EmailConfigSlice): EmailProvider {
 /** Display name on every outgoing email; the address still comes from EMAIL_FROM. */
 export const EMAIL_SENDER_DISPLAY_NAME = "Compass";
 
-/** Replies to any outgoing email land in Tyler's inbox instead of the Resend-only sending domain. */
-export const EMAIL_REPLY_TO = "tyler@compasscalendar.com";
+/** Replies to any outgoing email land in the Compass inbox instead of the Resend-only sending domain. */
+export const EMAIL_REPLY_TO = SUPPORT_EMAIL;
