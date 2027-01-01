@@ -3,6 +3,7 @@ import {
   dispatchDocumentKey,
   getPaletteSearch,
   getVisibleDayDates,
+  installDeterministicBrowserClock,
   prepareCalendarPage,
 } from "../utils/event-test-utils";
 
@@ -60,6 +61,8 @@ test("G accepts slash-separated ISO-style dates", async ({ page }) => {
 });
 
 test("G accepts month-first dates without a year", async ({ page }) => {
+  // A yearless date resolves against today, so pin today to 2026.
+  await installDeterministicBrowserClock(page);
   await prepareCalendarPage(page);
 
   await goToDateFromPalette(
