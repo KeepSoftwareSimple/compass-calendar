@@ -11,6 +11,95 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2027-01-01
+
+One finding, shipped as the `knip.json` redundant-entry removal. The daily
+01:00 UTC sweep. Excluding #5965 (the 12-31 sweep's own output), the window is
+nine merges: #5960, #5961, #5962, #5963 (dependency bumps, not read as leads),
+#5966, #5968, #5969, #5970 and #5972. No touched file had a `refactor` commit
+in the last 30 days.
+
+Gate step 1 is what produced the finding. `bun knip` grew two new
+configuration hints, `Remove redundant pattern from knip.json -> packages/backend
+-> entry` and the same for `packages/sync`, both naming `src/app.ts`. #5962
+bumped knip 6.52.0 to 6.59.0, and 6.59 reports entry patterns that merely
+restate its own defaults. `src/app.ts` matches knip's built-in default entry
+pattern, so both packages were pinning an entry knip already had. Removing the
+two lines clears both hints and reports no unused file or export; backend's
+`app.ts` has no importer at all and is still not flagged, which is the proof
+that the default covers it. Verified that `main` is *not* what supplies the
+entry: pointing `packages/backend` `main` at a nonexistent file changed
+nothing. `bun lint` and `bun type-check` pass.
+
+The mechanism this closes: the sweep's own Gate step 1 depends on knip's
+output being quiet enough that a new report stands out. The ledger already
+carries one permanent hint exemption (the `.css` compiled-extension hint,
+12-25). Letting a second and third accumulate makes every future daily sweep
+re-triage known noise, which is how a detector stops detecting.
+
+**Examined and left alone.**
+
+- **#5970 `KEY_ALIASES` vs `ShortcutKeys` `keyAliases`.** The new
+  `held-keys.store.ts` carries a 13-entry alias map whose `cmd`, `command` and
+  `ctrl` rows restate all three rows of `ShortcutKeys.tsx`. This looks like the
+  strongest debt class, a drifted copy of a shared definition, and it is not.
+  The two sit at different layers and take different inputs: `ShortcutKeys`
+  normalizes author-written `keys` props for display, then hands a canonical
+  token down through `ShortcutKeycap`, whose output reaches the store already
+  normalized; the store normalizes live `KeyboardEvent.key` values and
+  arbitrary chip labels, so it alone needs `" "`, the glyph rows (`⌘`, `⌃`,
+  `⇧`, `⌥`, `↵`, `⏎`) and `esc` / `return` / `option`. The store is a strict
+  superset, so the maps cannot disagree about matching, only about display.
+  Checked every `ShortcutKeys` call site: all pass canonical tokens (`Mod`,
+  `Arrow*`, `Enter`, letters, digits) or `KEYMAP` / `APP_SHORTCUT_BINDINGS`
+  constants. Nothing writes `cmd`, `esc` or a glyph, so the gap between the
+  maps is unreachable today, and the worst case if something did is a literal
+  lowercase keycap visible in review, not a hint that silently fails to light.
+  Folding them would couple display conveniences to event normalization. Same
+  keep as the 12-31 `canScrollHorizontally` / `canScrollVertically` judgment.
+
+- **#5970 `release-to-run.ts` window capture listeners.** Press-to-arm,
+  release-to-run duplicates no existing owner; the capture-phase `swallow` and
+  the single-armed-action invariant are the point of the file. Load-bearing
+  keyboard mess of the kind the skill says to leave absent a real defect.
+
+- **#5968 and #5969 as a pair.** Two same-day fixes on
+  `useShiftHoldEventHints.ts` look like churn, but #5969 adds a Space-on-focused-card
+  bail to a different branch of the handler than #5968's digit-after-pause
+  draft path. Not a sweep lead.
+
+- **#5966 `exitCode ?? 1`.** A one-line correctness fix with the reason in a
+  comment. Nothing to fold.
+
+- **#5972 `BetaBadge.tsx` removal.** The file is gone and `knip` reports no
+  leftover export or dead import, which is the mechanical confirmation the
+  removal was complete.
+
+- **#5933 offered times vs min notice.** The 12-28 11:00 sweep said to
+  escalate if the `BookingPageRecord & { offeredWindows?: ... }` graft is
+  still there next week. Not this run.
+
+- **The 30-day paid-booking trial duration.** Grant still stamps
+  `30 * DAY_MS`; copy still agrees. `meet-landing.copy.ts` is churn-guarded
+  (#5875). Same keep as 12-27 through 12-31.
+
+- **Churn-guarded files.** `event-links.util.ts` until 2027-01-27, `mystery.js`
+  until 2027-01-24, `meet-landing.copy.ts` and `core.constants.ts` (#5875),
+  `copy-static-assets.ts` and `service-status.markup.ts` (#5513),
+  `booking.contracts.ts` / `booking-operation.record.ts` /
+  `booking-reservation.record.ts` (#5495 / #5741),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  (#5487 / #5632). Dead `<!-- footer-pirate -->` still waits until
+  2027-01-12.
+
+A note on the sweep's own behavior, which the skill asks for: this finding is
+a tooling-hygiene one, not domain debt, and it exists only because a
+dependency bump landed in the window. Four of the nine merges were bumps. A
+daily cron over a window that is mostly dependency bumps will keep surfacing
+hints like this one rather than real debt, and the risk is that a future run
+treats a config hint as a license to go looking for something bigger. The
+12-28 11:00 note that twice-daily cadence slides the bar still holds.
+
 ## 2026-12-31
 
 No finding, no PR beyond this record. The daily 01:00 UTC sweep. Excluding
