@@ -165,6 +165,9 @@ export const AuthModal: FC = () => {
     (guestMeetingSetupActive && closedForGuestAuthHandoff) ||
     hasMeetingPublishDraft;
   const signUpForMeetings = isMeetingsApp || signUpForMeetPublish;
+  // The emailed AHAB30 link opens sign-up first, then checkout.
+  const signUpForOffer =
+    isSearchFlagOn(search.checkout) && search.promo === "AHAB30";
   // A Meet page needs a connected calendar to keep bookings off busy times,
   // and an email account can't publish until it confirms its address. So the
   // Meet sign-up leads with the calendar buttons and keeps the email form one
@@ -409,7 +412,12 @@ export const AuthModal: FC = () => {
             Create an account for your free booking link. No card needed.
           </p>
         ) : null}
-        {currentView === "signUp" && !signUpForMeetings ? (
+        {currentView === "signUp" && !signUpForMeetings && signUpForOffer ? (
+          <p className="text-sm text-text-muted">
+            Sign up to get 30% off Compass Pro. Checkout is next.
+          </p>
+        ) : null}
+        {currentView === "signUp" && !signUpForMeetings && !signUpForOffer ? (
           <p className="text-sm text-text-muted">
             Compass Calendar is free. No card or trial required.
           </p>

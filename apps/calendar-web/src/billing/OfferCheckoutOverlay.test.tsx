@@ -17,6 +17,7 @@ import { setSessionResolved } from "@web/auth/compass/session/auth-session.store
 import { SessionContext } from "@web/auth/compass/session/session.context";
 import { billingQueryKeys } from "@web/billing/billing.query";
 import { setEmbeddedCheckoutForTests } from "@web/billing/embedded-checkout/embedded-checkout.seam";
+import { resetOfferSignupForTests } from "@web/billing/OfferCheckoutOverlay";
 import { ENV_WEB } from "@web/common/constants/env.constants";
 import { CompassRequiredProviders } from "@web/components/CompassProvider/CompassProvider";
 import { routeTree } from "@web/routers/router.routes";
@@ -37,7 +38,11 @@ mockModuleForFile("@web/sse/provider/SSEProvider", sseProvider, {
   default: ({ children }: PropsWithChildren) => children,
 });
 
-function renderCheckout(path: string, status?: BillingSubscriptionStatus) {
+function renderCheckout(
+  path: string,
+  status?: BillingSubscriptionStatus,
+  { cardless = false }: { cardless?: boolean } = {},
+) {
   setSessionResolved(true);
   server.use(
     http.get(`${ENV_WEB.API_BASEURL}/calendars`, () => HttpResponse.json([])),
@@ -65,6 +70,7 @@ function renderCheckout(path: string, status?: BillingSubscriptionStatus) {
       trialEndsAt: null,
       isReadOnly: status === "awaiting_checkout",
       cancelAtPeriodEnd: false,
+      ...(cardless ? { isCardlessTrial: true } : {}),
     });
   }
   const router = createRouter({
@@ -90,6 +96,38 @@ describe("Checkout overlay", () => {
   afterEach(() => {
     setSessionResolved(false);
     setEmbeddedCheckoutForTests(null);
+    resetOfferSignupForTests();
+  });
+
+  it("opens sign-up straight away for a signed-out visitor on an offer link", async () => {
+    const router = renderCheckout(
+      "/week?checkout=1&promo=AHAB30&utm_source=newsletter",
+    );
+    await screen.findByRole("heading", { name: "Nice to meet you" });
+    expect(
+      screen.getByText("Sign up to get 30% off Compass Pro. Checkout is next."),
+    ).toBeVisible();
+    expect(router.state.location.search).toMatchObject({
+      auth: "signup",
+      checkout: 1,
+      promo: "AHAB30",
+    });
+  });
+
+  it("starts checkout with the offer for a new account on its card-less trial", async () => {
+    using checkout = spyOn(
+      BillingApi,
+      "createCheckoutSession",
+    ).mockResolvedValue({ clientSecret: "cs_checkout" });
+    setEmbeddedCheckoutForTests(() => <p>Stripe checkout form</p>);
+    renderCheckout("/week?checkout=1&promo=AHAB30", "trialing", {
+      cardless: true,
+    });
+    await screen.findByText("Stripe checkout form");
+    expect(checkout).toHaveBeenLastCalledWith({
+      plan: "monthly",
+      promotionCode: "AHAB30",
+    });
   });
 
   it("preserves the offer and plan when a new visitor switches to login", async () => {

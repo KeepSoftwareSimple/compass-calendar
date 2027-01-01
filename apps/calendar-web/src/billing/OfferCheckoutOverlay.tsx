@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useSession } from "@web/auth/compass/session/useSession";
 import {
   useAppConfigQuery,
@@ -9,8 +9,19 @@ import { DirectCheckoutForm } from "@web/billing/DirectCheckoutForm";
 import { isMobileOS } from "@web/common/utils/device/device.util";
 import { OverlayPanel } from "@web/components/OverlayPanel/OverlayPanel";
 
+// An offer link opens sign-up once per page load. If the visitor closes it,
+// the panel's Create an account and Log in buttons stay as the way back.
+let offerSignupOpened = false;
+
+export const resetOfferSignupForTests = () => {
+  offerSignupOpened = false;
+};
+
 export default function OfferCheckoutOverlay() {
-  const { promo, plan } = useSearch({ from: "__root__" });
+  const search = useSearch({ from: "__root__" });
+  const { promo } = search;
+  // Start on the monthly plan so Stripe loads at once. Annual is one click.
+  const plan = search.plan ?? "monthly";
   const navigate = useNavigate();
   const close = useCallback(() => {
     void navigate({
@@ -31,8 +42,23 @@ export default function OfferCheckoutOverlay() {
     authenticated && Boolean(publishableKey),
   );
   const status = billing.data?.subscriptionStatus;
+  // A card-less trial has no Stripe subscription yet, so it can still take a
+  // new-subscriber offer. New accounts start one at sign-up.
   const hasSubscription =
-    status === "trialing" || status === "active" || status === "past_due";
+    (status === "trialing" && !billing.data?.isCardlessTrial) ||
+    status === "active" ||
+    status === "past_due";
+
+  const sendToSignup = Boolean(promo) && !authenticated && !offerSignupOpened;
+  useEffect(() => {
+    if (!sendToSignup) return;
+    offerSignupOpened = true;
+    void navigate({
+      to: ".",
+      replace: true,
+      search: (previous) => ({ ...previous, auth: "signup" }),
+    });
+  }, [navigate, sendToSignup]);
 
   return (
     <OverlayPanel
@@ -116,11 +142,6 @@ export default function OfferCheckoutOverlay() {
           </>
         ) : (
           <>
-            {!promo && !plan && (
-              <p className="text-text-muted">
-                Choose a plan to enter your code at checkout.
-              </p>
-            )}
             <nav aria-label="Billing period" className="flex flex-wrap gap-3">
               <Link
                 to="."
@@ -149,14 +170,12 @@ export default function OfferCheckoutOverlay() {
                 Annual plan
               </Link>
             </nav>
-            {plan && (
-              <DirectCheckoutForm
-                plan={plan}
-                promotionCode={promo}
-                publishableKey={publishableKey}
-                onCheckoutComplete={close}
-              />
-            )}
+            <DirectCheckoutForm
+              plan={plan}
+              promotionCode={promo}
+              publishableKey={publishableKey}
+              onCheckoutComplete={close}
+            />
           </>
         )}
         <button
