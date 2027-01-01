@@ -11,7 +11,6 @@
     },
     "packages/backend": {
       "entry": [
-        "src/app.ts",
         "src/**/*.routes.config.ts",
         "src/__tests__/backend.test.start.ts",
         "src/__tests__/helpers/mock.setup.ts"
@@ -20,7 +19,6 @@
     },
     "packages/sync": {
       "entry": [
-        "src/app.ts",
         "src/__tests__/sync.preload.ts",
         "src/__tests__/sync.preload.fast.ts",
         "src/__tests__/helpers/mongo-memory.ts",
