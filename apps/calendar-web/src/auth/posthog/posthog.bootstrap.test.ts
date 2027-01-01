@@ -1,5 +1,5 @@
-import { grantChatgptMeasurement } from "@web/auth/posthog/ad-click.util";
 import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
+import { grantChatgptMeasurement } from "@web/auth/posthog/ad-click.util";
 import * as posthogUtil from "@web/auth/posthog/posthog.util";
 import { resolvePosthogEnvironment } from "@web/auth/posthog/posthog-environment.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";

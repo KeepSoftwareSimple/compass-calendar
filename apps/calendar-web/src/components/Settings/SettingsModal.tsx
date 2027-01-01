@@ -1,9 +1,9 @@
 import { type FC, Suspense, useEffect, useRef, useState } from "react";
+import { useSession } from "@web/auth/compass/session/useSession";
 import {
   hasChatgptMeasurementConsent,
   withdrawChatgptMeasurement,
 } from "@web/auth/posthog/ad-click.util";
-import { useSession } from "@web/auth/compass/session/useSession";
 import {
   selectSyncConnections,
   useUserMetadataStore,

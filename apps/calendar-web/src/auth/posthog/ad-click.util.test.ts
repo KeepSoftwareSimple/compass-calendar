@@ -3,10 +3,10 @@ import {
   captureAdClickProperties,
   clearAdClickState,
   filterAdClickTelemetry,
-  hasAdClickParam,
   grantChatgptMeasurement,
-  withdrawChatgptMeasurement,
+  hasAdClickParam,
   recordAdClickOwner,
+  withdrawChatgptMeasurement,
 } from "@web/auth/posthog/ad-click.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
