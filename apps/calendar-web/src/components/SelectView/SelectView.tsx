@@ -17,7 +17,6 @@ import {
 } from "react";
 import { ROOT_ROUTES } from "@web/common/constants/routes";
 import { Z_INDEX_FLOATING_MENU } from "@web/common/constants/web.constants";
-import { BetaBadge } from "@web/components/SelectView/BetaBadge";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import { useNowCuePulse } from "@web/grid/now-cue/useNowCuePulse";
 import { useFloatingLayer } from "@web/shortcuts/floating-layer";
@@ -116,7 +115,6 @@ export const SelectView = ({
         void navigateToCalendarView("month");
       },
       shortcutId: "nav-month-view" as const,
-      beta: true,
     },
     {
       label: LIFE_SHORTCUT.label,
@@ -254,7 +252,6 @@ export const SelectView = ({
                 )}
               >
                 <span>{option.label}</span>
-                {"beta" in option && option.beta && <BetaBadge />}
                 <ShortcutKeys keys={option.key} className="ml-auto" />
               </div>
             );

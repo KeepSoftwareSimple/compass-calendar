@@ -168,7 +168,7 @@ describe("TimePickers", () => {
     const dateInput = screen.getByTitle("Pick Start Date");
     await user.click(dateInput);
     await user.clear(dateInput);
-    await user.type(dateInput, "10/25");
+    await user.type(dateInput, "10.25.26");
     await user.keyboard("{Enter}");
 
     expectDraft("2026-10-25T14:00:00Z", "2026-10-25T15:00:00Z");

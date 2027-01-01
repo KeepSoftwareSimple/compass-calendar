@@ -169,7 +169,7 @@ describe("SelectView", () => {
         withinDropdown
           .getAllByRole("option")
           .map((option) => option.textContent),
-      ).toEqual(["This WeekT", "DayD", "WeekW", "MonthBetaM", "LifeL"]);
+      ).toEqual(["This WeekT", "DayD", "WeekW", "MonthM", "LifeL"]);
 
       const shortcutHints = withinDropdown.getAllByTestId("shortcut-hint");
       expect(shortcutHints).toHaveLength(5);
@@ -238,7 +238,7 @@ describe("SelectView", () => {
         within(screen.getByTestId("view-select-dropdown"))
           .getAllByRole("option")
           .map((option) => option.textContent),
-      ).toEqual(["DayD", "WeekW", "MonthBetaM", "LifeL"]);
+      ).toEqual(["DayD", "WeekW", "MonthM", "LifeL"]);
     });
 
     it("defaults to Week selected for unknown routes", async () => {
