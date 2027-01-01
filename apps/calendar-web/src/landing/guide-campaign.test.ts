@@ -32,14 +32,14 @@ test("leaves external, anchor-only, and untagged destinations unchanged", () => 
   ).toBe("/week");
 });
 
-test("forwards an opaque ChatGPT click to the existing Meetings setup CTA only", () => {
+test("preserves tags but never forwards the opaque ChatGPT reference", () => {
   const source = new URL(
     "/for/consultants?utm_source=chatgpt&utm_medium=paid&utm_campaign=consultants_meetings&oppref=ref%2B%2F%3D&token=secret",
     origin,
   );
   const href = "/meetings?meetingSetup=1&from=consultants_paid_setup";
   const next = new URL(guideCampaignHref(source, href), origin);
-  expect(next.searchParams.get("oppref")).toBe("ref+/=");
+  expect(next.searchParams.has("oppref")).toBe(false);
   expect(next.searchParams.get("from")).toBe("consultants_paid_setup");
   expect(next.searchParams.get("utm_source")).toBe("chatgpt");
   expect(next.searchParams.get("utm_campaign")).toBe("consultants_meetings");

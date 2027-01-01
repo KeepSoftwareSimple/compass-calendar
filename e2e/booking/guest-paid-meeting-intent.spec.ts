@@ -27,6 +27,9 @@ test("paid consultant setup keeps its purpose through review, signup and resume 
     "/for/consultants?utm_source=chatgpt&utm_medium=paid&utm_campaign=consultants_meetings&oppref=ref%2B%2F%3D",
   );
   await page
+    .getByRole("checkbox", { name: /Allow Compass to tell OpenAI/ })
+    .check();
+  await page
     .getByRole("link", { name: "Create your booking link" })
     .first()
     .click();
@@ -35,7 +38,14 @@ test("paid consultant setup keeps its purpose through review, signup and resume 
   expect(landing.searchParams.get("utm_source")).toBe("chatgpt");
   expect(landing.searchParams.get("utm_medium")).toBe("paid");
   expect(landing.searchParams.get("utm_campaign")).toBe("consultants_meetings");
-  expect(landing.searchParams.get("oppref")).toBe("ref+/=");
+  expect(landing.searchParams.has("oppref")).toBe(false);
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("compass.analytics.ad-click") ?? "{}")
+          .id,
+    ),
+  ).toBe("ref+/=");
   const main = page.getByRole("main");
   await main.getByLabel("Page address").fill("consultant-qa");
   await main.getByRole("button", { name: "Use this address" }).click();

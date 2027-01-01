@@ -5,8 +5,9 @@ PostHog destinations, so switching them on is configuration, not code.
 
 ## What the app already records
 
-- Landing on any Compass page with `gclid`, `gbraid`, `wbraid`, `fbclid`, or `oppref`
-  stores the newest click for at most 90 days (30 days for ChatGPT) (see
+- Landing with `gclid`, `gbraid`, `wbraid`, or `fbclid` stores the newest click
+  for at most 90 days. ChatGPT references require the optional campaign-specific
+  choice described below and expire at 30 days (see
   `apps/calendar-web/src/auth/posthog/ad-click.util.ts`).
 - Browser events carry only the current click: `ad_gclid`, `ad_gbraid`,
   `ad_wbraid`, `ad_fbc` (Meta's `fb.1.<ms>.<fbclid>` format), or `ad_oppref`, with
@@ -15,7 +16,7 @@ PostHog destinations, so switching them on is configuration, not code.
   timestamp. Expired/replaced superproperties are not sent; deliberate logout,
   deleted accounts and a different identified account clear local attribution.
   The same-account refresh does not clear a valid click.
-- The landing visit with a valid click also sets these on the PostHog person,
+- The Google/Meta landing visit with a valid click also sets these on the PostHog person,
   allowing server events (payments and bookings received) to be attributed.
   The person's historical click IDs may remain for other previous networks;
   never use an ID in isolation.
@@ -92,22 +93,29 @@ Needs: a Meta Pixel (Dataset) ID and a Conversions API access token from Events 
 
 Compass keeps the same server-side approach; do not install another browser
 pixel or share guest information. An OpenAI-provided `oppref` is an opaque
-click identifier. Accept exactly one nonblank reference and unambiguous
-campaign tags; never choose one from duplicated values. The marked marketing
-CTAs forward it unchanged to the
-host setup flow; the existing click storage, account-switch and logout
-guards keep one current click for up to 30 days. Do not put a made-up or
-manually populated `oppref` in an ad destination.
+click identifier. Only a visitor to the tagged consultant landing with exactly
+one nonblank reference and unambiguous campaign tags sees an optional,
+unchecked advertising measurement choice. The reference is removed from the
+address before analytics initializes and is never copied into CTA URLs.
+Explicit opt-in stores the reference with its original visit time and consent
+time in browser storage. The app transmits the reference only on a consented
+`signup_completed` event, never as a person property. Declining or ignoring
+the choice has no effect on the booking setup. Withdrawing from the same page
+or Accounts settings removes the reference and prevents stale event properties
+from being submitted. Logout and account-switch guards retain their prior
+privacy boundary. Do not put a made-up or manually populated `oppref` in
+an ad destination.
 
 Owner setup: in Ads Manager's Conversions section, reuse the existing web
 source, add the standard **Registration Completed** conversion, and provision
-a dedicated Conversions API key for server-side export. Keep the key only
-in secret storage. Do not enable a destination or a campaign until tracking
-and consent have been reviewed. The existing app analytics setup does not
-provide a dedicated advertising measurement consent and withdrawal control.
-Before any production export, review the privacy notice, applicable consent
-requirements and user-facing controls, including withdrawal. The draft
-validation function remains disabled and must not record conversions.
+a dedicated Conversions API key for server-side export. Keep the key only in
+secret storage. The live privacy policy is served by a separate marketing
+site; its current language disclaims use of personal data for third-party
+advertising. Review and update that policy before export, including the scope
+of optional measurement, OpenAI as recipient, what is sent, the withdrawal
+controls, and applicable consent requirements. The disabled validation function
+must not record conversions. No policy publication or ad export is authorized
+by this code change.
 
 The initial conversion goal is a real completed account signup from the
 Meetings setup campaign, not a page view or a click. For the server-side
@@ -115,7 +123,9 @@ mapping, use `signup_completed` once per acquired account, only production,
 non-test/non-synthetic, with the eligible current `ad_click_kind = oppref`,
 unchanged `ad_oppref`, original eligible click timestamp, and
 `ad_click_campaign = consultants_meetings` (allowlisted on the tagged ad
-landing handoff). This separates clicks from the older Calendar campaign.
+landing). Require a numeric `ad_measurement_consent_at` at or after click time
+and at or before conversion event time. Missing, future, withdrawn, and
+otherwise invalid consent must fail closed. This separates clicks from the older Calendar campaign.
 Verify the account context; do not map guest form submissions to host
 registration. Use `registration_completed` with `data.type = customer_action`,
 an opaque stable deduplication ID for that registration, the true event time

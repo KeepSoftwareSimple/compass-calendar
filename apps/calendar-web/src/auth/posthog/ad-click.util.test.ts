@@ -4,11 +4,20 @@ import {
   clearAdClickState,
   filterAdClickTelemetry,
   hasAdClickParam,
+  grantChatgptMeasurement,
+  withdrawChatgptMeasurement,
   recordAdClickOwner,
 } from "@web/auth/posthog/ad-click.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
 import { persistentBrowserStore } from "@web/common/storage/browser-key-value.store";
 import { afterEach, describe, expect, it } from "bun:test";
+
+const TAGS =
+  "&utm_source=chatgpt&utm_medium=paid&utm_campaign=consultants_meetings";
+const grant = (id: string, at: number) => {
+  expect(grantChatgptMeasurement(`?oppref=${id}${TAGS}`, at, at)).toBe(true);
+  return captureAdClickProperties("", at);
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -41,11 +50,13 @@ describe("captureAdClickProperties", () => {
 
   it("preserves the opaque ChatGPT click across signup and CTA hops", () => {
     captureAdClickProperties("?gclid=old", 0);
-    const click = captureAdClickProperties("?oppref=ref%2B%2F%3D", 1_000);
+    const click = grant("ref%2B%2F%3D", 1_000);
     expect(click).toEqual({
       ad_oppref: "ref+/=",
       ad_click_kind: "oppref",
       ad_click_at: 1_000,
+      ad_click_campaign: "consultants_meetings",
+      ad_measurement_consent_at: 1_000,
     });
     expect(recordAdClickOwner("first-user", undefined)).toBe(false);
     expect(captureAdClickProperties("?oppref=ref%2B%2F%3D", 3_000)).toEqual(
@@ -56,25 +67,20 @@ describe("captureAdClickProperties", () => {
     expect(captureAdClickProperties("", 5_000)).toEqual({});
   });
 
-  it("separates the Meetings campaign from other ChatGPT ad clicks", () => {
-    expect(
-      captureAdClickProperties("?oppref=calendar-ad", 1_000),
-    ).not.toHaveProperty("ad_click_campaign");
-    const tagged = captureAdClickProperties(
-      "?oppref=meet-ad&utm_source=chatgpt&utm_medium=paid&utm_campaign=consultants_meetings",
-      2_000,
+  it("only records a selected campaign after explicit consent", () => {
+    expect(captureAdClickProperties(`?oppref=meet-ad${TAGS}`, 1_000)).toEqual(
+      {},
     );
+    expect(grantChatgptMeasurement("?oppref=calendar-ad", 1_000, 1_000)).toBe(
+      false,
+    );
+    const tagged = grant("meet-ad", 2_000);
     expect(tagged.ad_click_campaign).toBe("consultants_meetings");
     expect(captureAdClickProperties("", 3_000)).toEqual(tagged);
-    expect(
-      captureAdClickProperties("?oppref=different", 4_000),
-    ).not.toHaveProperty("ad_click_campaign");
-    expect(
-      captureAdClickProperties(
-        "?oppref=other&utm_campaign=consultants_meetings",
-        5_000,
-      ),
-    ).not.toHaveProperty("ad_click_campaign");
+    withdrawChatgptMeasurement(4_000);
+    expect(captureAdClickProperties(`?oppref=meet-ad${TAGS}`, 5_000)).toEqual(
+      {},
+    );
   });
 
   it("rejects duplicated and blank ChatGPT references", () => {
@@ -98,7 +104,7 @@ describe("captureAdClickProperties", () => {
   });
 
   it("expires a ChatGPT click after thirty days without refreshing its age", () => {
-    const click = captureAdClickProperties("?oppref=click", 1_000);
+    const click = grant("click", 1_000);
     expect(captureAdClickProperties("", 1_000 + 30 * DAY_MS)).toEqual(click);
     expect(captureAdClickProperties("", 1_001 + 30 * DAY_MS)).toEqual({});
   });
@@ -146,7 +152,7 @@ describe("hasAdClickParam", () => {
     expect(hasAdClickParam("?gclid=abc&utm_source=google")).toBe(true);
     expect(hasAdClickParam("?utm_source=google")).toBe(false);
     expect(hasAdClickParam("?gclid=")).toBe(false);
-    expect(hasAdClickParam("?oppref=ref%2B%2F%3D")).toBe(true);
+    expect(hasAdClickParam("?oppref=ref%2B%2F%3D")).toBe(false);
     expect(hasAdClickParam("?oppref=%20ref")).toBe(false);
     expect(hasAdClickParam(`?oppref=${"x".repeat(2049)}`)).toBe(false);
     expect(hasAdClickParam(`?gclid=${"x".repeat(513)}`)).toBe(false);
@@ -171,12 +177,28 @@ describe("filterAdClickTelemetry", () => {
   });
 
   it("removes a stale ChatGPT click when a new network replaces it", () => {
-    const old = captureAdClickProperties("?oppref=old", 1_000);
+    const old = grant("old", 1_000);
     const current = captureAdClickProperties("?gclid=new", 2_000);
     expect(
       filterAdClickTelemetry(eventWith({ ...old, ...current }), 3_000)
         ?.properties,
     ).toEqual({ keep: true, ...current });
+  });
+
+  it("does not attach the opt-in reference to unrelated product events", () => {
+    const click = grant("old", 1_000);
+    expect(
+      filterAdClickTelemetry({ ...eventWith(click), event: "$pageview" }, 2_000)
+        ?.properties,
+    ).toEqual({ keep: true });
+  });
+
+  it("strips withdrawn consent and its click from signup telemetry", () => {
+    const old = grant("old", 1_000);
+    withdrawChatgptMeasurement(2_000);
+    expect(filterAdClickTelemetry(eventWith(old), 3_000)?.properties).toEqual({
+      keep: true,
+    });
   });
 
   it("strips stale superproperties from a long-open tab or cleared browser", () => {

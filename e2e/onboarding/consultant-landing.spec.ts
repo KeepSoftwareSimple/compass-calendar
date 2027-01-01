@@ -28,6 +28,35 @@ for (const width of [320, 1280]) {
     await page.goto(
       `/for/consultants?${adClick}&from=bad&auth=bad&meetingSetup=0&token=ignore`,
     );
+    const forwarded = adClick.replace(/&oppref=[^&]*/, "");
+    if (width === 320) {
+      const consent = page.getByRole("checkbox", {
+        name: /Allow Compass to tell OpenAI/,
+      });
+      await expect(consent).toBeVisible();
+      await expect(consent).not.toBeChecked();
+      expect(
+        await page.evaluate(() =>
+          localStorage.getItem("compass.analytics.ad-click"),
+        ),
+      ).toBeNull();
+      await consent.check();
+      expect(
+        await page.evaluate(
+          () =>
+            JSON.parse(
+              localStorage.getItem("compass.analytics.ad-click") ?? "{}",
+            ).id,
+        ),
+      ).toBe("ref+/=");
+      await consent.uncheck();
+      expect(
+        await page.evaluate(() =>
+          localStorage.getItem("compass.analytics.ad-click"),
+        ),
+      ).toBeNull();
+      await consent.check();
+    }
     await expect(
       page.getByRole("heading", {
         level: 1,
@@ -45,7 +74,7 @@ for (const width of [320, 1280]) {
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "How it works" }),
-    ).toHaveAttribute("href", `/meet?${adClick}#booking-link-guarantee`);
+    ).toHaveAttribute("href", `/meet?${forwarded}#booking-link-guarantee`);
 
     await expect(
       page.getByText("Your booking link goes down? Get a year free."),
@@ -91,7 +120,7 @@ for (const width of [320, 1280]) {
 
     const ctas = page.getByRole("link", { name: "Create your booking link" });
     await expect(ctas).toHaveCount(2);
-    const expected = `/meetings?meetingSetup=1&from=consultants_paid_setup&${adClick}`;
+    const expected = `/meetings?meetingSetup=1&from=consultants_paid_setup&${forwarded}`;
     await expect(ctas.first()).toBeVisible();
     await expect(ctas.first()).toHaveAttribute("href", expected);
     await expect(ctas.last()).toHaveAttribute("href", expected);
