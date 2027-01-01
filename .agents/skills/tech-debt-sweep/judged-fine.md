@@ -11,6 +11,75 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2027-01-01
+
+No finding, no PR beyond this record. The daily 01:00 UTC sweep. Excluding
+#5965 (the 12-31 sweep's own output), the window is four feature or fix
+merges: #5966, #5968, #5969 and #5970. Dep bumps #5960, #5961, #5962 and
+#5963 were not read as leads. Gate step 1 was clean on all three detectors
+before any diff was read: `bun knip` reports no unused files or exports
+(the standing `.css` compiled-extension hint, judged permanent on
+2026-12-25), `bun lint` passes every rule, `bun type-check` passes. None of
+the touched files had a `refactor` commit in the last 30 days.
+
+**Examined and left alone.**
+
+- **#5970 `held-keys.store` `KEY_ALIASES` vs `ShortcutKeys` `keyAliases`.**
+  ShortcutKeys maps three caller shorthands (`cmd` / `command` / `ctrl`)
+  for display. Held-keys maps KeyboardEvent.key and chip labels (` `,
+  `⇧`, `Esc`) so a lit chip matches the physical key. The overlapping
+  three entries are keyboard convention, not a Compass-owned constant.
+  Folding the tables would couple display aliases to event-token aliases
+  that already diverge on Space, Shift glyphs, and Escape. Shared shape,
+  not a shared owner.
+
+- **#5970 `release-to-run` vs `swallow-next-keyup`.** Arm-until-keyup for
+  notice CTAs and the series-scope toast, versus leftover-keyup swallow
+  after a keydown action that unmounts (copy/paste, edit sequence,
+  hold hints). Same PR already dropped the copy-link swallow now that `L`
+  runs on release. Collapsing the rest would change when those shortcuts
+  fire.
+
+- **#5970 held-keys not in `reset-stores`.** Not Zustand. Listeners
+  uninstall and clear on the last unmount; RTL `cleanup` already unmounts.
+  `resetReleaseToRun` is called from the tests that arm it. A global reset
+  hook without a failing isolation case is a new test-only surface.
+
+- **#5968 `DAY_EVENT_INDEX_WINDOW_MS`.** Named, imported by production and
+  the new tests. Next to `DIGIT_AMBIGUOUS_COMMIT_MS` (wait before a digit
+  that could still grow) and `DIGIT_CHIP_MS` (form-field chip flash). Same
+  1500 as the chip flash is coincidence: a pause-before-typed-time and a
+  teach duration would diverge under the next UX tweak.
+
+- **#5969 Space while jump keys are on.** Yields to the focused card's
+  native activation so the existing menu can open. `EVENT_MENU_LETTER` is
+  a different binding. One-line product rule, not a second menu owner.
+
+- **#5966 missing spawn exit codes.** `verify.ts` now treats `exitCode ?? 1`
+  as failure, matching `test-parallel.ts`. The owner already moved; nothing
+  leftover.
+
+- **#5933 offered times vs min notice.** The 12-28 11:00 sweep said to
+  escalate if the `BookingPageRecord & { offeredWindows?: ... }` graft is
+  still there next week. A week from that run is 2027-01-04. Not this run.
+
+- **The 30-day paid-booking trial duration.** Grant still stamps
+  `30 * DAY_MS`; copy still agrees. `meet-landing.copy.ts` is churn-guarded
+  (#5875). Same keep as 12-27 through 12-31.
+
+- **Churn-guarded files.** `event-links.util.ts` until 2027-01-27, `mystery.js`
+  until 2027-01-24, `meet-landing.copy.ts` and `core.constants.ts` (#5875),
+  `copy-static-assets.ts` and `service-status.markup.ts` (#5513),
+  `booking.contracts.ts` / `booking-operation.record.ts` /
+  `booking-reservation.record.ts` (#5495 / #5741),
+  `landing-calendar-open.util.ts` (#5532), `landing-pricing-copy.test.ts`
+  (#5487 / #5632). Dead `<!-- footer-pirate -->` still waits until
+  2027-01-12.
+
+Four successive 01:00 UTC crons with no admissible finding. That is the
+skill's expected result, not a miss. The 12-28 11:00 note that twice-daily
+cadence slides the bar still holds; this run did not go looking.
+
 ## 2026-12-31
 
 No finding, no PR beyond this record. The daily 01:00 UTC sweep. Excluding
