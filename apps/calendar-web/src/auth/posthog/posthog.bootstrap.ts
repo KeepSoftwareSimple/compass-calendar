@@ -10,6 +10,8 @@ import {
   captureAdClickProperties,
   filterAdClickTelemetry,
   hasAdClickParam,
+  stripChatgptReferenceFromAddress,
+  withdrawChatgptMeasurement,
 } from "@web/auth/posthog/ad-click.util";
 import * as posthogUtil from "@web/auth/posthog/posthog.util";
 import {
@@ -63,6 +65,15 @@ export function initPosthog(): PostHog | undefined {
     typeof window === "undefined"
       ? null
       : captureReferralFromUrl(window.location.search);
+  if (
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).has("oppref")
+  ) {
+    // A direct unapproved ad URL cannot reuse an earlier click. The consent
+    // landing script strips its URL before this function runs.
+    withdrawChatgptMeasurement();
+  }
+  stripChatgptReferenceFromAddress();
   if (!posthogUtil.isPosthogEnabled()) return undefined;
   const existing = readPosthogClient();
   if (existing) {

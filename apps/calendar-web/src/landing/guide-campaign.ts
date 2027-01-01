@@ -19,6 +19,8 @@ export function guideCampaignHref(source: URL, href: string): string {
 
   let changed = false;
   for (const key of campaignKeys) {
+    // Do not turn ambiguous source parameters into valid single-valued tags.
+    if (source.searchParams.getAll(key).length !== 1) continue;
     const value = source.searchParams.get(key);
     if (value && !destination.searchParams.has(key)) {
       destination.searchParams.set(key, value);

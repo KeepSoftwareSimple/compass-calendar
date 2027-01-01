@@ -1,4 +1,5 @@
 import { mockModuleForFile } from "@web/__tests__/utils/mock-module.test.util";
+import { grantChatgptMeasurement } from "@web/auth/posthog/ad-click.util";
 import * as posthogUtil from "@web/auth/posthog/posthog.util";
 import { resolvePosthogEnvironment } from "@web/auth/posthog/posthog-environment.util";
 import { STORAGE_KEYS } from "@web/common/constants/storage.constants";
@@ -75,6 +76,47 @@ describe("initPosthog", () => {
     expect(setPersonProperties).toHaveBeenCalledWith(click);
     expect(unregister).toHaveBeenCalledWith("ad_fbc");
     expect(unregister).not.toHaveBeenCalledWith("ad_gclid");
+  });
+
+  it("registers a ChatGPT click for the acquired host without a new ad pixel", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/meetings?utm_source=chatgpt&utm_medium=paid&utm_campaign=consultants_meetings&oppref=ref%2B%2F%3D",
+    );
+    expect(grantChatgptMeasurement(window.location.search, Date.now())).toBe(
+      true,
+    );
+    window.history.replaceState(
+      null,
+      "",
+      "/meetings?utm_source=chatgpt&utm_medium=paid&utm_campaign=consultants_meetings",
+    );
+    initPosthog();
+
+    const click = {
+      ad_oppref: "ref+/=",
+      ad_click_kind: "oppref",
+      ad_click_campaign: "consultants_meetings",
+      ad_measurement_consent_at: expect.any(Number),
+      ad_click_at: expect.any(Number),
+    };
+    expect(register).toHaveBeenCalledWith(click);
+    expect(setPersonProperties).not.toHaveBeenCalled();
+    expect(window.location.search).not.toContain("oppref");
+    expect(unregister).toHaveBeenCalledWith("ad_gclid");
+    expect(unregister).not.toHaveBeenCalledWith("ad_oppref");
+  });
+
+  it("does not carry a prior consented click into a direct ad URL", () => {
+    const tagged =
+      "?oppref=old&utm_source=chatgpt&utm_medium=paid&utm_campaign=consultants_meetings";
+    expect(grantChatgptMeasurement(tagged, Date.now())).toBe(true);
+    window.history.replaceState(null, "", "/meetings?oppref=new");
+    initPosthog();
+    expect(unregister).toHaveBeenCalledWith("ad_oppref");
+    expect(window.location.search).not.toContain("oppref");
+    expect(persistentBrowserStore.get(STORAGE_KEYS.AD_CLICK)).toBeNull();
   });
 
   it("doesn't set the person again on later visits", () => {

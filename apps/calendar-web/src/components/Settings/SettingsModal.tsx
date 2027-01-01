@@ -1,6 +1,10 @@
 import { type FC, Suspense, useEffect, useRef, useState } from "react";
 import { useSession } from "@web/auth/compass/session/useSession";
 import {
+  hasChatgptMeasurementConsent,
+  withdrawChatgptMeasurement,
+} from "@web/auth/posthog/ad-click.util";
+import {
   selectSyncConnections,
   useUserMetadataStore,
 } from "@web/auth/state/user-metadata.store";
@@ -82,6 +86,9 @@ const SETTINGS_NAV_PLACEHOLDER_CLASS_NAME =
  * `onDismiss`.
  */
 export const SettingsModal: FC = () => {
+  const [adMeasurementAllowed, setAdMeasurementAllowed] = useState(
+    hasChatgptMeasurementConsent,
+  );
   const isOpen = useSettingsStore(selectIsSettingsOpen);
   const page = useSettingsStore(selectSettingsPage);
   const initialFocusRef = useRef<HTMLButtonElement>(null);
@@ -323,6 +330,23 @@ export const SettingsModal: FC = () => {
                 setConfirmingId={setConfirmingId}
                 showShortcuts={areHintsVisible}
               />
+              {adMeasurementAllowed ? (
+                <div className="border-border border-t pt-3 text-sm">
+                  <p className="mb-2">
+                    Optional ChatGPT ad measurement is allowed on this browser.
+                  </p>
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => {
+                      withdrawChatgptMeasurement();
+                      setAdMeasurementAllowed(false);
+                    }}
+                  >
+                    Withdraw advertising measurement consent
+                  </button>
+                </div>
+              ) : null}
               <div className="mt-2 border-border border-t pt-3">
                 <OverlayPanelActions align="start">
                   <OverlayPanelActionButton

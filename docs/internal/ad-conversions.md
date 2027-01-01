@@ -1,25 +1,28 @@
-# Ad conversions (Google Ads, Meta)
+# Ad conversions (Google Ads, Meta, ChatGPT Ads)
 
 Compass sends no ad pixels. Conversions go to ad platforms server-side through
 PostHog destinations, so switching them on is configuration, not code.
 
 ## What the app already records
 
-- Landing on any Compass page with `gclid`, `gbraid`, `wbraid` or `fbclid`
-  stores the newest click for at most 90 days (`apps/calendar-web/src/auth/posthog/ad-click.util.ts`).
+- Landing with `gclid`, `gbraid`, `wbraid`, or `fbclid` stores the newest click
+  for at most 90 days. ChatGPT references require the optional campaign-specific
+  choice described below and expire at 30 days (see
+  `apps/calendar-web/src/auth/posthog/ad-click.util.ts`).
 - Browser events carry only the current click: `ad_gclid`, `ad_gbraid`,
-  `ad_wbraid`, or `ad_fbc` (Meta's `fb.1.<ms>.<fbclid>` format), with
+  `ad_wbraid`, `ad_fbc` (Meta's `fb.1.<ms>.<fbclid>` format), or `ad_oppref`, with
   `ad_click_kind` (the source parameter) and `ad_click_at` (Unix milliseconds).
   Re-reading the same click during its lifetime does not refresh its original
   timestamp. Expired/replaced superproperties are not sent; deliberate logout,
   deleted accounts and a different identified account clear local attribution.
   The same-account refresh does not clear a valid click.
-- The landing visit with a valid click also sets these on the PostHog person,
+- The Google/Meta landing visit with a valid click also sets these on the PostHog person,
   allowing server events (payments and bookings received) to be attributed.
   The person's historical click IDs may remain for other previous networks;
   never use an ID in isolation.
 - Conversion events to send:
-  - `signup_completed`: an account was created (browser event, `ad_gclid` on the event).
+  - `signup_completed`: an account was created (browser event, current ad click
+    properties on the event).
   - `booking_page_enabled` with `first_time = true`: a host turned on a Meet page (browser event).
   - `booking_host_received_booking`: the acquired host received a confirmed
     guest booking (backend event, keyed by the Compass host's identity).
@@ -85,6 +88,60 @@ Needs: a Meta Pixel (Dataset) ID and a Conversions API access token from Events 
    for backend events, validate the corresponding person property. Do not export
    guest email, booking metadata, or other personal data.
 4. Use a Test Event Code first, then remove it; do not activate before review.
+
+## Prepare ChatGPT Ads conversion measurement
+
+Compass keeps the same server-side approach; do not install another browser
+pixel or share guest information. An OpenAI-provided `oppref` is an opaque
+click identifier. Only a visitor to the tagged consultant landing with exactly
+one nonblank reference and unambiguous campaign tags sees an optional,
+unchecked advertising measurement choice. The reference is removed from the
+address before analytics initializes and is never copied into CTA URLs.
+Explicit opt-in stores the reference with its original visit time and consent
+time in browser storage. The app transmits the reference only on a consented
+`signup_completed` event, never as a person property. Declining or ignoring
+the choice has no effect on the booking setup. Withdrawing from the same page
+or Accounts settings removes the reference and prevents stale event properties
+from being submitted. Logout and account-switch guards retain their prior
+privacy boundary. Do not put a made-up or manually populated `oppref` in
+an ad destination.
+
+Owner setup: in Ads Manager's Conversions section, reuse the existing web
+source, add the standard **Registration Completed** conversion, and provision
+a dedicated Conversions API key for server-side export. Keep the key only in
+secret storage. The live privacy policy is served by a separate marketing
+site; its current language disclaims use of personal data for third-party
+advertising. Review and update that policy before export, including the scope
+of optional measurement, OpenAI as recipient, what is sent, the withdrawal
+controls, and applicable consent requirements. The disabled validation function
+must not record conversions. No policy publication or ad export is authorized
+by this code change.
+
+The initial conversion goal is a real completed account signup from the
+Meetings setup campaign, not a page view or a click. For the server-side
+mapping, use `signup_completed` once per acquired account, only production,
+non-test/non-synthetic, with the eligible current `ad_click_kind = oppref`,
+unchanged `ad_oppref`, original eligible click timestamp, and
+`ad_click_campaign = consultants_meetings` (allowlisted on the tagged ad
+landing). Require a numeric `ad_measurement_consent_at` at or after click time
+and at or before conversion event time. Missing, future, withdrawn, and
+otherwise invalid consent must fail closed. This separates clicks from the older Calendar campaign.
+Verify the account context; do not map guest form submissions to host
+registration. Use `registration_completed` with `data.type = customer_action`,
+an opaque stable deduplication ID for that registration, the true event time
+in milliseconds, `action_source = web`, a canonical non-sensitive source URL,
+and `oppref`. Never send guest details, email, booking notes, or unrelated
+account identifiers. Treat this as a planned mapping, not a live destination.
+Use `validate_only: true` for payload validation before any actual event
+submission. Reference: https://developers.openai.com/ads/conversions-api and
+https://developers.openai.com/ads/conversion-tracking.
+
+Track first published link and first genuine different-email guest booking
+as separate first-party activation signals, and the first positive Compass
+subscription as revenue, not the host's Stripe payment. No ad spend or
+destination activation is part of this code change. Before adding or fixing
+Ads Manager billing, confirm both the older Calendar campaign and the new
+Meetings campaign are explicitly paused; a billing block is not a pause.
 
 ## Measure host activation before spending
 

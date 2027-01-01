@@ -19,9 +19,44 @@ for (const width of [320, 1280]) {
       return route.continue();
     });
     await page.setViewportSize({ width, height: 760 });
+    // Exercise both supported ad networks on the real CTA without exporting
+    // any test conversion. A reference supplied by ChatGPT is kept opaque.
+    const adClick =
+      width === 320
+        ? "utm_source=chatgpt&utm_medium=paid&utm_campaign=consultants_meetings&oppref=ref%2B%2F%3D"
+        : "utm_source=qa&gclid=a%26b";
     await page.goto(
-      "/for/consultants?utm_source=qa&gclid=a%26b&from=bad&auth=bad&meetingSetup=0&token=ignore",
+      `/for/consultants?${adClick}&from=bad&auth=bad&meetingSetup=0&token=ignore`,
     );
+    const forwarded = adClick.replace(/&oppref=[^&]*/, "");
+    if (width === 320) {
+      const consent = page.getByRole("checkbox", {
+        name: /Allow Compass to tell OpenAI/,
+      });
+      await expect(consent).toBeVisible();
+      await expect(consent).not.toBeChecked();
+      expect(
+        await page.evaluate(() =>
+          localStorage.getItem("compass.analytics.ad-click"),
+        ),
+      ).toBeNull();
+      await consent.check();
+      expect(
+        await page.evaluate(
+          () =>
+            JSON.parse(
+              localStorage.getItem("compass.analytics.ad-click") ?? "{}",
+            ).id,
+        ),
+      ).toBe("ref+/=");
+      await consent.uncheck();
+      expect(
+        await page.evaluate(() =>
+          localStorage.getItem("compass.analytics.ad-click"),
+        ),
+      ).toBeNull();
+      await consent.check();
+    }
     await expect(
       page.getByRole("heading", {
         level: 1,
@@ -39,10 +74,7 @@ for (const width of [320, 1280]) {
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "How it works" }),
-    ).toHaveAttribute(
-      "href",
-      "/meet?utm_source=qa&gclid=a%26b#booking-link-guarantee",
-    );
+    ).toHaveAttribute("href", `/meet?${forwarded}#booking-link-guarantee`);
 
     await expect(
       page.getByText("Your booking link goes down? Get a year free."),
@@ -88,8 +120,7 @@ for (const width of [320, 1280]) {
 
     const ctas = page.getByRole("link", { name: "Create your booking link" });
     await expect(ctas).toHaveCount(2);
-    const expected =
-      "/meetings?meetingSetup=1&from=consultants_paid_setup&utm_source=qa&gclid=a%26b";
+    const expected = `/meetings?meetingSetup=1&from=consultants_paid_setup&${forwarded}`;
     await expect(ctas.first()).toBeVisible();
     await expect(ctas.first()).toHaveAttribute("href", expected);
     await expect(ctas.last()).toHaveAttribute("href", expected);
