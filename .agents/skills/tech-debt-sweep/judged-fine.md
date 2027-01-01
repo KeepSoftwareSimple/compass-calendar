@@ -590,12 +590,9 @@ offers a mailto.
 
 **Examined and left alone.**
 
-- **`EMAIL_REPLY_TO` (`tyler@compasscalendar.com`) beside `SUPPORT_EMAIL`
-  (`hello@compasscalendar.com`).** #5882 split them on purpose: replies to
-  outgoing mail land with Tyler, public help goes to the Compass-domain
-  support address. Folding them would mix a mailbox users write to with
-  the Reply-To on mail Compass sends. The email-client test pins the
-  reply address.
+- **`EMAIL_REPLY_TO` is `SUPPORT_EMAIL` (`hello@compasscalendar.com`).**
+  Tyler asked on Jan 1, 2027 for replies to Compass mail to go to the
+  Compass inbox. The email-client test pins the reply address.
 
 - **The 30-day paid-booking trial duration (#5881 / #5887).** The grant
   path stamps `30 * DAY_MS`; Meet landing, Settings, AuthModal, the

@@ -43,6 +43,11 @@ const monthlyPrice = new Intl.NumberFormat("en-US", {
  * setup (useGuestMeetingSetupEntry). The email layout appends utm params, so
  * every href here must tolerate extra query params.
  */
+/** What the Pro trial adds (paid sessions, one-time links) and what stays free. Matches resolveMeetAccess. */
+const TRIAL_LOSES = "paid sessions and one-time booking links";
+const FREE_FOREVER =
+  "Compass Calendar, your booking link with up to three meeting types, unlimited bookings, and email reminders";
+
 export const WELCOME_SEQUENCE_CONTENT: Record<
   WelcomeStepKey,
   WelcomeEmailContentEntry
@@ -164,7 +169,9 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   "trial-ending": {
     subject: "Your trial is ending soon",
     paragraphs: [
-      "Your Compass Pro trial ends in about two days. The card on file will be charged when it ends to continue your Pro subscription. Compass Calendar stays free.",
+      "Your Compass Pro trial ends in about two days. Your card on file will be charged then to continue your Pro subscription.",
+      `If you cancel, you lose: ${TRIAL_LOSES}.`,
+      `Free forever: ${FREE_FOREVER}.`,
       "Review your plan anytime in Settings > Billing.",
     ],
     cta: {
@@ -175,9 +182,10 @@ export const WELCOME_SEQUENCE_CONTENT: Record<
   "trial-ending-cardless": {
     subject: "Your Compass trial ends in two days",
     paragraphs: [
-      `Your Compass Pro trial ends in about two days. Compass Calendar is free, and you can keep using and editing it. To keep paid Meetings features, subscribe for ${monthlyPrice} a ${BILLING_PLAN.DISPLAY_PRICE.interval} or $79.99 a year.`,
-      "Your free meeting types remain available if your booking page is otherwise ready. New paid bookings may pause when your paid access ends. You will not be charged automatically.",
-      "You can subscribe anytime from the settings menu or the link below.",
+      "Your Compass Pro trial ends in about two days. You will not be charged automatically.",
+      `When it ends, you lose: ${TRIAL_LOSES}.`,
+      `Free forever: ${FREE_FOREVER}.`,
+      `To keep Pro, subscribe for ${monthlyPrice} a ${BILLING_PLAN.DISPLAY_PRICE.interval} or $79.99 a year from the settings menu or the link below.`,
     ],
     cta: {
       label: "Subscribe",
