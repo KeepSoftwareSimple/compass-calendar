@@ -48,8 +48,7 @@ import { meetingSetupRootHref } from "@web/booking/meeting-setup.search";
 
 const BOOKING_PAGE_NOT_FOUND = {
   title: "Meeting page not found",
-  description:
-    "This link may be incorrect or the host stopped taking meetings.",
+  description: "The link may be wrong, or the host closed this page.",
 } as const;
 
 export function PublicBookingPage() {

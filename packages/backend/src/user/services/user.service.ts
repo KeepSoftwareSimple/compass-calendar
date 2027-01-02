@@ -20,6 +20,11 @@ import compassAuthService from "@backend/auth/services/compass/compass.auth.serv
 import supertokensUserCleanupService from "@backend/auth/services/supertokens/supertokens.user-cleanup.service";
 import { startTrialForNewAccount } from "@backend/billing/services/billing.service";
 import stripeService from "@backend/billing/services/stripe.service";
+import { bookingPageRepository } from "@backend/booking/booking-page.repository";
+import {
+  bookingOwnerEmailHash,
+  bookingSlugRetiredUntil,
+} from "@backend/booking/booking-slug-retirement";
 import calendarService from "@backend/calendar/services/calendar.service";
 import { Collections } from "@backend/common/constants/collections";
 import { error } from "@backend/common/errors/handlers/error.handler";
@@ -296,6 +301,24 @@ class UserService {
           { session },
         );
         summary.zoomConnections = zoomConnections.deletedCount;
+
+        // Free the meeting page's address so guests see it's gone and, after
+        // a hold, someone else can claim it. The hold stops a stranger from
+        // taking it at once and posing as this host to their past guests.
+        summary.bookingPagesRetired =
+          await bookingPageRepository.retireForDeletedUser(
+            _id,
+            bookingOwnerEmailHash(user),
+            bookingSlugRetiredUntil(new Date()),
+            session,
+          );
+
+        const rsvpNotices =
+          await mongoService.hostGuestRsvpNoticeState.deleteMany(
+            { userId: _id },
+            { session },
+          );
+        summary.hostGuestRsvpNotices = rsvpNotices.deletedCount;
 
         // delete user
         const userDel = await mongoService.user.deleteOne({ _id }, { session });

@@ -35,6 +35,12 @@ export const BookingPageRecordSchema = z.object({
   // Addresses this host used before, newest last. Old links keep resolving to
   // this page, and other hosts cannot claim them.
   previousSlugs: z.array(BookingSlugSchema).readonly().optional(),
+  // Set when the host's account is deleted: the page keeps no live address,
+  // and these stay held until `retiredUntil`. Only the person whose verified
+  // email hashes to `retiredOwnerEmailHash` can claim them back before then.
+  retiredSlugs: z.array(BookingSlugSchema).readonly().optional(),
+  retiredUntil: z.date().optional(),
+  retiredOwnerEmailHash: z.string().optional(),
   enabled: z.boolean(),
   // Mirrors meetingTypes[0] so clients that predate meeting types keep
   // working. Pages saved before meeting types have no `meetingTypes`; read

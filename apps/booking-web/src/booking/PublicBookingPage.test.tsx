@@ -290,7 +290,7 @@ describe("PublicBookingPage", () => {
       await screen.findByRole("heading", { name: "Meeting page not found" }),
     ).toHaveFocus();
     expect(
-      screen.getByText(/may be incorrect or the host stopped taking meetings/),
+      screen.getByText(/may be wrong, or the host closed this page/),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "See how meeting pages work" }),

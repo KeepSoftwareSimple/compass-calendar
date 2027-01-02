@@ -2,6 +2,7 @@ import { faker } from "@faker-js/faker";
 import { type ObjectId } from "mongodb";
 import * as supertokensNode from "supertokens-node";
 import SupertokensUserMetadata from "supertokens-node/recipe/usermetadata";
+import { DEFAULT_WEEKLY_AVAILABILITY } from "@core/types/booking.contracts";
 import { UserDriver } from "@backend/__tests__/drivers/user.driver";
 import {
   buildEventRecord,
@@ -16,6 +17,8 @@ import compassAuthService from "@backend/auth/services/compass/compass.auth.serv
 import supertokensUserCleanupService from "@backend/auth/services/supertokens/supertokens.user-cleanup.service";
 import { deriveBillingStatus } from "@backend/billing/services/billing.service";
 import stripeService from "@backend/billing/services/stripe.service";
+import { type BookingPageRecord } from "@backend/booking/booking-page.record";
+import { bookingPageRepository } from "@backend/booking/booking-page.repository";
 import calendarService from "@backend/calendar/services/calendar.service";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import { UserError } from "@backend/common/errors/user/user.errors";
@@ -585,6 +588,52 @@ describe("UserService", () => {
       ).rejects.toThrow("stripe down");
 
       expect(send).not.toHaveBeenCalled();
+    });
+
+    it("frees the meeting page address and drops RSVP notice state", async () => {
+      const user = await UserDriver.createUser();
+      const now = new Date();
+      const pageId = mongoService.objectId();
+      await mongoService.bookingPage.insertOne({
+        _id: pageId,
+        userId: user._id,
+        bookingSlug: "leaving-host",
+        previousSlugs: ["old-leaving-host"],
+        enabled: true,
+        durationMinutes: 30,
+        destinationCalendarId: "000000000000000000000002",
+        blockingCalendarIds: ["000000000000000000000002"],
+        timeZone: "UTC",
+        weeklyAvailability: DEFAULT_WEEKLY_AVAILABILITY,
+        minNoticeHours: 4,
+        maxHorizonDays: 60,
+        createdAt: now,
+        updatedAt: now,
+      } as BookingPageRecord);
+      await mongoService.hostGuestRsvpNoticeState.insertOne({
+        _id: mongoService.objectId(),
+        userId: user._id,
+      } as never);
+
+      const summary = await userService.deleteAccount(user._id.toString());
+
+      expect(summary).toEqual(
+        expect.objectContaining({
+          bookingPagesRetired: 1,
+          hostGuestRsvpNotices: 1,
+        }),
+      );
+      const page = await mongoService.bookingPage.findOne({ _id: pageId });
+      expect(page?.bookingSlug).toBeUndefined();
+      expect(page?.previousSlugs).toBeUndefined();
+      expect(page?.enabled).toBe(false);
+      expect(page?.retiredSlugs).toEqual(["leaving-host", "old-leaving-host"]);
+      expect(page?.retiredUntil?.getTime()).toBeGreaterThan(Date.now());
+      expect(page?.retiredOwnerEmailHash).toEqual(expect.any(String));
+      expect(await bookingPageRepository.findBySlug("leaving-host")).toBeNull();
+      expect(await bookingPageRepository.isSlugTaken("leaving-host")).toBe(
+        true,
+      );
     });
 
     it("keeps a deleted verified account in the public signup count", async () => {

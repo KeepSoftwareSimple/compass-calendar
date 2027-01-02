@@ -17,6 +17,10 @@ export async function ensureBookingIndexes(): Promise<void> {
     { previousSlugs: 1 },
     { name: "booking_page_previous_slugs" },
   );
+  await mongoService.bookingPage.createIndex(
+    { retiredSlugs: 1 },
+    { name: "booking_page_retired_slugs", sparse: true },
+  );
 
   await mongoService.bookingReservation.createIndex(
     { pageId: 1, slotStart: 1 },

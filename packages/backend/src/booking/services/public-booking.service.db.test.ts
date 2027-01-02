@@ -35,6 +35,10 @@ import { ensureBookingIndexes } from "@backend/booking/booking-indexes";
 import { bookingOperationRepository } from "@backend/booking/booking-operation.repository";
 import { bookingPageRepository } from "@backend/booking/booking-page.repository";
 import { bookingReservationRepository } from "@backend/booking/booking-reservation.repository";
+import {
+  bookingOwnerEmailHash,
+  bookingSlugRetiredUntil,
+} from "@backend/booking/booking-slug-retirement";
 import bookingPageService from "@backend/booking/services/booking-page.service";
 import { type CalendarBookingPort } from "@backend/booking/services/calendar-booking.port";
 import { CalendarBookingService } from "@backend/booking/services/calendar-booking.service";
@@ -380,6 +384,102 @@ describe("PublicBookingService", () => {
 
     await expect(service.getPublicPage("missingpage")).rejects.toMatchObject({
       bookingCode: "PAGE_NOT_FOUND",
+    });
+  });
+
+  describe("a deleted host's address", () => {
+    const createHost = async (name: string, email: string) => {
+      const created = await userService.createUser(
+        UserDriver.generateGoogleUser({ name, email }),
+      );
+      return new ObjectId(created.userId);
+    };
+
+    const publishPage = async (userId: ObjectId, slug: string) => {
+      const calendar = writableCalendar();
+      mockHealthySync([calendar]);
+      return bookingPageService.putAdminPage(
+        userId,
+        samplePutInput({
+          slug,
+          destinationCalendarId: calendar.id,
+          blockingCalendarIds: [calendar.id],
+        }),
+      );
+    };
+
+    const deleteHost = async (userId: ObjectId, email: string) => {
+      await bookingPageRepository.retireForDeletedUser(
+        userId,
+        bookingOwnerEmailHash({
+          email,
+          google: { googleId: "g" } as never,
+        }),
+        bookingSlugRetiredUntil(new Date()),
+      );
+      await mongoService.user.deleteOne({ _id: userId });
+    };
+
+    beforeEach(() => {
+      spyOn(billingGuard, "assertBillingAllowsWrites").mockResolvedValue(
+        undefined,
+      );
+    });
+
+    it("answers not found, not a conflict, when the account is gone", async () => {
+      const userId = await createHost("Gone Host", "gone@example.com");
+      await publishPage(userId, "gone-host");
+      await mongoService.user.deleteOne({ _id: userId });
+
+      await expect(service.getPublicPage("gone-host")).rejects.toMatchObject({
+        bookingCode: "PAGE_NOT_FOUND",
+      });
+    });
+
+    it("stops resolving and holds the address from other people", async () => {
+      const userId = await createHost("Held Host", "held@example.com");
+      await publishPage(userId, "held-host");
+      await deleteHost(userId, "held@example.com");
+
+      await expect(service.getPublicPage("held-host")).rejects.toMatchObject({
+        bookingCode: "PAGE_NOT_FOUND",
+      });
+      const stranger = await createHost("Stranger", "stranger@example.com");
+      await expect(publishPage(stranger, "held-host")).rejects.toMatchObject({
+        bookingCode: "SLUG_TAKEN",
+      });
+      expect(await bookingPageRepository.listTakenSlugs()).toContain(
+        "held-host",
+      );
+    });
+
+    it("lets the same person claim it back during the hold", async () => {
+      const userId = await createHost("Returning Host", "back@example.com");
+      await publishPage(userId, "returning-host");
+      await deleteHost(userId, "back@example.com");
+
+      const returning = await createHost("Returning Host", "Back@Example.com");
+      const page = await publishPage(returning, "returning-host");
+
+      expect("slug" in page && page.slug).toBe("returning-host");
+      expect(await service.getPublicPage("returning-host")).toEqual(
+        expect.objectContaining({ hostDisplayName: "Returning Host" }),
+      );
+    });
+
+    it("frees the address for anyone once the hold ends", async () => {
+      const userId = await createHost("Expired Host", "expired@example.com");
+      await publishPage(userId, "expired-host");
+      await deleteHost(userId, "expired@example.com");
+      await mongoService.bookingPage.updateOne(
+        { userId },
+        { $set: { retiredUntil: new Date(Date.now() - 1000) } },
+      );
+
+      const next = await createHost("Next Host", "next@example.com");
+      const page = await publishPage(next, "expired-host");
+
+      expect("slug" in page && page.slug).toBe("expired-host");
     });
   });
 

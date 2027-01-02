@@ -1,4 +1,4 @@
-import { type ObjectId } from "mongodb";
+import { type ClientSession, type ObjectId } from "mongodb";
 import { type BookingBranding } from "@core/types/booking-branding.contracts";
 import {
   type BookingPageRecord,
@@ -41,33 +41,113 @@ class BookingPageRepository {
         $or: [
           { bookingSlug: { $exists: true } },
           { previousSlugs: { $exists: true } },
+          {
+            retiredSlugs: { $exists: true },
+            retiredUntil: { $gt: new Date() },
+          },
         ],
       })
-      .project({ bookingSlug: 1, previousSlugs: 1 })
+      .project({
+        bookingSlug: 1,
+        previousSlugs: 1,
+        retiredSlugs: 1,
+        retiredUntil: 1,
+      })
       .toArray();
+    const now = Date.now();
     return new Set(
       rows
-        .flatMap((row) => [row["bookingSlug"], ...(row["previousSlugs"] ?? [])])
+        .flatMap((row) => [
+          row["bookingSlug"],
+          ...(row["previousSlugs"] ?? []),
+          ...(row["retiredUntil"] instanceof Date &&
+          row["retiredUntil"].getTime() > now
+            ? (row["retiredSlugs"] ?? [])
+            : []),
+        ])
         .filter((slug): slug is string => typeof slug === "string"),
     );
   }
 
-  /** Exact indexed existence check, including previous and unpublished slugs. */
-  async isSlugTaken(slug: string, exceptUserId?: ObjectId): Promise<boolean> {
+  /**
+   * Exact indexed existence check, including previous and unpublished slugs
+   * and a deleted account's addresses while they are still held. A claimant
+   * whose verified email matches the deleted account's can take those back.
+   */
+  async isSlugTaken(
+    slug: string,
+    exceptUserId?: ObjectId,
+    claimantEmailHash?: string,
+  ): Promise<boolean> {
     const record = await mongoService.bookingPage.findOne(
       {
         ...(exceptUserId === undefined
           ? {}
           : { userId: { $ne: exceptUserId } }),
-        $or: [{ bookingSlug: slug }, { previousSlugs: slug }],
+        $or: [
+          { bookingSlug: slug },
+          { previousSlugs: slug },
+          {
+            retiredSlugs: slug,
+            retiredUntil: { $gt: new Date() },
+            ...(claimantEmailHash
+              ? { retiredOwnerEmailHash: { $ne: claimantEmailHash } }
+              : {}),
+          },
+        ],
       },
       { projection: { _id: 1 } },
     );
     return record !== null;
   }
 
-  async isSlugTakenByOther(slug: string, userId: ObjectId): Promise<boolean> {
-    return this.isSlugTaken(slug, userId);
+  async isSlugTakenByOther(
+    slug: string,
+    userId: ObjectId,
+    claimantEmailHash?: string,
+  ): Promise<boolean> {
+    return this.isSlugTaken(slug, userId, claimantEmailHash);
+  }
+
+  /**
+   * Take a deleted account's page off the web. Its addresses stop resolving
+   * at once, so guests get "not found", and stay held for a while. The page
+   * record itself stays so bookings already in progress, refunds included,
+   * can still settle against it.
+   */
+  async retireForDeletedUser(
+    userId: ObjectId,
+    ownerEmailHash: string | undefined,
+    retiredUntil: Date,
+    session?: ClientSession,
+  ): Promise<number> {
+    const page = await mongoService.bookingPage.findOne(
+      { userId },
+      { projection: { bookingSlug: 1, previousSlugs: 1 }, session },
+    );
+    if (!page) return 0;
+    const slugs = [
+      ...new Set(
+        [page.bookingSlug, ...(page.previousSlugs ?? [])].filter(
+          (slug): slug is string => typeof slug === "string",
+        ),
+      ),
+    ];
+    const result = await mongoService.bookingPage.updateOne(
+      { _id: page._id },
+      {
+        $set: {
+          enabled: false,
+          retiredSlugs: slugs,
+          retiredUntil,
+          updatedAt: new Date(),
+          ...(ownerEmailHash ? { retiredOwnerEmailHash: ownerEmailHash } : {}),
+        },
+        $unset: { bookingSlug: "", previousSlugs: "", oneTimeLinks: "" },
+      },
+      { session },
+    );
+    return result.modifiedCount;
   }
 
   async upsertByUserId(
