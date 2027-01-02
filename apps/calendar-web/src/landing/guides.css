@@ -1461,6 +1461,7 @@ body[data-guide="consultants"]::after {
   width: 100%;
   max-width: 24rem;
   min-width: 0;
+  margin: 0;
   padding: clamp(0.75rem, 2vw, 1.1rem);
   font:
     0.875rem / 1.45 system-ui,
@@ -1516,6 +1517,14 @@ body[data-guide="consultants"]::after {
   font-weight: 600;
 }
 
+.preview-types,
+.preview-calendar,
+.preview-times {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .preview-types {
   display: grid;
   gap: 0.4rem;
@@ -1575,7 +1584,7 @@ body[data-guide="consultants"]::after {
   text-align: center;
   align-items: center;
 }
-.preview-calendar > * {
+.preview-calendar > :is(.preview-day, .preview-weekday, span, button) {
   min-height: 27px;
   display: grid;
   place-items: center;
@@ -1608,7 +1617,7 @@ body[data-guide="consultants"]::after {
   flex-direction: column;
   gap: 0.65rem;
 }
-.guides-main .consultant-product-preview.preview-step p {
+.guides-main .preview-step p {
   margin: 0;
 }
 .preview-summary {
@@ -1632,11 +1641,11 @@ body[data-guide="consultants"]::after {
   display: grid;
   gap: 0.25rem;
 }
-.preview-field > span:first-child {
+.preview-field-label {
   font-size: 0.75rem;
   color: var(--muted);
 }
-.preview-field > span:last-child,
+.preview-field-value,
 .preview-secondary {
   background: var(--surface);
   padding: 0.55rem 0.65rem;
@@ -1660,7 +1669,7 @@ body[data-guide="consultants"]::after {
   gap: 0.5rem;
   align-items: start;
 }
-.preview-confirm-heading span {
+.preview-confirm-icon {
   flex: none;
   display: grid;
   place-items: center;
@@ -1837,7 +1846,7 @@ body[data-guide="consultants"]::after {
   font-size: 1rem;
   margin: 0;
 }
-.fee-calc-summary strong {
+.fee-calc-summary > div > strong {
   font-size: clamp(1.25rem, 4vw, 2.25rem);
   line-height: 1.25;
   font-weight: 500;
@@ -1845,7 +1854,7 @@ body[data-guide="consultants"]::after {
   font-variant-numeric: tabular-nums;
 }
 .fee-calc-summary strong small,
-.fee-calc-summary > div > span:last-child {
+.fee-summary-caption {
   font-size: 0.8rem;
   color: var(--muted);
 }

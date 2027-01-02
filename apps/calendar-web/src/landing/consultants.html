@@ -40,7 +40,7 @@
             <figure class="consultant-hero-visual">
               <div class="consultant-screen-stage">
                 <div class="consultant-screen-tag"><span>01 / THE BOOKING PAGE</span><span class="consultant-preview-badge">INTERACTIVE DEMO</span></div>
-                <div class="consultant-product-preview" role="group" aria-label="Interactive sample booking page" data-consultant-preview>
+                <fieldset class="consultant-product-preview" aria-label="Interactive sample booking page" data-consultant-preview>
                   <h3>Meet with Dana Okafor</h3>
                   <div class="preview-meta">
                     <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6h4"/></svg><span data-preview-duration>1 hour</span></span>
@@ -49,22 +49,22 @@
                   </div>
                   <p class="preview-zone">Times shown in your timezone · Denver (MST)</p>
                   <p class="preview-heading">Pick a meeting</p>
-                  <div class="preview-types" role="group" aria-label="Sample meeting types">
+                  <fieldset class="preview-types" aria-label="Sample meeting types">
                     <button type="button" data-preview-type="free" aria-pressed="false"><strong>Intro call</strong><span>20 min · Free</span></button>
                     <button type="button" data-preview-type="paid" aria-pressed="true"><strong>Architecture review</strong><span>1 hr · $150.00</span></button>
-                  </div>
+                  </fieldset>
                   <p class="preview-month">January 2027</p>
-                  <div class="preview-calendar" role="group" aria-label="Sample dates in January 2027">
+                  <fieldset class="preview-calendar" aria-label="Sample dates in January 2027">
                     <span class="preview-weekday">Su</span><span class="preview-weekday">Mo</span><span class="preview-weekday">Tu</span><span class="preview-weekday">We</span><span class="preview-weekday">Th</span><span class="preview-weekday">Fr</span><span class="preview-weekday">Sa</span>
                     <span></span><span></span><span></span><span></span><span></span>
                     <span class="preview-day preview-day-muted">1</span><span class="preview-day preview-day-muted">2</span><span class="preview-day preview-day-muted">3</span><span class="preview-day preview-day-muted">4</span><button type="button" data-preview-day="5" aria-label="January 5" aria-pressed="true">5</button><span class="preview-day preview-day-muted">6</span><button type="button" data-preview-day="7" aria-label="January 7" aria-pressed="false">7</button><span class="preview-day preview-day-muted">8</span><span class="preview-day preview-day-muted">9</span><span class="preview-day preview-day-muted">10</span><span class="preview-day preview-day-muted">11</span><button type="button" data-preview-day="12" aria-label="January 12" aria-pressed="false">12</button><span class="preview-day preview-day-muted">13</span><button type="button" data-preview-day="14" aria-label="January 14" aria-pressed="false">14</button><span class="preview-day preview-day-muted">15</span><span class="preview-day preview-day-muted">16</span><span class="preview-day preview-day-muted">17</span><span class="preview-day preview-day-muted">18</span><span class="preview-day preview-day-muted">19</span><span class="preview-day preview-day-muted">20</span><span class="preview-day preview-day-muted">21</span><span class="preview-day preview-day-muted">22</span><span class="preview-day preview-day-muted">23</span><span class="preview-day preview-day-muted">24</span><span class="preview-day preview-day-muted">25</span><span class="preview-day preview-day-muted">26</span><span class="preview-day preview-day-muted">27</span><span class="preview-day preview-day-muted">28</span><span class="preview-day preview-day-muted">29</span><span class="preview-day preview-day-muted">30</span><span class="preview-day preview-day-muted">31</span>
-                  </div>
+                  </fieldset>
                   <p class="preview-heading preview-slot-heading" data-preview-date>Tuesday, January 5</p>
-                  <div class="preview-times" role="group" aria-label="Sample available times">
+                  <fieldset class="preview-times" aria-label="Sample available times">
                     <button type="button" data-preview-time="10:00 AM" aria-pressed="true">10:00 AM</button>
                     <button type="button" data-preview-time="2:00 PM" aria-pressed="false">2:00 PM</button>
-                  </div>
-                </div>
+                  </fieldset>
+                </fieldset>
               </div>
               <figcaption>Try choosing a meeting, day, and time. Sample details; nothing is booked.</figcaption>
             </figure>
@@ -80,7 +80,7 @@
                 <li>
                   <div class="consultant-screen-stage">
                     <span class="consultant-screen-tag">02 / REVIEW &amp; PAY</span>
-                    <div class="consultant-product-preview preview-step" role="group" aria-label="Sample guest details">
+                    <fieldset class="consultant-product-preview preview-step" aria-label="Sample guest details">
                       <h3>Your details</h3>
                       <dl class="preview-summary">
                         <div><dt>Meeting</dt><dd data-preview-meeting>Architecture review</dd></div>
@@ -88,20 +88,20 @@
                         <div><dt>Duration</dt><dd data-preview-duration>1 hour</dd></div>
                         <div><dt>Timezone</dt><dd>Mountain Standard Time</dd></div>
                       </dl>
-                      <div class="preview-field"><span>Name</span><span>Alex Client</span></div>
-                      <div class="preview-field"><span>Email</span><span>alex@example.com</span></div>
-                      <div class="preview-field"><span>Notes (optional)</span><span>Review our API design</span></div>
+                      <div class="preview-field"><span class="preview-field-label">Name</span><span class="preview-field-value">Alex Client</span></div>
+                      <div class="preview-field"><span class="preview-field-label">Email</span><span class="preview-field-value">alex@example.com</span></div>
+                      <div class="preview-field"><span class="preview-field-label">Notes (optional)</span><span class="preview-field-value">Review our API design</span></div>
                       <p class="preview-payment-copy" data-preview-payment>Stripe handles payment. Your meeting is confirmed after payment. Contact the host about refunds if you cancel.</p>
                       <div class="preview-primary" data-preview-action>Pay $150.00 with Stripe</div>
-                    </div>
+                    </fieldset>
                   </div>
                   <div class="consultant-step-copy"><h3>Set expectations before the call.</h3><p>Ask up to five questions when they book, like “What are you trying to decide?” or for a repo or deck link. Clients see your rate before paying by card through Stripe.</p></div>
                 </li>
                 <li>
                   <div class="consultant-screen-stage">
                     <span class="consultant-screen-tag">03 / CONFIRMED</span>
-                    <div class="consultant-product-preview preview-step" role="group" aria-label="Sample confirmation screen">
-                      <h3 class="preview-confirm-heading"><span aria-hidden="true">✓</span> You're meeting with Dana Okafor</h3>
+                    <fieldset class="consultant-product-preview preview-step" aria-label="Sample confirmation screen">
+                      <h3 class="preview-confirm-heading"><span class="preview-confirm-icon" aria-hidden="true">✓</span> You're meeting with Dana Okafor</h3>
                       <dl class="preview-summary">
                         <div><dt>When</dt><dd data-preview-when>Tue, Jan 5, 10:00 AM</dd></div>
                         <div><dt>Duration</dt><dd data-preview-duration>1 hour</dd></div>
@@ -113,7 +113,7 @@
                       <p class="preview-example-link">Cancel this meeting</p>
                       <p class="preview-example-link">Reschedule this meeting</p>
                       <p class="preview-confirm-note">Example of what clients see after confirmation.</p>
-                    </div>
+                    </fieldset>
                   </div>
                   <div class="consultant-step-copy"><h3>Payment first. Calendar invite next.</h3><p>Once payment goes through, the session appears on both calendars. Clients can reschedule or cancel from the confirmation. You can issue refunds in Stripe as needed; cancellation doesn't automatically refund payment.</p></div>
                 </li>
@@ -156,8 +156,8 @@
                   <label>Paid sessions a month <span class="fee-calc-field"><input name="sessions" type="number" inputmode="numeric" min="0" step="1" value="8" /></span></label>
                 </div>
                 <div class="fee-calc-summary" aria-live="polite">
-                  <div><span class="guide-label">Your estimated Compass cost</span><strong><span data-fee="compass">$45.19</span><small> / month</small></strong><span>$7.99 plan + card fees</span></div>
-                  <div data-fee-highlight data-direction="save"><span class="guide-label">Compared with Topmate</span><strong data-fee-highlight-amount>$1,329.72</strong><span data-fee-highlight-copy>less in estimated fees per year</span></div>
+                  <div><span class="guide-label">Your estimated Compass cost</span><strong><span data-fee="compass">$45.19</span><small> / month</small></strong><span class="fee-summary-caption">$7.99 plan + card fees</span></div>
+                  <div data-fee-highlight data-direction="save"><span class="guide-label">Compared with Topmate</span><strong data-fee-highlight-amount>$1,329.72</strong><span class="fee-summary-caption" data-fee-highlight-copy>less in estimated fees per year</span></div>
                 </div>
                 <div class="fee-calc-wrap">
                   <table class="fee-calc-table">
@@ -168,7 +168,7 @@
                     <tbody aria-live="polite">
                       <tr class="is-compass"><th scope="row">Compass <small>No commission + Stripe fees</small></th><td data-fee="compass">$45.19</td><td><span data-fee-year="compass">$542.28</span><small>total cost</small></td></tr>
                       <tr><th scope="row">Topmate <small>13%+ of session fees</small></th><td data-fee="topmate">$156.00</td><td><strong class="fee-savings" data-fee-difference="topmate" data-direction="save">$1,329.72</strong><small data-fee-direction="topmate">saved</small></td></tr>
-                      <tr><th scope="row">Calendly <small>$12/month + Stripe fees</small></th><td data-fee="calendly">$49.20</td><td><strong class="fee-savings" data-fee-difference="calendly" data-direction="save">$48.12</strong><small data-fee-direction="calendly">saved</small></td></tr>
+                      <tr><th scope="row">Calendly <small>$12 billed monthly + Stripe fees</small></th><td data-fee="calendly">$49.20</td><td><strong class="fee-savings" data-fee-difference="calendly" data-direction="save">$48.12</strong><small data-fee-direction="calendly">saved</small></td></tr>
                       <tr><th scope="row">TidyCal Free <small>Stripe fees; guest pays 1% extra</small></th><td data-fee="tidycal">$37.55</td><td><strong class="fee-savings" data-fee-difference="tidycal" data-direction="extra">$91.70</strong><small data-fee-direction="tidycal">more</small></td></tr>
                     </tbody>
                   </table>
