@@ -208,7 +208,7 @@ describe("EventGrid", () => {
       <EventGrid
         allDayEventsLayer={<div />}
         gridRefs={createGridRefs()}
-        isImportingEmpty
+        importProgress="empty"
         timedEventsLayer={<div />}
         today={dayjs("2026-05-20T00:00:00.000")}
         visibleDates={[
@@ -234,37 +234,45 @@ describe("EventGrid", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("hides the scouting pirate while events are loading or in error", () => {
+  it("keeps the same pirate up when the first calendars land", () => {
+    const props = {
+      allDayEventsLayer: <div />,
+      gridRefs: createGridRefs(),
+      timedEventsLayer: <div />,
+      today: dayjs("2026-05-20T00:00:00.000"),
+      visibleDates: [{ date: dayjs("2026-05-20T00:00:00.000"), key: "date-0" }],
+    };
     const { rerender } = render(
-      <EventGrid
-        allDayEventsLayer={<div />}
-        gridRefs={createGridRefs()}
-        isImportingEmpty
-        isLoadingEvents
-        timedEventsLayer={<div />}
-        today={dayjs("2026-05-20T00:00:00.000")}
-        visibleDates={[
-          {
-            date: dayjs("2026-05-20T00:00:00.000"),
-            key: "date-0",
-          },
-        ]}
-      />,
+      <EventGrid {...props} importProgress="empty" />,
     );
+    const pirate = screen.getByRole("img", {
+      hidden: true,
+      name: "Pixel pirate scouting with binoculars",
+    });
 
-    expect(
-      screen.queryByRole("status", { name: "Adding your calendar…" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("status", { name: "Loading events" }),
-    ).toBeInTheDocument();
+    rerender(<EventGrid {...props} importProgress="partial" />);
 
-    rerender(
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Still adding your calendar…",
+    );
+    expect(
+      screen.getByRole("img", {
+        hidden: true,
+        name: "Pixel pirate scouting with binoculars",
+      }),
+    ).toBe(pirate);
+
+    rerender(<EventGrid {...props} importProgress="partial" isLoadingEvents />);
+    expect(screen.getByText("Still adding your calendar…")).toBeInTheDocument();
+  });
+
+  it("hides the scouting pirate when events fail to load", () => {
+    render(
       <EventGrid
         allDayEventsLayer={<div />}
         gridRefs={createGridRefs()}
+        importProgress="empty"
         isErrorEvents
-        isImportingEmpty
         timedEventsLayer={<div />}
         today={dayjs("2026-05-20T00:00:00.000")}
         visibleDates={[

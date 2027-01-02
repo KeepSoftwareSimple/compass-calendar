@@ -72,7 +72,7 @@ export const Grid: FC<Props> = ({
     isFetching,
     isAwaitingSignIn,
   );
-  const { isImportingEmpty, isImportFailed } = eventGridFirstImportFlags({
+  const { importProgress, isImportFailed } = eventGridFirstImportFlags({
     connection,
     googleState,
     hasVisibleEvents: (data?.ids?.length ?? 0) > 0,
@@ -145,7 +145,7 @@ export const Grid: FC<Props> = ({
       gridRefs={gridRefs}
       isErrorEvents={showEventsLoadError}
       isImportFailed={isImportFailed}
-      isImportingEmpty={isImportingEmpty}
+      importProgress={importProgress}
       isLoadingEvents={isLoadingEvents}
       onCreateAtGridSlot={createAtGridSlot}
       pointerGestures={{
