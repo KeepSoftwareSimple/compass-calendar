@@ -41,14 +41,14 @@ describe("consultant fee calculator", () => {
     );
   });
 
-  it("shows a CTA and fee disclosure in the hero", async () => {
+  it("shows a CTA, consultant offer, and clear fee disclosure", async () => {
     const html = await Bun.file(`${import.meta.dir}/consultants.html`).text();
     const hero = html.slice(0, html.indexOf('id="fees"'));
     expect(hero).toContain(
       'data-guide-campaign href="/meetings?meetingSetup=1&amp;from=consultants_paid_setup"',
     );
-    expect(hero).toContain("Turn client interest into booked calls.");
-    expect(hero).toContain("without a thread of scheduling emails");
+    expect(hero).toContain("Your next client call, booked and paid.");
+    expect(hero).toContain("free discovery calls and paid consultations");
     expect(hero).toContain("Standard Stripe processing fees apply");
     expect(hero).toContain("Create your booking link");
     expect(hero).toContain("Your booking link goes down? Get a year free.");
@@ -56,12 +56,12 @@ describe("consultant fee calculator", () => {
     expect(hero).toContain(
       "Illustrative example, not a live booking or payment.",
     );
-    expect(hero).toContain("Try paid bookings free for 30 days.");
-    expect(hero).toContain(
+    expect(html).toContain("Try paid bookings free for 30 days.");
+    expect(html).toContain(
       "Connect Stripe, then start your trial if eligible.",
     );
-    expect(hero).toContain("No Compass billing card or automatic charge.");
-    expect(hero).toContain("Continue for $7.99/month if you subscribe.");
+    expect(html).toContain("No Compass billing card or automatic charge.");
+    expect(html).toContain("Continue for $7.99/month if you subscribe.");
     expect(html).toContain(
       "New paid bookings pause unless you have paid access.",
     );

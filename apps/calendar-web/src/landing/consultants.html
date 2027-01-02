@@ -9,7 +9,7 @@
     <meta name="description" content="Spend less time scheduling and chasing payments. Clients book and pay upfront with Compass Pro at $7.99/month. No Compass transaction fee; standard Stripe fees apply." />
     <link rel="canonical" href="https://www.compasscalendar.com/for/consultants" />
     <link rel="icon" href="/favicon.ico" />
-    <meta property="og:title" content="Turn client interest into booked calls." />
+    <meta property="og:title" content="Your next client call, booked and paid." />
     <meta property="og:description" content="Paid sessions with Compass Pro at $7.99/month. No Compass transaction fee. Standard Stripe processing fees apply." />
     <meta property="og:url" content="https://www.compasscalendar.com/for/consultants" />
     <link rel="stylesheet" href="/start/crt.css" />
@@ -21,49 +21,85 @@
       <main class="guides-main">
         <a class="guide-back" href="/for">← Who Compass is for</a>
         <article>
-          <header class="guide-hero">
-            <p class="guide-label">Compass Meetings for consultants</p>
-            <h1>Turn client interest into booked calls.</h1>
-            <p class="guide-intro">Let clients book and pay without a thread of scheduling emails. Spend more of your time with clients, not arranging calls.</p>
-            <div class="guide-actions">
-              <a class="guide-cta" data-guide-campaign href="/meetings?meetingSetup=1&amp;from=consultants_paid_setup">Create your booking link</a>
-              <a data-guide-campaign href="/pricing">See Compass Pro pricing</a>
+          <header class="guide-hero consultant-hero">
+            <div class="consultant-hero-copy">
+              <p class="guide-label">Compass Meetings for consultants</p>
+              <h1>Your next client call, booked and paid.</h1>
+              <p class="guide-intro">One link for free discovery calls and paid consultations. Clients pick a time. For paid calls, they pay before the invite arrives. You get back to client work.</p>
+              <div class="guide-actions">
+                <a class="guide-cta" data-guide-campaign href="/meetings?meetingSetup=1&amp;from=consultants_paid_setup">Create your booking link</a>
+                <a data-guide-campaign href="/for/calendly-users">Switch from Calendly</a>
+              </div>
+              <p class="consultant-offer">Free booking link. Paid bookings from $7.99/month after an eligible 30-day trial.</p>
+              <fieldset data-ad-measurement hidden id="advertising-measurement" class="consultant-measurement">
+                <legend>Optional advertising measurement</legend>
+                <label><input type="checkbox" /> Allow Compass to tell OpenAI if I sign up after clicking this ad.</label>
+                <p>We would share only the ad click reference and signup event, not your email or calendar. No effect on using Compass. Change your choice here or in Accounts settings. <a href="/privacy">Privacy policy</a>.</p>
+              </fieldset>
             </div>
-            <fieldset data-ad-measurement hidden id="advertising-measurement" class="guide-note">
-              <legend>Optional advertising measurement</legend>
-              <label><input type="checkbox" /> Allow Compass to tell OpenAI if I sign up after clicking this ad.</label>
-              <p>We would share only the ad click reference and signup event, not your email or calendar. No effect on using Compass. Change your choice here or in Accounts settings. <a href="/privacy">Privacy policy</a>.</p>
-            </fieldset>
-            <p class="guide-note"><strong>Try paid bookings free for 30 days.</strong> Connect Stripe, then start your trial if eligible. No Compass billing card or automatic charge. Continue for $7.99/month if you subscribe. Standard Stripe processing fees apply; Compass takes no cut.</p>
-            <aside class="guide-guarantee" aria-label="Booking link guarantee"><p><strong>Your booking link goes down? Get a year free.</strong></p><p class="guide-guarantee-terms">Get 12 months of Compass Pro if an active, published link is unusable for at least one continuous minute because of Compass. One award per account per rolling 12 months. <a data-guide-campaign href="/meet#booking-link-guarantee">How it works</a>.</p></aside>
-            <figure class="guide-fig consultant-walkthrough">
-              <p class="guide-label">What your clients see</p>
-              <p class="consultant-walkthrough-intro">From one link on their phone to a confirmed session. Actual Compass screens with sample details.</p>
-              <ol class="consultant-walkthrough-steps">
-                <li>
-                  <p class="consultant-step-label">01 · Pick a time</p>
-                  <img src="/start/consultant-pick.webp" width="585" height="1400" loading="lazy" decoding="async" alt="Compass guest page showing a free intro call and a $150 architecture review, available dates and three times on January 5 in the client's time zone." />
-                  <p class="consultant-step-note">Your client chooses a meeting and an available time.</p>
-                </li>
-                <li>
-                  <p class="consultant-step-label">02 · Review and pay</p>
-                  <img src="/start/consultant-details.webp" width="585" height="1330" loading="lazy" decoding="async" alt="Compass guest details showing the architecture review at 10 AM, the sample guest's name and email, payment terms and a Pay $150.00 with Stripe button." />
-                  <p class="consultant-step-note">They review the price and enter their details, then pay on Stripe.</p>
-                </li>
-                <li>
-                  <p class="consultant-step-label">03 · Get confirmation</p>
-                  <img src="/start/consultant-confirm.webp" width="585" height="840" loading="lazy" decoding="async" alt="Example Compass confirmation screen with the meeting time, a notice about the calendar invite, and links to cancel or reschedule." />
-                  <p class="consultant-step-note">After payment succeeds, Compass confirms the booking and sends the calendar invite. Clients can reschedule or cancel from this screen.</p>
-                </li>
-              </ol>
-              <figcaption>Illustrative example, not a live booking or payment. No invitation was sent. <a data-guide-campaign href="/meet#booking-example">Try the free guest demo</a>.</figcaption>
+            <figure class="consultant-hero-visual">
+              <div class="consultant-screen-stage">
+                <span class="consultant-screen-tag">01 / THE BOOKING PAGE</span>
+                <div class="consultant-hero-detail"><img src="/start/consultant-pick.webp" width="585" height="1400" decoding="async" alt="Compass guest page showing a free intro call and a $150 architecture review, available dates in the client's time zone." /></div>
+              </div>
+              <figcaption>One address for a free intro call or a $150 architecture review. Detail of the actual booking page with sample meeting details.</figcaption>
             </figure>
           </header>
-          <section class="guide-step" id="fees">
-            <p class="guide-step-number" aria-hidden="true">01</p>
+          <section class="consultant-section" id="paid">
+            <div class="consultant-section-intro">
+              <p class="guide-label">From first contact to client work</p>
+              <h2>Keep discovery calls free. Charge for the work that follows.</h2>
+              <p>When “can I pick your brain?” becomes an hour of real work, send your paid consultation link. No need to send a separate invoice or chase payment before the call.</p>
+            </div>
+            <figure class="guide-fig consultant-walkthrough">
+              <ol class="consultant-walkthrough-steps" start="2">
+                <li>
+                  <div class="consultant-screen-stage">
+                    <span class="consultant-screen-tag">02 / REVIEW &amp; PAY</span>
+                    <img src="/start/consultant-details.webp" width="585" height="1330" loading="lazy" decoding="async" alt="Compass guest details showing the architecture review at 10 AM, the sample guest's name and email, payment terms and a Pay $150.00 with Stripe button." />
+                  </div>
+                  <div class="consultant-step-copy"><h3>Set expectations before the call.</h3><p>Ask up to five questions when they book, like “What are you trying to decide?” or for a repo or deck link. Clients see your rate before paying by card through Stripe.</p></div>
+                </li>
+                <li>
+                  <div class="consultant-screen-stage">
+                    <span class="consultant-screen-tag">03 / CONFIRMED</span>
+                    <img src="/start/consultant-confirm.webp" width="585" height="840" loading="lazy" decoding="async" alt="Example Compass confirmation screen with the meeting time, a notice about the calendar invite, and links to cancel or reschedule." />
+                  </div>
+                  <div class="consultant-step-copy"><h3>Payment first. Calendar invite next.</h3><p>Once payment goes through, the session appears on both calendars. Clients can reschedule or cancel from the confirmation. You can issue refunds in Stripe as needed; cancellation doesn't automatically refund payment.</p></div>
+                </li>
+              </ol>
+              <figcaption>Actual Compass screens with sample details. Illustrative example, not a live booking or payment. <a data-guide-campaign href="/meet#booking-example">Try the free guest demo</a>.</figcaption>
+            </figure>
+            <div class="consultant-practice">
+              <div><h3>Protect your billable hours.</h3><p>Connect your Google and Microsoft calendars so existing client meetings block that time. Set your available hours instead of negotiating times in email.</p></div>
+              <div><h3>Give clients a heads-up.</h3><p>Both of you get reminders 24 hours before, or an hour before for bookings made closer in, in your own time zones. If the session is less than an hour away, the invite is your heads-up.</p></div>
+              <div><h3>Keep your own payment account.</h3><p>Payments go straight to your Stripe account. Compass takes no transaction fee. Standard Stripe processing fees apply.</p></div>
+            </div>
+          </section>
+          <section class="consultant-section consultant-switch" id="switch">
             <div>
-              <h2>Keep more of what you earn</h2>
-              <p>Put in what you charge and how many paid calls you take in a month.</p>
+              <p class="guide-label">Already on Calendly?</p>
+              <h2>Switch one link, not your whole practice.</h2>
+              <p>Keep the Calendly appointments you've already booked. Import your meeting types into Compass, review the settings, test your new link as a client, and replace your website or email signature link when you're ready.</p>
+              <p><a data-guide-campaign href="/for/calendly-users">See the switching guide →</a></p>
+              <p>Questions before you switch? <a href="mailto:hello@compasscalendar.com">Email us</a>.</p>
+            </div>
+            <ol class="consultant-switch-list">
+              <li><span>01</span> Review imported types and hours</li>
+              <li><span>02</span> Test your new link as a client</li>
+              <li><span>03</span> Replace one link when ready</li>
+            </ol>
+          </section>
+          <aside class="consultant-guarantee" aria-label="Booking link guarantee">
+            <div class="consultant-guarantee-mark" aria-hidden="true">✓</div>
+            <div><p class="guide-label">Our booking link guarantee</p><h2>Your booking link goes down? Get a year free.</h2>
+            <p>Get 12 months of Compass Pro if an active, published link is unusable for at least one continuous minute because of Compass. One award per account per rolling 12 months. <a data-guide-campaign href="/meet#booking-link-guarantee">How it works</a>.</p></div>
+          </aside>
+          <section class="consultant-section" id="fees">
+            <p class="guide-label">Know your costs</p>
+            <div>
+              <h2>What does a full month of paid calls cost?</h2>
+              <p>Enter your rate and number of paid calls to compare the estimated software and payment-processing costs. Some competitors may be cheaper for your particular setup.</p>
               <form class="fee-calc" data-fee-calc data-compass-monthly="7.99">
                 <div class="fee-calc-inputs">
                   <label>Price per session <span class="fee-calc-field"><span aria-hidden="true">$</span><input name="price" type="number" inputmode="decimal" min="0" step="1" value="150" /></span></label>
@@ -97,67 +133,34 @@
               </details>
             </div>
           </section>
-          <section class="guide-step" id="paid">
-            <p class="guide-step-number" aria-hidden="true">02</p>
-            <div>
-              <h2>Get paid before you meet</h2>
-              <p>Connect your Stripe account and give any meeting type a price. Clients pay by card in US dollars on Stripe's checkout, and the call is on both calendars once payment goes through.</p>
-              <p class="guide-note">One trial per eligible verified account. Current and former Compass Pro subscribers are not eligible. After 30 days, free meeting types keep working and existing bookings remain. New paid bookings pause unless you have paid access.</p>
-              <ul class="guide-extras">
-                <li class="guide-extra">
-                  <span class="guide-extra-icon" aria-hidden="true">$</span>
-                  <div>
-                    <h3>The money is yours</h3>
-                    <p>Payments go to your own Stripe account. Compass takes no transaction fee; Stripe processing fees still apply. Refund a client from your Stripe dashboard when needed. Canceling a meeting does not automatically issue a refund.</p>
-                  </div>
-                </li>
-                <li class="guide-extra">
-                  <span class="guide-extra-icon" aria-hidden="true">?</span>
-                  <div>
-                    <h3>Know the problem before the call</h3>
-                    <p>Ask up to five questions when they book, like "What are you trying to decide?" or a link to the repo or deck. Only you see the answers, in the calendar event and your booking email.</p>
-                  </div>
-                </li>
-                <li class="guide-extra">
-                  <span class="guide-extra-icon" aria-hidden="true">✉</span>
-                  <div>
-                    <h3>Reminders for you and your client</h3>
-                    <p>Both of you get reminders 24 hours before, or an hour before for bookings made closer in, each in your own time zone. If the session is less than an hour away, the invite is your heads-up.</p>
-                  </div>
-                </li>
-              </ul>
+          <section class="consultant-section" id="intro">
+            <p class="guide-label">Your practice, your pricing</p>
+            <h2>Try it on your next discovery call.</h2>
+            <div class="consultant-plan-pair">
+              <div><p class="guide-label">Free booking link</p><h3>$0</h3><p>Up to three meeting types, unlimited bookings, reminders, and Google Meet or Microsoft Teams links.</p></div>
+              <div><p class="guide-label">Paid bookings</p><h3>$7.99<span>/month</span></h3><p>Charge for sessions, plus one-time links for a single client. No Compass transaction fee.</p></div>
             </div>
+            <p><strong>Try paid bookings free for 30 days.</strong> Connect Stripe, then start your trial if eligible. No Compass billing card or automatic charge. Continue for $7.99/month if you subscribe.</p>
+            <p class="consultant-fineprint">One trial per eligible verified account. Current and former Compass Pro subscribers are not eligible. After 30 days, free meeting types keep working and existing bookings remain. New paid bookings pause unless you have paid access.</p>
+            <p class="consultant-fineprint"><strong>Not a fit yet?</strong> Paid sessions take US dollars by card for now. Compass doesn't sell session packages or retainers, run group sessions, or add Zoom links. If your practice depends on those, keep that link where it is for now.</p>
           </section>
-          <section class="guide-step" id="intro">
-            <p class="guide-step-number" aria-hidden="true">03</p>
-            <div>
-              <h2>Make it easy for new clients to meet you</h2>
-              <p>Most engagements start with a short call. Keep that one free on the same link, and let the paid session follow.</p>
-              <ul>
-                <li><strong>Compass Meetings, free:</strong> up to three meeting types and unlimited bookings, with reminders and a Google Meet or Microsoft Teams link on every invite.</li>
-                <li><strong>Compass Pro, $7.99 a month:</strong> charge for sessions with no Compass transaction fee (standard Stripe processing fees apply), plus one-time links for a single client. Compass Calendar is free.</li>
-                <li><strong>Your whole week counts:</strong> connect your Google and Microsoft calendars, so a client meeting on one hides that time from everyone else.</li>
-              </ul>
-              <p class="guide-note"><strong>Not a fit yet?</strong> Paid sessions take US dollars by card for now. Compass doesn't sell session packages or retainers, run group sessions, or add Zoom links. If your practice depends on those, keep that link where it is for now.</p>
-            </div>
-          </section>
-          <section class="guide-step" id="why">
-            <p class="guide-step-number" aria-hidden="true">04</p>
+          <section class="consultant-section" id="why">
+            <p class="guide-label">A note from Tyler</p>
             <div>
               <h2>Why I built this</h2>
               <div class="guide-founder">
                 <img src="/for/bujo/tyler-dane.jpg" alt="Tyler Dane" width="96" height="96" loading="lazy" decoding="async" />
                 <div>
-                  <p>I used to mentor junior developers on paid calls. What always bugged me was how much it cost just to accept the payment. As an engineer, I knew how little sits behind it, yet every tool wanted a cut or another big subscription.</p>
-                  <p>Software has never been cheaper to make, and somehow subscriptions keep going up. So I built Compass to give a little back: reliable, simple, and priced fairly. One flat price, no cut of your sessions, and none of the extras you pay for but never use.</p>
-                  <p class="guide-founder-sign">Tyler Dane, founder</p>
+                  <p>I used to offer paid mentoring calls. What always bugged me was how much it cost just to accept the payment. As an engineer, I knew how straightforward the code for accepting payment is, yet every scheduling app took a huge cut of every call or demanded a pricey subscription.</p>
+                  <p>Code has gotten a lot cheaper recently, yet somehow subscriptions keep going up. That’s insane. So I built Compass Meetings as a sensible alternative. It’s reliable and simple. There’s one flat price—I don’t take a cut of your sessions—and it skips the bloat you were forced to pay for but never use.</p>
+                  <p class="guide-founder-sign">Tyler Dane, Founder</p>
                 </div>
               </div>
             </div>
           </section>
-          <div class="guide-actions">
+          <div class="guide-actions consultant-final-actions">
             <a class="guide-cta" data-guide-campaign href="/meetings?meetingSetup=1&amp;from=consultants_paid_setup">Create your booking link</a>
-            <a data-guide-campaign href="/pricing">See Compass Pro pricing</a>
+            <a data-guide-campaign href="/pricing">See pricing</a>
           </div>
         </article>
       </main>
