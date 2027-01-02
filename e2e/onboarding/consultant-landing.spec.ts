@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 for (const width of [320, 1280]) {
-  test(`consultant offer, real guest screens and fee calculator fit ${width}px`, async ({
+  test(`consultant offer, interactive guest previews and fee calculator fit ${width}px`, async ({
     page,
     baseURL,
   }) => {
@@ -84,34 +84,32 @@ for (const width of [320, 1280]) {
         exact: false,
       }),
     ).toBeVisible();
+    const sample = page.getByRole("group", {
+      name: "Interactive sample booking page",
+    });
+    const details = page.getByRole("group", { name: "Sample guest details" });
+    const confirmation = page.getByRole("group", {
+      name: "Sample confirmation screen",
+    });
+    await expect(sample).toBeVisible();
+    await expect(details).toBeVisible();
+    await expect(confirmation).toBeVisible();
+    await sample.getByRole("button", { name: /Intro call/ }).click();
+    await expect(details.getByText("Confirm booking")).toBeVisible();
+    await expect(details.getByText("20 minutes")).toBeVisible();
+    await sample.getByRole("button", { name: /Architecture review/ }).click();
+    await sample.getByRole("button", { name: "January 7" }).click();
+    await sample.getByRole("button", { name: "2:00 PM" }).click();
+    await expect(details.getByText("Thu, Jan 7, 2:00 PM")).toBeVisible();
+    await expect(confirmation.getByText("Thu, Jan 7, 2:00 PM")).toBeVisible();
+    await expect(details.getByText("Pay $150.00 with Stripe")).toBeVisible();
     await expect(
-      page.getByRole("img", { name: /Compass guest details/ }),
+      page.getByRole("heading", { name: "Resources", exact: true }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("img", {
-        name: /Example Compass confirmation screen/,
-      }),
-    ).toBeVisible();
-    const screens = [
-      page.getByRole("img", { name: /Compass guest page showing/ }),
-      page.getByRole("img", { name: /Compass guest details/ }),
-      page.getByRole("img", { name: /Example Compass confirmation screen/ }),
-    ];
-    for (const screen of screens) {
-      await screen.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() =>
-          screen.evaluate(
-            (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
-          ),
-        )
-        .toBe(true);
-    }
-    await expect(
-      page.getByText("Actual Compass screens with sample details.", {
-        exact: false,
-      }),
-    ).toBeVisible();
+    const footerFont = await page
+      .getByRole("heading", { name: "Resources", exact: true })
+      .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(footerFont).toBeLessThanOrEqual(17);
     await expect(
       page.getByText("Illustrative example, not a live booking or payment.", {
         exact: false,
@@ -145,6 +143,15 @@ for (const width of [320, 1280]) {
       .fill("300");
     await expect(
       page.getByRole("cell", { name: "$79.99", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("$2,784.12", { exact: true }).first(),
+    ).toBeVisible();
+    await page
+      .getByRole("spinbutton", { name: "Paid sessions a month" })
+      .fill("0");
+    await expect(
+      page.getByText("more in estimated fees per year"),
     ).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

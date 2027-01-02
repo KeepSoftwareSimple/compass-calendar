@@ -39,10 +39,34 @@
             </div>
             <figure class="consultant-hero-visual">
               <div class="consultant-screen-stage">
-                <span class="consultant-screen-tag">01 / THE BOOKING PAGE</span>
-                <div class="consultant-hero-detail"><img src="/start/consultant-pick.webp" width="585" height="1400" decoding="async" alt="Compass guest page showing a free intro call and a $150 architecture review, available dates in the client's time zone." /></div>
+                <div class="consultant-screen-tag"><span>01 / THE BOOKING PAGE</span><span class="consultant-preview-badge">INTERACTIVE DEMO</span></div>
+                <fieldset class="consultant-product-preview" aria-label="Interactive sample booking page" data-consultant-preview>
+                  <h3>Meet with Dana Okafor</h3>
+                  <div class="preview-meta">
+                    <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6h4"/></svg><span data-preview-duration>1 hour</span></span>
+                    <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 5v14m3-11h-5a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H9"/></svg><span data-preview-price>Price: $150.00</span></span>
+                    <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Google Meet</span>
+                  </div>
+                  <p class="preview-zone">Times shown in your timezone · Denver (MST)</p>
+                  <p class="preview-heading">Pick a meeting</p>
+                  <fieldset class="preview-types" aria-label="Sample meeting types">
+                    <button type="button" data-preview-type="free" aria-pressed="false"><strong>Intro call</strong><span>20 min · Free</span></button>
+                    <button type="button" data-preview-type="paid" aria-pressed="true"><strong>Architecture review</strong><span>1 hr · $150.00</span></button>
+                  </fieldset>
+                  <p class="preview-month">January 2027</p>
+                  <fieldset class="preview-calendar" aria-label="Sample dates in January 2027">
+                    <span class="preview-weekday">Su</span><span class="preview-weekday">Mo</span><span class="preview-weekday">Tu</span><span class="preview-weekday">We</span><span class="preview-weekday">Th</span><span class="preview-weekday">Fr</span><span class="preview-weekday">Sa</span>
+                    <span></span><span></span><span></span><span></span><span></span>
+                    <span class="preview-day preview-day-muted">1</span><span class="preview-day preview-day-muted">2</span><span class="preview-day preview-day-muted">3</span><span class="preview-day preview-day-muted">4</span><button type="button" data-preview-day="5" aria-label="January 5" aria-pressed="true">5</button><span class="preview-day preview-day-muted">6</span><button type="button" data-preview-day="7" aria-label="January 7" aria-pressed="false">7</button><span class="preview-day preview-day-muted">8</span><span class="preview-day preview-day-muted">9</span><span class="preview-day preview-day-muted">10</span><span class="preview-day preview-day-muted">11</span><button type="button" data-preview-day="12" aria-label="January 12" aria-pressed="false">12</button><span class="preview-day preview-day-muted">13</span><button type="button" data-preview-day="14" aria-label="January 14" aria-pressed="false">14</button><span class="preview-day preview-day-muted">15</span><span class="preview-day preview-day-muted">16</span><span class="preview-day preview-day-muted">17</span><span class="preview-day preview-day-muted">18</span><span class="preview-day preview-day-muted">19</span><span class="preview-day preview-day-muted">20</span><span class="preview-day preview-day-muted">21</span><span class="preview-day preview-day-muted">22</span><span class="preview-day preview-day-muted">23</span><span class="preview-day preview-day-muted">24</span><span class="preview-day preview-day-muted">25</span><span class="preview-day preview-day-muted">26</span><span class="preview-day preview-day-muted">27</span><span class="preview-day preview-day-muted">28</span><span class="preview-day preview-day-muted">29</span><span class="preview-day preview-day-muted">30</span><span class="preview-day preview-day-muted">31</span>
+                  </fieldset>
+                  <p class="preview-heading preview-slot-heading" data-preview-date>Tuesday, January 5</p>
+                  <fieldset class="preview-times" aria-label="Sample available times">
+                    <button type="button" data-preview-time="10:00 AM" aria-pressed="true">10:00 AM</button>
+                    <button type="button" data-preview-time="2:00 PM" aria-pressed="false">2:00 PM</button>
+                  </fieldset>
+                </fieldset>
               </div>
-              <figcaption>One address for a free intro call or a $150 architecture review. Detail of the actual booking page with sample meeting details.</figcaption>
+              <figcaption>Try choosing a meeting, day, and time. Sample details; nothing is booked.</figcaption>
             </figure>
           </header>
           <section class="consultant-section" id="paid">
@@ -56,19 +80,45 @@
                 <li>
                   <div class="consultant-screen-stage">
                     <span class="consultant-screen-tag">02 / REVIEW &amp; PAY</span>
-                    <img src="/start/consultant-details.webp" width="585" height="1330" loading="lazy" decoding="async" alt="Compass guest details showing the architecture review at 10 AM, the sample guest's name and email, payment terms and a Pay $150.00 with Stripe button." />
+                    <fieldset class="consultant-product-preview preview-step" aria-label="Sample guest details">
+                      <h3>Your details</h3>
+                      <dl class="preview-summary">
+                        <div><dt>Meeting</dt><dd data-preview-meeting>Architecture review</dd></div>
+                        <div><dt>When</dt><dd data-preview-when>Tue, Jan 5, 10:00 AM</dd></div>
+                        <div><dt>Duration</dt><dd data-preview-duration>1 hour</dd></div>
+                        <div><dt>Timezone</dt><dd>Mountain Standard Time</dd></div>
+                      </dl>
+                      <div class="preview-field"><span class="preview-field-label">Name</span><span class="preview-field-value">Alex Client</span></div>
+                      <div class="preview-field"><span class="preview-field-label">Email</span><span class="preview-field-value">alex@example.com</span></div>
+                      <div class="preview-field"><span class="preview-field-label">Notes (optional)</span><span class="preview-field-value">Review our API design</span></div>
+                      <p class="preview-payment-copy" data-preview-payment>Stripe handles payment. Your meeting is confirmed after payment. Contact the host about refunds if you cancel.</p>
+                      <div class="preview-primary" data-preview-action>Pay $150.00 with Stripe</div>
+                    </fieldset>
                   </div>
                   <div class="consultant-step-copy"><h3>Set expectations before the call.</h3><p>Ask up to five questions when they book, like “What are you trying to decide?” or for a repo or deck link. Clients see your rate before paying by card through Stripe.</p></div>
                 </li>
                 <li>
                   <div class="consultant-screen-stage">
                     <span class="consultant-screen-tag">03 / CONFIRMED</span>
-                    <img src="/start/consultant-confirm.webp" width="585" height="840" loading="lazy" decoding="async" alt="Example Compass confirmation screen with the meeting time, a notice about the calendar invite, and links to cancel or reschedule." />
+                    <fieldset class="consultant-product-preview preview-step" aria-label="Sample confirmation screen">
+                      <h3 class="preview-confirm-heading"><span class="preview-confirm-icon" aria-hidden="true">✓</span> You're meeting with Dana Okafor</h3>
+                      <dl class="preview-summary">
+                        <div><dt>When</dt><dd data-preview-when>Tue, Jan 5, 10:00 AM</dd></div>
+                        <div><dt>Duration</dt><dd data-preview-duration>1 hour</dd></div>
+                        <div><dt>Timezone</dt><dd>Mountain Standard Time</dd></div>
+                      </dl>
+                      <dl class="preview-summary"><div><dt>Name</dt><dd>Alex Client</dd></div></dl>
+                      <p>A Google Meet invite is on its way to your email.</p>
+                      <div class="preview-secondary">Edit details</div>
+                      <p class="preview-example-link">Cancel this meeting</p>
+                      <p class="preview-example-link">Reschedule this meeting</p>
+                      <p class="preview-confirm-note">Example of what clients see after confirmation.</p>
+                    </fieldset>
                   </div>
                   <div class="consultant-step-copy"><h3>Payment first. Calendar invite next.</h3><p>Once payment goes through, the session appears on both calendars. Clients can reschedule or cancel from the confirmation. You can issue refunds in Stripe as needed; cancellation doesn't automatically refund payment.</p></div>
                 </li>
               </ol>
-              <figcaption>Actual Compass screens with sample details. Illustrative example, not a live booking or payment. <a data-guide-campaign href="/meet#booking-example">Try the free guest demo</a>.</figcaption>
+              <figcaption>Interactive previews based on the Compass booking screens. Illustrative example, not a live booking or payment. <a data-guide-campaign href="/meet#booking-example">Try the free guest demo</a>.</figcaption>
             </figure>
             <div class="consultant-practice">
               <div><h3>Protect your billable hours.</h3><p>Connect your Google and Microsoft calendars so existing client meetings block that time. Set your available hours instead of negotiating times in email.</p></div>
@@ -99,37 +149,35 @@
             <p class="guide-label">Know your costs</p>
             <div>
               <h2>What does a full month of paid calls cost?</h2>
-              <p>Enter your rate and number of paid calls to compare the estimated software and payment-processing costs. Some competitors may be cheaper for your particular setup.</p>
+              <p>See how much of your fee you keep by comparing what each tool costs at your rate.</p>
               <form class="fee-calc" data-fee-calc data-compass-monthly="7.99">
                 <div class="fee-calc-inputs">
                   <label>Price per session <span class="fee-calc-field"><span aria-hidden="true">$</span><input name="price" type="number" inputmode="decimal" min="0" step="1" value="150" /></span></label>
                   <label>Paid sessions a month <span class="fee-calc-field"><input name="sessions" type="number" inputmode="numeric" min="0" step="1" value="8" /></span></label>
                 </div>
+                <div class="fee-calc-summary" aria-live="polite">
+                  <div><span class="guide-label">Your estimated Compass cost</span><strong><span data-fee="compass">$45.19</span><small> / month</small></strong><span class="fee-summary-caption">$7.99 plan + card fees</span></div>
+                  <div data-fee-highlight data-direction="save"><span class="guide-label">Compared with Topmate</span><strong data-fee-highlight-amount>$1,329.72</strong><span class="fee-summary-caption" data-fee-highlight-copy>less in estimated fees per year</span></div>
+                </div>
                 <div class="fee-calc-wrap">
                   <table class="fee-calc-table">
-                    <caption>Estimated host fees, including the plan at monthly rates</caption>
+                    <caption>Estimated host fees at monthly plan rates</caption>
                     <thead>
-                      <tr><th scope="col">Tool</th><th scope="col">How it charges</th><th scope="col">A month</th><th scope="col">12 months</th></tr>
+                      <tr><th scope="col">Booking tool</th><th scope="col">Per month</th><th scope="col">With Compass, per year</th></tr>
                     </thead>
                     <tbody aria-live="polite">
-                      <tr class="is-compass"><th scope="row">Compass</th><td>$7.99 a month, no cut, plus Stripe's card fee</td><td data-fee="compass">$45.19</td><td data-fee-year="compass">$542.28</td></tr>
-                      <tr><th scope="row">Topmate</th><td>10% of each session, plus a payment charge of 3% or more</td><td data-fee="topmate">$156.00</td><td data-fee-year="topmate">$1,872.00</td></tr>
-                      <tr><th scope="row">TidyCal Free</th><td>Stripe card fees; the client pays a separate 1% platform fee</td><td data-fee="tidycal">$37.55</td><td data-fee-year="tidycal">$450.58</td></tr>
-                      <tr><th scope="row">Calendly</th><td>Standard plan at $12 per seat per month to take payments, plus Stripe's card fee</td><td data-fee="calendly">$49.20</td><td data-fee-year="calendly">$590.40</td></tr>
+                      <tr class="is-compass"><th scope="row">Compass <small>No commission + Stripe fees</small></th><td data-fee="compass">$45.19</td><td><span data-fee-year="compass">$542.28</span><small>total cost</small></td></tr>
+                      <tr><th scope="row">Topmate <small>13%+ of session fees</small></th><td data-fee="topmate">$156.00</td><td><strong class="fee-savings" data-fee-difference="topmate" data-direction="save">$1,329.72</strong><small data-fee-direction="topmate">saved</small></td></tr>
+                      <tr><th scope="row">Calendly <small>$12 billed monthly + Stripe fees</small></th><td data-fee="calendly">$49.20</td><td><strong class="fee-savings" data-fee-difference="calendly" data-direction="save">$48.12</strong><small data-fee-direction="calendly">saved</small></td></tr>
+                      <tr><th scope="row">TidyCal Free <small>Stripe fees; guest pays 1% extra</small></th><td data-fee="tidycal">$37.55</td><td><strong class="fee-savings" data-fee-difference="tidycal" data-direction="extra">$91.70</strong><small data-fee-direction="tidycal">more</small></td></tr>
                     </tbody>
                   </table>
                 </div>
               </form>
               <details class="fee-sources">
-                <summary>Where these numbers come from</summary>
-                <p>Estimates use domestic US card payments at Stripe’s standard 2.9% + 30¢, excluding tax and any extra international or currency fees. TidyCal Free adds 1% to the client’s total; the host pays Stripe processing on that total, not the platform fee. Topmate uses its own gateway and charges buyers an extra platform fee, not included here. Monthly plans are shown at monthly billing rates, multiplied by 12 for the annual estimate. Annual discounts and PayPal pricing are not included.</p>
-                <p>Each company’s own pages, checked December 25, 2026. Prices change, so check theirs before you decide.</p>
-                <ul>
-                  <li><a href="https://topmate.io/fees" rel="noopener">Topmate fees</a>: 10% commission through your own link, 20% for marketplace sales, and a 3–6% gateway charge on non-INR payments. Buyers pay a separate platform fee.</li>
-                  <li><a href="https://help.tidycal.com/article/1069-does-tidycal-charge-a-fee-on-payments" rel="noopener">TidyCal platform fees</a> and <a href="https://help.tidycal.com/article/1057-tidycal-pro---features-and-benefits" rel="noopener">TidyCal Pro</a>: TidyCal Free adds 1% to the client’s Stripe payment; Pro at $12 per month or $99 per year removes it. PayPal does not carry the TidyCal fee.</li>
-                  <li><a href="https://calendly.com/pricing" rel="noopener">Calendly pricing</a>: taking payments starts on Standard, $10 per seat per month billed yearly, or $12 billed monthly.</li>
-                  <li><a href="https://stripe.com/us/payments/pricing" rel="noopener">Stripe pricing</a>: 2.9% + 30¢ for domestic US cards; other rates may apply.</li>
-                </ul>
+                <summary>Sources &amp; assumptions</summary>
+                <p>US card fees (2.9% + 30¢ with Stripe), monthly rates × 12, before tax or annual discounts. Topmate: 13% minimum host fee. TidyCal: Stripe fees on the amount including its 1% guest surcharge. Buyer fees excluded.</p>
+                <p>Rates checked Dec 25, 2026: <a href="https://topmate.io/fees" rel="noopener">Topmate</a> · <a href="https://help.tidycal.com/article/1069-does-tidycal-charge-a-fee-on-payments" rel="noopener">TidyCal</a> · <a href="https://calendly.com/pricing" rel="noopener">Calendly</a> · <a href="https://stripe.com/us/payments/pricing" rel="noopener">Stripe</a>.</p>
               </details>
             </div>
           </section>

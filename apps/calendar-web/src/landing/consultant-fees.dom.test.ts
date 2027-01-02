@@ -19,11 +19,12 @@ afterEach(() => {
 });
 
 function feesFor(tool: string): string[] {
-  const row = screen.getByRole("rowheader", { name: tool }).closest("tr");
+  const row = screen
+    .getByRole("rowheader", { name: new RegExp(`^${tool}`) })
+    .closest("tr");
   if (!row) throw new Error(`no row for ${tool}`);
   return within(row)
     .getAllByRole("cell")
-    .slice(1)
     .map((cell) => cell.textContent ?? "");
 }
 
@@ -33,10 +34,10 @@ test("updates every tool's fees when the price changes", async () => {
   await user.clear(price);
   await user.type(price, "300");
 
-  expect(feesFor("Topmate")).toEqual(["$312.00", "$3,744.00"]);
-  expect(feesFor("Compass")).toEqual(["$79.99", "$959.88"]);
-  expect(feesFor("TidyCal Free")).toEqual(["$72.70", "$872.35"]);
-  expect(feesFor("Calendly")).toEqual(["$84.00", "$1,008.00"]);
+  expect(feesFor("Topmate")).toEqual(["$312.00", "$2,784.12saved"]);
+  expect(feesFor("Compass")).toEqual(["$79.99", "$959.88total cost"]);
+  expect(feesFor("TidyCal Free")).toEqual(["$72.70", "$87.53more"]);
+  expect(feesFor("Calendly")).toEqual(["$84.00", "$48.12saved"]);
 });
 
 test("shows only plan prices with no paid sessions", async () => {
@@ -46,6 +47,7 @@ test("shows only plan prices with no paid sessions", async () => {
   });
   await user.clear(sessions);
 
-  expect(feesFor("Compass")).toEqual(["$7.99", "$95.88"]);
-  expect(feesFor("Topmate")).toEqual(["$0.00", "$0.00"]);
+  expect(feesFor("Compass")).toEqual(["$7.99", "$95.88total cost"]);
+  expect(feesFor("Topmate")).toEqual(["$0.00", "$95.88more"]);
+  expect(screen.getByText("more in estimated fees per year")).toBeDefined();
 });

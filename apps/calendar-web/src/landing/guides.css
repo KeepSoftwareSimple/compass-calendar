@@ -1308,8 +1308,7 @@
   margin-top: 0.5rem;
 }
 
-/* Consultant landing: editorial hierarchy and real product screens.
- * No app scripts or extra imagery are needed for the composition. */
+/* Consultant landing: editorial hierarchy and native product previews. */
 [data-guide="consultants"] .guides-main {
   width: min(100% - 2 * var(--gutter), 64rem);
   padding-top: clamp(1.25rem, 3vw, 2rem);
@@ -1323,21 +1322,21 @@
   padding: clamp(0.5rem, 2vw, 1.25rem) 0 clamp(2rem, 6vw, 4rem);
 }
 
-[data-guide="consultants"] h1 {
+[data-guide="consultants"] .guides-main h1 {
   font-size: clamp(2.2rem, 5.2vw, 3.65rem);
   max-width: 14ch;
   line-height: 1.1;
   margin-bottom: 1rem;
 }
 
-[data-guide="consultants"] h2 {
+[data-guide="consultants"] .guides-main h2 {
   font-size: clamp(1.55rem, 3vw, 2rem);
   line-height: 1.2;
   text-wrap: balance;
   margin-bottom: 0.8rem;
 }
 
-[data-guide="consultants"] h3 {
+[data-guide="consultants"] .guides-main h3 {
   font: 500 1.1rem / 1.3 var(--font-heading);
   color: var(--accent);
   margin: 0 0 0.45rem;
@@ -1358,6 +1357,20 @@
 
 [data-guide="consultants"] .guide-cta {
   padding: 0.8em 1em;
+  box-shadow: 3px 3px 0 var(--border);
+  transition:
+    background 120ms ease,
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+[data-guide="consultants"] .guide-cta:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-guide="consultants"] .guide-cta {
+    transition: none;
+  }
 }
 
 [data-guide="consultants"] .consultant-offer {
@@ -1397,7 +1410,10 @@
   margin: 0.4rem 0 0 1.5rem;
 }
 
-/* The phone screens are actual guest-product captures, not drawn UI. */
+/* Native product previews, with sample data and no live booking actions. */
+body[data-guide="consultants"]::after {
+  display: none;
+}
 [data-guide="consultants"] .consultant-hero-visual {
   margin: 0;
   min-width: 0;
@@ -1423,32 +1439,254 @@
   letter-spacing: 0.05em;
 }
 
-[data-guide="consultants"] .consultant-screen-stage img {
-  display: block;
-  width: min(100%, 12rem);
-  height: auto;
-  border: 1px solid var(--border);
-  border-radius: 0.35rem;
-  box-shadow: 5px 5px 0 var(--border);
-  background: var(--background);
-}
-
-[data-guide="consultants"] .consultant-hero-detail {
-  width: min(100%, 16rem);
-  aspect-ratio: 585 / 850;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 0.35rem;
-  box-shadow: 5px 5px 0 var(--border);
-  background: var(--background);
-}
-
-[data-guide="consultants"] .consultant-hero-detail img {
+[data-guide="consultants"] .consultant-screen-tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   width: 100%;
-  max-width: none;
+}
+
+.consultant-preview-badge {
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  padding: 0.2rem 0.4rem;
+}
+
+.consultant-product-preview {
+  width: 100%;
+  max-width: 24rem;
+  min-width: 0;
+  margin: 0;
+  padding: clamp(0.75rem, 2vw, 1.1rem);
+  font:
+    0.875rem / 1.45 system-ui,
+    sans-serif;
+  color: var(--text);
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  box-shadow: 3px 3px 0 var(--border);
+}
+
+[data-guide="consultants"] .consultant-product-preview h3 {
+  font:
+    650 1.15rem / 1.3 system-ui,
+    sans-serif;
+  margin: 0 0 0.65rem;
+}
+
+.preview-meta {
+  display: flex;
+  gap: 0.4rem 0.8rem;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.preview-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.preview-meta svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.guides-main .consultant-product-preview p {
+  margin: 0.7rem 0;
+}
+
+.preview-zone {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.preview-heading {
+  font-weight: 600;
+}
+
+.preview-types,
+.preview-calendar,
+.preview-times {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
   border: 0;
-  border-radius: 0;
+}
+.preview-types {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.consultant-product-preview button {
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  color: var(--text);
+  background: var(--surface);
+  min-width: 0;
+  box-shadow: 2px 2px 0 var(--border);
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    transform 120ms ease;
+}
+.consultant-product-preview button:active {
   box-shadow: none;
+  transform: translate(2px, 2px);
+}
+.consultant-product-preview button:hover,
+.consultant-product-preview button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--surface-panel);
+}
+.consultant-product-preview button[aria-pressed="true"] {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .consultant-product-preview button {
+    transition: none;
+  }
+}
+.preview-types button {
+  display: grid;
+  gap: 0.1rem;
+  text-align: left;
+  padding: 8px 12px;
+}
+.preview-types button strong {
+  font-weight: 550;
+}
+.preview-types button span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.preview-month {
+  text-align: center;
+  font-weight: 600;
+}
+.preview-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.15rem;
+  text-align: center;
+  align-items: center;
+}
+.preview-calendar > :is(.preview-day, .preview-weekday, span, button) {
+  min-height: 27px;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  padding: 0;
+}
+.preview-calendar .preview-weekday,
+.preview-calendar .preview-day-muted {
+  color: var(--muted);
+}
+.preview-calendar .preview-day-muted {
+  opacity: 0.75;
+}
+.preview-calendar button[aria-pressed="true"],
+.preview-times button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.preview-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.preview-times button {
+  min-height: 40px;
+  font-size: 0.8rem;
+}
+.preview-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.guides-main .preview-step p {
+  margin: 0;
+}
+.preview-summary {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.7rem;
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+}
+.preview-summary dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.preview-summary dd {
+  margin: 0.1rem 0 0;
+  font-weight: 500;
+}
+.preview-field {
+  display: grid;
+  gap: 0.25rem;
+}
+.preview-field-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.preview-field-value,
+.preview-secondary {
+  background: var(--surface);
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  overflow-wrap: anywhere;
+}
+.preview-payment-copy {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.preview-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 0.25rem;
+  padding: 0.7rem 0.65rem;
+  font-weight: 500;
+}
+.preview-confirm-heading {
+  display: flex;
+  gap: 0.5rem;
+  align-items: start;
+}
+.preview-confirm-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--health-good);
+  color: var(--on-accent);
+}
+.preview-example-link {
+  text-decoration: underline;
+}
+.preview-confirm-note {
+  font-size: 0.75rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
 }
 
 [data-guide="consultants"] figcaption {
@@ -1485,13 +1723,6 @@
   display: grid;
   grid-row: span 2;
   grid-template-rows: subgrid;
-}
-
-/* Equal stage heights align the two steps, while preserving each real image’s aspect ratio. */
-@media (min-width: 48rem) {
-  [data-guide="consultants"] .consultant-walkthrough-steps li:last-child img {
-    width: min(100%, 19rem);
-  }
 }
 
 [data-guide="consultants"] .consultant-step-copy {
@@ -1568,10 +1799,127 @@
   color: var(--muted);
 }
 
+[data-guide="consultants"] .fee-calc-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: 34rem;
+  margin: 1.5rem 0;
+}
+[data-guide="consultants"] .fee-calc-inputs label {
+  font-size: 0.9rem;
+  min-width: 0;
+}
+[data-guide="consultants"] .fee-calc-field {
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.4rem;
+  background: var(--background);
+  box-shadow: 2px 2px 0 var(--border);
+  font: 500 1.5rem / 1 var(--font-heading);
+}
+[data-guide="consultants"] .fee-calc-field input {
+  min-width: 0;
+}
+.fee-calc-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--surface-panel);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: clamp(0.8rem, 3vw, 1.4rem);
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.fee-calc-summary > div {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.fee-calc-summary > div + div {
+  border-left: 1px solid var(--border);
+  padding-left: 1rem;
+}
+.fee-calc-summary .guide-label {
+  font-size: 1rem;
+  margin: 0;
+}
+.fee-calc-summary > div > strong {
+  font-size: clamp(1.25rem, 4vw, 2.25rem);
+  line-height: 1.25;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.fee-calc-summary strong small,
+.fee-summary-caption {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.fee-calc-summary [data-direction="save"] strong,
+.fee-savings[data-direction="save"] {
+  color: var(--health-good);
+}
 [data-guide="consultants"] .fee-calc-wrap {
   box-shadow: none;
   border-color: var(--border);
   border-radius: 0.5rem;
+}
+[data-guide="consultants"] .fee-calc-table {
+  min-width: 0;
+  table-layout: fixed;
+}
+[data-guide="consultants"] .fee-calc-table caption {
+  font-size: 0.8rem;
+  padding: 0.8rem;
+}
+[data-guide="consultants"] .fee-calc-table th,
+[data-guide="consultants"] .fee-calc-table td {
+  padding: 0.75rem;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-guide="consultants"] .fee-calc-table th:first-child {
+  width: 44%;
+}
+[data-guide="consultants"] .fee-calc-table th:nth-child(2) {
+  width: 22%;
+}
+[data-guide="consultants"] .fee-calc-table small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  margin-top: 0.2rem;
+}
+[data-guide="consultants"] .fee-calc-table td:nth-child(n + 2) {
+  font-variant-numeric: tabular-nums;
+}
+[data-guide="consultants"] .fee-calc-table .is-compass {
+  background: var(--surface-panel);
+}
+@media (max-width: 36rem) {
+  [data-guide="consultants"] .fee-calc-inputs,
+  .fee-calc-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fee-calc-summary > div + div {
+    border-left: 0;
+    padding-left: 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+  [data-guide="consultants"] .fee-calc-table th,
+  [data-guide="consultants"] .fee-calc-table td {
+    font-size: 0.78rem;
+    padding: 0.45rem;
+  }
+  [data-guide="consultants"] .fee-calc-table small {
+    font-size: 0.68rem;
+  }
 }
 
 [data-guide="consultants"] .consultant-plan-pair {
@@ -1626,14 +1974,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  [data-guide="consultants"] .consultant-screen-stage img {
-    width: min(100%, 12rem);
-  }
-
-  [data-guide="consultants"] .consultant-hero-detail img {
-    width: 100%;
-  }
-
   [data-guide="consultants"] .consultant-guarantee {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.45rem;
@@ -1646,5 +1986,21 @@
   [data-guide="consultants"] .consultant-plan-pair > div + div {
     padding-top: 1rem;
     border-top: 1px solid var(--border);
+  }
+}
+
+/* Keep consultant footer labels at the shared marketing scale. */
+[data-guide="consultants"] .site-footer-group a {
+  border-radius: 0.2rem;
+  transition:
+    color 120ms ease,
+    background 120ms ease;
+}
+[data-guide="consultants"] .site-footer-group a:hover {
+  background: var(--surface-panel);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-guide="consultants"] .site-footer-group a {
+    transition: none;
   }
 }

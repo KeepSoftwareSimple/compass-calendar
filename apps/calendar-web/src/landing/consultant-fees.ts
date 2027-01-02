@@ -21,8 +21,8 @@ export function monthlyFees(
   sessions: number,
   compassMonthly: number,
 ): number {
-  const p = Math.max(0, price) || 0;
-  const n = Math.max(0, Math.floor(sessions)) || 0;
+  const p = Number.isFinite(price) ? Math.max(0, price) : 0;
+  const n = Number.isFinite(sessions) ? Math.max(0, Math.floor(sessions)) : 0;
   const volume = p * n;
   const stripe =
     p === 0 || n === 0 ? 0 : volume * STRIPE_PERCENT + n * STRIPE_FIXED;
@@ -57,6 +57,7 @@ function showFees(calc: HTMLFormElement) {
   const price = field("price");
   const sessions = field("sessions");
   const compassMonthly = Number(calc.dataset.compassMonthly);
+  const compassFees = monthlyFees("compass", price, sessions, compassMonthly);
   for (const tool of CONSULTANT_FEE_TOOLS) {
     const fees = monthlyFees(tool, price, sessions, compassMonthly);
     for (const cell of calc.querySelectorAll(`[data-fee="${tool}"]`)) {
@@ -64,6 +65,40 @@ function showFees(calc: HTMLFormElement) {
     }
     for (const cell of calc.querySelectorAll(`[data-fee-year="${tool}"]`)) {
       cell.textContent = money.format(fees * 12);
+    }
+    // Compare unrounded estimates; round the annual difference once.
+    const difference = Math.round((fees - compassFees) * 1200) / 100;
+    const direction =
+      difference > 0 ? "save" : difference < 0 ? "extra" : "same";
+    for (const cell of calc.querySelectorAll<HTMLElement>(
+      `[data-fee-difference="${tool}"]`,
+    )) {
+      cell.textContent = money.format(Math.abs(difference));
+      cell.dataset.direction = direction;
+    }
+    for (const cell of calc.querySelectorAll(
+      `[data-fee-direction="${tool}"]`,
+    )) {
+      cell.textContent =
+        direction === "save"
+          ? "saved"
+          : direction === "extra"
+            ? "more"
+            : "difference";
+    }
+    if (tool === "topmate") {
+      const highlight = calc.querySelector<HTMLElement>("[data-fee-highlight]");
+      const amount = calc.querySelector("[data-fee-highlight-amount]");
+      const copy = calc.querySelector("[data-fee-highlight-copy]");
+      if (highlight) highlight.dataset.direction = direction;
+      if (amount) amount.textContent = money.format(Math.abs(difference));
+      if (copy)
+        copy.textContent =
+          direction === "save"
+            ? "less in estimated fees per year"
+            : direction === "extra"
+              ? "more in estimated fees per year"
+              : "difference in annual fees";
     }
   }
 }
