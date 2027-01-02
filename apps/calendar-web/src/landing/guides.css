@@ -1356,7 +1356,12 @@
 }
 
 [data-guide="consultants"] .guide-cta {
-  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  /* VT323 has an uneven optical baseline; balance the visible glyphs. */
+  padding: 6px 18px 10px;
   min-height: 50px;
   border: 1px solid var(--accent);
   border-radius: 0;
