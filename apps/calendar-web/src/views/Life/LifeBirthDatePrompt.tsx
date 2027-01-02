@@ -1,6 +1,7 @@
 import { type FormEvent, type Ref, useId, useState } from "react";
 import { getRandomBirthDate } from "@core/life/life-math";
 import dayjs from "@core/util/date/dayjs";
+import { useIsTouchDevice } from "@web/common/hooks/useIsTouchDevice";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import {
   formatLifeBirthDatePreview,
@@ -12,6 +13,20 @@ interface Props {
   inputRef: Ref<HTMLInputElement>;
   today: Date;
   onSubmit: (date: Date) => void;
+}
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** A native date input's `YYYY-MM-DD` value as the text the parser reads. */
+function fromNativeDateValue(value: string): string {
+  const match = value.match(ISO_DATE);
+  if (!match) return value;
+  const date = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+  );
+  return formatLifeBirthDatePreview(date);
 }
 
 /** The typed birth date, or why it cannot be used. */
@@ -30,16 +45,21 @@ function readBirthDate(text: string, today: Date): Date | string {
 
 export function LifeBirthDatePrompt({ inputRef, today, onSubmit }: Props) {
   const id = useId();
+  // Phones get the native date picker instead of free text, and no Enter hint.
+  const isTouch = useIsTouchDevice();
   const [text, setText] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const result = readBirthDate(text, today);
+  const result = readBirthDate(
+    isTouch ? fromNativeDateValue(text) : text,
+    today,
+  );
   const isValid = result instanceof Date;
   const showMessage = Boolean(text.trim()) || submitted;
-  const message = !showMessage
-    ? ""
-    : isValid
-      ? formatLifeBirthDatePreview(result)
-      : result;
+  // The native picker already shows the date it holds, so only errors show.
+  let message = "";
+  if (showMessage && typeof result === "string") message = result;
+  else if (showMessage && !isTouch && result instanceof Date)
+    message = formatLifeBirthDatePreview(result);
   const isError = showMessage && !isValid;
 
   const submit = (event: FormEvent) => {
@@ -58,10 +78,16 @@ export function LifeBirthDatePrompt({ inputRef, today, onSubmit }: Props) {
           autoComplete="bday"
           className="c-life-input h-11 w-full rounded-lg border border-border px-3 text-base"
           id={id}
+          max={isTouch ? dayjs(today).format("YYYY-MM-DD") : undefined}
+          min={
+            isTouch
+              ? dayjs(LIFE_BIRTH_DATE_MIN).format("YYYY-MM-DD")
+              : undefined
+          }
           onChange={(event) => setText(event.target.value)}
           placeholder="Sep 14, 1990"
           ref={inputRef}
-          type="text"
+          type={isTouch ? "date" : "text"}
           value={text}
         />
       </label>
@@ -77,7 +103,7 @@ export function LifeBirthDatePrompt({ inputRef, today, onSubmit }: Props) {
         type="submit"
       >
         Continue
-        <ShortcutKeys className="ml-2" keys="Enter" />
+        {isTouch ? null : <ShortcutKeys className="ml-2" keys="Enter" />}
       </button>
       <button
         className="self-center rounded-sm text-sm text-text-muted underline-offset-4 hover:text-text hover:underline focus-visible:outline-2 focus-visible:outline-accent"
