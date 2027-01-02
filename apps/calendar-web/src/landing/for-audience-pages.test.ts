@@ -40,7 +40,16 @@ describe("audience pages under /for", () => {
           : "/meetings?meetingSetup=1";
       expect(html).toContain(`data-guide-campaign href="${setupHref}"`);
       expect(html).toContain("<!-- compass-marketing-footer -->");
-      expect(html).not.toContain("—");
+      if (pathname === "/for/consultants") {
+        // Preserve Tyler's verbatim, signed founder note; enforce the style
+        // rule everywhere else, including other text on this page.
+        const founderLine =
+          "There’s one flat price—I don’t take a cut of your sessions—and it skips the bloat you were forced to pay for but never use.";
+        expect(html).toContain(founderLine);
+        expect(html.replace(founderLine, "")).not.toContain("—");
+      } else {
+        expect(html).not.toContain("—");
+      }
       expect(forIndex).toContain(`href="${pathname}"`);
       expect(sitemap).toContain(`<loc>${origin}${pathname}</loc>`);
     },
