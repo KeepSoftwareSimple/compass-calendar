@@ -125,7 +125,9 @@ for (const width of [320, 1280]) {
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     expect(footerFont).toBeLessThanOrEqual(17);
     await expect(
-      page.getByText("Try choosing a meeting, day, and time.", { exact: false }),
+      page.getByText("Try choosing a meeting, day, and time.", {
+        exact: false,
+      }),
     ).toHaveCount(0);
     await expect(
       page.getByText("No more invoicing or nagging.", { exact: false }),
