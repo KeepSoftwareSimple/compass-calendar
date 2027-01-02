@@ -310,9 +310,7 @@ export function BookingMeetingTypesField({
                 type="button"
               >
                 <ShortcutKeys keys="Delete" />
-                <span className="pointer-coarse:inline hidden text-sm">
-                  Remove
-                </span>
+                <span className="phone:inline hidden text-sm">Remove</span>
               </button>
               {typeUrl || types.length > 1 ? (
                 <div className="col-start-1 flex flex-wrap items-center gap-3">
@@ -396,7 +394,7 @@ export function BookingMeetingTypesField({
         </OverlayPanelActionButton>
         <p
           aria-label={MEETING_TYPE_KEYBOARD_HINT_LABEL}
-          className="flex pointer-coarse:hidden items-center gap-1 text-text-muted text-xs"
+          className="flex phone:hidden items-center gap-1 text-text-muted text-xs"
           role="status"
         >
           <span className="sr-only">

@@ -158,7 +158,7 @@ export const TrialStartAsk: FC<TrialStartAskProps> = ({
           type="button"
         >
           {TRIAL_START_PRIMARY_LABEL}
-          <ShortcutHint className="ml-2 pointer-coarse:hidden">
+          <ShortcutHint className="ml-2 phone:hidden">
             {START_TRIAL_SHORTCUT_KEY}
           </ShortcutHint>
           <ShortcutKeys className="ml-2" keys={["Mod", "Enter"]} />

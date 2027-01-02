@@ -1,7 +1,7 @@
 import { type FormEvent, type Ref, useId, useState } from "react";
 import { getRandomBirthDate } from "@core/life/life-math";
 import dayjs from "@core/util/date/dayjs";
-import { useIsTouchDevice } from "@web/common/hooks/useIsTouchDevice";
+import { usePhoneLayout } from "@web/common/hooks/usePhoneLayout";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import {
   formatLifeBirthDatePreview,
@@ -46,7 +46,7 @@ function readBirthDate(text: string, today: Date): Date | string {
 export function LifeBirthDatePrompt({ inputRef, today, onSubmit }: Props) {
   const id = useId();
   // Phones get the native date picker instead of free text, and no Enter hint.
-  const isTouch = useIsTouchDevice();
+  const isTouch = usePhoneLayout();
   const [text, setText] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const result = readBirthDate(

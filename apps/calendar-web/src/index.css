@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* Phones, touch screens and phone-width windows: keycap hints are noise
+   there, so `phone:hidden` drops them. Mirrors common/hooks/usePhoneLayout.ts. */
+@custom-variant phone {
+  @media (pointer: coarse) {
+    @slot;
+  }
+  @media (max-width: 639.98px) {
+    @slot;
+  }
+}
+
 /*
  * Theme architecture — semantic role tokens, theme-agnostic. Components only
  * read the --color-* utilities below; swap the [data-theme] attribute on
