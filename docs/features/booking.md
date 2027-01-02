@@ -712,7 +712,9 @@ decides whether a busy interval occupies a slot
   leak of whether the booking existed.
 - When the host deletes the booked calendar event in Compass (single
   event, scope `this`), the linked reservation is cancelled and its slot
-  is freed. Deletes made directly in Google Calendar are not observed.
+  is freed. The guest always gets the calendar's cancellation email
+  (`invitation: "all"`), and the host sees "Deleted. {guest} was notified."
+  with no undo. Deletes made directly in Google Calendar are not observed.
 
 ## Guest reschedule
 

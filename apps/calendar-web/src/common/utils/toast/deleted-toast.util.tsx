@@ -26,6 +26,18 @@ export function showDeletedToast(withUndoHint: boolean): void {
 }
 
 /**
+ * "Deleted" toast for a booked meeting: the guest was emailed the
+ * cancellation, so the host knows there's nothing to follow up on. No undo
+ * hint, since the guest has already been told it's off.
+ */
+export function showGuestNotifiedDeletedToast(guestName: string): void {
+  showStatusToast(
+    EVENT_DELETED_TOAST_ID,
+    `Deleted. ${guestName} was notified.`,
+  );
+}
+
+/**
  * Flip the "Deleted" toast to "Restored" when the user undoes the delete.
  * `toast.update` only touches a live toast, so once the "Deleted" toast has
  * auto-dismissed this is a no-op — restoring after it's gone shows nothing,

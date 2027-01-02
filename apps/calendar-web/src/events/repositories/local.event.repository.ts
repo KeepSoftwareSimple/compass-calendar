@@ -358,7 +358,7 @@ export class LocalEventRepository implements EventRepository {
     return event;
   }
 
-  async delete(id: EventId, scope: RecurrenceScope): Promise<void> {
+  async delete(id: EventId, scope: RecurrenceScope): Promise<undefined> {
     await this.ensureStoreReady();
     const series = await this.findSeriesRecord(id);
     if (!series) {

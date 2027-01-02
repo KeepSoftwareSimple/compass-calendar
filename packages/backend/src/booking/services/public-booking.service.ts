@@ -1730,6 +1730,24 @@ export class PublicBookingService {
   }
 
   /**
+   * The confirmed booking behind this host's calendar event, if any. The
+   * host's delete uses it to email the guest the cancellation and to name
+   * them in the "Deleted" confirmation.
+   */
+  async findConfirmedBookingForHostEvent(
+    userId: string,
+    calendarEventId: string,
+  ): Promise<BookingReservationRecord | null> {
+    const reservation =
+      await bookingReservationRepository.findConfirmedByCalendarEventId(
+        calendarEventId,
+      );
+    if (!reservation) return null;
+    const page = await bookingPageRepository.findById(reservation.pageId);
+    return page?.userId.toHexString() === userId ? reservation : null;
+  }
+
+  /**
    * Booking events are single-instance only. When the host deletes that event
    * in Compass, drop the linked reservation without a second calendar delete.
    */

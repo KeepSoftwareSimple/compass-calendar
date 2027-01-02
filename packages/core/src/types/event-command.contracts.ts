@@ -130,6 +130,14 @@ export const DeleteEventInputSchema = z.strictObject({
 });
 export type DeleteEventInput = z.infer<typeof DeleteEventInputSchema>;
 
+// Body of a delete that cancelled a meeting a guest booked: the guest got the
+// cancellation email, and the host's "Deleted" confirmation names them. Every
+// other delete answers 204 with no body.
+export const DeleteEventResponseSchema = z.strictObject({
+  notifiedGuest: z.string().min(1),
+});
+export type DeleteEventResponse = z.infer<typeof DeleteEventResponseSchema>;
+
 // RSVP to an event the user is invited to. The target rides on the request
 // URL's event id — a composite occurrence id (`eventId::recurrenceId`)
 // addresses one occurrence — and scope says whether the response covers just

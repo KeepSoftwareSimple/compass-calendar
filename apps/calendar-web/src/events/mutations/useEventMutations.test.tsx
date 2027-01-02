@@ -10,6 +10,7 @@ import {
 import { type Event } from "@core/types/event.contracts";
 import {
   type CreateEventInput,
+  type DeleteEventResponse,
   type ReplaceEventInput,
 } from "@core/types/event-command.contracts";
 import { composeOccurrenceId } from "@core/util/occurrence-id";
@@ -168,9 +169,12 @@ const setup = (
   source: EventRepositorySource = "local",
   {
     createdEvent,
+    deleted,
   }: {
     /** What the repository answers a create with; defaults to a bare echo. */
     createdEvent?: (input: CreateEventInput) => Event;
+    /** What the repository answers a delete with; defaults to nothing. */
+    deleted?: DeleteEventResponse;
   } = {},
 ) => {
   const queryClient = new QueryClient({
@@ -196,6 +200,7 @@ const setup = (
     delete: async (id: EventId, scope) => {
       calls.push({ method: "delete", value: { id, scope } });
       await pending.wait();
+      return deleted;
     },
   };
   const markedWrites: string[] = [];
@@ -1936,6 +1941,36 @@ describe("useEventMutations", () => {
     await waitFor(() => {
       expect(context.hook.result.current.hasPending).toBe(false);
     });
+  });
+
+  test("names the notified guest and skips undo when a booked meeting is deleted", async () => {
+    const { port, mocks } = createTestToastPort();
+    registerToastPort(port);
+    useUndoHistoryStore.setState({ past: [], future: [] });
+    const context = setup("remote", {
+      deleted: { notifiedGuest: "Ada Lovelace" },
+    });
+    const booked = event();
+    context.queryClient.setQueryData(
+      calendarKeyFor("remote"),
+      normalized(booked),
+    );
+
+    act(() =>
+      context.hook.result.current.mutations.delete({
+        id: booked.id,
+        scope: "this",
+      }),
+    );
+    context.pending.resolve();
+
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        "Deleted. Ada Lovelace was notified.",
+        expect.objectContaining({ toastId: EVENT_DELETED_TOAST_ID }),
+      ),
+    );
+    expect(useUndoHistoryStore.getState().past).toHaveLength(0);
   });
 
   test("removes calendar events optimistically", async () => {

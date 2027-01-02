@@ -418,6 +418,33 @@ describe("PublicBookingService", () => {
     );
   });
 
+  it("finds the booking behind a host's event, only for that host", async () => {
+    const { userId, pageId } = await enableBookingPage();
+    await seedConfirmedReservation(
+      pageId,
+      `${BOOKING_MONDAY}T10:00:00.000Z`,
+      `${BOOKING_MONDAY}T10:30:00.000Z`,
+    );
+
+    const found = await service.findConfirmedBookingForHostEvent(
+      userId.toHexString(),
+      "rival-evt",
+    );
+    expect(found?.guestName).toBe("Rival Guest");
+    expect(
+      await service.findConfirmedBookingForHostEvent(
+        new ObjectId().toHexString(),
+        "rival-evt",
+      ),
+    ).toBeNull();
+    expect(
+      await service.findConfirmedBookingForHostEvent(
+        userId.toHexString(),
+        "other-evt",
+      ),
+    ).toBeNull();
+  });
+
   it("confirms a reservation and calls createBookingEvent once", async () => {
     const { slug } = await enableBookingPage();
     const slotStart = `${BOOKING_MONDAY}T10:00:00.000Z`;
@@ -4595,8 +4622,18 @@ describe("PublicBookingService", () => {
       res,
     );
 
-    expect(res.status).toHaveBeenCalledWith(Status.NO_CONTENT);
+    // The guest is emailed the cancellation and the host's toast names them.
+    expect(res.status).toHaveBeenCalledWith(Status.OK);
+    expect(json).toHaveBeenCalledWith({ notifiedGuest: "Ada Lovelace" });
     expect(submitCommand).toHaveBeenCalledTimes(1);
+    expect(
+      (
+        (submitCommand.mock.calls as unknown[][])[0] as never as [
+          unknown,
+          { input: unknown },
+        ]
+      )[1].input,
+    ).toMatchObject({ kind: "delete", invitation: "all" });
     expect(deleteBookingEvent).not.toHaveBeenCalled();
 
     const afterDelete =
