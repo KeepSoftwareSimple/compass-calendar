@@ -1,5 +1,6 @@
 import { ensureBillingIndexes } from "@backend/billing/billing-indexes";
 import { ensureBookingIndexes } from "@backend/booking/booking-indexes";
+import { releaseOrphanedBookingAddresses } from "@backend/booking/release-orphaned-booking-addresses";
 import publicBookingService from "@backend/booking/services/public-booking.service";
 import { ensureCalendarIndexes } from "@backend/calendar/calendar-indexes";
 import { CONFIG } from "@backend/common/constants/config.constants";
@@ -34,6 +35,9 @@ async function start() {
     await mongoService.start();
     await ensureBillingIndexes();
     await ensureBookingIndexes();
+    await releaseOrphanedBookingAddresses().catch((error: unknown) =>
+      logger.error("Could not free orphaned meeting addresses", { error }),
+    );
     await ensureEmailIndexes();
     await ensureCalendarIndexes();
     await ensureUserIndexes();
