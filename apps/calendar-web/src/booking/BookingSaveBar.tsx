@@ -13,7 +13,7 @@ const BOOKING_SAVING_LABEL = "Saving…";
 const BOOKING_SAVE_LABELS = [BOOKING_SAVE_CHANGES_LABEL, BOOKING_SAVING_LABEL];
 
 export const BOOKING_SETTINGS_SAVE_BAR_CLASS_NAME =
-  "sticky -bottom-8 z-10 border-border border-t bg-surface-panel pt-3 pb-8";
+  "sticky -bottom-8 z-10 mt-auto border-border border-t bg-surface-panel pt-3 pb-8";
 
 interface BookingSaveBarProps {
   error: string | null;
