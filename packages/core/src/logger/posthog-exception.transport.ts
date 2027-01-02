@@ -125,7 +125,7 @@ export class PostHogExceptionTransport extends TransportStream {
       }
     }
 
-    posthog.captureException(err, distinctId, properties);
+    posthog.captureException(err, { distinctId, properties });
 
     next();
   }
