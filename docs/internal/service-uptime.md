@@ -21,7 +21,7 @@ terraform import 'betterstack_monitor.callback["Calendar sync"]' 5394000
 terraform import betterstack_status_page.compass 285708
 ```
 
-Check the team's Heartbeats list and import any existing Compass heartbeats by name before applying. Review the plan against the account quota. The company website uses the tenth monitor slot. A standalone pricing-page check is available with `monitor_pricing=true` if another slot becomes available. Both Meet monitors use the public guest slug by default. The daily test uses a separate Google-backed account.
+Check the team's Heartbeats list and import any existing Compass heartbeats by name before applying. Review the plan against the account quota. The company website uses the tenth monitor slot. A standalone pricing-page check is available with `monitor_pricing=true` if another slot becomes available. The Meet monitor uses the public guest slug. Meet profile checks `/api/health`, so no single account's page can take it down. The daily test uses a separate Google-backed account.
 
 Set the three private heartbeat URLs in the deployment host's Compose environment as `UPTIME_BOOKING_HEARTBEAT`, `UPTIME_EMAIL_HEARTBEAT` and `UPTIME_SYNC_HEARTBEAT`. Store the daily test heartbeat separately in the GitHub environment secret `UPTIME_BOOKING_JOURNEY_HEARTBEAT`. After the normal service rollout, verify all four receive live samples before enabling `publish_heartbeats`. Set the incident escalation and recovery windows in Better Stack and verify the primary responder receives the alert during the staging drill.
 

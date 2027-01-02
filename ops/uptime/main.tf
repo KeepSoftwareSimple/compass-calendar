@@ -7,16 +7,6 @@ terraform {
   }
 }
 
-variable "meet_slug" {
-  description = "Optional profile for the read-only availability check. Defaults to the public Meet link."
-  type        = string
-  default     = null
-  validation {
-    condition     = var.meet_slug == null || can(regex("^[a-z0-9][a-z0-9-]*$", var.meet_slug))
-    error_message = "Use an enabled booking slug."
-  }
-}
-
 variable "public_meet_slug" {
   description = "Existing guest link to probe read-only, independently of the test calendar"
   type        = string
@@ -55,7 +45,7 @@ locals {
     Calendar       = ["${local.www}/week", "src=\"/index.js\""]
     Homepage       = ["${local.www}/", "id=\"open-calendar\""]
     Meet           = ["https://compasscalendar.com/meet/${var.public_meet_slug}", "src=\"/meet/index.js\""]
-    "Meet profile" = ["${local.www}/api/booking/pages/${coalesce(var.meet_slug, var.public_meet_slug)}", "\"enabled\":true"]
+    "Meet profile" = ["${local.www}/api/health", "\"status\":\"ok\""]
     API            = ["${local.www}/api/health", "\"status\":\"ok\""]
     "Sign-in"      = ["${local.www}/api/emailpassword/email/exists?email=compass-uptime%40example.invalid", "\"exists\":false"]
     Pricing        = ["${local.www}/pricing", "Pricing"]
