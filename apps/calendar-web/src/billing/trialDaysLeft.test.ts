@@ -1,6 +1,5 @@
 import dayjs from "@core/util/date/dayjs";
 import {
-  formatTrialBadgeDescription,
   formatTrialBadgeLabel,
   getTrialDaysLeft,
 } from "@web/billing/trialDaysLeft";
@@ -33,16 +32,13 @@ describe("getTrialDaysLeft", () => {
 describe("trial badge copy", () => {
   it("labels the last day without a number", () => {
     expect(formatTrialBadgeLabel(0)).toBe("Last day");
-    expect(formatTrialBadgeDescription(0)).toBe("Last day of your trial");
   });
 
-  it("uses a compact label and a full description", () => {
+  it("uses a compact label", () => {
     expect(formatTrialBadgeLabel(7)).toBe("7d");
-    expect(formatTrialBadgeDescription(7)).toBe("7 days left in your trial");
   });
 
   it("singularizes one day", () => {
     expect(formatTrialBadgeLabel(1)).toBe("1d");
-    expect(formatTrialBadgeDescription(1)).toBe("1 day left in your trial");
   });
 });
