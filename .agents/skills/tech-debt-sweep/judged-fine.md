@@ -11,6 +11,120 @@ genuinely wrong, say so to the user rather than quietly re-litigating it.
 Format: one `##` block per sweep date, one bullet per area, each naming the
 reason it stays.
 
+## 2027-01-02
+
+No finding, no PR beyond this record. The 11:00 UTC sweep. Excluding #5973
+(the 01-01 sweep's own output), the window is nine merges: #5958, #5974,
+#5975, #5976, #5977, #5978, #5979, #5980 and #5981. Gate step 1 was clean on
+all three detectors before any diff was read: `bun knip` reports no unused
+files or exports (the standing `.css` compiled-extension hint, judged
+permanent on 2026-12-25), `bun lint` passes every rule, `bun type-check`
+passes. None of the touched files had a `refactor` commit in the last 30 days.
+
+Five of the nine merges (#5976, #5977, #5978, #5979 and #5980) are one
+landing-page cluster, four of them on /for/consultants, which is where most
+of this run's reading went.
+
+**Examined and left alone.**
+
+- **The consultant fee-table rate captions (#5978 / #5980).** This was the
+  run's strongest candidate and it is still a keep. `consultant-fees.ts`
+  computes from `STRIPE_PERCENT` 0.029, `STRIPE_FIXED` 0.3, Topmate 0.13,
+  TidyCal 0.01 and Calendly 12, while `consultants.html` prints "13%+ of
+  session fees" (twice), "$12 billed monthly + Stripe fees", "guest pays 1%
+  extra" and "2.9% + 30¢" as prose beside the computed cells. The guard in
+  `consultant-fees.test.ts` pins the pre-script static numbers against
+  `monthlyFees`, so changing a rate fails that test on the *number* and
+  leads the maintainer to update the number while the caption keeps the old
+  rate: a row that contradicts its own math on a public comparison page.
+  That reads like the `WEEKS_PER_ROW` class, and the 2026-12-26 entry
+  already answered it: these are competitor and processor rates cited from
+  their pages, not a Compass-owned constant, and they change as one research
+  task when Stripe or Calendly change, not when `DISPLAY_PRICE` changes.
+  Checked whether the window changed that relationship, because that is the
+  only thing that re-opens an entry: it did not. The same four rate
+  quotations were already in the page's sources-and-assumptions block on
+  12-26; #5978 and #5980 reworded them and moved them next to the cells.
+  Prose citation of an external rate, relocated, is not a new owner. Pinning
+  the captions would also pin Compass's test suite to Topmate's pricing page.
+
+- **#5975 `"AHAB30"` read as a literal in two places.** `AuthModal.tsx`
+  (new this window) and `OfferCheckoutOverlay.tsx` both branch on
+  `promo === "AHAB30"` to pick offer copy, while `index.html` and
+  `desktop.js` emit it. Producer-and-reader on one string is the #5940
+  shape, but the offer is date-gated and self-retiring: `GIFT_ENDS` is
+  `new Date(2027, 0, 3)` and `giftOn()` removes the opener, blocks the
+  window and drops the pricing line, which agrees with the page's own
+  "Expires Jan 2, 2027". The readers keeping their branch after that is
+  harmless, since Stripe decides whether the code is still valid. Giving an
+  expiring promo a constant is a fix with a shorter life than the code.
+
+- **#5958 `"consultants_meetings"`.** Six occurrences, all inside
+  `ad-click.util.ts`, typed as `campaign?: "consultants_meetings"`, so a
+  mismatched comparison is a type error rather than a silent divergence. The
+  ad that produces the tag is configured at OpenAI, not in the repo, so
+  there is no second in-repo owner to drift from.
+
+- **#5958 `guide-campaign.ts` `campaignKeys` vs `ad-click.util.ts`
+  `AD_CLICK_PARAMS`.** Four click ids appear in both, and both apply the
+  same "exactly one value or ignore it" rule. Different layers and
+  different jobs: one decides which params to forward onto a static anchor,
+  the other decides which single click to persist for later conversions.
+  They would diverge under the next requirement on either side. Shared
+  shape, not a shared owner.
+
+- **#5974 annual `$79.99`.** Still no yearly amount on `BILLING_PLAN`, and
+  `billing.constants.ts` says the amount lives in Stripe so operators can
+  change it without a deploy. Same keep as every prior sweep.
+
+- **#5974's edit to this file.** The `EMAIL_REPLY_TO` entry was rewritten
+  rather than left stale when the reply address became `SUPPORT_EMAIL`.
+  That is the re-open rule working as intended, not churn.
+
+- **#5981 `grid-event-card-shell.ts`.** A new shared module extracted so
+  `TimedEventCard`, `AllDayEventCard` and the drag preview cannot disagree
+  on card position, fill vars, focus chrome or title font. This is the
+  opposite of a lead: `knip` reports no leftover export, and the file's doc
+  comments name the drift each helper prevents.
+
+- **#5980's `BookingSettingsSection.tsx` re-indent.** 617 changed lines under
+  a title about landing-page styling, but the diff is one `div` wrapper for
+  a min-height layout fix plus its re-indent, with an e2e spec
+  (`layout-stability.spec.ts`) added for it. Misfiled under its PR title,
+  which is PR hygiene, not code debt. Nothing to fold.
+
+- **`pricing_paid_setup` in `guest-meeting-setup-draft.util.ts`.** The
+  reader accepts three paid-setup `from` tags; only `consultants_paid_setup`
+  and `homepage_paid_setup` have in-repo producers, and all three arrived
+  together in #5927. It looks like a provably dead branch, and it is not
+  provable: `from` is a URL parameter, so an email or ad campaign outside
+  the repo can emit it. Not admissible as mechanical, and deleting one arm
+  of a `||` prevents nothing.
+
+- **Churn-guarded files.** `event-links.util.ts` until 2027-01-27,
+  `mystery.js` until 2027-01-24, `meet-landing.copy.ts` and
+  `core.constants.ts` (#5875), `copy-static-assets.ts` and
+  `service-status.markup.ts` (#5513), `booking.contracts.ts` /
+  `booking-operation.record.ts` / `booking-reservation.record.ts` (#5495 /
+  #5741), `landing-calendar-open.util.ts` (#5532),
+  `landing-pricing-copy.test.ts` (#5487 / #5632). Dead
+  `<!-- footer-pirate -->` still waits until 2027-01-12.
+
+- **#5933 offered times vs min notice.** The 12-28 11:00 sweep said to
+  escalate if the `BookingPageRecord & { offeredWindows?: ... }` graft is
+  still there next week. Still there; still not this run's finding.
+
+A note on the sweep's own behavior, which the skill asks for. PR #5971,
+"docs(agents): record the 2027-01-01 tech-debt sweep", is still open. It
+records 01-01 as "No finding, no PR beyond this record", while the 01-01
+block now in `main`, which shipped with #5973, records the knip finding and
+covers a wider window. Two runs on 01-01 each wrote their own `## 2027-01-01`
+block, and merging #5971 now would append a second, contradicting one.
+It should be closed rather than merged, by a person who can confirm that
+reading. This is the twice-daily cadence producing duplicated bookkeeping
+rather than duplicated findings, which is the same note the 12-28 11:00 and
+01-01 sweeps already made, now with a concrete artifact attached to it.
+
 ## 2027-01-01
 
 One finding, shipped as the `knip.json` redundant-entry removal. The daily
