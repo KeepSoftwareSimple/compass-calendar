@@ -53,7 +53,8 @@ describe("consultant fee calculator", () => {
     expect(hero).toContain("Create your booking link");
     expect(hero).toContain("Your booking link goes down? Get a year free.");
     expect(hero).toContain("at least one continuous minute because of Compass");
-    expect(hero).toContain("Sample details; nothing is booked.");
+    expect(hero).not.toContain("Try choosing a meeting, day, and time.");
+    expect(hero).toContain("No more invoicing or nagging.");
     expect(html).toContain("Try paid bookings free for 30 days.");
     expect(html).toContain(
       "Connect Stripe, then start your trial if eligible.",

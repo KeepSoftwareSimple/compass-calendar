@@ -125,13 +125,23 @@ for (const width of [320, 1280]) {
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     expect(footerFont).toBeLessThanOrEqual(17);
     await expect(
-      page.getByText("Sample details; nothing is booked.", { exact: false }),
+      page.getByText("Try choosing a meeting, day, and time.", {
+        exact: false,
+      }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText("No more invoicing or nagging.", { exact: false }),
     ).toBeVisible();
 
     const ctas = page.getByRole("link", { name: "Create your booking link" });
     await expect(ctas).toHaveCount(2);
     const expected = `/meetings?meetingSetup=1&from=consultants_paid_setup&${forwarded}`;
     await expect(ctas.first()).toBeVisible();
+    for (const cta of [ctas.first(), ctas.last()]) {
+      await expect(cta).toHaveCSS("align-items", "center");
+      await expect(cta).toHaveCSS("justify-content", "center");
+      await expect(cta).toHaveCSS("text-align", "center");
+    }
     const heading = page.getByRole("heading", { level: 1 });
     const offer = page.getByText("Free booking link. Paid bookings from", {
       exact: false,
