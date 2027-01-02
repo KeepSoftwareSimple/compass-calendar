@@ -1074,7 +1074,11 @@ export function BookingSettingsSection({
   return (
     <>
       <fieldset
-        className="flex flex-col gap-1.5"
+        className={
+          expandedShareActions
+            ? "flex flex-col gap-1.5"
+            : "flex flex-col gap-1.5 sm:gap-1"
+        }
         disabled={saveMutation.isPending}
       >
         <BookingStatusHeader
@@ -1162,6 +1166,7 @@ export function BookingSettingsSection({
 
         <div className="flex flex-col gap-1" {...bookingFieldAttrs("hours")}>
           <BookingWeeklyHoursEditor
+            compact={!expandedShareActions}
             onChange={(weeklyAvailability) =>
               updateForm({ weeklyAvailability })
             }
