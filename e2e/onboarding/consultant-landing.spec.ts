@@ -92,6 +92,9 @@ for (const width of [320, 1280]) {
       name: "Sample confirmation screen",
     });
     await expect(sample).toBeVisible();
+    await expect(
+      sample.getByText("Sample times · Denver (MST)", { exact: true }),
+    ).toBeVisible();
     await expect(details).toBeVisible();
     await expect(confirmation).toBeVisible();
     await sample.getByRole("button", { name: /Intro call/ }).click();
