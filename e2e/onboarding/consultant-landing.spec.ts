@@ -60,7 +60,7 @@ for (const width of [320, 1280]) {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: "Turn client interest into booked calls.",
+        name: "Your next client call, booked and paid.",
       }),
     ).toBeVisible();
     await expect(
@@ -122,6 +122,21 @@ for (const width of [320, 1280]) {
     await expect(ctas).toHaveCount(2);
     const expected = `/meetings?meetingSetup=1&from=consultants_paid_setup&${forwarded}`;
     await expect(ctas.first()).toBeVisible();
+    const heading = page.getByRole("heading", { level: 1 });
+    const offer = page.getByText("Free booking link. Paid bookings from", {
+      exact: false,
+    });
+    const headingBox = await heading.boundingBox();
+    const ctaBox = await ctas.first().boundingBox();
+    const offerBox = await offer.boundingBox();
+    expect(headingBox).not.toBeNull();
+    expect(ctaBox).not.toBeNull();
+    expect(offerBox).not.toBeNull();
+    expect(headingBox!.y + headingBox!.height).toBeLessThan(ctaBox!.y);
+    expect(ctaBox!.y + ctaBox!.height).toBeLessThan(offerBox!.y);
+    await expect(
+      page.getByRole("link", { name: "Switch from Calendly" }),
+    ).toHaveAttribute("href", `/for/calendly-users?${forwarded}`);
     await expect(ctas.first()).toHaveAttribute("href", expected);
     await expect(ctas.last()).toHaveAttribute("href", expected);
 
