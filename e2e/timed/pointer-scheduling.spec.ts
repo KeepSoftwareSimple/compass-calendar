@@ -254,6 +254,49 @@ test("Week: a moved event's preview keeps its width and color", async ({
   await page.mouse.up();
 });
 
+test("Week: a dragged 15-minute event keeps its text size and weight", async ({
+  page,
+}) => {
+  await prepare(page, "/week");
+  const grid = page.getByRole("region", { name: "Timed events grid" });
+  await grid.evaluate((el) => {
+    el.scrollTop = 0;
+  });
+  const title = "Short drag";
+  await drag(
+    page,
+    await timedPoint(page, 0, 180),
+    await timedPoint(page, 0, 195),
+  );
+  await fillTitleAndSaveEventForm(page, title);
+  const card = page.getByRole("button", { name: `Timed event: ${title}` });
+  const cardBox = await card.boundingBox();
+  if (!cardBox) throw new Error("Missing saved event");
+  const textLook = (root: Element, text: string) => {
+    const span = [...root.querySelectorAll("span")].find((el) =>
+      el.textContent?.includes(text),
+    );
+    if (!span) throw new Error("Missing title text");
+    const style = getComputedStyle(span);
+    return {
+      size: style.fontSize,
+      weight: style.fontWeight,
+      family: style.fontFamily,
+    };
+  };
+  const resting = await card.evaluate(textLook, title);
+  const x = cardBox.x + cardBox.width / 2;
+  const y = cardBox.y + cardBox.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 60, { steps: 8 });
+  const preview = page.locator("[data-grid-pointer-preview]");
+  await expect(preview).toBeVisible();
+  expect(await preview.evaluate(textLook, title)).toEqual(resting);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+});
+
 test("Week: a new range is drawn in the default color with no outline", async ({
   page,
 }) => {
