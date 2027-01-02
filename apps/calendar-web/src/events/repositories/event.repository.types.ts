@@ -4,6 +4,7 @@ import {
   type CreateEventInput,
   type DeleteEventResponse,
   type EventListQuery,
+  type InvitationIntentValue,
   type RecurrenceScope,
   type ReplaceEventInput,
 } from "@core/types/event-command.contracts";
@@ -16,9 +17,11 @@ export interface EventRepository {
     input: ReplaceEventInput,
     signal?: AbortSignal,
   ): Promise<Event>;
-  // Resolves with the guest who was told, when the delete cancelled a booking.
+  // invitation "all" has the calendar email guests the cancellation. Resolves
+  // with the guest who was told, when the delete cancelled a booking.
   delete(
     id: EventId,
     scope: RecurrenceScope,
+    invitation?: InvitationIntentValue,
   ): Promise<DeleteEventResponse | undefined>;
 }

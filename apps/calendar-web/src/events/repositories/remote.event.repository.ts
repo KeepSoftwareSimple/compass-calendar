@@ -4,6 +4,7 @@ import {
   type CreateEventInput,
   type DeleteEventResponse,
   type EventListQuery,
+  type InvitationIntentValue,
   type RecurrenceScope,
   type ReplaceEventInput,
 } from "@core/types/event-command.contracts";
@@ -32,7 +33,8 @@ export class RemoteEventRepository implements EventRepository {
   async delete(
     id: EventId,
     scope: RecurrenceScope,
+    invitation?: InvitationIntentValue,
   ): Promise<DeleteEventResponse | undefined> {
-    return this.api.delete(id, scope);
+    return this.api.delete(id, scope, invitation);
   }
 }

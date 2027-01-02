@@ -5,6 +5,7 @@ import {
 import { showStatusToast } from "@web/common/utils/toast/status-toast.util";
 import { getToast } from "@web/common/utils/toast/toast.port";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
+import { guestNotifiedDeletedMessage } from "@web/events/mutations/delete-guest-notice";
 
 /**
  * "Deleted" status toast for event deletes. Shows a Mod+Z keycap hint when the
@@ -26,15 +27,12 @@ export function showDeletedToast(withUndoHint: boolean): void {
 }
 
 /**
- * "Deleted" toast for a booked meeting: the guest was emailed the
- * cancellation, so the host knows there's nothing to follow up on. No undo
- * hint, since the guest has already been told it's off.
+ * "Deleted" toast for an event whose guests were emailed the cancellation,
+ * so the organizer knows there's nothing to follow up on. No undo hint,
+ * since the guests have already been told it's off.
  */
-export function showGuestNotifiedDeletedToast(guestName: string): void {
-  showStatusToast(
-    EVENT_DELETED_TOAST_ID,
-    `Deleted. ${guestName} was notified.`,
-  );
+export function showGuestNotifiedDeletedToast(guests: readonly string[]): void {
+  showStatusToast(EVENT_DELETED_TOAST_ID, guestNotifiedDeletedMessage(guests));
 }
 
 /**

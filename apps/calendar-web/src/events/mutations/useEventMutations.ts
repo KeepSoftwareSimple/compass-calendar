@@ -114,6 +114,7 @@ import {
   type UndoHistoryEntry,
   undoHistoryActions,
 } from "@web/events/stores/undo.store";
+import { guestsNotifiedOnDelete } from "./delete-guest-notice";
 import {
   type EventMutationOperation,
   eventMutationKeys,
@@ -126,7 +127,7 @@ import {
   isSupersededByLaterEditWrite,
   markAnonymousEventWrite,
   noteAnonymousWriteEngagementIfEligible,
-  notifiedGuestOf,
+  notifiedGuestsOf,
   type PrecedingEventWrites,
   precedingCreateOk,
   precedingDeleteOk,
@@ -316,6 +317,8 @@ type DeleteVariables = EventWriteVariables & {
   scope: RecurrenceScope;
   skipRepository: boolean;
   originalOverride?: Event;
+  // Guests the calendar emails the cancellation; empty notifies no one.
+  notifyGuests?: string[];
 };
 type RsvpVariables = EventWriteVariables & {
   id: EventId;
@@ -447,6 +450,18 @@ export function useEventMutations(
         lookup,
         event.calendarId,
         event.content.kind === "busy",
+      );
+    },
+    [queryClient],
+  );
+
+  const guestsToNotify = useCallback(
+    (event: Event | null | undefined): string[] => {
+      const calendars =
+        queryClient.getQueryData<Calendar[]>(calendarQueryKeys.all) ?? [];
+      return guestsNotifiedOnDelete(
+        event,
+        calendars.find(({ id }) => id === event?.calendarId),
       );
     },
     [queryClient],
@@ -625,9 +640,12 @@ export function useEventMutations(
       if (skipped && !variables.skipRepository) return;
       // The guest already has the cancellation email, so this delete is not
       // undoable: bringing the event back would leave them told it's off.
-      const notifiedGuest = notifiedGuestOf(data);
-      if (notifiedGuest) {
-        showGuestNotifiedDeletedToast(notifiedGuest);
+      const notifiedGuests = notifiedGuestsOf(data);
+      if (notifiedGuests.length > 0) {
+        // The series ask owns the toast while it's up; don't replace it.
+        if (variables.deletedToast !== undefined) {
+          showGuestNotifiedDeletedToast(notifiedGuests);
+        }
         return;
       }
       if (!skipped && variables.undoEntry) {
@@ -911,7 +929,8 @@ export function useEventMutations(
     buildMutation<DeleteVariables>(
       "delete",
       async (variables) => {
-        let notifiedGuest: string | undefined;
+        const notifyGuests = variables.notifyGuests ?? [];
+        let notifiedGuests: string[] = [];
         const wrote = await writeAfterPreceding(
           variables.writeKey,
           variables,
@@ -921,8 +940,9 @@ export function useEventMutations(
             const result = await repository.delete(
               variables.id,
               variables.scope,
+              notifyGuests.length > 0 ? "all" : undefined,
             );
-            notifiedGuest = result?.notifiedGuest;
+            notifiedGuests = result ? [result.notifiedGuest] : notifyGuests;
           },
         );
         if (wrote && !variables.skipRepository) {
@@ -932,8 +952,8 @@ export function useEventMutations(
           });
         }
         if (!wrote) return skippedEventWrite;
-        return notifiedGuest
-          ? { ...completedEventWrite, notifiedGuest }
+        return notifiedGuests.length > 0
+          ? { ...completedEventWrite, notifiedGuests }
           : completedEventWrite;
       },
       ({ id, scope, originalOverride }) => {
@@ -1171,6 +1191,8 @@ export function useEventMutations(
           ...payload,
           writeKey: seriesWriteKey(original, payload.scope, payload.id),
           skipRepository: !existing,
+          // A restore-history replay never re-sends guest email.
+          notifyGuests: isRestoringHistory() ? [] : guestsToNotify(original),
           opportunityId,
           undoEntry: undoEntryForWrite(entry),
           // The series ask already says "Deleted" and shares this toast's id,
@@ -1271,6 +1293,7 @@ export function useEventMutations(
             writeKey: id,
             skipRepository: false,
             originalOverride: opportunity.original,
+            notifyGuests: guestsToNotify(opportunity.original),
             undoEntry: UNRECORDED_HISTORY_ENTRY,
           },
           { onSuccess, onSettled },
@@ -1282,6 +1305,7 @@ export function useEventMutations(
       source,
       isTargetReadOnly,
       blockReconnectRequiredCalendar,
+      guestsToNotify,
       createMutation.mutate,
       deleteMutation.mutate,
       replaceMutation.mutate,

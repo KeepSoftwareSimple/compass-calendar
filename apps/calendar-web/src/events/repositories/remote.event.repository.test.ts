@@ -117,8 +117,16 @@ describe("RemoteEventRepository", () => {
 
       await repository.delete("event-1" as EventId, "all");
 
-      expect(api.delete).toHaveBeenCalledWith("event-1", "all");
+      expect(api.delete).toHaveBeenCalledWith("event-1", "all", undefined);
       expect(api.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it("passes the invitation choice so guests get the cancellation", async () => {
+      api.delete.mockResolvedValue(undefined);
+
+      await repository.delete("event-1" as EventId, "this", "all");
+
+      expect(api.delete).toHaveBeenCalledWith("event-1", "this", "all");
     });
   });
 

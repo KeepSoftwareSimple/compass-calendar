@@ -33,6 +33,7 @@ export const InvitationIntentValueSchema = z.enum([
   "externalOnly",
   "none",
 ]);
+export type InvitationIntentValue = z.infer<typeof InvitationIntentValueSchema>;
 
 const EditableContentSchema = z.strictObject({
   kind: z.literal("details"),
