@@ -81,6 +81,7 @@ export default defineConfig({
       name: "chromium-desktop",
       testIgnore: [
         "**/staging-product-journey.spec.ts",
+        "**/staging-ad-consent-payload.spec.ts",
         "**/event-sidebar-staging.spec.ts",
         "**/event-description-links.spec.ts",
         "**/phone/**",
