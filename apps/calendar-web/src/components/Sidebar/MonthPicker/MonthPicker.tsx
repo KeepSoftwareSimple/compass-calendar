@@ -9,7 +9,6 @@ import {
   useState,
 } from "react";
 import dayjs, { type Dayjs } from "@core/util/date/dayjs";
-import { TrialBadge } from "@web/billing/TrialBadge";
 import { ID_DATEPICKER_SIDEBAR } from "@web/common/constants/web.constants";
 import { DatePicker } from "@web/components/DatePicker/DatePicker";
 import {
@@ -198,12 +197,7 @@ export const MonthPicker: FC<Props> = ({
         dayClassName={getDayClassName}
         headerActionsClassName={headerActionsClassName}
         headerClassName="!relative !justify-start !px-0 !pb-3"
-        headerEndContent={
-          <div className="flex items-center gap-2">
-            <TrialBadge />
-            {headerEndContent}
-          </div>
-        }
+        headerEndContent={headerEndContent}
         inline
         isOpen={true}
         // `calendarStartDay` above owns the week start; the locale only

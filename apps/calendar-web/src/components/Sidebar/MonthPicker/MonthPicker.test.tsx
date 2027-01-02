@@ -44,9 +44,8 @@ const dayNamed = (label: string) =>
     new RegExp(`${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
   );
 
-// The header's TrialBadge reads billing status through react-query, so the
-// picker needs a client the way it does in the real app, on top of the
-// hotkeys provider the month chords already required.
+// The picker renders inside a react-query client in the real app, so tests
+// give it one too, on top of the hotkeys provider the month chords require.
 const wrapper = ({ children }: PropsWithChildren) => (
   <QueryClientProvider
     client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
