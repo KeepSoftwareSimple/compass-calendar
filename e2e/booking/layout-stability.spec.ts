@@ -223,6 +223,30 @@ for (const [label, status, expected] of [
   });
 }
 
+test("Meeting tab Save stays put when payment readiness loads", async ({
+  page,
+}) => {
+  await prepareSignedInBookingSettingsPage(page, {
+    openSettings: false,
+    payments: "not_connected",
+  });
+  const paymentGate = await holdGet(page, "/api/booking/page/payments");
+  const settingsDialog = await openMeetingTab(page);
+  const save = settingsDialog.getByRole("button", { name: "Save changes" });
+  await expect(save).toBeVisible();
+  await expect.poll(paymentGate.heldCount).toBeGreaterThan(0);
+  await trackTops(page, {
+    save: { selector: "button", text: "Save changes" },
+  });
+  await page.waitForTimeout(300);
+  paymentGate.release();
+  await expect(
+    settingsDialog.getByRole("heading", { name: "Pay to book" }),
+  ).toBeVisible();
+  await page.waitForTimeout(300);
+  expect((await readTops(page)).save).toHaveLength(1);
+});
+
 test("Meeting tab fields stay put when saved meeting types load in", async ({
   page,
 }) => {

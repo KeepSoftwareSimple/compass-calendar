@@ -51,3 +51,36 @@ test("shows only plan prices with no paid sessions", async () => {
   expect(feesFor("Topmate")).toEqual(["$0.00", "$95.88more"]);
   expect(screen.getByText("more in estimated fees per year")).toBeDefined();
 });
+
+test("persistent stepper buttons adjust amounts and cannot step below zero", async () => {
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", { name: "Increase price per session" }),
+  );
+  expect(
+    (
+      screen.getByRole("spinbutton", {
+        name: /price per session/i,
+      }) as HTMLInputElement
+    ).value,
+  ).toBe("151");
+  expect(feesFor("Compass")[0]).toBe("$45.42");
+  await user.click(
+    screen.getByRole("button", { name: "Decrease price per session" }),
+  );
+  expect(feesFor("Compass")[0]).toBe("$45.19");
+  const sessions = screen.getByRole("spinbutton", {
+    name: /paid sessions a month/i,
+  }) as HTMLInputElement;
+  await user.clear(sessions);
+  await user.type(sessions, "0");
+  await user.click(
+    screen.getByRole("button", { name: "Decrease paid sessions" }),
+  );
+  expect(sessions.value).toBe("0");
+  await user.click(
+    screen.getByRole("button", { name: "Increase paid sessions" }),
+  );
+  expect(sessions.value).toBe("1");
+  expect(feesFor("Compass")[0]).toBe("$12.64");
+});

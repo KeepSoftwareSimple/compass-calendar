@@ -30,6 +30,7 @@ interface BookingWeeklyHoursEditorProps {
   onChange: (value: WeeklyAvailability) => void;
   disabled?: boolean;
   describedBy?: string;
+  compact?: boolean;
 }
 
 const HOURS_LINE_CLASS_NAME =
@@ -126,6 +127,7 @@ export function BookingWeeklyHoursEditor({
   onChange,
   disabled = false,
   describedBy,
+  compact = false,
 }: BookingWeeklyHoursEditorProps) {
   const pendingFocusIdRef = useRef<string | null>(null);
   const [focusToken, setFocusToken] = useState(0);
@@ -146,7 +148,12 @@ export function BookingWeeklyHoursEditor({
   };
 
   return (
-    <fieldset className="flex flex-col gap-2" disabled={disabled}>
+    <fieldset
+      className={
+        compact ? "flex flex-col gap-2 sm:gap-1" : "flex flex-col gap-2"
+      }
+      disabled={disabled}
+    >
       <legend className="mb-1 text-sm text-text">Weekly hours</legend>
       {ISO_WEEKDAYS.map((weekday) => {
         const blocks = intervalsForDay(value, weekday);

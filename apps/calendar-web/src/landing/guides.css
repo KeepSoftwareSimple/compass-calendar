@@ -1356,15 +1356,24 @@
 }
 
 [data-guide="consultants"] .guide-cta {
-  padding: 0.8em 1em;
-  box-shadow: 3px 3px 0 var(--border);
+  padding: 0 18px;
+  min-height: 50px;
+  border: 1px solid var(--accent);
+  border-radius: 0;
+  font: 1.5rem / 1 var(--font);
+  box-shadow: 4px 4px 0 var(--border);
   transition:
-    background 120ms ease,
-    transform 120ms ease,
-    box-shadow 120ms ease;
+    background 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+[data-guide="consultants"] .guide-cta:hover {
+  background: var(--accent-hover);
+  box-shadow: 6px 6px 0 var(--border);
+  transform: translate(-2px, -2px);
 }
 [data-guide="consultants"] .guide-cta:active {
-  transform: translate(3px, 3px);
+  transform: translate(4px, 4px);
   box-shadow: none;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1426,9 +1435,8 @@ body[data-guide="consultants"]::after {
   align-content: start;
   gap: 1rem;
   padding: clamp(1rem, 3vw, 1.5rem);
-  background: var(--surface-panel);
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  background: var(--surface);
+  border: 1px solid var(--accent);
   min-width: 0;
 }
 
@@ -1470,7 +1478,6 @@ body[data-guide="consultants"]::after {
   background: var(--background);
   border: 1px solid var(--border);
   border-radius: 0.5rem;
-  box-shadow: 3px 3px 0 var(--border);
 }
 
 [data-guide="consultants"] .consultant-product-preview h3 {
@@ -1598,9 +1605,13 @@ body[data-guide="consultants"]::after {
 .preview-calendar .preview-day-muted {
   opacity: 0.75;
 }
+.preview-types button[aria-pressed="true"],
 .preview-calendar button[aria-pressed="true"],
 .preview-times button[aria-pressed="true"] {
   background: var(--accent);
+  color: var(--on-accent);
+}
+.preview-types :where(button)[aria-pressed="true"] span {
   color: var(--on-accent);
 }
 .preview-times {
@@ -1652,10 +1663,6 @@ body[data-guide="consultants"]::after {
   border: 1px solid var(--border);
   border-radius: 0.35rem;
   overflow-wrap: anywhere;
-}
-.preview-payment-copy {
-  font-size: 0.8rem;
-  color: var(--muted);
 }
 .preview-primary {
   background: var(--accent);
@@ -1738,8 +1745,7 @@ body[data-guide="consultants"]::after {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(1rem, 3vw, 2rem);
   margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--border);
+  padding-top: 1rem;
 }
 
 [data-guide="consultants"] .consultant-practice p {
@@ -1782,9 +1788,7 @@ body[data-guide="consultants"]::after {
   align-items: start;
   padding: clamp(1.25rem, 4vw, 2rem);
   margin-top: clamp(2rem, 5vw, 3.5rem);
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--surface);
+  background: var(--background);
 }
 
 [data-guide="consultants"] .consultant-guarantee-mark {
@@ -1802,49 +1806,107 @@ body[data-guide="consultants"]::after {
 [data-guide="consultants"] .fee-calc-inputs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  max-width: 34rem;
-  margin: 1.5rem 0;
+  gap: clamp(1rem, 4vw, 2rem);
+  margin: 1.5rem 0 2rem;
+}
+.fee-calc-control {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
 }
 [data-guide="consultants"] .fee-calc-inputs label {
-  font-size: 0.9rem;
+  font-size: 1rem;
   min-width: 0;
+}
+.fee-calc-steppers {
+  display: flex;
+  gap: 0.35rem;
+  flex: none;
+}
+.fee-calc-steppers button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--accent);
+  box-shadow: 0 3px 0 var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+  font: 1.65rem / 1 var(--font);
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease,
+    background 150ms ease;
+}
+.fee-calc-steppers button:hover {
+  background: var(--surface-panel);
+  box-shadow: 0 5px 0 var(--accent);
+  transform: translateY(-2px);
+}
+.fee-calc-steppers button:active {
+  box-shadow: none;
+  transform: translateY(3px);
 }
 [data-guide="consultants"] .fee-calc-field {
   width: 100%;
-  min-height: 3.5rem;
-  padding: 0.7rem 0.85rem;
-  border-radius: 0.4rem;
+  min-height: 4rem;
+  padding: 0.6rem 0.75rem;
+  gap: 0.5rem;
+  border: 1px solid var(--accent);
   background: var(--background);
-  box-shadow: 2px 2px 0 var(--border);
-  font: 500 1.5rem / 1 var(--font-heading);
+  box-shadow: 4px 4px 0 var(--accent);
+  font: 500 clamp(1.65rem, 3vw, 2.1rem) / 1 var(--font-heading);
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
 }
 [data-guide="consultants"] .fee-calc-field input {
+  flex: 1 1 auto;
   min-width: 0;
+  appearance: textfield;
+}
+.fee-calc-field input::-webkit-inner-spin-button,
+.fee-calc-field input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+[data-guide="consultants"] .fee-calc-field:hover,
+[data-guide="consultants"] .fee-calc-field:focus-within {
+  box-shadow: 7px 7px 0 var(--accent);
+  transform: translate(-3px, -3px);
 }
 .fee-calc-summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  background: var(--surface-panel);
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  padding: clamp(0.8rem, 3vw, 1.4rem);
-  gap: 1rem;
-  margin-bottom: 1rem;
+  gap: 0;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--accent);
+  box-shadow: 4px 4px 0 var(--accent);
+  background: var(--background);
 }
 .fee-calc-summary > div {
   display: grid;
   align-content: start;
-  gap: 0.25rem;
+  gap: 0.35rem;
   min-width: 0;
+  padding: clamp(0.8rem, 3vw, 1.4rem);
 }
-.fee-calc-summary > div + div {
-  border-left: 1px solid var(--border);
-  padding-left: 1rem;
+.fee-summary-compass {
+  border-left: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--health-good) 8%, var(--background));
+  color: var(--health-good);
+}
+.fee-summary-difference {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--accent);
+  text-align: center;
 }
 .fee-calc-summary .guide-label {
-  font-size: 1rem;
+  font-size: 1.2rem;
   margin: 0;
+}
+.fee-summary-compass .guide-label {
+  color: var(--health-good);
 }
 .fee-calc-summary > div > strong {
   font-size: clamp(1.25rem, 4vw, 2.25rem);
@@ -1852,6 +1914,10 @@ body[data-guide="consultants"]::after {
   font-weight: 500;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+}
+.fee-calc-summary strong small {
+  display: block;
+  margin-top: 0.25rem;
 }
 .fee-calc-summary strong small,
 .fee-summary-caption {
@@ -1863,9 +1929,8 @@ body[data-guide="consultants"]::after {
   color: var(--health-good);
 }
 [data-guide="consultants"] .fee-calc-wrap {
-  box-shadow: none;
-  border-color: var(--border);
-  border-radius: 0.5rem;
+  border-color: var(--accent);
+  box-shadow: 4px 4px 0 var(--accent);
 }
 [data-guide="consultants"] .fee-calc-table {
   min-width: 0;
@@ -1902,15 +1967,8 @@ body[data-guide="consultants"]::after {
   background: var(--surface-panel);
 }
 @media (max-width: 36rem) {
-  [data-guide="consultants"] .fee-calc-inputs,
-  .fee-calc-summary {
+  [data-guide="consultants"] .fee-calc-inputs {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .fee-calc-summary > div + div {
-    border-left: 0;
-    padding-left: 0;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--border);
   }
   [data-guide="consultants"] .fee-calc-table th,
   [data-guide="consultants"] .fee-calc-table td {
@@ -1928,7 +1986,6 @@ body[data-guide="consultants"]::after {
   gap: clamp(1rem, 4vw, 2.5rem);
   margin-block: 1.5rem;
   padding-block: 1.25rem;
-  border-block: 1px solid var(--border);
 }
 
 [data-guide="consultants"] .consultant-plan-pair h3 {
@@ -1982,11 +2039,6 @@ body[data-guide="consultants"]::after {
   [data-guide="consultants"] .consultant-guarantee-mark {
     font-size: 1.65rem;
   }
-
-  [data-guide="consultants"] .consultant-plan-pair > div + div {
-    padding-top: 1rem;
-    border-top: 1px solid var(--border);
-  }
 }
 
 /* Keep consultant footer labels at the shared marketing scale. */
@@ -2003,4 +2055,67 @@ body[data-guide="consultants"]::after {
   [data-guide="consultants"] .site-footer-group a {
     transition: none;
   }
+}
+
+/* Match the Calendar product's hard-edged cards and lift on hover. */
+:where([data-guide="consultants"])
+:is(
+  .consultant-screen-stage,
+  .consultant-guarantee,
+  .consultant-practice > div,
+  .consultant-plan-pair > div
+) {
+  border: 1px solid var(--accent);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--accent);
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+:where([data-guide="consultants"])
+  :is(.consultant-practice > div, .consultant-plan-pair > div) {
+  padding: clamp(1rem, 3vw, 1.35rem);
+  background: var(--background);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where([data-guide="consultants"])
+    :is(
+      .consultant-screen-stage,
+      .consultant-guarantee,
+      .consultant-practice > div,
+      .consultant-plan-pair > div
+    ):hover {
+    box-shadow: 7px 7px 0 var(--accent);
+    transform: translate(-3px, -3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where([data-guide="consultants"])
+    :is(
+      .consultant-screen-stage,
+      .consultant-guarantee,
+      .consultant-practice > div,
+      .consultant-plan-pair > div,
+      .fee-calc-field,
+      .fee-calc-steppers button,
+      .guide-cta
+    ) {
+    transition: none;
+    transform: none;
+  }
+  [data-guide="consultants"] .fee-calc-field,
+  [data-guide="consultants"] .fee-calc-field:hover,
+  [data-guide="consultants"] .fee-calc-field:focus-within,
+  [data-guide="consultants"] .guide-cta,
+  [data-guide="consultants"] .guide-cta:hover,
+  [data-guide="consultants"] .guide-cta:active,
+  .fee-calc-steppers button:hover,
+  .fee-calc-steppers button:active {
+    transition: none;
+    transform: none;
+  }
+}
+.fee-tidycal-note {
+  color: var(--muted);
+  font-size: 0.9rem;
 }

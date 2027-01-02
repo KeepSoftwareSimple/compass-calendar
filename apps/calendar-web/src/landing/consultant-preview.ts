@@ -33,11 +33,6 @@ export function wireConsultantPreview(root: ParentNode = document) {
     text("duration", paid ? "1 hour" : "20 minutes");
     text("price", paid ? "Price: $150.00" : "Free");
     text("action", paid ? "Pay $150.00 with Stripe" : "Confirm booking");
-    for (const el of root.querySelectorAll<HTMLElement>(
-      "[data-preview-payment]",
-    )) {
-      el.hidden = !paid;
-    }
     for (const button of preview.querySelectorAll<HTMLButtonElement>(
       "button",
     )) {

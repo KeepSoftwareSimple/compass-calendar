@@ -68,12 +68,7 @@ for (const width of [320, 1280]) {
     ).toBeVisible();
 
     await expect(
-      page.getByText("One award per account per rolling 12 months.", {
-        exact: false,
-      }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "How it works" }),
+      page.getByRole("link", { name: "The fine print" }),
     ).toHaveAttribute("href", `/meet?${forwarded}#booking-link-guarantee`);
 
     await expect(
@@ -92,11 +87,27 @@ for (const width of [320, 1280]) {
       name: "Sample confirmation screen",
     });
     await expect(sample).toBeVisible();
+    if (width === 1280) {
+      // Match the Calendar product's hard-edged card and hover lift.
+      const cardShadow = () =>
+        sample.evaluate((el) => getComputedStyle(el.parentElement!).boxShadow);
+      expect(await cardShadow()).toContain("4px 4px 0px");
+      await sample.hover();
+      await expect.poll(cardShadow).toContain("7px 7px 0px");
+    }
     await expect(
       sample.getByText("Sample times · Denver (MST)", { exact: true }),
     ).toBeVisible();
     await expect(details).toBeVisible();
     await expect(confirmation).toBeVisible();
+    const paidType = sample.getByRole("button", {
+      name: /Architecture review/,
+    });
+    await expect(paidType).toHaveAttribute("aria-pressed", "true");
+    await expect(sample.getByRole("button").first()).toHaveText(
+      /Architecture review/,
+    );
+    await expect(details.getByText("Pay $150.00 with Stripe")).toBeVisible();
     await sample.getByRole("button", { name: /Intro call/ }).click();
     await expect(details.getByText("Confirm booking")).toBeVisible();
     await expect(details.getByText("20 minutes")).toBeVisible();
@@ -114,9 +125,7 @@ for (const width of [320, 1280]) {
       .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     expect(footerFont).toBeLessThanOrEqual(17);
     await expect(
-      page.getByText("Illustrative example, not a live booking or payment.", {
-        exact: false,
-      }),
+      page.getByText("Sample details; nothing is booked.", { exact: false }),
     ).toBeVisible();
 
     const ctas = page.getByRole("link", { name: "Create your booking link" });
@@ -141,9 +150,23 @@ for (const width of [320, 1280]) {
     await expect(ctas.first()).toHaveAttribute("href", expected);
     await expect(ctas.last()).toHaveAttribute("href", expected);
 
-    await page
-      .getByRole("spinbutton", { name: "Price per session" })
-      .fill("300");
+    const price = page.getByRole("spinbutton", { name: "Price per session" });
+    const plus = page.getByRole("button", {
+      name: "Increase price per session",
+    });
+    const minus = page.getByRole("button", {
+      name: "Decrease price per session",
+    });
+    await expect(plus).toBeVisible();
+    await expect(minus).toBeVisible();
+    const box = await plus.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await plus.click();
+    await expect(price).toHaveValue("151");
+    await minus.click();
+    await expect(price).toHaveValue("150");
+    await price.fill("300");
     await expect(
       page.getByRole("cell", { name: "$79.99", exact: true }),
     ).toBeVisible();
