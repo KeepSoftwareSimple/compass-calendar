@@ -1,7 +1,7 @@
 /**
  * Monthly cost of taking paid sessions on each tool, for the fee calculator
  * on /for/consultants. Rates come from each company's own pages, checked
- * December 25, 2026 (sources are listed on the page). Keep them in sync.
+ * January 1, 2027 (sources are listed on the page). Keep them in sync.
  */
 const STRIPE_PERCENT = 0.029;
 const STRIPE_FIXED = 0.3;
@@ -108,6 +108,19 @@ export function wireFeeCalculator(root: ParentNode = document) {
   const calc = root.querySelector<HTMLFormElement>("form[data-fee-calc]");
   if (!calc) return;
   calc.addEventListener("input", () => showFees(calc));
+  for (const button of calc.querySelectorAll<HTMLButtonElement>(
+    "button[data-fee-step]",
+  )) {
+    button.addEventListener("click", () => {
+      const input = calc.querySelector<HTMLInputElement>(
+        `input[name="${button.dataset.feeStep}"]`,
+      );
+      if (!input) return;
+      if (button.dataset.step === "1") input.stepUp();
+      else input.stepDown();
+      showFees(calc);
+    });
+  }
   calc.addEventListener("submit", (event) => event.preventDefault());
   showFees(calc);
 }

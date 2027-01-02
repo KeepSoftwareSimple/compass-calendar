@@ -25,12 +25,12 @@
             <div class="consultant-hero-copy">
               <p class="guide-label">Compass Meetings for consultants</p>
               <h1>Your next client call, booked and paid.</h1>
-              <p class="guide-intro">One link for free discovery calls and paid consultations. Clients pick a time. For paid calls, they pay before the invite arrives. You get back to client work.</p>
+              <p class="guide-intro">One link for free discovery calls and paid consultations. Clients find a time and pay before booking. You get back to client work.</p>
               <div class="guide-actions">
                 <a class="guide-cta" data-guide-campaign href="/meetings?meetingSetup=1&amp;from=consultants_paid_setup">Create your booking link</a>
                 <a data-guide-campaign href="/for/calendly-users">Switch from Calendly</a>
               </div>
-              <p class="consultant-offer">Free booking link. Paid bookings from $7.99/month after an eligible 30-day trial.</p>
+              <p class="consultant-offer">Free booking link. Paid bookings from $7.99/month after a 30-day trial.</p>
               <fieldset data-ad-measurement hidden id="advertising-measurement" class="consultant-measurement">
                 <legend>Optional advertising measurement</legend>
                 <label><input type="checkbox" /> Allow Compass to tell OpenAI if I sign up after clicking this ad.</label>
@@ -50,8 +50,8 @@
                   <p class="preview-zone">Sample times · Denver (MST)</p>
                   <p class="preview-heading">Pick a meeting</p>
                   <fieldset class="preview-types" aria-label="Sample meeting types">
-                    <button type="button" data-preview-type="free" aria-pressed="false"><strong>Intro call</strong><span>20 min · Free</span></button>
                     <button type="button" data-preview-type="paid" aria-pressed="true"><strong>Architecture review</strong><span>1 hr · $150.00</span></button>
+                    <button type="button" data-preview-type="free" aria-pressed="false"><strong>Intro call</strong><span>20 min · Free</span></button>
                   </fieldset>
                   <p class="preview-month">January 2027</p>
                   <fieldset class="preview-calendar" aria-label="Sample dates in January 2027">
@@ -91,7 +91,6 @@
                       <div class="preview-field"><span class="preview-field-label">Name</span><span class="preview-field-value">Alex Client</span></div>
                       <div class="preview-field"><span class="preview-field-label">Email</span><span class="preview-field-value">alex@example.com</span></div>
                       <div class="preview-field"><span class="preview-field-label">Notes (optional)</span><span class="preview-field-value">Review our API design</span></div>
-                      <p class="preview-payment-copy" data-preview-payment>Stripe handles payment. Your meeting is confirmed after payment. Contact the host about refunds if you cancel.</p>
                       <div class="preview-primary" data-preview-action>Pay $150.00 with Stripe</div>
                     </fieldset>
                   </div>
@@ -115,10 +114,10 @@
                       <p class="preview-confirm-note">Example of what clients see after confirmation.</p>
                     </fieldset>
                   </div>
-                  <div class="consultant-step-copy"><h3>Payment first. Calendar invite next.</h3><p>Once payment goes through, the session appears on both calendars. Clients can reschedule or cancel from the confirmation. You can issue refunds in Stripe as needed; cancellation doesn't automatically refund payment.</p></div>
+                  <div class="consultant-step-copy"><h3>Payment first. Calendar invite next.</h3><p>Once payment goes through, the session appears on both calendars. Clients can reschedule or cancel from the confirmation.</p></div>
                 </li>
               </ol>
-              <figcaption>Interactive previews based on the Compass booking screens. Illustrative example, not a live booking or payment. <a data-guide-campaign href="/meet#booking-example">Try the free guest demo</a>.</figcaption>
+              <figcaption><a data-guide-campaign href="/meet#booking-example">Try the free guest demo</a>.</figcaption>
             </figure>
             <div class="consultant-practice">
               <div><h3>Protect your billable hours.</h3><p>Connect your Google and Microsoft calendars so existing client meetings block that time. Set your available hours instead of negotiating times in email.</p></div>
@@ -130,7 +129,7 @@
             <div>
               <p class="guide-label">Already on Calendly?</p>
               <h2>Switch one link, not your whole practice.</h2>
-              <p>Keep the Calendly appointments you've already booked. Import your meeting types into Compass, review the settings, test your new link as a client, and replace your website or email signature link when you're ready.</p>
+              <p>Keep your existing Calendly appointments. Import your meeting types, test your new link, then swap it in when you're ready.</p>
               <p><a data-guide-campaign href="/for/calendly-users">See the switching guide →</a></p>
               <p>Questions before you switch? <a href="mailto:hello@compasscalendar.com">Email us</a>.</p>
             </div>
@@ -143,7 +142,7 @@
           <aside class="consultant-guarantee" aria-label="Booking link guarantee">
             <div class="consultant-guarantee-mark" aria-hidden="true">✓</div>
             <div><p class="guide-label">Our booking link guarantee</p><h2>Your booking link goes down? Get a year free.</h2>
-            <p>Get 12 months of Compass Pro if an active, published link is unusable for at least one continuous minute because of Compass. One award per account per rolling 12 months. <a data-guide-campaign href="/meet#booking-link-guarantee">How it works</a>.</p></div>
+            <p>Get 12 months of Compass Pro if an active, published link is unusable for at least one continuous minute because of Compass. <a data-guide-campaign href="/meet#booking-link-guarantee">The fine print</a>.</p></div>
           </aside>
           <section class="consultant-section" id="fees">
             <p class="guide-label">Know your costs</p>
@@ -152,12 +151,23 @@
               <p>See how much of your fee you keep by comparing what each tool costs at your rate.</p>
               <form class="fee-calc" data-fee-calc data-compass-monthly="7.99">
                 <div class="fee-calc-inputs">
-                  <label>Price per session <span class="fee-calc-field"><span aria-hidden="true">$</span><input name="price" type="number" inputmode="decimal" min="0" step="1" value="150" /></span></label>
-                  <label>Paid sessions a month <span class="fee-calc-field"><input name="sessions" type="number" inputmode="numeric" min="0" step="1" value="8" /></span></label>
+                  <div class="fee-calc-control">
+                    <label for="fee-price">Price per session</label>
+                    <div class="fee-calc-field"><span aria-hidden="true">$</span><input id="fee-price" name="price" type="number" inputmode="decimal" min="0" step="1" value="150" />
+                      <div class="fee-calc-steppers"><button type="button" data-fee-step="price" data-step="-1" aria-label="Decrease price per session">−</button><button type="button" data-fee-step="price" data-step="1" aria-label="Increase price per session">+</button></div>
+                    </div>
+                  </div>
+                  <div class="fee-calc-control">
+                    <label for="fee-sessions">Paid sessions a month</label>
+                    <div class="fee-calc-field"><input id="fee-sessions" name="sessions" type="number" inputmode="numeric" min="0" step="1" value="8" />
+                      <div class="fee-calc-steppers"><button type="button" data-fee-step="sessions" data-step="-1" aria-label="Decrease paid sessions">−</button><button type="button" data-fee-step="sessions" data-step="1" aria-label="Increase paid sessions">+</button></div>
+                    </div>
+                  </div>
                 </div>
                 <div class="fee-calc-summary" aria-live="polite">
-                  <div><span class="guide-label">Your estimated Compass cost</span><strong><span data-fee="compass">$45.19</span><small> / month</small></strong><span class="fee-summary-caption">$7.99 plan + card fees</span></div>
-                  <div data-fee-highlight data-direction="save"><span class="guide-label">Compared with Topmate</span><strong data-fee-highlight-amount>$1,329.72</strong><span class="fee-summary-caption" data-fee-highlight-copy>less in estimated fees per year</span></div>
+                  <div class="fee-summary-topmate"><span class="guide-label">Topmate</span><strong><span data-fee-year="topmate">$1,872.00</span><small> per year</small></strong><span class="fee-summary-caption">13%+ of session fees</span></div>
+                  <div class="fee-summary-compass"><span class="guide-label">Compass</span><strong><span data-fee-year="compass">$542.28</span><small> per year</small></strong><span class="fee-summary-caption">$7.99/month + card fees</span></div>
+                  <div class="fee-summary-difference" data-fee-highlight data-direction="save"><strong data-fee-highlight-amount>$1,329.72</strong><span class="fee-summary-caption" data-fee-highlight-copy>less in estimated fees per year</span></div>
                 </div>
                 <div class="fee-calc-wrap">
                   <table class="fee-calc-table">
@@ -174,10 +184,11 @@
                   </table>
                 </div>
               </form>
+              <p class="fee-tidycal-note"><strong>Why not TidyCal Free?</strong> Compass checks multiple calendars, creates Google Meet or Teams links automatically, and adds no platform fee to your client's bill. <a href="https://tidycal.com/pricing" rel="noopener">TidyCal Free</a> checks one calendar and doesn't create video links.</p>
               <details class="fee-sources">
                 <summary>Sources &amp; assumptions</summary>
                 <p>US card fees (2.9% + 30¢ with Stripe), monthly rates × 12, before tax or annual discounts. Topmate: 13% minimum host fee. TidyCal: Stripe fees on the amount including its 1% guest surcharge. Buyer fees excluded.</p>
-                <p>Rates checked Dec 25, 2026: <a href="https://topmate.io/fees" rel="noopener">Topmate</a> · <a href="https://help.tidycal.com/article/1069-does-tidycal-charge-a-fee-on-payments" rel="noopener">TidyCal</a> · <a href="https://calendly.com/pricing" rel="noopener">Calendly</a> · <a href="https://stripe.com/us/payments/pricing" rel="noopener">Stripe</a>.</p>
+                <p>Rates checked Jan 1, 2027: <a href="https://topmate.io/fees" rel="noopener">Topmate</a> · <a href="https://help.tidycal.com/article/1069-does-tidycal-charge-a-fee-on-payments" rel="noopener">TidyCal</a> · <a href="https://calendly.com/pricing" rel="noopener">Calendly</a> · <a href="https://stripe.com/payments/pricing" rel="noopener">Stripe</a>.</p>
               </details>
             </div>
           </section>
