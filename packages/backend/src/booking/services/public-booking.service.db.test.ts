@@ -4622,8 +4622,18 @@ describe("PublicBookingService", () => {
       res,
     );
 
-    expect(res.status).toHaveBeenCalledWith(Status.NO_CONTENT);
+    // The guest is emailed the cancellation and the host's toast names them.
+    expect(res.status).toHaveBeenCalledWith(Status.OK);
+    expect(json).toHaveBeenCalledWith({ notifiedGuest: "Ada Lovelace" });
     expect(submitCommand).toHaveBeenCalledTimes(1);
+    expect(
+      (
+        (submitCommand.mock.calls as unknown[][])[0] as never as [
+          unknown,
+          { input: unknown },
+        ]
+      )[1].input,
+    ).toMatchObject({ kind: "delete", invitation: "all" });
     expect(deleteBookingEvent).not.toHaveBeenCalled();
 
     const afterDelete =
