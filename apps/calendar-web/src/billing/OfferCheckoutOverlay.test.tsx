@@ -24,7 +24,15 @@ import { routeTree } from "@web/routers/router.routes";
 import { settingsActions } from "@web/settings/settings.store";
 import * as sseProvider from "@web/sse/provider/SSEProvider";
 import * as dedication from "@web/views/Week/components/Dedication/Dedication";
-import { afterEach, describe, expect, it, spyOn } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  setSystemTime,
+  spyOn,
+} from "bun:test";
 
 mockModuleForFile(
   "@web/views/Week/components/Dedication/Dedication",
@@ -93,7 +101,13 @@ function renderCheckout(
 }
 
 describe("Checkout overlay", () => {
+  // AHAB30 ends at 11:59 PM MT on Jan 2, 2027. Run the offer tests before it.
+  beforeEach(() => {
+    setSystemTime(new Date("2027-01-02T12:00:00Z"));
+  });
+
   afterEach(() => {
+    setSystemTime();
     setSessionResolved(false);
     setEmbeddedCheckoutForTests(null);
     resetOfferSignupForTests();
@@ -112,6 +126,24 @@ describe("Checkout overlay", () => {
       checkout: 1,
       promo: "AHAB30",
     });
+  });
+
+  it("opens the app with no offer once AHAB30 has ended", async () => {
+    setSystemTime(new Date("2027-01-03T06:59:00Z"));
+    const router = renderCheckout(
+      "/week?checkout=1&promo=AHAB30&utm_source=newsletter",
+    );
+    await waitFor(() => expect(router.state.location.pathname).toBe("/week"));
+    expect(router.state.location.search).not.toHaveProperty("promo");
+    expect(router.state.location.search).not.toHaveProperty("checkout");
+    expect(
+      screen.queryByText(
+        "Sign up to get 30% off Compass Pro. Checkout is next.",
+      ),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Get 30% off Compass" }),
+    ).toBeNull();
   });
 
   it("starts checkout with the offer for a new account on its card-less trial", async () => {

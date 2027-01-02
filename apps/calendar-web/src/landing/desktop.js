@@ -15,7 +15,8 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const phone = window.matchMedia("(max-width: 640px)");
 const EPOCH = new Date(2021, 1, 2);
-const GIFT_ENDS = new Date(2027, 0, 3);
+// 11:59 PM MT on Jan 2, 2027, when Stripe stops taking AHAB30.
+const GIFT_ENDS = new Date("2027-01-03T06:59:00Z");
 const giftOn = () => new Date() < GIFT_ENDS;
 
 // Pixel art. # ink, . paper, o and b border tone, r muted, s raised.
@@ -356,6 +357,18 @@ const wins = Object.fromEntries(
 function markTodo(key) {
   const mark = $(`[data-todo="${key}"]`);
   if (mark) mark.textContent = "[x]";
+}
+
+// The gift leaves the desktop when the offer ends, even on a page left open.
+function endGift() {
+  $('[data-open="gift"]')?.remove();
+  if (openName === "gift") openWindow("terminal");
+}
+
+function scheduleGiftEnd() {
+  const wait = GIFT_ENDS.getTime() - Date.now();
+  // setTimeout fires at once past about 24 days, so only arm it inside that.
+  if (wait < 2 ** 31 - 1) setTimeout(endGift, wait);
 }
 
 function openWindow(name) {
@@ -893,7 +906,8 @@ function start() {
     `Last login: ${weekday(now)} ${monthDay(now)} ${hhmm} on console`;
   $("#floppy-note").textContent =
     `1 event. Still going, ${now.getFullYear() - 1994} years later.`;
-  if (!giftOn()) $('[data-open="gift"]').remove();
+  if (giftOn()) scheduleGiftEnd();
+  else endGift();
   if (phone.matches) log.replaceChildren();
   wire();
   // A shared link like /?mystery=life opens that mystery.
