@@ -28,18 +28,26 @@
         color: var(--accent);
       }
       .for-list {
-        margin: 0.4em 0 0;
+        display: grid;
+        gap: 0.9em;
+        margin: 0.8em 0 1.6em;
         padding: 0;
+        line-height: 1.4;
         list-style: none;
       }
       .for-list li {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0 1em;
+        display: grid;
+        gap: 0.15em;
       }
       .for-list a {
-        min-width: 6ch;
+        justify-self: start;
         color: var(--accent);
+      }
+      @media (min-width: 640px) {
+        .for-list li {
+          grid-template-columns: 19ch 1fr;
+          gap: 2ch;
+        }
       }
     </style>
   </head>
@@ -53,27 +61,27 @@
         <ul class="for-list">
           <li>
             <a href="/for/bujo">bujo/</a>
-            <span class="dim">Bullet journalers. Think in your BuJo, schedule in Compass.</span>
+            <span class="dim">Plan in your BuJo, schedule in Compass.</span>
           </li>
           <li>
             <a href="/for/calendly-users">calendly-users/</a>
-            <span class="dim">Calendly users. A friendlier booking page, free, and how to move one link at a time.</span>
+            <span class="dim">A friendlier booking page, free.</span>
           </li>
           <li>
             <a href="/for/savvycal-users">savvycal-users/</a>
-            <span class="dim">SavvyCal users. Take bookings free, and move one link at a time.</span>
+            <span class="dim">Take bookings free.</span>
           </li>
           <li>
             <a href="/for/coaches">coaches/</a>
-            <span class="dim">Coaches. Sessions, intake questions and paid bookings from one page.</span>
+            <span class="dim">Sessions, intake and payment on one page.</span>
           </li>
           <li>
             <a href="/for/consultants">consultants/</a>
-            <span class="dim">Consultants who sell paid calls. Take payment at booking with Compass Pro, with no Compass transaction fee.</span>
+            <span class="dim">Paid calls with no transaction fee.</span>
           </li>
           <li>
             <a href="/for/small-businesses">small-businesses/</a>
-            <span class="dim">Salons, shops and studios. Let customers book from your website, with reminders.</span>
+            <span class="dim">Let customers book from your site.</span>
           </li>
         </ul>
         <h2>Guides</h2>
