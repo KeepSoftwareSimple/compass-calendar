@@ -32,6 +32,7 @@ import {
 import { type BookingPageRecord } from "@backend/booking/booking-page.record";
 import { bookingPageRepository } from "@backend/booking/booking-page.repository";
 import { bookingReservationRepository } from "@backend/booking/booking-reservation.repository";
+import { bookingOwnerEmailHash } from "@backend/booking/booking-slug-retirement";
 import {
   listEligibleBlockingCalendarIds,
   reconcileBookingPageBlockingCalendars,
@@ -147,6 +148,24 @@ const suggestSlugForUser = async (userId: ObjectId): Promise<string> => {
     taken,
   );
 };
+
+/** Lets a person who deleted their account take their old address back. */
+const claimantEmailHash = async (
+  userId: ObjectId,
+): Promise<string | undefined> =>
+  bookingOwnerEmailHash(
+    await mongoService.user.findOne(
+      { _id: userId },
+      {
+        projection: {
+          email: 1,
+          emailConfirmedAt: 1,
+          "google.googleId": 1,
+          identities: 1,
+        },
+      },
+    ),
+  );
 
 /** Old addresses a host keeps after a rename, so shared links keep working. */
 const BOOKING_PREVIOUS_SLUGS_KEPT = 5;
@@ -308,6 +327,7 @@ class BookingPageService {
         const taken = await bookingPageRepository.isSlugTakenByOther(
           input.slug,
           userId,
+          await claimantEmailHash(userId),
         );
         if (taken) {
           throw bookingError("SLUG_TAKEN", "That address is already taken");

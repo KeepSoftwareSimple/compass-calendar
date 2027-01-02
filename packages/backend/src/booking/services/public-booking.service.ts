@@ -884,11 +884,13 @@ export class PublicBookingService {
     oneTimeToken?: unknown,
   ): Promise<PublicBookingPage> {
     const page = await resolveGuestPage(slug, oneTimeToken);
+    // Host first: a page whose account is gone is not found, not "not
+    // accepting meetings" (a 409 that guests and monitors read as an outage).
+    const hostDisplayName = await getHostDisplayName(page.userId);
     const access = await resolveMeetAccess(page.userId);
     if (access === "blocked") {
       throw bookingError("SLOT_UNAVAILABLE", GUEST_PAGE_NOT_ACCEPTING_BOOKINGS);
     }
-    const hostDisplayName = await getHostDisplayName(page.userId);
     const conference = await resolveBookingDestinationConference(page);
     // resolveGuestPage only returns an off page for a valid one-time link,
     // and to that guest the page is open.

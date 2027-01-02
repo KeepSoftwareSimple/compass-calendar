@@ -11,6 +11,8 @@ export interface Summary_Delete {
   hiddenEvents?: number;
   emailSends?: number;
   zoomConnections?: number;
+  bookingPagesRetired?: number;
+  hostGuestRsvpNotices?: number;
   user?: number;
   sessions?: number;
   superTokensUsers?: number;
