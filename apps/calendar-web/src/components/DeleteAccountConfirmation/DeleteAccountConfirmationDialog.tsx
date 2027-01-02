@@ -48,8 +48,10 @@ export function DeleteAccountConfirmationDialog({
         <div className="flex w-full flex-col gap-2">
           <label htmlFor={inputId} className="text-sm text-text">
             Type{" "}
-            <span className="text-text-muted">{DELETE_ACCOUNT_PHRASE}</span> to
-            confirm
+            <span className="font-semibold text-error">
+              {DELETE_ACCOUNT_PHRASE}
+            </span>{" "}
+            to confirm
           </label>
           <input
             id={inputId}
