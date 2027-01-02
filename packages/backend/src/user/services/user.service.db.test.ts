@@ -23,6 +23,7 @@ import * as supertokensMiddleware from "@backend/common/middleware/supertokens.m
 import { initSupertokens } from "@backend/common/middleware/supertokens.middleware";
 import mongoService from "@backend/common/services/mongo.service";
 import * as syncServiceFactory from "@backend/common/services/sync-service/sync-service.factory";
+import * as accountDeletedEmail from "@backend/email/account-deleted-email";
 import userService from "@backend/user/services/user.service";
 import userMetadataService from "@backend/user/services/user-metadata.service";
 import { type Summary_Delete } from "@backend/user/types/user.types";
@@ -532,6 +533,58 @@ describe("UserService", () => {
 
       expect(summary).toEqual(expect.objectContaining({ user: 1 }));
       expect(await mongoService.user.findOne({ _id: user._id })).toBeNull();
+    });
+
+    it("emails the deleted user at the address read before deletion", async () => {
+      const send = spyOn(
+        accountDeletedEmail,
+        "sendAccountDeletedEmail",
+      ).mockResolvedValue();
+      deleteAccountSpies.push(send);
+      const user = await UserDriver.createUser();
+
+      await userService.deleteAccount(user._id.toString());
+
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledWith({
+        userId: user._id.toString(),
+        email: user.email,
+        firstName: user.firstName,
+        isSynthetic: undefined,
+      });
+    });
+
+    it("does not email an unconfirmed password signup", async () => {
+      const send = spyOn(
+        accountDeletedEmail,
+        "sendAccountDeletedEmail",
+      ).mockResolvedValue();
+      deleteAccountSpies.push(send);
+      const user = await UserDriver.createUser({ withGoogle: false });
+
+      await userService.deleteAccount(user._id.toString());
+
+      expect(send).not.toHaveBeenCalled();
+    });
+
+    it("does not email when Stripe cancellation fails and the account stays", async () => {
+      const send = spyOn(
+        accountDeletedEmail,
+        "sendAccountDeletedEmail",
+      ).mockResolvedValue();
+      deleteAccountSpies.push(
+        send,
+        spyOn(stripeService, "deleteCustomerForAccount").mockRejectedValue(
+          new Error("stripe down"),
+        ),
+      );
+      const user = await UserDriver.createUser();
+
+      await expect(
+        userService.deleteAccount(user._id.toString()),
+      ).rejects.toThrow("stripe down");
+
+      expect(send).not.toHaveBeenCalled();
     });
 
     it("keeps a deleted verified account in the public signup count", async () => {

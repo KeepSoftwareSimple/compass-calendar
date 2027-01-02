@@ -27,6 +27,10 @@ import { UserError } from "@backend/common/errors/user/user.errors";
 import mongoService from "@backend/common/services/mongo.service";
 import { toSyncPrincipal } from "@backend/common/services/sync-service/sync-principal";
 import { getSyncServiceClient } from "@backend/common/services/sync-service/sync-service.factory";
+import {
+  type AccountDeletedRecipient,
+  sendAccountDeletedEmail,
+} from "@backend/email/account-deleted-email";
 import { emailSendRepository } from "@backend/email/email-send.repository";
 import { enrollWelcomeSequenceForNewUser } from "@backend/email/welcome-sequence.enrollment";
 import eventService from "@backend/event/services/event.service";
@@ -346,6 +350,9 @@ class UserService {
 
     void userAnalytics.capture({ event: "account_deleted", userId });
 
+    // Read now: the address is gone once the user row is deleted.
+    const recipient = await this.#accountDeletedRecipient(userId);
+
     // This has to precede deletion of the user row, which is our only durable
     // Stripe customer mapping. If Stripe cannot confirm cancellation, leave
     // the account intact and ask the user to retry rather than risk a charge
@@ -367,8 +374,36 @@ class UserService {
       throw error;
     }
 
-    return this.#completePendingAccountDeletion(userId);
+    const summary = await this.#completePendingAccountDeletion(userId);
+    if (recipient && summary.user) await sendAccountDeletedEmail(recipient);
+    return summary;
   };
+
+  async #accountDeletedRecipient(
+    userId: string,
+  ): Promise<AccountDeletedRecipient | null> {
+    const user = await mongoService.user.findOne(
+      { _id: zObjectId.parse(userId) },
+      {
+        projection: {
+          email: 1,
+          firstName: 1,
+          isSynthetic: 1,
+          emailConfirmedAt: 1,
+          google: 1,
+          identities: 1,
+        },
+      },
+    );
+    // An unconfirmed password signup may have typed someone else's address.
+    if (!user?.email || !ownsEmail(user)) return null;
+    return {
+      userId,
+      email: user.email,
+      firstName: user.firstName,
+      isSynthetic: user.isSynthetic,
+    };
+  }
 
   // setInterval only prevents future firings; a cycle already in flight when
   // stopAccountDeletionRetries runs keeps executing against mongoService
