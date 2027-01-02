@@ -293,8 +293,11 @@ describe("WelcomeModal", () => {
 
     await user.click(screen.getByRole("button", { name: "How it works" }));
     expect(
-      screen.getByRole("heading", { name: "How Compass works" }),
+      screen.getByRole("heading", { name: "How Compass Calendar works" }),
     ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Get one free with Compass Meetings" }),
+    ).toHaveAttribute("href", "/meetings?meetingSetup=1");
 
     for (const [index, item] of FAQ_ITEMS.entries()) {
       const row = screen.getByRole("button", { name: item.question });
@@ -312,7 +315,7 @@ describe("WelcomeModal", () => {
 
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(
-      screen.getByRole("heading", { name: "How Compass works" }),
+      screen.getByRole("heading", { name: "How Compass Calendar works" }),
     ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Next" }));
 
@@ -362,7 +365,7 @@ describe("WelcomeModal", () => {
 
     await user.click(screen.getByRole("button", { name: "How it works" }));
     expect(
-      screen.getByRole("heading", { name: "How Compass works" }),
+      screen.getByRole("heading", { name: "How Compass Calendar works" }),
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Who is Compass for?" }),
@@ -399,7 +402,7 @@ describe("WelcomeModal", () => {
 
     await user.keyboard("{Escape}");
     expect(
-      screen.getByRole("heading", { name: "How Compass works" }),
+      screen.getByRole("heading", { name: "How Compass Calendar works" }),
     ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(
