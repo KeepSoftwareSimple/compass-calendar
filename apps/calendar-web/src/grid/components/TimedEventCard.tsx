@@ -32,21 +32,16 @@ import {
   gridEventCardActivationKeyDown,
 } from "@web/grid/components/event-card-activation";
 import {
+  GRID_EVENT_TIME_LABEL_FONT,
   gridEventCardClassName,
   gridEventCardLabelSuffix,
   gridEventCardStyle,
+  gridEventTitleFont,
   pastEventFill,
 } from "@web/grid/components/grid-event-card-shell";
 import { useGridEventEdgeFocus } from "@web/grid/components/useGridEventEdgeFocus";
 import {
-  COMPACT_EVENT_MAX_HEIGHT,
-  GRID_EVENT_TIME_LABEL_FONT_SIZE,
   GRID_EVENT_TIME_LABEL_LINE_HEIGHT,
-  GRID_EVENT_TIME_LABEL_OPACITY,
-  GRID_EVENT_TITLE_COMPACT_FONT_SIZE,
-  GRID_EVENT_TITLE_COMPACT_LINE_HEIGHT,
-  GRID_EVENT_TITLE_FONT_SIZE,
-  GRID_EVENT_TITLE_LINE_HEIGHT,
   MIN_EVENT_HEIGHT_FOR_TIME_LABEL,
   MIN_EVENT_WIDTH_FOR_TIME_LABEL,
 } from "@web/grid/grid.constants";
@@ -219,15 +214,8 @@ const TimedEventCardBase = (
     position,
   });
 
-  const isCompactEvent = position.height <= COMPACT_EVENT_MAX_HEIGHT;
-
   const titleStyle: CSSProperties = {
-    fontSize: isCompactEvent
-      ? GRID_EVENT_TITLE_COMPACT_FONT_SIZE
-      : GRID_EVENT_TITLE_FONT_SIZE,
-    lineHeight: isCompactEvent
-      ? GRID_EVENT_TITLE_COMPACT_LINE_HEIGHT
-      : GRID_EVENT_TITLE_LINE_HEIGHT,
+    ...gridEventTitleFont(position.height),
     minHeight: "3px",
     display: "-webkit-box",
     overflow: "hidden",
@@ -240,8 +228,7 @@ const TimedEventCardBase = (
   };
 
   const timeLabelStyle: CSSProperties = {
-    fontSize: GRID_EVENT_TIME_LABEL_FONT_SIZE,
-    opacity: GRID_EVENT_TIME_LABEL_OPACITY,
+    ...GRID_EVENT_TIME_LABEL_FONT,
     whiteSpace: "nowrap",
   };
 

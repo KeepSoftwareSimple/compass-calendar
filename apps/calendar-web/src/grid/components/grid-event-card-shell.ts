@@ -14,6 +14,15 @@ import {
   type EventCardFill,
   eventFocusOutlineClass,
 } from "@web/grid/components/calendar-accent.util";
+import {
+  COMPACT_EVENT_MAX_HEIGHT,
+  GRID_EVENT_TIME_LABEL_FONT_SIZE,
+  GRID_EVENT_TIME_LABEL_OPACITY,
+  GRID_EVENT_TITLE_COMPACT_FONT_SIZE,
+  GRID_EVENT_TITLE_COMPACT_LINE_HEIGHT,
+  GRID_EVENT_TITLE_FONT_SIZE,
+  GRID_EVENT_TITLE_LINE_HEIGHT,
+} from "@web/grid/grid.constants";
 import { gridEventCardOpacity } from "@web/grid/grid-event-card-chrome";
 import { type EventPosition } from "@web/grid/types/grid.types";
 
@@ -140,3 +149,31 @@ export function gridEventCardLabelSuffix({
         : "";
   return `${accent}${edge}`;
 }
+
+/**
+ * A timed card's title type at a given height: short cards (15 minutes)
+ * use the compact size. The drag preview uses this too, so text doesn't
+ * change size or weight when an event is picked up.
+ */
+export function gridEventTitleFont(
+  height: number,
+): Pick<CSSProperties, "fontSize" | "lineHeight"> {
+  const isCompact = height <= COMPACT_EVENT_MAX_HEIGHT;
+  return {
+    fontSize: isCompact
+      ? GRID_EVENT_TITLE_COMPACT_FONT_SIZE
+      : GRID_EVENT_TITLE_FONT_SIZE,
+    lineHeight: isCompact
+      ? GRID_EVENT_TITLE_COMPACT_LINE_HEIGHT
+      : GRID_EVENT_TITLE_LINE_HEIGHT,
+  };
+}
+
+/** A timed card's time line, shared with the drag preview. */
+export const GRID_EVENT_TIME_LABEL_FONT: Pick<
+  CSSProperties,
+  "fontSize" | "opacity"
+> = {
+  fontSize: GRID_EVENT_TIME_LABEL_FONT_SIZE,
+  opacity: GRID_EVENT_TIME_LABEL_OPACITY,
+};
