@@ -126,6 +126,13 @@ the exact wire body; `useSaveEventForm.attendees.test.tsx`).
 the same three-value vocabulary. Google sends every email itself via
 `sendUpdates` — Compass has no email infrastructure of its own.
 
+Deleting an event you organize, with guests, on a calendar that can invite
+always sends `invitation: "all"`, so every guest gets the cancellation. The
+toast says who was told ("Deleted. Ada was notified.", "Ada and Bo were",
+"3 guests were") and the delete stays out of undo history, since the guests have
+already been told. Events someone else organizes delete silently
+(`delete-guest-notice.ts`).
+
 ### Merge-by-email (sync) and replay rules
 
 Source: `packages/sync/src/domain/merge-update-content.ts` (`mergeAttendees`),

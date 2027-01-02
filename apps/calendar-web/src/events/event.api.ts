@@ -7,6 +7,7 @@ import {
   type EventListQuery,
   EventListResponseSchema,
   EventResponseSchema,
+  type InvitationIntentValue,
   type ReplaceEventInput,
   type RsvpEventInput,
 } from "@core/types/event-command.contracts";
@@ -70,9 +71,11 @@ const EventApi = {
   delete: async (
     id: EventId,
     scope: "this" | "thisAndFollowing" | "all",
+    invitation?: InvitationIntentValue,
   ): Promise<DeleteEventResponse | undefined> => {
+    const notify = invitation ? `&invitation=${invitation}` : "";
     const response = await BaseApi.delete<unknown>(
-      `/event/${encodeURIComponent(id)}?scope=${scope}`,
+      `/event/${encodeURIComponent(id)}?scope=${scope}${notify}`,
     );
     const parsed = DeleteEventResponseSchema.safeParse(response?.data);
     return parsed.success ? parsed.data : undefined;

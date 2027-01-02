@@ -36,11 +36,13 @@ afterAll(() => {
   isTrackMocked = false;
 });
 
+import { createMockCalendar } from "@web/__tests__/utils/factories/calendar.factory";
 import { createMockEvent } from "@web/__tests__/utils/factories/event.factory";
 import {
   resetBillingWriteLockForTests,
   setBillingWriteLock,
 } from "@web/billing/billing-write-lock";
+import { calendarQueryKeys } from "@web/calendars/calendar.query";
 import {
   CONFERENCE_LINK_ADDED_TOAST_ID,
   EVENT_DELETED_TOAST_ID,
@@ -197,8 +199,11 @@ const setup = (
       await pending.wait();
       return event({ id });
     },
-    delete: async (id: EventId, scope) => {
-      calls.push({ method: "delete", value: { id, scope } });
+    delete: async (id: EventId, scope, invitation) => {
+      calls.push({
+        method: "delete",
+        value: invitation ? { id, scope, invitation } : { id, scope },
+      });
       await pending.wait();
       return deleted;
     },
@@ -1970,6 +1975,55 @@ describe("useEventMutations", () => {
         expect.objectContaining({ toastId: EVENT_DELETED_TOAST_ID }),
       ),
     );
+    expect(useUndoHistoryStore.getState().past).toHaveLength(0);
+  });
+
+  test("emails the guests and names them when the organizer deletes", async () => {
+    const { port, mocks } = createTestToastPort();
+    registerToastPort(port);
+    useUndoHistoryStore.setState({ past: [], future: [] });
+    const context = setup("remote");
+    const calendar = createMockCalendar({ accountEmail: "me@example.com" });
+    context.queryClient.setQueryData(calendarQueryKeys.all, [calendar]);
+    const meeting = event({
+      calendarId: calendar.id,
+      content: {
+        kind: "details",
+        title: "Sync",
+        description: "",
+        organizer: { email: "me@example.com", displayName: null },
+        attendees: [
+          {
+            email: "bo@example.com",
+            displayName: "Bo",
+            responseStatus: "accepted",
+          },
+        ],
+      },
+    });
+    context.queryClient.setQueryData(
+      calendarKeyFor("remote"),
+      normalized(meeting),
+    );
+
+    act(() =>
+      context.hook.result.current.mutations.delete({
+        id: meeting.id,
+        scope: "this",
+      }),
+    );
+    context.pending.resolve();
+
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        "Deleted. Bo was notified.",
+        expect.objectContaining({ toastId: EVENT_DELETED_TOAST_ID }),
+      ),
+    );
+    expect(context.calls).toContainEqual({
+      method: "delete",
+      value: { id: meeting.id, scope: "this", invitation: "all" },
+    });
     expect(useUndoHistoryStore.getState().past).toHaveLength(0);
   });
 
