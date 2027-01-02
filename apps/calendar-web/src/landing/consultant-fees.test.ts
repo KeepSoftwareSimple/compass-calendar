@@ -48,7 +48,7 @@ describe("consultant fee calculator", () => {
       'data-guide-campaign href="/meetings?meetingSetup=1&amp;from=consultants_paid_setup"',
     );
     expect(hero).toContain("Your next client call, booked and paid.");
-    expect(hero).toContain("free discovery call or a paid consultation");
+    expect(hero).toContain("free discovery calls and paid consultations");
     expect(hero).toContain("Standard Stripe processing fees apply");
     expect(hero).toContain("Create your booking link");
     expect(hero).toContain("Your booking link goes down? Get a year free.");
