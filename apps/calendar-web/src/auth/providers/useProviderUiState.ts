@@ -22,12 +22,15 @@ type SyncIndicator = ReturnType<typeof getGoogleSyncIndicatorOverride>;
 export function resolveGoogleUiState({
   connectionState,
   hasAuthenticated,
+  hasMetadata = false,
   hasReconnectRequired = false,
   syncIndicator,
   userMetadataStatus,
 }: {
   connectionState: GoogleConnectionState;
   hasAuthenticated: boolean;
+  /** Metadata loaded at least once, so a refresh can keep showing it. */
+  hasMetadata?: boolean;
   hasReconnectRequired?: boolean;
   syncIndicator: SyncIndicator;
   userMetadataStatus: UserMetadataStatus;
@@ -40,7 +43,10 @@ export function resolveGoogleUiState({
 
   if (syncIndicator === "syncing") return "IMPORTING";
 
-  if (hasAuthenticated && userMetadataStatus !== "loaded") {
+  // Only the first load is "checking". A background refresh (the import
+  // poll, SSE, focus) keeps the last known state, or every refresh would
+  // flash import UI out and back in.
+  if (hasAuthenticated && userMetadataStatus !== "loaded" && !hasMetadata) {
     return "checking";
   }
 
@@ -52,6 +58,7 @@ export function resolveGoogleUiState({
 export function useGoogleUiState(): GoogleUiState {
   const connectionState = useUserMetadataStore(selectGoogleConnectionState);
   const userMetadataStatus = useUserMetadataStore(selectUserMetadataStatus);
+  const hasMetadata = useUserMetadataStore((state) => state.current !== null);
   const syncIndicator = useSyncExternalStore(
     subscribeToGoogleSyncUIState,
     getGoogleSyncIndicatorOverride,
@@ -64,6 +71,7 @@ export function useGoogleUiState(): GoogleUiState {
   return resolveGoogleUiState({
     connectionState,
     hasAuthenticated: hasUserEverAuthenticated(),
+    hasMetadata,
     hasReconnectRequired: hasGoogleReconnectRequired(),
     syncIndicator,
     userMetadataStatus,

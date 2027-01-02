@@ -6,8 +6,8 @@ import {
 } from "@web/availability/availability.store";
 import { ZIndex } from "@web/common/constants/web.constants";
 import { AbsoluteOverflowLoader } from "@web/components/AbsoluteOverflowLoader/AbsoluteOverflowLoader";
-import { PixelPirateScouting } from "@web/components/WelcomeModal/PixelPirateScouting";
 import { GridPointerGestureLayer } from "@web/grid/components/GridPointerGestureLayer";
+import { type EventGridImportProgress as ImportProgress } from "@web/grid/event-grid-import-overlay";
 import { type GridPointerGestureOptions } from "@web/grid/interaction/use-grid-pointer-gestures";
 import {
   type GridRefs,
@@ -16,6 +16,7 @@ import {
 import { type EmptyGridPointerTarget } from "@web/views/Week/pointer-intent/grid-pointer-target";
 import { useAttachPointerIntentTracker } from "@web/views/Week/pointer-intent/useAttachPointerIntentTracker";
 import { AllDayGridRow } from "./AllDayGridRow";
+import { EventGridImportProgress } from "./EventGridImportProgress";
 import { EventGridRetryOverlay } from "./EventGridRetryOverlay";
 import { TimedGrid } from "./TimedGrid";
 
@@ -32,10 +33,10 @@ export interface EventGridProps {
   /** Failed fetch with nothing reliable to show. */
   isErrorEvents?: boolean;
   /**
-   * Google import is in progress and the visible range has no events yet —
-   * show a non-blocking scouting indicator instead of a blank grid.
+   * A first import is still running: "empty" centers the scouting pirate on
+   * an empty range, "partial" keeps a small note up while more calendars land.
    */
-  isImportingEmpty?: boolean;
+  importProgress?: ImportProgress;
   /**
    * The first Google import failed (or stalled into attention) and the visible
    * range is still empty — show an error with Retry instead of a blank grid.
@@ -60,7 +61,7 @@ export const EventGrid: FC<EventGridProps> = ({
   gridRefs,
   isLoadingEvents = false,
   isErrorEvents = false,
-  isImportingEmpty = false,
+  importProgress = null,
   isImportFailed = false,
   onCreateAtGridSlot,
   pointerGestures,
@@ -128,22 +129,9 @@ export const EventGrid: FC<EventGridProps> = ({
           style={{ zIndex: ZIndex.MAX }}
         />
       )}
-      {isImportingEmpty &&
-        !isLoadingEvents &&
-        !isErrorEvents &&
-        !isImportFailed && (
-          <div
-            className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-4"
-            style={{ zIndex: ZIndex.MAX }}
-          >
-            <div aria-hidden="true">
-              <PixelPirateScouting className="h-16 w-16" />
-            </div>
-            <p className="text-sm text-text-muted" role="status">
-              Adding your calendar…
-            </p>
-          </div>
-        )}
+      {importProgress && !isErrorEvents && !isImportFailed && (
+        <EventGridImportProgress progress={importProgress} />
+      )}
       {isImportFailed && !isLoadingEvents && !isErrorEvents && (
         <EventGridRetryOverlay
           message="Couldn't add your calendar."

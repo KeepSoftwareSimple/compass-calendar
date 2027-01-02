@@ -119,7 +119,7 @@ export function DayCalendarGrid() {
     isAwaitingSignIn,
   );
   const { connection, refresh, state: googleState } = useConnectGoogle();
-  const { isImportingEmpty, isImportFailed } = eventGridFirstImportFlags({
+  const { importProgress, isImportFailed } = eventGridFirstImportFlags({
     connection,
     googleState,
     hasVisibleEvents: dayEvents.length > 0,
@@ -521,7 +521,7 @@ export function DayCalendarGrid() {
             highlightedColumnKey={focusedColumnKey}
             isErrorEvents={showEventsLoadError}
             isImportFailed={isImportFailed}
-            isImportingEmpty={isImportingEmpty}
+            importProgress={importProgress}
             isLoadingEvents={isLoadingEvents}
             onCreateAtGridSlot={createAtGridSlot}
             pointerGestures={{

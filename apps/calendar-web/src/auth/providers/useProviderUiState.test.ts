@@ -1,5 +1,9 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import {
+  clearAuthenticationState,
+  markUserAsAuthenticated,
+} from "@web/auth/compass/state/auth.state.util";
+import {
   resetGoogleSyncUIStateForTests,
   setSyncingSyncIndicatorOverride,
 } from "@web/auth/providers/sync.indicator.state";
@@ -14,6 +18,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  clearAuthenticationState();
   resetGoogleSyncUIStateForTests();
   userMetadataActions.clear();
 });
@@ -63,6 +68,30 @@ describe("useGoogleUiState", () => {
     expect(result.current).toBe("IMPORTING");
   });
 
+  it("stays importing while a background refresh reloads metadata", () => {
+    markUserAsAuthenticated();
+    userMetadataActions.set({
+      connections: [
+        {
+          id: "conn-1",
+          provider: "google",
+          state: "importing",
+          stateReason: null,
+          lastSyncedAt: null,
+          lastHealthyAt: null,
+          accountEmail: "user@example.com",
+          connectionState: "IMPORTING",
+          canSuggestContacts: false,
+        },
+      ],
+    });
+    const { result } = renderHook(() => useGoogleUiState());
+    expect(result.current).toBe("IMPORTING");
+
+    act(() => userMetadataActions.setLoading());
+    expect(result.current).toBe("IMPORTING");
+  });
+
   it("does not let a syncing indicator override reconnect-required", () => {
     expect(
       resolveGoogleUiState({
@@ -94,5 +123,17 @@ describe("useGoogleUiState", () => {
         userMetadataStatus: "loading",
       }),
     ).toBe("checking");
+  });
+
+  it("keeps the last known state while metadata refreshes", () => {
+    expect(
+      resolveGoogleUiState({
+        connectionState: "IMPORTING",
+        hasAuthenticated: true,
+        hasMetadata: true,
+        syncIndicator: null,
+        userMetadataStatus: "loading",
+      }),
+    ).toBe("IMPORTING");
   });
 });
