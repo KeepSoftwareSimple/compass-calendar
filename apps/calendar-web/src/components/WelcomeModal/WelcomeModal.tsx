@@ -350,9 +350,7 @@ export function WelcomeModal() {
   return (
     <OverlayPanel
       align="start"
-      anchor="top"
       ariaLabel="Welcome to Compass Calendar"
-      backdropClassName="overflow-y-auto py-8"
       closing={closing}
       closeToSolid
       initialFocusRef={primaryRef}
