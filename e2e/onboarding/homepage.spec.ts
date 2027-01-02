@@ -141,7 +141,8 @@ test.describe("on a desktop", () => {
   });
 
   test("the gift is gone after it expires", async ({ page }) => {
-    await page.clock.setFixedTime(new Date(2027, 0, 3, 10));
+    // 11:59 PM MT on Jan 2, 2027, wherever the visitor is.
+    await page.clock.setFixedTime(new Date("2027-01-03T06:59:00Z"));
     await page.goto("/");
     await expect(
       page.getByRole("button", { name: "Open Terminal" }),
@@ -149,6 +150,22 @@ test.describe("on a desktop", () => {
     await expect(page.getByRole("button", { name: "Open Gift" })).toHaveCount(
       0,
     );
+  });
+
+  test("the gift leaves a page left open when it expires", async ({ page }) => {
+    await page.clock.install({ time: new Date("2027-01-03T06:58:00Z") });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open Gift" }).click();
+    await expect(
+      page.getByRole("region", { name: "Holiday deal" }),
+    ).toBeVisible();
+    await page.clock.runFor(61_000);
+    await expect(page.getByRole("button", { name: "Open Gift" })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByRole("region", { name: "Holiday deal" }),
+    ).toBeHidden();
   });
 
   test("Log in and Open calendar keep the visitor's campaign", async ({

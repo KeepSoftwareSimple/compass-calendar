@@ -17,6 +17,7 @@ import {
   resumeAuthDeepLinkHold,
 } from "@web/api/util/api.util";
 import { useSession } from "@web/auth/compass/session/useSession";
+import { isPromoExpired } from "@web/billing/promo-expiry";
 import {
   isSearchFlagOn,
   type SearchFlag,
@@ -83,10 +84,14 @@ export interface AuthSearch {
 export function validateAuthSearch(
   search: Record<string, unknown>,
 ): AuthSearch {
+  const promo = BillingPromotionCodeSchema.safeParse(search.promo).data;
+  // A link for an offer that has ended opens the app as usual, with no
+  // checkout panel or offer copy.
+  const promoEnded = promo !== undefined && isPromoExpired(promo);
   return {
-    checkout: searchFlagValue(search.checkout),
+    checkout: promoEnded ? undefined : searchFlagValue(search.checkout),
     plan: BillingPlanIntervalSchema.safeParse(search.plan).data,
-    promo: BillingPromotionCodeSchema.safeParse(search.promo).data,
+    promo: promoEnded ? undefined : promo,
     auth: typeof search.auth === "string" ? search.auth : undefined,
     token: typeof search.token === "string" ? search.token : undefined,
     play: searchFlagValue(search.play),
