@@ -15,7 +15,7 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     question: "How is Compass different?",
     answer:
-      "Add an event from the grid without leaving your week. Move it with a drag, or use shortcuts to skip the extra steps.",
+      "It's keyboard first, simple, and fast. Plan your whole week without touching the mouse. Also, we have pirates.",
   },
   {
     question: "Do I have to use the keyboard?",

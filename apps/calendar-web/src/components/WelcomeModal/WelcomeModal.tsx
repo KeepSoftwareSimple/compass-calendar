@@ -12,6 +12,7 @@ import {
 } from "@web/auth/providers/sign-in-provider.util";
 import { useIsProviderAvailable } from "@web/auth/providers/useIsProviderAvailable";
 import { useSignInProviders } from "@web/auth/providers/useSignInProviders";
+import { meetingSetupRootHref } from "@web/booking/meeting-setup.search";
 import { MODAL_DISMISS_MS } from "@web/common/constants/motion.constants";
 import { useDismissTransition } from "@web/common/hooks/useDismissTransition";
 import { AuthChoiceButton } from "@web/components/AuthModal/components/AuthChoiceButton";
@@ -466,7 +467,7 @@ export function WelcomeModal() {
           <div className="c-welcome-step-in flex w-full flex-col gap-6">
             <div className="flex w-full flex-col gap-2">
               <h2 className="font-medium text-2xl text-text leading-tight">
-                How Compass works
+                How Compass Calendar works
               </h2>
             </div>
             <WelcomeFaqList
@@ -474,6 +475,19 @@ export function WelcomeModal() {
               flashedKey={null}
               onToggle={faq.toggle}
             />
+            <p className="text-sm text-text-muted">
+              Need a booking link?{" "}
+              <a
+                href={meetingSetupRootHref()}
+                className="text-text underline underline-offset-4 hover:text-text-lightest"
+                onClick={() => {
+                  markWelcomeSeen("meetings");
+                  track("welcome_modal_dismissed", { cta: "meetings" });
+                }}
+              >
+                Get one free with Compass Meetings
+              </a>
+            </p>
             <div className="flex w-full flex-col items-center gap-3">
               <button
                 type="button"

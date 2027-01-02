@@ -17,7 +17,7 @@ test("walks the welcome flow with the mouse only", async ({
 
   await welcomeDialog.getByRole("button", { name: "How it works" }).click();
   await expect(
-    welcomeDialog.getByRole("heading", { name: "How Compass works" }),
+    welcomeDialog.getByRole("heading", { name: "How Compass Calendar works" }),
   ).toBeVisible();
 
   const faqQuestions = [
