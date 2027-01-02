@@ -2,6 +2,7 @@ import { faker } from "@faker-js/faker";
 import { type Response } from "express";
 import { type SessionRequest } from "supertokens-node/framework/express";
 import { Status } from "@core/errors/status.codes";
+import publicBookingService from "@backend/booking/services/public-booking.service";
 import calendarService from "@backend/calendar/services/calendar.service";
 import { CONFIG } from "@backend/common/constants/config.constants";
 import { composeOccurrenceId } from "@backend/common/services/sync-service/occurrence-id";
@@ -1123,6 +1124,62 @@ describe("EventController", () => {
       ]
     )[1];
     expect(request.input).toMatchObject({ kind: "delete", invitation: "all" });
+  });
+
+  it("emails the guest and names them when the host deletes a booked meeting", async () => {
+    const submitCommand = mock(() =>
+      Promise.resolve({
+        ok: true as const,
+        value: {
+          command: {
+            outcome: {
+              state: "confirmed" as const,
+              providerEventId: null,
+              providerVersion: null,
+            },
+          },
+        },
+      }),
+    );
+    spyOn(syncServiceFactory, "getSyncServiceClient").mockReturnValue({
+      submitCommand,
+    } as never);
+    const find = spyOn(
+      publicBookingService,
+      "findConfirmedBookingForHostEvent",
+    ).mockResolvedValue({ guestName: "Ada Lovelace" } as never);
+    const cancel = spyOn(
+      publicBookingService,
+      "cancelReservationForHostDeletedEvent",
+    ).mockResolvedValue();
+
+    try {
+      const { res, json } = jsonRes();
+      await eventController.delete(
+        sessionReq(objectId(), {
+          params: { id: objectId() },
+          query: { scope: "this" },
+        }),
+        res,
+      );
+
+      expect(res.status).toHaveBeenCalledWith(Status.OK);
+      expect(json).toHaveBeenCalledWith({ notifiedGuest: "Ada Lovelace" });
+      const request = (
+        (submitCommand.mock.calls as unknown[][])[0] as never as [
+          unknown,
+          { input: unknown },
+        ]
+      )[1];
+      expect(request.input).toMatchObject({
+        kind: "delete",
+        invitation: "all",
+      });
+      expect(cancel).toHaveBeenCalledTimes(1);
+    } finally {
+      find.mockRestore();
+      cancel.mockRestore();
+    }
   });
 
   it("rejects an invalid invitation query param on delete as 400 INVALID_INPUT", async () => {

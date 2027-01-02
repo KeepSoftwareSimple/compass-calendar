@@ -2,6 +2,8 @@ import { type EventId } from "@core/types/domain-primitives";
 import { type Event } from "@core/types/event.contracts";
 import {
   type CreateEventInput,
+  type DeleteEventResponse,
+  DeleteEventResponseSchema,
   type EventListQuery,
   EventListResponseSchema,
   EventResponseSchema,
@@ -63,10 +65,17 @@ const EventApi = {
     return EventResponseSchema.parse(response.data).event;
   },
 
-  delete: (id: EventId, scope: "this" | "thisAndFollowing" | "all") => {
-    return BaseApi.delete<void>(
+  // 204 for most deletes; a booked meeting answers 200 naming the guest
+  // who was emailed the cancellation.
+  delete: async (
+    id: EventId,
+    scope: "this" | "thisAndFollowing" | "all",
+  ): Promise<DeleteEventResponse | undefined> => {
+    const response = await BaseApi.delete<unknown>(
       `/event/${encodeURIComponent(id)}?scope=${scope}`,
     );
+    const parsed = DeleteEventResponseSchema.safeParse(response?.data);
+    return parsed.success ? parsed.data : undefined;
   },
 
   // Answer an invitation. The id addresses the target (a composite

@@ -149,7 +149,9 @@ Pass when Playwright and unit tests are green.
 
 When the host deletes a booked calendar event in Compass (single event,
 scope **this**), the linked reservation becomes `cancelled` and the slot is
-freed. Deletes made only in Google Calendar are out of scope.
+freed. The guest gets the calendar's cancellation email, and the host's
+toast reads "Deleted. {guest} was notified." Deletes made only in Google
+Calendar are out of scope.
 
 ### Proof
 

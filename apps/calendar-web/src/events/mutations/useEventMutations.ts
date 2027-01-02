@@ -45,7 +45,10 @@ import {
 } from "@web/common/utils/event/event.util";
 import { createObjectIdString } from "@web/common/utils/id/object-id.util";
 import { showConferenceLinkAddedToast } from "@web/common/utils/toast/conference-link-added.toast";
-import { showDeletedToast } from "@web/common/utils/toast/deleted-toast.util";
+import {
+  showDeletedToast,
+  showGuestNotifiedDeletedToast,
+} from "@web/common/utils/toast/deleted-toast.util";
 import { showErrorToast } from "@web/common/utils/toast/error-toast.util";
 import { showGoogleReconnectToast } from "@web/common/utils/toast/google-reconnect.toast";
 import {
@@ -123,6 +126,7 @@ import {
   isSupersededByLaterEditWrite,
   markAnonymousEventWrite,
   noteAnonymousWriteEngagementIfEligible,
+  notifiedGuestOf,
   type PrecedingEventWrites,
   precedingCreateOk,
   precedingDeleteOk,
@@ -619,6 +623,13 @@ export function useEventMutations(
       // A skipped write never landed, except skipRepository deletes which have
       // nothing to persist and still use the Deleted toast.
       if (skipped && !variables.skipRepository) return;
+      // The guest already has the cancellation email, so this delete is not
+      // undoable: bringing the event back would leave them told it's off.
+      const notifiedGuest = notifiedGuestOf(data);
+      if (notifiedGuest) {
+        showGuestNotifiedDeletedToast(notifiedGuest);
+        return;
+      }
       if (!skipped && variables.undoEntry) {
         undoHistoryActions.record(variables.undoEntry);
       }
@@ -900,12 +911,19 @@ export function useEventMutations(
     buildMutation<DeleteVariables>(
       "delete",
       async (variables) => {
+        let notifiedGuest: string | undefined;
         const wrote = await writeAfterPreceding(
           variables.writeKey,
           variables,
           (preceding) =>
             !variables.skipRepository && precedingCreateOk(preceding),
-          () => repository.delete(variables.id, variables.scope),
+          async () => {
+            const result = await repository.delete(
+              variables.id,
+              variables.scope,
+            );
+            notifiedGuest = result?.notifiedGuest;
+          },
         );
         if (wrote && !variables.skipRepository) {
           track("event_deleted", {
@@ -913,7 +931,10 @@ export function useEventMutations(
             scope: variables.scope,
           });
         }
-        return wrote ? completedEventWrite : skippedEventWrite;
+        if (!wrote) return skippedEventWrite;
+        return notifiedGuest
+          ? { ...completedEventWrite, notifiedGuest }
+          : completedEventWrite;
       },
       ({ id, scope, originalOverride }) => {
         const existing =

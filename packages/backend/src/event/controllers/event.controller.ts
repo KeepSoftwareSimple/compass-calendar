@@ -14,6 +14,7 @@ import {
   CreateEventInputSchema,
   type DeleteEventInput,
   DeleteEventInputSchema,
+  type DeleteEventResponse,
   type EventListQuery,
   EventListQuerySchema,
   type ReplaceEventInput,
@@ -631,16 +632,35 @@ class EventController {
           : {}),
       });
 
-      await deleteFromSync(userId, eventId, input);
-
       // Booking reservations link to single events only; series deletes are
-      // out of scope and Google-direct deletes are never observed here.
+      // out of scope and Google-direct deletes are never observed here. A
+      // booked meeting always emails the guest the cancellation, so neither
+      // side is left guessing whether the other knows.
+      const booking =
+        input.scope === "this"
+          ? await publicBookingService.findConfirmedBookingForHostEvent(
+              userId,
+              eventId,
+            )
+          : null;
+
+      await deleteFromSync(
+        userId,
+        eventId,
+        booking ? { ...input, invitation: "all" } : input,
+      );
+
       if (input.scope === "this") {
         await publicBookingService.cancelReservationForHostDeletedEvent(
           eventId,
         );
       }
 
+      if (booking) {
+        const body: DeleteEventResponse = { notifiedGuest: booking.guestName };
+        res.status(Status.OK).json(body);
+        return;
+      }
       res.status(Status.NO_CONTENT).send();
     } catch (e) {
       send(res, e);

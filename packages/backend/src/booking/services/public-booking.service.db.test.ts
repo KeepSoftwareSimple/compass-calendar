@@ -418,6 +418,33 @@ describe("PublicBookingService", () => {
     );
   });
 
+  it("finds the booking behind a host's event, only for that host", async () => {
+    const { userId, pageId } = await enableBookingPage();
+    await seedConfirmedReservation(
+      pageId,
+      `${BOOKING_MONDAY}T10:00:00.000Z`,
+      `${BOOKING_MONDAY}T10:30:00.000Z`,
+    );
+
+    const found = await service.findConfirmedBookingForHostEvent(
+      userId.toHexString(),
+      "rival-evt",
+    );
+    expect(found?.guestName).toBe("Rival Guest");
+    expect(
+      await service.findConfirmedBookingForHostEvent(
+        new ObjectId().toHexString(),
+        "rival-evt",
+      ),
+    ).toBeNull();
+    expect(
+      await service.findConfirmedBookingForHostEvent(
+        userId.toHexString(),
+        "other-evt",
+      ),
+    ).toBeNull();
+  });
+
   it("confirms a reservation and calls createBookingEvent once", async () => {
     const { slug } = await enableBookingPage();
     const slotStart = `${BOOKING_MONDAY}T10:00:00.000Z`;

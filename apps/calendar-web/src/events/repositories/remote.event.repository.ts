@@ -2,6 +2,7 @@ import { type EventId } from "@core/types/domain-primitives";
 import { type Event } from "@core/types/event.contracts";
 import {
   type CreateEventInput,
+  type DeleteEventResponse,
   type EventListQuery,
   type RecurrenceScope,
   type ReplaceEventInput,
@@ -28,7 +29,10 @@ export class RemoteEventRepository implements EventRepository {
     return this.api.replace(id, input, signal);
   }
 
-  async delete(id: EventId, scope: RecurrenceScope): Promise<void> {
-    await this.api.delete(id, scope);
+  async delete(
+    id: EventId,
+    scope: RecurrenceScope,
+  ): Promise<DeleteEventResponse | undefined> {
+    return this.api.delete(id, scope);
   }
 }

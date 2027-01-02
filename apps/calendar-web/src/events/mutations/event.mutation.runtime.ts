@@ -194,10 +194,20 @@ export function hasOtherPendingWriteForKey(
   );
 }
 
-export type EventWriteResult = { wrote: boolean };
+// notifiedGuest: a delete that cancelled a booked meeting, whose guest was
+// emailed the cancellation.
+export type EventWriteResult = { wrote: boolean; notifiedGuest?: string };
 
 export const skippedEventWrite: EventWriteResult = { wrote: false };
 export const completedEventWrite: EventWriteResult = { wrote: true };
+
+export function notifiedGuestOf(data: unknown): string | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  if (!("notifiedGuest" in data)) return undefined;
+  return typeof data.notifiedGuest === "string"
+    ? data.notifiedGuest
+    : undefined;
+}
 
 export function isSkippedEventWrite(data: unknown): boolean {
   return (
