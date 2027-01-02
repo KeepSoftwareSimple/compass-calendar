@@ -1474,22 +1474,24 @@
   margin: 0;
   padding: 0;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1rem, 4vw, 2.5rem);
+  column-gap: clamp(1rem, 4vw, 2.5rem);
+  row-gap: 1rem;
   align-items: stretch;
 }
 
 [data-guide="consultants"] .consultant-walkthrough-steps > li {
   width: 100%;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
 }
 
-[data-guide="consultants"]
-  .consultant-walkthrough-steps
-  .consultant-screen-stage {
-  flex: 1;
+/* Equal stage heights align the two steps, while preserving each real image’s aspect ratio. */
+@media (min-width: 48rem) {
+  [data-guide="consultants"] .consultant-walkthrough-steps li:last-child img {
+    width: min(100%, 19rem);
+  }
 }
 
 [data-guide="consultants"] .consultant-step-copy {
