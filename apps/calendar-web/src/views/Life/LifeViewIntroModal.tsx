@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useIsTouchDevice } from "@web/common/hooks/useIsTouchDevice";
+import { usePhoneLayout } from "@web/common/hooks/usePhoneLayout";
 import { OverlayPanel } from "@web/components/OverlayPanel/OverlayPanel";
 import { ShortcutKeys } from "@web/components/Shortcuts/ShortcutKeys";
 import {
@@ -40,7 +40,7 @@ export function LifeViewIntroModal({
   const promptRef = useRef(currentPrompt);
   if (!closing) promptRef.current = currentPrompt;
   const birthDatePrompt = promptRef.current;
-  const isTouch = useIsTouchDevice();
+  const isTouch = usePhoneLayout();
   const primaryRef = useRef<HTMLButtonElement>(null);
   const birthDateRef = useRef<HTMLInputElement>(null);
   const initialFocusRef = birthDatePrompt ? birthDateRef : primaryRef;

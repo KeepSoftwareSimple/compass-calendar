@@ -107,9 +107,7 @@ export const EmbeddedCheckoutPanel: FC<EmbeddedCheckoutPanelProps> = ({
           type="button"
         >
           Back
-          <ShortcutHint className="ml-2 pointer-coarse:hidden">
-            Esc
-          </ShortcutHint>
+          <ShortcutHint className="ml-2 phone:hidden">Esc</ShortcutHint>
         </button>
       ) : null}
     </div>

@@ -9,7 +9,7 @@ export function CopiedAvailabilityToast() {
   return (
     <span>
       Copied availability.{" "}
-      <span className="inline-flex pointer-coarse:hidden items-center gap-1">
+      <span className="inline-flex phone:hidden items-center gap-1">
         Press
         <ShortcutKeys
           announce

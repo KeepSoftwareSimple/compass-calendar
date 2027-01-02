@@ -348,7 +348,7 @@ export const AuthModal: FC = () => {
             variant="link"
           >
             Back
-            <ShortcutHint className="pointer-coarse:hidden">Esc</ShortcutHint>
+            <ShortcutHint className="phone:hidden">Esc</ShortcutHint>
           </AuthButton>
         }
         bodyPaddingClassName="px-4 py-6 sm:p-8"

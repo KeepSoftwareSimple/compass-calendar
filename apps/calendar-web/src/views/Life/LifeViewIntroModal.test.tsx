@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { PHONE_LAYOUT_QUERY } from "@web/common/hooks/usePhoneLayout";
 import {
   LIFE_VIEW_INTRO_PRIMARY_LABEL,
   LIFE_VIEW_INTRO_TITLE,
@@ -110,7 +111,7 @@ describe("LifeViewIntroModal", () => {
     beforeEach(() => {
       window.matchMedia = ((query: string) =>
         ({
-          matches: query === "(pointer: coarse)",
+          matches: query === PHONE_LAYOUT_QUERY,
           media: query,
           onchange: null,
           addEventListener: () => undefined,

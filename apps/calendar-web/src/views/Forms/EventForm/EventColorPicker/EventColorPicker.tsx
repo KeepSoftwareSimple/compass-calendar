@@ -174,7 +174,7 @@ export const EventColorPicker = ({
         })}
         {/* Only while the picker has focus. The Mod+6 jump is taught by the
             hold-Mod hint chips, so it isn't repeated here. */}
-        <span className="ml-auto inline-flex pointer-coarse:hidden max-w-full shrink-0 items-center gap-1 self-center whitespace-nowrap">
+        <span className="ml-auto inline-flex phone:hidden max-w-full shrink-0 items-center gap-1 self-center whitespace-nowrap">
           <span className="hidden items-center gap-1 group-focus-within/color-control:inline-flex">
             <EventFormHintKeys
               keys={["ArrowLeft", "ArrowRight"]}

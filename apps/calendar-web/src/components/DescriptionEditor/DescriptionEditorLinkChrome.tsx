@@ -211,12 +211,15 @@ export const DescriptionEditorLinkChrome = ({
           >
             {chromeLink.href}
           </span>
-          <span className="shrink-0 text-text-muted" aria-hidden="true">
+          <span
+            className="phone:hidden shrink-0 text-text-muted"
+            aria-hidden="true"
+          >
             ·
           </span>
           <ShortcutKeys
             keys={[...KEYMAP.openDescriptionLinkAtCaret.keycaps]}
-            className="pointer-coarse:inline-flex shrink-0"
+            className="shrink-0"
           />
           <IconButton
             aria-label="Copy link"

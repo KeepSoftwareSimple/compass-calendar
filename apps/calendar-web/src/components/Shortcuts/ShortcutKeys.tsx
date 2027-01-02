@@ -46,7 +46,7 @@ interface Props {
  * Renders a keyboard shortcut as one keycap chip per key, so multi-step combos
  * read as distinct keys (`[⌘] [K]`) rather than a single `"+"`-joined string.
  *
- * Hidden on touch-first devices (`pointer: coarse`): a `⌘ Enter` chip on a
+ * Hidden on phones and phone-width windows (`phone:`): a `⌘ Enter` chip on a
  * phone is noise. The shortcut itself and `aria-keyshortcuts` stay wired.
  */
 export function ShortcutKeys({
@@ -68,7 +68,7 @@ export function ShortcutKeys({
     <span
       title={title}
       className={classNames(
-        "inline-flex pointer-coarse:hidden items-center gap-1",
+        "inline-flex phone:hidden items-center gap-1",
         className,
       )}
     >
